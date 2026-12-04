@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <kernel_engine/assembly/assembly.h>
+#include <kernel_engine/assembly/composition.h>
 #include <kernel_engine/assembly/composition_source.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_assembly),
@@ -17,6 +18,12 @@ const unsigned long long layout_values[] = {
     sizeof(ke_assembly_handle),
     offsetof(ke_assembly_handle, ref),
     offsetof(ke_assembly_handle, destroy),
+    sizeof(ke_composition),
+    offsetof(ke_composition, handle),
+    offsetof(ke_composition, compose),
+    sizeof(ke_composition_handle),
+    offsetof(ke_composition_handle, ref),
+    offsetof(ke_composition_handle, destroy),
     sizeof(ke_composition_source),
     offsetof(ke_composition_source, handle),
     offsetof(ke_composition_source, load),

@@ -173,6 +173,35 @@ pub const Assembly = struct {
 
 };
 
+pub const Composition = struct {
+    ptr: *c.ke_composition,
+    owner: ?c.ke_composition_handle = null,
+
+    pub fn deinit(self: Composition) void {
+        if (self.owner) |owner| owner.destroy.?(owner.ref);
+    }
+
+    /// The vtable whose slots call the methods of T, which embeds it as the named field.
+    pub fn implement(comptime T: type, comptime field: []const u8) c.ke_composition {
+        return .{
+            .compose = &struct {
+                fn call(self: ?*c.ke_composition, a0: ?*c.ke_assembly) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.compose(state, Assembly{ .ptr = a0 orelse return resultOf(error.Failed) }) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+        };
+    }
+
+    /// Writes the composition into assembly. Calls made before a failure stay; resolve reports any
+    /// mistake in what was written.
+    pub fn compose(self: Composition, assembly: Assembly) Error!void {
+        try checkResult(self.ptr.compose.?(self.ptr, assembly.ptr));
+    }
+
+};
+
 pub const CompositionSource = struct {
     ptr: *c.ke_composition_source,
     owner: ?c.ke_composition_source_handle = null,
@@ -203,4 +232,5 @@ pub const CompositionSource = struct {
 };
 
 pub const AssemblyHandle = c.ke_assembly_handle;
+pub const CompositionHandle = c.ke_composition_handle;
 pub const CompositionSourceHandle = c.ke_composition_source_handle;

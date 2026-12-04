@@ -826,6 +826,65 @@
       ]
     },
     {
+      "name": "ke_composition",
+      "doc": "A composition written in code: which instances exist, with which section, bound to which, written into an assembly through its composition slots (add_instance, bind, order, set_default). It adds no part, since which parts exist is what the host linked; a host adds the parts the composition names before it composes.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "handle",
+          "type": "void *",
+          "tags": [],
+          "doc": null
+        }
+      ],
+      "slots": [
+        {
+          "name": "compose",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Writes the composition into assembly. Calls made before a failure stay; resolve reports any mistake in what was written.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument; or the code of the call to assembly that failed.",
+          "params": [
+            {
+              "name": "assembly",
+              "type": "ke_assembly *",
+              "tags": [
+                "borrowed"
+              ],
+              "doc": "The assembly written to."
+            }
+          ],
+          "receiver": "struct ke_composition *"
+        }
+      ]
+    },
+    {
+      "name": "ke_composition_handle",
+      "doc": null,
+      "tags": [
+        "owner"
+      ],
+      "fields": [
+        {
+          "name": "ref",
+          "type": "ke_composition *",
+          "tags": [],
+          "doc": null
+        }
+      ],
+      "slots": [
+        {
+          "name": "destroy",
+          "returns": "void",
+          "tags": [],
+          "doc": null,
+          "return_doc": null,
+          "params": [],
+          "receiver": "ke_composition *"
+        }
+      ]
+    },
+    {
       "name": "ke_composition_source",
       "doc": "Reads a composition from somewhere outside the process into an assembly, through its composition slots (add_instance, bind, order, set_default); it adds no part, since which parts exist is what the host linked. A source keeps nothing between loads.",
       "tags": [],

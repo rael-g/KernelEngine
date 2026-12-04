@@ -318,6 +318,11 @@ pub fn build(b: *std.Build) void {
         .@"tomlc99-dir" = tomlc99_dir,
     }, &.{}, .has_tests);
 
+    _ = ctx.member("ke_composition_standard", .{
+        .target = target,
+        .optimize = optimize,
+    }, &.{}, .has_tests);
+
     const wgpu_native_filename = b.fmt("{s}wgpu_native{s}", .{ target.result.libPrefix(), target.result.dynamicLibSuffix() });
     const wgpu_root: std.Build.LazyPath = if (wgpu_package) |package| package.path("") else .{ .cwd_relative = wgpu_given.? };
     const wgpu_include = wgpu_root.path(b, "include").getPath(b);
@@ -684,6 +689,7 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ src_c, "scheduling" }),
             b.pathJoin(&.{ src_zig, "assembly/default/include" }),
             b.pathJoin(&.{ src_zig, "assembly/toml/include" }),
+            b.pathJoin(&.{ src_zig, "assembly/standard/include" }),
             b.pathJoin(&.{ src_zig, "scheduling/runner_window/include" }),
             b.pathJoin(&.{ src_zig, "ecs/flecs/include" }),
             b.pathJoin(&.{ src_zig, "scheduling/scheduler/include" }),
@@ -749,6 +755,7 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_ui") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_default") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_toml") }),
+            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_standard") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_window") }),
         }),
     }, &.{ctx.plugins_step});
