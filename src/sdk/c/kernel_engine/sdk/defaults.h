@@ -2,6 +2,7 @@
 #define KERNEL_ENGINE_SDK_DEFAULTS_H_
 
 #include <kernel_engine/assembly/default/assembly_default_create.h>
+#include <kernel_engine/assembly/standard/composition_standard_create.h>
 #include <kernel_engine/assembly/toml/assembly_toml_create.h>
 #include <kernel_engine/async/enki/async_enki_parts.h>
 #include <kernel_engine/audio/miniaudio/audio_miniaudio_parts.h>
@@ -44,9 +45,13 @@
 /** A function giving the parts one library contains. */
 typedef const ke_part *(*ke_sdk_parts_fn)(size_t *out_count);
 
-/** What a host made before the composition: the project's files and configuration, and the assembly over them. */
+/**
+ * What a host made before the composition: the project file's path, the project's files and configuration, and the
+ * assembly over them.
+ */
 typedef struct ke_sdk_host
 {
+    char                           project_file[4096 + 64];
     ke_file_system_handle          files;
     ke_configuration_handle        configuration;
     ke_configuration_source_handle source;
@@ -76,22 +81,24 @@ static inline ke_result ke_sdk_default_parts(ke_assembly *a)
 }
 
 /**
- * Adds the default parts to the assembly of @p host and loads the default composition over them, the file
- * `defaults.composition` beside the executable: the job and async systems, the main and the render world, one
- * schedule per phase laid out on the scheduler, the extraction, the scene tree, physics, input actions, node types,
- * assets and scene files, a GLFW window with a WebGPU device, the deferred renderer with the UI and labels, audio,
- * and a runner over the window. The game adds its own parts and instances after it.
+ * Adds the default parts to the assembly of @p host, writes the standard composition with a window over them
+ * (ke_composition_standard_create), then adds the table `[composition]` of the project file, when there is one. The
+ * game adds its own parts and instances after it.
  */
 static inline ke_result ke_sdk_defaults_compose(ke_sdk_host *host)
 {
-    char path[4096];
     ke_assembly *a = host->assembly.ref;
     ke_result made = ke_sdk_default_parts(a);
-    if (made == KE_OK && !ke_sdk_beside_executable(path, sizeof path, "defaults.composition")) made = KE_RESULT_NOT_FOUND;
-    ke_composition_source_handle composition = { 0 };
-    if (made == KE_OK) made = ke_assembly_toml_create(host->files.ref, &composition);
-    if (made == KE_OK) made = composition.ref->load(composition.ref, a, path);
-    if (composition.destroy) composition.destroy(composition.ref);
+    ke_composition_handle standard = { 0 };
+    if (made == KE_OK) made = ke_composition_standard_create(&standard);
+    if (made == KE_OK) made = standard.ref->compose(standard.ref, a);
+    if (standard.destroy) standard.destroy(standard.ref);
+    ke_file_stat stat;
+    if (made != KE_OK || host->files.ref->stat(host->files.ref, host->project_file, &stat) != KE_OK) return made;
+    ke_composition_source_handle project = { 0 };
+    made = ke_assembly_toml_create(host->files.ref, &project);
+    if (made == KE_OK) made = project.ref->load(project.ref, a, host->project_file);
+    if (project.destroy) project.destroy(project.ref);
     return made;
 }
 
@@ -110,8 +117,8 @@ static inline ke_result ke_sdk_host_open(const char *project, ke_sdk_host *out)
     ke_result made = ke_file_system_std_create(project_dir, &out->files);
     if (made == KE_OK) made = ke_configuration_create(&out->configuration);
     if (made == KE_OK) made = ke_configuration_toml_create(out->files.ref, &out->source);
-    snprintf(path, sizeof path, "%s/Project", project_dir);
-    if (made == KE_OK) made = out->source.ref->load(out->source.ref, out->configuration.ref, path);
+    snprintf(out->project_file, sizeof out->project_file, "%s/Project", project_dir);
+    if (made == KE_OK) made = out->source.ref->load(out->source.ref, out->configuration.ref, out->project_file);
     ke_configuration *c = out->configuration.ref;
     if (made == KE_OK && !ke_sdk_beside_executable(path, sizeof path, "shaders")) made = KE_RESULT_NOT_FOUND;
     if (made == KE_OK) made = c->set_string(c, "binder", "shader_dir", path);

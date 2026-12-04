@@ -33,7 +33,7 @@ public class ReadyingTheNodesASlotOpens
 
         public Headless()
         {
-            _services = new ServiceCollection().AddDefaultKernelEngine(AppContext.BaseDirectory, "headless.composition").BuildServiceProvider();
+            _services = new ServiceCollection().AddDefaultKernelEngine(AppContext.BaseDirectory, headless: true).BuildServiceProvider();
             var host = _services.GetRequiredService<KernelEngineHost>();
             host.Start();
             Types = _services.GetRequiredKeyedService<INodeTypes>("node_types");

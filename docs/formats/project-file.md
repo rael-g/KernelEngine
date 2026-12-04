@@ -3,7 +3,8 @@
 The Project file is a TOML file named `Project`, with no extension, in the project directory the
 SDK is given (`ke_sdk_host_open`, `DefaultProject`).
 The engine loads it into the `ke_configuration` store; how that works is in
-`architecture/configuration.md`. This document says how a key is addressed and which part reads it.
+`architecture/configuration.md`. This document says how a key is addressed, which part reads it, and how the
+file adds to the composition.
 
 ## How a key is addressed
 
@@ -22,8 +23,8 @@ the key (`settings_schema`, `src/zig/configuration/settings_schema/settings_sche
 Each part is made with its section as `ke_settings` and reads the keys its contract declares
 (`KE_<DOMAIN>_SETTING_*`) and those its plugin declares in its settings struct, with the plugin's
 default for an absent key. Which section an instance reads is the `section` of the instance in the composition
-(`src/sdk/defaults.composition`); an instance with none reads empty settings. The sections of the default
-composition:
+(`windowed`, `src/zig/assembly/standard/src/composition_standard.zig`); an instance with none reads empty
+settings. The sections of the standard composition:
 
 | section | instance | keys |
 |---|---|---|
@@ -41,3 +42,25 @@ composition:
 | `labels` | the labels | `default_font`, which the SDK writes |
 | `actions` | the input actions | the maps, actions and bindings under `actions.map` |
 | `scene_files` | the scene files | `first_scene`, the scene the first tick opens |
+
+## The composition table
+
+The table `[composition]` adds instances to the standard composition the SDK writes first; it cannot replace or
+remove one, and an instance it repeats is a mistake `resolve` reports. It is read by `ke_assembly_toml`
+(`src/zig/assembly/toml/src/assembly_toml.zig`), and the configuration sees it as sections no part reads:
+
+```toml
+[composition.instance.ghost]
+part = "ghost_nodes"
+section = "ghost"
+[composition.instance.ghost.bind]
+update = "update"
+
+[composition.defaults]
+ke_ecs = "world"
+```
+
+Each `[composition.instance.<name>]` adds the instance `<name>` of the part `part` names, reading the section
+`section` names; its table `bind` binds each slot to the instance a string names, or to each instance an array
+names; its array `order` orders each instance it names before the next. Each key of `[composition.defaults]` names
+a contract and the instance its slots take when nothing is bound.

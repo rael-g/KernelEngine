@@ -11,7 +11,7 @@ int instances = ArgValue("--instances", 2000);
 int ticks = ArgValue("--ticks", 300);
 uint workers = (uint)ArgValue("--workers", 0);
 
-using var services = new ServiceCollection().AddDefaultKernelEngine(AppContext.BaseDirectory, "headless.composition").BuildServiceProvider();
+using var services = new ServiceCollection().AddDefaultKernelEngine(AppContext.BaseDirectory, headless: true).BuildServiceProvider();
 services.GetRequiredService<DefaultProject>().Configuration.SetInt("job", "worker_count", workers);
 var host = services.GetRequiredService<KernelEngineHost>();
 host.Start();

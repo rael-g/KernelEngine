@@ -1,5 +1,6 @@
 using KernelEngine.Assembly;
 using KernelEngine.Assembly.Default;
+using KernelEngine.Assembly.Standard;
 using KernelEngine.Assembly.Toml;
 using KernelEngine.Configuration;
 using KernelEngine.FileSystem;
@@ -41,14 +42,18 @@ public sealed unsafe class DefaultProject : IDisposable
     /// <param name="projectDir">The directory holding the project file, its scenes and its assets.</param>
     public DefaultProject(string projectDir)
     {
+        ProjectFile = Path.Combine(projectDir, "Project");
         Files = new StdFileSystem(projectDir);
         Configuration = new DefaultConfiguration();
-        using (var source = new ConfigurationTomlConfigurationSource(Files)) source.Load(Configuration, Path.Combine(projectDir, "Project"));
+        using (var source = new ConfigurationTomlConfigurationSource(Files)) source.Load(Configuration, ProjectFile);
         var shaders = Path.Combine(AppContext.BaseDirectory, "shaders");
         Configuration.SetString("binder", "shader_dir", shaders);
         Configuration.SetString("service", "shader_dir", shaders);
         Configuration.SetString("labels", "default_font", Path.Combine(AppContext.BaseDirectory, "assets", "fonts", "LiberationSans-Regular.ttf"));
     }
+
+    /// <summary>The path of the project file.</summary>
+    public string ProjectFile { get; }
 
     /// <summary>The file system rooted at the project directory.</summary>
     public FileSystem.FileSystem Files { get; }
@@ -58,12 +63,12 @@ public sealed unsafe class DefaultProject : IDisposable
 
     /// <summary>
     /// Makes an assembly over <see cref="Configuration"/> with <see cref="Files"/> as the external
-    /// <c>file_system</c>, the parts of every default library, and the composition over them the file
-    /// <paramref name="composition"/> beside the executable holds. The assembly keeps the project's objects alive.
+    /// <c>file_system</c>, the parts of every default library, the standard composition over them, and the table
+    /// <c>[composition]</c> of the project file when there is one and it has the table. The assembly keeps the project's objects alive.
     /// </summary>
-    /// <param name="composition">The file name: <c>defaults.composition</c> runs in a window,
-    /// <c>headless.composition</c> without one, rendering nothing.</param>
-    public KernelEngine.Assembly.Assembly Open(string composition)
+    /// <param name="headless">False runs in a window (<see cref="StandardComposition"/>); true without one,
+    /// rendering nothing (<see cref="StandardHeadlessComposition"/>).</param>
+    public KernelEngine.Assembly.Assembly Open(bool headless = false)
     {
         var assembly = new DefaultAssembly(Configuration);
         try
@@ -77,8 +82,13 @@ public sealed unsafe class DefaultProject : IDisposable
                 var parts = library(&count);
                 for (nuint i = 0; i < count; i++) assembly.AddPart((nint)(parts + i));
             }
-            using var source = new AssemblyTomlCompositionSource(Files);
-            source.Load(assembly, Path.Combine(AppContext.BaseDirectory, composition));
+            using (KernelEngine.Assembly.Composition standard = headless ? new StandardHeadlessComposition() : new StandardComposition())
+                standard.Compose(assembly);
+            if (File.Exists(ProjectFile))
+            {
+                using var source = new AssemblyTomlCompositionSource(Files);
+                source.Load(assembly, ProjectFile);
+            }
             return assembly;
         }
         catch

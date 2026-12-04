@@ -1,5 +1,6 @@
-//! A composition source that reads a TOML file into an assembly through its composition slots: the instances
-//! first, in the order the file declares them, then each instance's bindings and orders, then the defaults.
+//! A composition source that reads the table `composition` of a TOML file into an assembly through its composition
+//! slots: the instances first, in the order the file declares them, then each instance's bindings and orders, then
+//! the defaults. The file's other tables are the configuration's and are left alone.
 
 const std = @import("std");
 
@@ -174,7 +175,7 @@ fn compose(a: *Assembly, root: Table) R.Error!void {
 }
 
 /// Slot `load`. A missing file is not found and is never opened; a parse error fails with general before any
-/// call to the assembly, and the parser's message is logged; the first refused key or failed call stops the load,
+/// call to the assembly, and the parser's message is logged; a file with no table `composition` writes nothing; the first refused key or failed call stops the load,
 /// and the calls before it stay.
 fn load(self: [*c]Source, assembly: [*c]Assembly, path: [*c]const u8) callconv(.c) abi_result.c.ke_result {
     if (self == null or assembly == null or path == null) return R.code(error.InvalidArgument);
@@ -192,7 +193,12 @@ fn load(self: [*c]Source, assembly: [*c]Assembly, path: [*c]const u8) callconv(.
     }
     defer toml.toml_free(root);
 
-    compose(assembly, root) catch |err| {
+    const composition = toml.toml_table_in(root, "composition") orelse {
+        if (toml.toml_key_exists(root, "composition") == 0) return R.ok;
+        log.warn("composition in {s} is not a table", .{path});
+        return R.code(error.General);
+    };
+    compose(assembly, composition) catch |err| {
         log.warn("loading the composition {s} failed: {t}", .{ path, err });
         return R.code(err);
     };
@@ -331,17 +337,20 @@ fn expectCalls(expected: []const []const u8) !void {
 test "a composition adds its instances in order, then their bindings and orders, then the defaults" {
     defer clearCalls();
     const text =
-        \\[defaults]
+        \\[window]
+        \\width = 960
+        \\
+        \\[composition.defaults]
         \\ke_ecs = "world"
         \\
-        \\[instance.world]
+        \\[composition.instance.world]
         \\part = "ecs_flecs"
         \\section = "ecs"
         \\
-        \\[instance.input]
+        \\[composition.instance.input]
         \\part = "input_default"
         \\
-        \\[instance.layout]
+        \\[composition.instance.layout]
         \\part = "scheduler_layout"
         \\order = ["startup", "update", "shutdown"]
         \\bind = { startup = "startup", every_tick = ["update", "render"] }
@@ -367,6 +376,17 @@ test "a missing file is not found and is never opened" {
     try expectCalls(&.{});
 }
 
+test "a file with no composition writes nothing and its other tables are left alone" {
+    defer clearCalls();
+    try std.testing.expectEqual(R.ok, try testLoad("[window]\nwidth = 960\n[instance.a]\npart = \"p\"\n"));
+    try expectCalls(&.{});
+}
+
+test "a composition that is not a table is refused" {
+    defer clearCalls();
+    try std.testing.expectError(error.General, R.check(try testLoad("composition = 3\n")));
+}
+
 test "a file that does not parse fails with general before any call" {
     defer clearCalls();
     try std.testing.expectError(error.General, R.check(try testLoad("this is = = not toml\n")));
@@ -375,26 +395,26 @@ test "a file that does not parse fails with general before any call" {
 
 test "an instance that names no part is refused" {
     defer clearCalls();
-    try std.testing.expectError(error.General, R.check(try testLoad("[instance.world]\nsection = \"ecs\"\n")));
+    try std.testing.expectError(error.General, R.check(try testLoad("[composition.instance.world]\nsection = \"ecs\"\n")));
     try expectCalls(&.{});
 }
 
 test "a key a composition does not know is refused" {
     defer clearCalls();
-    try std.testing.expectError(error.General, R.check(try testLoad("[instance.world]\npart = \"ecs_flecs\"\nsettings = \"ecs\"\n")));
-    try std.testing.expectError(error.General, R.check(try testLoad("[parts]\nx = 1\n")));
+    try std.testing.expectError(error.General, R.check(try testLoad("[composition.instance.world]\npart = \"ecs_flecs\"\nsettings = \"ecs\"\n")));
+    try std.testing.expectError(error.General, R.check(try testLoad("[composition.parts]\nx = 1\n")));
 }
 
 test "a binding that is not a string is refused" {
     defer clearCalls();
-    try std.testing.expectError(error.General, R.check(try testLoad("[instance.a]\npart = \"p\"\nbind = { slot = 3 }\n")));
+    try std.testing.expectError(error.General, R.check(try testLoad("[composition.instance.a]\npart = \"p\"\nbind = { slot = 3 }\n")));
 }
 
 test "a call the assembly refuses stops the load with its code, and the calls before it stay" {
     defer clearCalls();
     refused_call = "bind a first x";
     const text =
-        \\[instance.a]
+        \\[composition.instance.a]
         \\part = "p"
         \\bind = { first = "x", second = "y" }
         \\
@@ -420,7 +440,7 @@ test "null arguments are refused" {
 }
 
 test "loading a composition and clearing the recorded calls leaves no block allocated" {
-    _ = try testLoad("[instance.a]\npart = \"p\"\norder = [\"x\", \"y\"]\nbind = { s = [\"x\", \"y\"] }\n");
+    _ = try testLoad("[composition.instance.a]\npart = \"p\"\norder = [\"x\", \"y\"]\nbind = { s = [\"x\", \"y\"] }\n");
     clearCalls();
     try heap.expectNoLeaks();
 }

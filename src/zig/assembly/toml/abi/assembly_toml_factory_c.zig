@@ -19,14 +19,16 @@ pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callco
 /// Receives one reason a composition cannot be assembled.
 pub const ke_assembly_report_fn = ?*const fn (?*anyopaque, abi_assembly.c.ke_assembly_failure, ?[*:0]const u8, ?[*:0]const u8, ?[*:0]const u8) callconv(.c) void;
 
-/// Creates a composition source that reads a TOML file through file_system, synchronously. Each
-/// table `[instance. <name >]` adds the instance ` <name >` of the part its `part` names, with
-/// the section its optional `section` names; its optional table `bind` binds each slot it names
-/// to the instance a string names, or to each instance an array names, in order; its optional
-/// array `order` orders each instance it names before the next, across the instance's slots.
-/// Each key of the table `[defaults]` names a contract, whose default is the instance its string
-/// names. Instances are added in the order the file declares them, then bindings, orders and
-/// defaults.
+/// Creates a composition source that reads the table `[composition]` of a TOML file through
+/// file_system, synchronously; the file's other tables are left alone, so the composition can
+/// live in the project file, and a file without `[composition]` writes nothing. Inside it, each
+/// table `[composition.instance. <name >]` adds the instance ` <name >` of the part its `part`
+/// names, with the section its optional `section` names; its optional table `bind` binds each
+/// slot it names to the instance a string names, or to each instance an array names, in order;
+/// its optional array `order` orders each instance it names before the next, across the
+/// instance's slots. Each key of the table `[composition.defaults]` names a contract, whose
+/// default is the instance its string names. Instances are added in the order the file declares
+/// them, then bindings, orders and defaults.
 pub extern fn ke_assembly_toml_create(file_system: ?*abi_file_system.c.ke_file_system, out_source: ?*abi_assembly.c.ke_composition_source_handle) abi_result.c.ke_result;
 
 /// Sends every line ke_assembly_toml logs to callback, with ctx; a NULL callback sends them back

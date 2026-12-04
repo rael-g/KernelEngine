@@ -12,14 +12,16 @@ pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
-/// Creates a composition source that reads a TOML file through file_system, synchronously. Each
-/// table `[instance. <name >]` adds the instance ` <name >` of the part its `part` names, with
-/// the section its optional `section` names; its optional table `bind` binds each slot it names
-/// to the instance a string names, or to each instance an array names, in order; its optional
-/// array `order` orders each instance it names before the next, across the instance's slots.
-/// Each key of the table `[defaults]` names a contract, whose default is the instance its string
-/// names. Instances are added in the order the file declares them, then bindings, orders and
-/// defaults.
+/// Creates a composition source that reads the table `[composition]` of a TOML file through
+/// file_system, synchronously; the file's other tables are left alone, so the composition can
+/// live in the project file, and a file without `[composition]` writes nothing. Inside it, each
+/// table `[composition.instance. <name >]` adds the instance ` <name >` of the part its `part`
+/// names, with the section its optional `section` names; its optional table `bind` binds each
+/// slot it names to the instance a string names, or to each instance an array names, in order;
+/// its optional array `order` orders each instance it names before the next, across the
+/// instance's slots. Each key of the table `[composition.defaults]` names a contract, whose
+/// default is the instance its string names. Instances are added in the order the file declares
+/// them, then bindings, orders and defaults.
 pub fn assemblyTomlCreate(file_system: ?*abi_file_system.c.ke_file_system) Error!abi_assembly.c.ke_composition_source_handle {
     var written: abi_assembly.c.ke_composition_source_handle = undefined;
     try checkResult(c.ke_assembly_toml_create(file_system, &written));
