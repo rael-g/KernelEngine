@@ -1279,6 +1279,12 @@ ke_assembly size=88 align=8
 ke_assembly_handle size=16 align=8
   ref 0
   destroy 8
+ke_composition size=16 align=8
+  handle 0
+  compose 8
+ke_composition_handle size=16 align=8
+  ref 0
+  destroy 8
 ke_composition_source size=16 align=8
   handle 0
   load 8

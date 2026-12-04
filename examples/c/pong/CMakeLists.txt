@@ -39,6 +39,7 @@ target_link_libraries(c_pong PRIVATE
     KernelEngine::ke_render_ui
     KernelEngine::ke_assembly_default
     KernelEngine::ke_assembly_toml
+    KernelEngine::ke_composition_standard
     KernelEngine::ke_runner_window)
 if(NOT WIN32)
     target_link_libraries(c_pong PRIVATE m)

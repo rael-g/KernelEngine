@@ -87,6 +87,22 @@ pub const ke_assembly_handle = extern struct {
     destroy: ?*const fn (?*ke_assembly) callconv(.c) void = null,
 };
 
+/// A composition written in code: which instances exist, with which section, bound to which,
+/// written into an assembly through its composition slots (add_instance, bind, order,
+/// set_default). It adds no part, since which parts exist is what the host linked; a host adds
+/// the parts the composition names before it composes.
+pub const ke_composition = extern struct {
+    handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
+    /// Writes the composition into assembly. Calls made before a failure stay; resolve reports any
+    /// mistake in what was written.
+    compose: ?*const fn (?*ke_composition, ?*ke_assembly) callconv(.c) abi_result.c.ke_result = null,
+};
+
+pub const ke_composition_handle = extern struct {
+    ref: ?*ke_composition = std.mem.zeroes(?*ke_composition),
+    destroy: ?*const fn (?*ke_composition) callconv(.c) void = null,
+};
+
 /// Reads a composition from somewhere outside the process into an assembly, through its
 /// composition slots (add_instance, bind, order, set_default); it adds no part, since which
 /// parts exist is what the host linked. A source keeps nothing between loads.

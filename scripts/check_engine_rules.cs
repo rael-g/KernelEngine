@@ -54,7 +54,7 @@ var factoryHeaders = plugins
         .Select(m => m.Groups[1].Value).ToList());
 var declaredNames = factoryHeaders.Values.SelectMany(v => v).ToHashSet(StringComparer.Ordinal);
 var prototype = new Regex(@"KE_\w*API\s+ke_result\s+(\w+_create)\s*\(([^)]*)\)", RegexOptions.Singleline);
-var assemblyMadeOf = new HashSet<string>(StringComparer.Ordinal) { "ke_assembly_handle", "ke_configuration_handle", "ke_configuration_source_handle", "ke_composition_source_handle" };
+var assemblyMadeOf = new HashSet<string>(StringComparer.Ordinal) { "ke_assembly_handle", "ke_configuration_handle", "ke_configuration_source_handle", "ke_composition_source_handle", "ke_composition_handle" };
 var partShaped = plugins
     .Where(s => s.Key.EndsWith(".h", StringComparison.Ordinal) && s.Key.Contains("/include/", StringComparison.Ordinal))
     .SelectMany(s => prototype.Matches(Regex.Replace(string.Join('\n', s.Value), @"/\*.*?\*/", "", RegexOptions.Singleline))
