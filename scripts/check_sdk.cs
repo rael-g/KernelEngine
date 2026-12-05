@@ -27,7 +27,7 @@ if (vcpkg is null)
 {
     var info = new ProcessStartInfo(file) { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = rootDir };
     foreach (var a in args) info.ArgumentList.Add(a);
-    info.Environment["ZIG_LOCAL_CACHE_DIR"] = Path.Combine(rootDir, ".zig-cache");
+    info.Environment["ZIG_LOCAL_CACHE_DIR"] = Path.Combine(rootDir, "build", "zig-cache");
     info.Environment["ZIG_GLOBAL_CACHE_DIR"] = Path.Combine(rootDir, "build", "zig-global");
     using var process = Process.Start(info)!;
     var stdout = process.StandardOutput.ReadToEndAsync();

@@ -20,10 +20,10 @@ the bug.
 ## Build and test
 
 ```bash
-zig build --prefix build/native --global-cache-dir build/zig-global       # vcpkg ports, every plugin, the tools
-zig build test --prefix build/native --global-cache-dir build/zig-global  # every plugin's Zig tests
-zig build docs --prefix build/native --global-cache-dir build/zig-global  # reference pages from the sources
-zig build coverage -Dcoverage --prefix build/native --global-cache-dir build/zig-global  # Zig test coverage, Linux
+zig build --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global       # vcpkg ports, every plugin, the tools
+zig build test --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global  # every plugin's Zig tests
+zig build docs --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global  # reference pages from the sources
+zig build coverage -Dcoverage --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global  # Zig test coverage, Linux
 dotnet build
 dotnet test KernelEngine.slnx
 dotnet run scripts/verify.cs              # every stage the CI runs; name one to run it alone (build, gates, docs, ...)
@@ -33,8 +33,9 @@ dotnet run scripts/ci_local.cs            # verify.cs in a fresh clone inside th
 - The root `build.zig` is the only native orchestrator. It fetches vcpkg itself (manifest mode, no
   `VCPKG_ROOT`) and builds each plugin as a path dependency declared in `build.zig.zon`. Each plugin's own
   `build.zig` is a description handed to `ke_build.plugin` (`src/zig/build/build.zig`) and builds standalone.
-- `--global-cache-dir` is required; without it Zig caches into the home directory. Everything fetched or
-  produced lands under `build/`, except `.zig-cache/` and `zig-pkg/` at the root.
+- `--cache-dir` and `--global-cache-dir` are required; without them Zig caches into `.zig-cache/` at the root
+  and into the home directory. Everything fetched or produced lands under `build/`, except `zig-pkg/` at the
+  root.
 - Libraries land in `build/native/lib/`, executables in `build/native/bin/`. A plugin that links another
   carries an `$ORIGIN` runpath, so nothing needs `LD_LIBRARY_PATH`.
 - Never `dotnet run --no-build` after a native rebuild: the native libraries are copied into the C# output

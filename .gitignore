@@ -5,8 +5,8 @@
 /build/
 /docs/index.md
 
-# The local cache of Zig and the directory where it unpacks the packages a build.zig.zon
-# declares by URL stay at the root, where Zig puts them.
+# The directory where Zig unpacks the packages a build.zig.zon declares by URL stays at the
+# root, where Zig puts it; .zig-cache/ appears beside a zig build run without --cache-dir.
 .zig-cache/
 zig-out/
 zig-pkg/
