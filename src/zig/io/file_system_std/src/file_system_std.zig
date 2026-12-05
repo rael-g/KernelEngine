@@ -195,8 +195,8 @@ const Rig = struct {
         errdefer self.dir.cleanup();
         try self.dir.dir.writeFile(testing.io, .{ .sub_path = "fox.txt", .data = contents });
         try self.dir.dir.createDir(testing.io, "sub", .default_dir);
-        const p = try std.fmt.bufPrint(&self.path, ".zig-cache/tmp/{s}", .{self.dir.sub_path});
-        self.path[p.len] = 0;
+        const len = try self.dir.dir.realPath(testing.io, &self.path);
+        self.path[len] = 0;
         try R.check(ke_file_system_std_create(@ptrCast(&self.path), &self.handle));
     }
 
