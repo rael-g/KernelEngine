@@ -11,4 +11,3 @@ pub fn build(b: *std.Build) void {
         .tests = "Run the standard composition unit tests",
     });
 }
-

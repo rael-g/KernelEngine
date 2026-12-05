@@ -72,7 +72,6 @@ pub fn backbufferFormat(self: [*c]abi_render.c.ke_render_service) callconv(.c) a
     return st.target.format.?(st.target);
 }
 
-
 /// Writes the frame's uploads in the order they were reserved, the arena's first and then the
 /// spilled ones, and frees the spilled blocks. When the frame needed more records or arena bytes
 /// than there were, both grow to what it asked for, so the next frame of that size does not spill.

@@ -68,7 +68,7 @@ const DeferredLightingModule = struct {
 const log = std.log.scoped(.render_deferred_lighting);
 
 inline fn moduleOf(user: ?*anyopaque) *DeferredLightingModule {
-    return @alignCast(@ptrCast(user.?));
+    return @ptrCast(@alignCast(user.?));
 }
 
 const gbuffer_names = [3][*:0]const u8{ abi_render.c.KE_RENDER_RESOURCE_GBUFFER_ALBEDO, abi_render.c.KE_RENDER_RESOURCE_GBUFFER_NORMAL, abi_render.c.KE_RENDER_RESOURCE_GBUFFER_EMISSIVE };
@@ -204,7 +204,6 @@ fn setup(dl: *DeferredLightingModule, service: *abi_render.c.ke_render_service, 
         return error.NotInitialized;
     }
 
-
     dl.access = .{.{ .component = dl.frame.frame_cid.?(dl.frame), .access = abi_ecs.c.KE_ECS_ACCESS_WRITE }};
     const rd = abi_ecs.c.KE_ECS_ACCESS_READ;
     dl.queries_terms = .{ .{ .component = ids.*.camera, .access = rd }, .{ .component = ids.*.world_transform, .access = rd }, .{ .component = ids.*.skybox, .access = rd } };
@@ -263,7 +262,7 @@ export fn ke_render_deferred_lighting_create(
         gpa.destroy(dl);
         return R.code(err);
     };
-    const registered = dl.systems.register(.{.{ .name = "render.deferred_lighting", .execute = queueSystem, .user = dl, .hook = 0, .queries = &dl.queries, .access = &dl.access }}, &.{ .{ .schedule = render_queue, .set = render_queue_set } });
+    const registered = dl.systems.register(.{.{ .name = "render.deferred_lighting", .execute = queueSystem, .user = dl, .hook = 0, .queries = &dl.queries, .access = &dl.access }}, &.{.{ .schedule = render_queue, .set = render_queue_set }});
     if (registered != R.ok) {
         destroyModule(dl);
         gpa.destroy(dl);
@@ -274,7 +273,7 @@ export fn ke_render_deferred_lighting_create(
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_deferred_lighting_create, .{ .name = "render_deferred_lighting", .slots = &.{"service", "device", "frame", "scene"}, .hooks = &.{"render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_deferred_lighting").setLogCallback) }),
+    part.of(ke_render_deferred_lighting_create, .{ .name = "render_deferred_lighting", .slots = &.{ "service", "device", "frame", "scene" }, .hooks = &.{"render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_deferred_lighting").setLogCallback) }),
 };
 
 /// The library's parts.

@@ -50,7 +50,7 @@ const TonemapModule = struct {
 const log = std.log.scoped(.render_tonemap);
 
 inline fn moduleOf(user: ?*anyopaque) *TonemapModule {
-    return @alignCast(@ptrCast(user.?));
+    return @ptrCast(@alignCast(user.?));
 }
 
 /// Records the pass: one full-screen triangle with no vertex input and no depth test, sampling the
@@ -126,10 +126,10 @@ fn setup(tm: *TonemapModule, core: *abi_render.c.ke_render_service, device: *abi
     try R.check(tm.binder.create_shader_layout.?(tm.binder, &shader_layout, &tm.layout));
     var pp = std.mem.zeroes(abi_render_gpu.c.ke_gpu_render_pipeline_desc);
     pp.label = "tonemap.pipeline";
-    pp.vertex_module   = vs;
-    pp.vertex_entry    = "vs_main";
+    pp.vertex_module = vs;
+    pp.vertex_entry = "vs_main";
     pp.fragment_module = fs;
-    pp.fragment_entry  = "fs_main";
+    pp.fragment_entry = "fs_main";
     try R.check(tm.binder.pipeline_layouts.?(tm.binder, tm.layout, &pp.bind_group_layouts, pp.bind_group_layouts.len, &pp.bind_group_layout_count));
     pp.color_target_formats[0] = format;
     pp.color_target_count = 1;
@@ -197,7 +197,7 @@ export fn ke_render_tonemap_create(
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_tonemap_create, .{ .name = "render_tonemap", .slots = &.{"service", "device", "frame"}, .hooks = &.{"render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_tonemap").setLogCallback) }),
+    part.of(ke_render_tonemap_create, .{ .name = "render_tonemap", .slots = &.{ "service", "device", "frame" }, .hooks = &.{"render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_tonemap").setLogCallback) }),
 };
 
 /// The library's parts.

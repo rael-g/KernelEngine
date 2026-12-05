@@ -66,8 +66,8 @@ fn quadFor(core: *abi_render.c.ke_render_service, sp: *const abi_render_componen
 
     var key: cache_key.Key("sprite", 10) = .{};
     const k = key.init(.{
-        bitsOf(w),            bitsOf(h),            bitsOf(sp.pivot.x),   bitsOf(sp.pivot.y), bitsOf(sp.region.x),
-        bitsOf(sp.region.y),  bitsOf(sp.region.z),  bitsOf(sp.region.w),  sp.flip_h,     sp.flip_v,
+        bitsOf(w),           bitsOf(h),           bitsOf(sp.pivot.x),  bitsOf(sp.pivot.y), bitsOf(sp.region.x),
+        bitsOf(sp.region.y), bitsOf(sp.region.z), bitsOf(sp.region.w), sp.flip_h,          sp.flip_v,
     });
 
     var mesh: abi_render_handles.c.ke_mesh_handle = abi_render_handles.c.KE_MESH_NONE;
@@ -180,8 +180,6 @@ pub fn system(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32) 
     }
     return R.ok;
 }
-
-
 
 const testing = std.testing;
 

@@ -209,7 +209,6 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     }, &.{}, .has_tests);
 
-
     _ = ctx.member("ke_job_system_enki", .{
         .target = target,
         .optimize = optimize,
@@ -243,7 +242,6 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     }, &.{}, .has_tests);
-
 
     _ = ctx.member("ke_framework", .{
         .target = target,

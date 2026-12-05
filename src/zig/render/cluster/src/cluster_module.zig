@@ -140,7 +140,7 @@ fn logLightOverflow(kind: []const u8, total: usize, cap: usize) void {
 }
 
 inline fn moduleOf(user: ?*anyopaque) *ClusterModule {
-    return @alignCast(@ptrCast(user.?));
+    return @ptrCast(@alignCast(user.?));
 }
 
 /// "render.cluster.buffers", in the render prepare set: imports every buffer of the result into
@@ -351,7 +351,7 @@ fn setup(cm: *ClusterModule, service: *abi_render.c.ke_render_service, device: *
         .usage = abi_render_gpu.c.KE_GPU_BUFFER_USAGE_UNIFORM | abi_render_gpu.c.KE_GPU_BUFFER_USAGE_COPY_DST,
         .mapped_at_creation = false,
     }, &cm.cluster_grid_uniform));
-    cm.published = [_]Published {
+    cm.published = [_]Published{
         .{ .buffer = cm.point_lights_sb, .size = point_lights_bytes },
         .{ .buffer = cm.spot_lights_sb, .size = spot_lights_bytes },
         .{ .buffer = cm.point_indices_sb, .size = indices_bytes },
@@ -485,7 +485,7 @@ export fn ke_render_cluster_create(
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_cluster_create, .{ .name = "render_cluster", .slots = &.{"service", "device", "frame", "scene", "camera", "view_space"}, .hooks = &.{"render_prepare", "render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_cluster").setLogCallback) }),
+    part.of(ke_render_cluster_create, .{ .name = "render_cluster", .slots = &.{ "service", "device", "frame", "scene", "camera", "view_space" }, .hooks = &.{ "render_prepare", "render_queue" }, .set_log = @ptrCast(&@import("log").Destination("ke_render_cluster").setLogCallback) }),
 };
 
 /// The library's parts.
@@ -612,7 +612,7 @@ test "a cluster setting of zero is refused and releases what it had created" {
     var rig: Rig = undefined;
     try rig.init();
     defer rig.deinit();
-        var bad = settings_schema.Fixed.init(&.{.{ .key = "grid_z", .value = .{ .int = 0 } }});
+    var bad = settings_schema.Fixed.init(&.{.{ .key = "grid_z", .value = .{ .int = 0 } }});
     var h: abi_part.c.ke_owner = undefined;
     try testing.expectError(error.InvalidArgument, R.check(rig.create(&bad.api, &h)));
     try testing.expect(h.ref == null);

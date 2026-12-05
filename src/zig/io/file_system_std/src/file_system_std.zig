@@ -332,7 +332,6 @@ test "an absolute path is read regardless of the root" {
 }
 
 test "a root that names no directory is not found and leaves the handle zeroed" {
-
     var h: abi_file_system.c.ke_file_system_handle = undefined;
     try testing.expectError(error.NotFound, R.check(ke_file_system_std_create("no/such/root", &h)));
     try testing.expect(h.ref == null and h.destroy == null);

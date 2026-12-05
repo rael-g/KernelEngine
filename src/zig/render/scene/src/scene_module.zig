@@ -267,9 +267,9 @@ comptime {
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_scene_resolve_create, .{ .name = "render_scene_resolve", .slots = &.{"main", "render", "extraction", "service", "assets"}, .optional = &.{"assets"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_scene").setLogCallback) }),
-    part.of(ke_render_scene_resolve_systems_create, .{ .name = "render_scene_resolve_systems", .slots = &.{"scene"}, .hooks = &.{"update", "post_update"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_scene").setLogCallback) }),
-    part.of(ke_render_label_resolve_create, .{ .name = "render_label_resolve", .slots = &.{"service", "scene", "ui", "resolver"}, .hooks = &.{"update"}, .optional = &.{"resolver"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_scene").setLogCallback) }),
+    part.of(ke_render_scene_resolve_create, .{ .name = "render_scene_resolve", .slots = &.{ "main", "render", "extraction", "service", "assets" }, .optional = &.{"assets"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_scene").setLogCallback) }),
+    part.of(ke_render_scene_resolve_systems_create, .{ .name = "render_scene_resolve_systems", .slots = &.{"scene"}, .hooks = &.{ "update", "post_update" }, .set_log = @ptrCast(&@import("log").Destination("ke_render_scene").setLogCallback) }),
+    part.of(ke_render_label_resolve_create, .{ .name = "render_label_resolve", .slots = &.{ "service", "scene", "ui", "resolver" }, .hooks = &.{"update"}, .optional = &.{"resolver"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_scene").setLogCallback) }),
     part.of(@import("render_nodes.zig").ke_render_nodes_create, .{ .name = "render_nodes", .slots = &.{"types"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_scene").setLogCallback) }),
 };
 

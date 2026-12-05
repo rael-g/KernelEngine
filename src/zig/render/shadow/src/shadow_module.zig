@@ -128,7 +128,7 @@ fn lightDirOf(ctx: ?*abi_schedule.c.ke_schedule_ctx) ?zm.Vec {
 }
 
 inline fn moduleOf(user: ?*anyopaque) *ShadowModule {
-    return @alignCast(@ptrCast(user.?));
+    return @ptrCast(@alignCast(user.?));
 }
 
 fn mapTexture(graph: *rg.ke_render_graph, name: [*:0]const u8, format: abi_render_gpu.c.ke_gpu_texture_format, size: u32, out: *rg.ke_render_graph_resource) abi_result.c.ke_result {
@@ -388,7 +388,7 @@ export fn ke_render_shadow_create(
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_shadow_create, .{ .name = "render_shadow", .slots = &.{"service", "device", "frame", "scene", "view_space"}, .hooks = &.{"render_prepare", "render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_shadow").setLogCallback) }),
+    part.of(ke_render_shadow_create, .{ .name = "render_shadow", .slots = &.{ "service", "device", "frame", "scene", "view_space" }, .hooks = &.{ "render_prepare", "render_queue" }, .set_log = @ptrCast(&@import("log").Destination("ke_render_shadow").setLogCallback) }),
 };
 
 /// The library's parts.
@@ -526,7 +526,7 @@ test "a shadow map with no texels is refused as an invalid argument" {
     var rig: Rig = undefined;
     try rig.init();
     defer rig.deinit();
-        var bad = settings_schema.Fixed.init(&.{.{ .key = "resolution", .value = .{ .int = 0 } }});
+    var bad = settings_schema.Fixed.init(&.{.{ .key = "resolution", .value = .{ .int = 0 } }});
     var h: abi_part.c.ke_owner = undefined;
     try testing.expectError(error.InvalidArgument, R.check(rig.create(&bad.api, &h)));
     try testing.expect(h.ref == null);

@@ -60,7 +60,7 @@ const Request = struct {
         self.code = code;
     }
 
-fn readFile(self: *Request) abi_result.c.ke_result {
+    fn readFile(self: *Request) abi_result.c.ke_result {
         const fs = self.state.file_system;
         var file: ?*abi_file_system.c.ke_open_file = null;
         const opened = fs.open.?(fs, self.path.?.ptr, &file);

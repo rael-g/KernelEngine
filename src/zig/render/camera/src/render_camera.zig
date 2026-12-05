@@ -165,7 +165,7 @@ export fn ke_render_camera_create(
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_camera_create, .{ .name = "render_camera", .slots = &.{"view_space", "device"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_camera").setLogCallback) }),
+    part.of(ke_render_camera_create, .{ .name = "render_camera", .slots = &.{ "view_space", "device" }, .set_log = @ptrCast(&@import("log").Destination("ke_render_camera").setLogCallback) }),
 };
 
 /// The library's parts.

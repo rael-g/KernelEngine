@@ -364,10 +364,10 @@ fn createAudio() abi_audio.c.ke_audio_handle {
 }
 
 const silent_wav = [_]u8{
-    'R', 'I', 'F', 'F', 40, 0, 0, 0, 'W', 'A', 'V', 'E',
-    'f', 'm', 't', ' ', 16, 0, 0, 0, 1, 0, 1, 0,
-    0x44, 0xac, 0, 0, 0x88, 0x58, 0x01, 0, 2, 0, 16, 0,
-    'd', 'a', 't', 'a', 4, 0, 0, 0, 0, 0, 0, 0,
+    'R',  'I',  'F', 'F', 40,   0,    0,    0, 'W', 'A', 'V', 'E',
+    'f',  'm',  't', ' ', 16,   0,    0,    0, 1,   0,   1,   0,
+    0x44, 0xac, 0,   0,   0x88, 0x58, 0x01, 0, 2,   0,   16,  0,
+    'd',  'a',  't', 'a', 4,    0,    0,    0, 0,   0,   0,   0,
 };
 
 test "creating without an io is refused and leaves the handle zeroed" {

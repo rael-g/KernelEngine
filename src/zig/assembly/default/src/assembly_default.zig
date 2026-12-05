@@ -112,7 +112,6 @@ const State = struct {
     fn problem(s: *State, failure: A.ke_assembly_failure, instance: ?Name, name: ?Name, comptime fmt: []const u8, args: anytype) R.Error!void {
         try s.problems.append(s.names(), .{ .failure = failure, .instance = instance, .name = name, .detail = try std.fmt.allocPrintSentinel(s.names(), fmt, args, 0) });
     }
-
 };
 
 fn stateOf(self: ?*A.ke_assembly) ?*State {

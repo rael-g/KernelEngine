@@ -149,7 +149,7 @@ const MAX_SHADER_QUALIFIED = 128;
 const log = std.log.scoped(.render_forward);
 
 inline fn moduleOf(user: ?*anyopaque) *ForwardModule {
-    return @alignCast(@ptrCast(user.?));
+    return @ptrCast(@alignCast(user.?));
 }
 
 /// Records the copy of the frame's color the transparent draws sample.
@@ -433,7 +433,7 @@ export fn ke_render_forward_create(
         gpa.destroy(fwd);
         return R.code(err);
     };
-    const registered = fwd.systems.register(.{.{ .name = "render.forward_transparent", .execute = queueSystem, .user = fwd, .hook = 0, .queries = &fwd.queries, .access = &fwd.access }}, &.{ .{ .schedule = render_queue, .set = render_queue_set } });
+    const registered = fwd.systems.register(.{.{ .name = "render.forward_transparent", .execute = queueSystem, .user = fwd, .hook = 0, .queries = &fwd.queries, .access = &fwd.access }}, &.{.{ .schedule = render_queue, .set = render_queue_set }});
     if (registered != R.ok) {
         destroyModule(fwd);
         gpa.destroy(fwd);
@@ -444,7 +444,7 @@ export fn ke_render_forward_create(
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_forward_create, .{ .name = "render_forward", .slots = &.{"service", "device", "frame", "scene"}, .hooks = &.{"render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_forward").setLogCallback) }),
+    part.of(ke_render_forward_create, .{ .name = "render_forward", .slots = &.{ "service", "device", "frame", "scene" }, .hooks = &.{"render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_forward").setLogCallback) }),
 };
 
 /// The library's parts.
@@ -499,8 +499,8 @@ fn oneSegment(meshes: []const abi_render_components.c.ke_mesh_component, wts: []
     var seg = std.mem.zeroes(abi_ecs.c.ke_ecs_segment);
     const cols = &column_pool[column_pool_next % column_pool.len];
     column_pool_next += 1;
-    cols[0] = @constCast(@ptrCast(meshes.ptr));
-    cols[1] = @constCast(@ptrCast(wts.ptr));
+    cols[0] = @ptrCast(@constCast(meshes.ptr));
+    cols[1] = @ptrCast(@constCast(wts.ptr));
     seg.columns = cols[0..].ptr;
     seg.column_count = 2;
     seg.count = meshes.len;

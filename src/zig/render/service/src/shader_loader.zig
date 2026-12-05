@@ -163,7 +163,7 @@ fn load(st: *rc.CoreState, name: [*c]const u8, stage: abi_render.c.ke_gpu_shader
 /// The destroy callback `shader_cache` calls for a module registered by `loadShader`. The context
 /// is the `CoreState` of the service, and a handle that `shader_store` no longer holds is ignored.
 pub fn destroyShaderResource(handle: abi_resource_cache.c.ke_resource_handle, ctx: ?*anyopaque) callconv(.c) void {
-    const st: *rc.CoreState = @alignCast(@ptrCast(ctx));
+    const st: *rc.CoreState = @ptrCast(@alignCast(ctx));
     if (st.shader_store.remove(handle)) |module| {
         st.device.destroy_shader_module.?(st.device, module);
     }

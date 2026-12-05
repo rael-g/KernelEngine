@@ -103,9 +103,7 @@ fn bodySystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt: f32)
                 p.set_body_fixed_rotation.?(p, b.body, b.fixed_rotation);
                 p.set_body_gravity_scale.?(p, b.body, b.gravity_scale);
                 applyImpulse(p, b);
-                log.info(
-                    "body on entity {d}: type={d} pos=({d:.3},{d:.3}) angle={d:.4} scale=({d:.3},{d:.3})",
-                    .{ segs.?[s].entities.?[i], b.type, pose.position.x, pose.position.y, pose.rotation, pose.scale.x, pose.scale.y });
+                log.info("body on entity {d}: type={d} pos=({d:.3},{d:.3}) angle={d:.4} scale=({d:.3},{d:.3})", .{ segs.?[s].entities.?[i], b.type, pose.position.x, pose.position.y, pose.rotation, pose.scale.x, pose.scale.y });
                 continue;
             }
 
@@ -247,8 +245,7 @@ fn colliderSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt: 
             if (col.attached) continue;
 
             const body = findBody(&parents, &bodies, segs.?[s].entities.?[i]) orelse {
-                log.warn(
-                    "shape on entity {d} resolves to no body; it will never collide", .{segs.?[s].entities.?[i]});
+                log.warn("shape on entity {d} resolves to no body; it will never collide", .{segs.?[s].entities.?[i]});
                 continue;
             };
 
@@ -367,7 +364,7 @@ fn create(ecs_in: ?*abi_ecs.c.ke_ecs, physics_in: ?*abi_physics.c.ke_physics_2d,
     const rd = abi_ecs.c.KE_ECS_ACCESS_READ;
     const wr = abi_ecs.c.KE_ECS_ACCESS_WRITE;
     m.body_queries_terms = .{ .{ .component = body_cid, .access = wr }, .{ .component = transform_cid, .access = wr } };
-    m.body_queries = .{ .{ .terms = m.body_queries_terms[0..].ptr, .term_count = 2 } };
+    m.body_queries = .{.{ .terms = m.body_queries_terms[0..].ptr, .term_count = 2 }};
 
     m.collider_queries_terms = .{ .{ .component = collider_cid, .access = wr }, .{ .component = transform_cid, .access = rd }, .{ .component = body_cid, .access = rd }, .{ .component = hierarchy_cid, .access = rd } };
     m.collider_queries = .{ .{ .terms = m.collider_queries_terms[0..].ptr, .term_count = 2 }, .{ .terms = m.collider_queries_terms[2..].ptr, .term_count = 1 }, .{ .terms = m.collider_queries_terms[3..].ptr, .term_count = 1 } };
@@ -380,7 +377,7 @@ comptime {
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_physics_body2d_create, .{ .name = "physics_body2d", .slots = &.{"ecs", "physics", "scene_tree"}, .hooks = &.{"fixed_post_update"}, .set_log = @ptrCast(&@import("log").Destination("ke_physics_body2d").setLogCallback) }),
+    part.of(ke_physics_body2d_create, .{ .name = "physics_body2d", .slots = &.{ "ecs", "physics", "scene_tree" }, .hooks = &.{"fixed_post_update"}, .set_log = @ptrCast(&@import("log").Destination("ke_physics_body2d").setLogCallback) }),
     part.of(@import("physics_nodes.zig").ke_physics_nodes_create, .{ .name = "physics_nodes", .slots = &.{"types"}, .set_log = @ptrCast(&@import("log").Destination("ke_physics_body2d").setLogCallback) }),
 };
 
