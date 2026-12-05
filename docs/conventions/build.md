@@ -58,7 +58,7 @@ Everything a build fetches or produces is under `build/`, apart from the `zig-pk
 | `build/zig-global/` | Zig's global cache, when the root build is given `--global-cache-dir build/zig-global`, as `scripts/verify.cs` gives it; the vcpkg ports' `zig cc` is always given it |
 | `build/nuget/packages/` | NuGet's global packages folder, set by `nuget.config` at the repository root |
 | `build/nuget/http-cache/` | NuGet's HTTP cache, set by `scripts/verify.cs` for the commands it runs |
-| `build/zig-cache/` | Zig's local cache, when the root build is given `--cache-dir build/zig-cache`, as `scripts/verify.cs`, `scripts/coverage.cs` and `scripts/check_sdk.cs` give it; the vcpkg ports' `zig cc` is always given it. A `zig build` typed without the option caches into `.zig-cache/` beside the invocation |
+| `build/zig-cache/` | Zig's local cache, when the root build is given `--cache-dir build/zig-cache`, as `scripts/verify.cs`, `scripts/coverage.cs` and `scripts/check_sdk.cs` give it; the vcpkg ports' `zig cc` is always given it. The `zig-cache` stage of `scripts/verify.cs` deletes it past a size ceiling (`scripts/trim_zig_cache.cs`). A `zig build` typed without the option caches into `.zig-cache/` beside the invocation |
 | `<--prefix>/lib`, `/bin`, `/gen` | plugin libraries, executables, generated shader output |
 
 `--prefix` is the install root the caller picks. The root installs every plugin's library under

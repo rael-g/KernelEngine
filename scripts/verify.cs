@@ -9,6 +9,7 @@ var nativeArgs = new[] { "--prefix", "build/native", "--cache-dir", "build/zig-c
 
 var stages = new Dictionary<string, Func<List<Step>>>
 {
+    ["zig-cache"] = TrimZigCache,
     ["build"] = () => [new Step("zig build", "zig", ["build", "--summary", "all", .. nativeArgs]), new Step("dotnet build", "dotnet", ["build", "KernelEngine.slnx", "--no-incremental"])],
     ["test-native"] = () => [new Step("zig build test", "zig", ["build", "test", .. nativeArgs])],
     ["test-managed"] = () => [new Step("dotnet test", "dotnet", ["test", "KernelEngine.slnx"])],
@@ -28,7 +29,7 @@ var stages = new Dictionary<string, Func<List<Step>>>
     ["capture"] = () => [new Step("capture", "dotnet", ["run", "scripts/capture.cs", .. args.Where(a => a == "--update")])],
     ["cross-windows"] = () => [new Step("zig build windows", "zig", ["build", "-Dtarget=x86_64-windows-gnu", "--prefix", "build/cross-windows", "--cache-dir", "build/zig-cache", "--global-cache-dir", "build/zig-global"])],
 };
-string[] order = ["build", "test-native", "test-managed", "smoke", "sdk", "gates", "docs", "visual", "capture", "cross-windows", "test-windows", "test-managed-windows"];
+string[] order = ["zig-cache", "build", "test-native", "test-managed", "smoke", "sdk", "gates", "docs", "visual", "capture", "cross-windows", "test-windows", "test-managed-windows"];
 
 var selected = args.Where(a => !a.StartsWith("--")).ToList();
 if (selected.Count == 0 || selected.Contains("all")) selected = [.. order.Where(s => s is not ("capture" or "cross-windows" or "test-windows" or "test-managed-windows"))];
@@ -59,6 +60,13 @@ foreach (var (name, seconds, exit) in results)
     Console.WriteLine($"{(exit == 0 ? "ok  " : "FAIL")} {name,-40} {seconds,7:F1}s");
 Console.WriteLine($"{"",5}{"total",-40} {results.Sum(r => r.Seconds),7:F1}s");
 return results.Any(r => r.Exit != 0) ? 1 : 0;
+
+List<Step> TrimZigCache()
+{
+    const string option = "--zig-cache-ceiling-gib=";
+    var ceiling = args.LastOrDefault(a => a.StartsWith(option));
+    return [new Step("trim_zig_cache.cs", "dotnet", ["run", "scripts/trim_zig_cache.cs", .. ceiling is null ? Array.Empty<string>() : ["--", "--ceiling-gib", ceiling[option.Length..]]])];
+}
 
 List<Step> ManagedWindowsTests()
 {
