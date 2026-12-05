@@ -1085,10 +1085,9 @@ const Ctx = struct {
         return steps.toOwnedSlice(b.allocator) catch @panic("OOM");
     }
 
-    /// Invokes `zig build --prefix <shared prefix> <extra args>` in `dir`.
-    /// Every plugin's own build.zig installs its .so to "lib" under whatever
-    /// --prefix it is given, so pointing every invocation at the same prefix
-    /// makes them all land in one directory.
+    /// Takes the plugin `name` as a dependency of this graph, given `args`, and installs its library
+    /// under `lib`. The library is built after the ports and after `deps`, and a plugin with
+    /// `.has_tests` joins the `test` step.
     fn member(ctx: *Ctx, name: []const u8, args: anytype, deps: []const *std.Build.Step, tests: Tests) *std.Build.Step.InstallArtifact {
         const b = ctx.b;
         const dependency = if (ctx.kcov) |kcov| b.dependency(name, withKcov(args, kcov)) else b.dependency(name, args);
