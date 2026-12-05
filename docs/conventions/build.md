@@ -95,6 +95,15 @@ A plugin that links another plugin's library takes it from `<--prefix>/lib`, so 
 compile step wait for the steps listed in the `deps` argument of `Ctx.member`:
 the install steps of the plugins it links, and the fetch or shader steps it reads the output of.
 
+## What a plugin library exports
+
+On Linux `ke_build.plugin` gives every library the version script `src/zig/build/exports.map`, which keeps
+only the `ke_` symbols in its export table, so the third-party code a plugin compiles in is not offered to a
+host or to another library. As a workaround for Zig's own linker, which ignores a version script, the
+library is compiled with LLVM and linked by LLD. `scripts/check_exports.cs` reads every library the root
+build declares under `build/native/lib` and fails when one exports a symbol the headers under its
+plugin's `include/` do not declare. It reads ELF only; the Windows DLLs are not checked.
+
 ## Tests
 
 `Ctx.member` takes a required `Tests` argument, `.has_tests` or `.no_tests`, so a
