@@ -124,6 +124,10 @@ jobs:
         if: runner.os == 'Linux'
         run: dotnet run scripts/verify.cs -- gates
 
+      - name: Zig formatting
+        if: runner.os == 'Linux'
+        run: dotnet run scripts/verify.cs -- zig-fmt
+
       - name: Documentation site
         if: runner.os == 'Linux'
         run: dotnet run scripts/verify.cs -- docs

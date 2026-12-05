@@ -18,6 +18,7 @@ var stages = new Dictionary<string, Func<List<Step>>>
     ["test-windows"] = () => [new Step("zig build test windows", "zig", ["build", "test", "-Dtarget=x86_64-windows-gnu", "-fwine", "--prefix", "build/cross-windows", "--cache-dir", "build/zig-cache", "--global-cache-dir", "build/zig-global"])],
     ["test-managed-windows"] = ManagedWindowsTests,
     ["gates"] = Gates,
+    ["zig-fmt"] = ZigFormat,
     ["docs"] = () =>
     [
         new Step("zig build docs", "zig", ["build", "docs", .. nativeArgs]),
@@ -29,7 +30,7 @@ var stages = new Dictionary<string, Func<List<Step>>>
     ["capture"] = () => [new Step("capture", "dotnet", ["run", "scripts/capture.cs", .. args.Where(a => a == "--update")])],
     ["cross-windows"] = () => [new Step("zig build windows", "zig", ["build", "-Dtarget=x86_64-windows-gnu", "--prefix", "build/cross-windows", "--cache-dir", "build/zig-cache", "--global-cache-dir", "build/zig-global"])],
 };
-string[] order = ["zig-cache", "build", "test-native", "test-managed", "smoke", "sdk", "gates", "docs", "visual", "capture", "cross-windows", "test-windows", "test-managed-windows"];
+string[] order = ["zig-cache", "build", "test-native", "test-managed", "smoke", "sdk", "gates", "zig-fmt", "docs", "visual", "capture", "cross-windows", "test-windows", "test-managed-windows"];
 
 var selected = args.Where(a => !a.StartsWith("--")).ToList();
 if (selected.Count == 0 || selected.Contains("all")) selected = [.. order.Where(s => s is not ("capture" or "cross-windows" or "test-windows" or "test-managed-windows"))];
@@ -96,6 +97,18 @@ List<Step> Gates() =>
         .Select(f => new Step(Path.GetFileName(f), "dotnet", ["run", f])),
     new Step("dotnet format", "dotnet", ["format", "KernelEngine.slnx", "--verify-no-changes"]),
 ];
+
+List<Step> ZigFormat()
+{
+    string[] skipped = ["abi", "third_party", ".zig-cache", "zig-out", "zig-pkg", "bin", "obj"];
+    var files = new[] { "src", "examples", "scripts", "tests" }
+        .SelectMany(dir => Directory.EnumerateFiles(Path.Combine(rootDir, dir), "*.*", SearchOption.AllDirectories))
+        .Concat(Directory.EnumerateFiles(rootDir))
+        .Select(f => Path.GetRelativePath(rootDir, f))
+        .Where(f => (f.EndsWith(".zig") || f.EndsWith(".zon")) && !f.Split(Path.DirectorySeparatorChar).SkipLast(1).Any(skipped.Contains))
+        .Order();
+    return [new Step("zig fmt --check", "zig", ["fmt", "--check", .. files])];
+}
 
 int Run(Step step)
 {
