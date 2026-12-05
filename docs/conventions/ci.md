@@ -71,8 +71,10 @@ The job builds the image `scripts/ci/Dockerfile` describes, a base pinned by dig
 one apt snapshot, and runs `verify.cs -- build visual` inside it. `scripts/visual.cs` runs each capture
 example with the image's lavapipe software Vulkan driver, and compares the PNG it writes, texel by texel
 and with no tolerance, against the one of the same name under `tests/visual/golden/linux-lavapipe/`. The pinned driver
-is what makes an exact comparison hold: another driver rounds differently, so the script
-refuses to run where lavapipe is not installed. A failure uploads `build/visual` as an artifact, with the images that were drawn.
+is what makes an exact comparison hold: another driver rounds differently. The image names its apt
+snapshot in `KE_CI_IMAGE_SNAPSHOT`, and the script exits 2 unless that is the snapshot the `Dockerfile` pins
+and lavapipe is installed. An image built from an older `Dockerfile` is rebuilt with
+`scripts/ci_local.cs -- --rebuild-image`. A failure uploads `build/visual` as an artifact, with the images that were drawn.
 `scripts/ci_local.cs -- --update-golden` records the goldens from the same image.
 
 ## What `capture` checks
