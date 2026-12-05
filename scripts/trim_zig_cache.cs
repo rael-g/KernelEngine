@@ -4,7 +4,8 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 
 static string ScriptDir([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
-var cacheDir = Path.GetFullPath(Path.Combine(ScriptDir(), "..", "build", "zig-cache"));
+var rootDir = Path.GetFullPath(Path.Combine(ScriptDir(), ".."));
+var cacheDir = Path.Combine(rootDir, "build", "zig-cache");
 
 var ceilingGiB = 6.0;
 if (args.Length != 0)
@@ -18,16 +19,19 @@ if (args.Length != 0)
     }
 }
 
-if (!Directory.Exists(cacheDir))
-{
-    Console.WriteLine("ok   build/zig-cache does not exist");
-    return 0;
-}
-
 try
 {
-    var walk = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
-    var sizeGiB = new DirectoryInfo(cacheDir).EnumerateFiles("*", walk).Sum(f => f.Length) / (double)(1L << 30);
+    var anyDepth = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
+    var nested = Directory.EnumerateDirectories(Path.Combine(rootDir, "src"), ".zig-cache", anyDepth).ToList();
+    foreach (var directory in nested.Where(Directory.Exists)) Directory.Delete(directory, recursive: true);
+    Console.WriteLine($"ok   {nested.Count} .zig-cache under src/ deleted");
+
+    if (!Directory.Exists(cacheDir))
+    {
+        Console.WriteLine("ok   build/zig-cache does not exist");
+        return 0;
+    }
+    var sizeGiB = new DirectoryInfo(cacheDir).EnumerateFiles("*", anyDepth).Sum(f => f.Length) / (double)(1L << 30);
     var measured = string.Create(CultureInfo.InvariantCulture, $"build/zig-cache holds {sizeGiB:F1} GiB, the ceiling is {ceilingGiB:F1} GiB");
     if (sizeGiB <= ceilingGiB)
     {
@@ -40,6 +44,6 @@ try
 }
 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
 {
-    Console.Error.WriteLine($"FAIL trimming build/zig-cache: {e.Message}");
+    Console.Error.WriteLine($"FAIL trimming the Zig caches: {e.Message}");
     return 1;
 }
