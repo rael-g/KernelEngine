@@ -64,7 +64,6 @@ const Binding = struct {
     k3: c_int = 0,
 };
 
-
 const map_initial_capacity: u32 = 4;
 
 /// One named action, held by value in the `actions` array of its `State`; `map` is the index of

@@ -72,7 +72,7 @@ const SkyboxModule = struct {
 };
 
 inline fn moduleOf(user: ?*anyopaque) *SkyboxModule {
-    return @alignCast(@ptrCast(user.?));
+    return @ptrCast(@alignCast(user.?));
 }
 
 /// Records the pass: one full-screen triangle over the frame's color. It recreates the set every
@@ -269,7 +269,7 @@ export fn ke_render_skybox_create(
         gpa.destroy(sm);
         return R.code(err);
     };
-    const registered = sm.systems.register(.{.{ .name = "render.skybox", .execute = queueSystem, .user = sm, .hook = 0, .queries = &sm.queries, .access = &sm.access }}, &.{ .{ .schedule = render_queue, .set = render_queue_set } });
+    const registered = sm.systems.register(.{.{ .name = "render.skybox", .execute = queueSystem, .user = sm, .hook = 0, .queries = &sm.queries, .access = &sm.access }}, &.{.{ .schedule = render_queue, .set = render_queue_set }});
     if (registered != R.ok) {
         destroyModule(sm);
         gpa.destroy(sm);
@@ -280,7 +280,7 @@ export fn ke_render_skybox_create(
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_skybox_create, .{ .name = "render_skybox", .slots = &.{"service", "device", "frame", "scene", "camera"}, .hooks = &.{"render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_skybox").setLogCallback) }),
+    part.of(ke_render_skybox_create, .{ .name = "render_skybox", .slots = &.{ "service", "device", "frame", "scene", "camera" }, .hooks = &.{"render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_skybox").setLogCallback) }),
 };
 
 /// The library's parts.

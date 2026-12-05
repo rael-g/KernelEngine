@@ -73,7 +73,7 @@ const Request = struct {
         self.state.io().futexWake(u32, &self.done.raw, std.math.maxInt(u32));
     }
 
-fn readFile(self: *Request) abi_result.c.ke_result {
+    fn readFile(self: *Request) abi_result.c.ke_result {
         const fs = self.state.file_system;
         var file: ?*abi_file_system.c.ke_open_file = null;
         const opened = fs.open.?(fs, self.path.?.ptr, &file);

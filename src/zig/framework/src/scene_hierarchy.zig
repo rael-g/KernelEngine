@@ -176,8 +176,8 @@ fn create(ecs: *abi_ecs.c.ke_ecs, post_update: *abi_schedule.c.ke_schedule, post
         .world_transform_cid = world_transform_cid,
         .hierarchy_cid = hierarchy_cid,
     };
-    s.queries_terms = .{ .{ .component = s.hierarchy_cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ } };
-    s.queries = .{ .{ .terms = s.queries_terms[0..].ptr, .term_count = 1 } };
+    s.queries_terms = .{.{ .component = s.hierarchy_cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ }};
+    s.queries = .{.{ .terms = s.queries_terms[0..].ptr, .term_count = 1 }};
     s.access = .{
         .{ .component = s.hierarchy_cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ },
         .{ .component = s.transform_cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ },
@@ -209,7 +209,6 @@ pub const parts = [_]abi_part.c.ke_part{
 
 const testing = std.testing;
 const zsub = @import("zsub");
-
 
 test "creating registers the system, and destroying unregisters it" {
     var ecs: zsub.For(abi_ecs.c.ke_ecs) = undefined;

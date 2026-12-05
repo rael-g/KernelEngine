@@ -175,8 +175,8 @@ fn resolveMaterial(core: *abi_render.c.ke_render_service, m: [*c]abi_render_comp
 
     var key: cache_key.Key("inline", 9) = .{};
     const k = key.init(.{
-        bitsOf(bc.x),         bitsOf(bc.y),        bitsOf(bc.z),
-        bitsOf(bc.w),         bitsOf(mc.roughness), mc.alpha_mode,
+        bitsOf(bc.x),            bitsOf(bc.y),         bitsOf(bc.z),
+        bitsOf(bc.w),            bitsOf(mc.roughness), mc.alpha_mode,
         bitsOf(mc.alpha_cutoff), bitsOf(mc.ior),       bitsOf(mc.distortion_strength),
     });
 

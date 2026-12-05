@@ -1787,7 +1787,7 @@ fn createDevice(async_in: ?*abi_async.c.ke_async, settings: ?*abi_settings.c.ke_
 
 pub const parts = [_]abi_part.c.ke_part{
     part.of(createDevice, .{ .name = "gpu_device_webgpu", .slots = &.{"async"}, .optional = &.{"async"}, .set_log = @ptrCast(&@import("log").Destination("ke_gpu_device_webgpu").setLogCallback) }),
-    part.of(@import("window_target.zig").ke_gpu_render_target_webgpu_window_create, .{ .name = "gpu_render_target_webgpu_window", .slots = &.{"device", "window"}, .set_log = @ptrCast(&@import("log").Destination("ke_gpu_device_webgpu").setLogCallback) }),
+    part.of(@import("window_target.zig").ke_gpu_render_target_webgpu_window_create, .{ .name = "gpu_render_target_webgpu_window", .slots = &.{ "device", "window" }, .set_log = @ptrCast(&@import("log").Destination("ke_gpu_device_webgpu").setLogCallback) }),
 };
 
 /// The library's parts.

@@ -104,9 +104,7 @@ fn stateOf(self: [*c]abi_render_ui.c.ke_render_ui) *UiState {
 /// Called through the `load_font` slot. A key already in use writes that font's handle, and the
 /// glyph table given with the call is not copied again. The copies made here are released by
 /// `destroyState`. A table, key or glyphs that cannot be kept fail as out of memory.
-fn uiLoadFont(self: [*c]abi_render_ui.c.ke_render_ui, key: [*c]const u8, atlas: abi_render_handles.c.ke_texture_handle,
-              glyphs: [*c]const abi_text.c.ke_glyph_metrics, glyph_count: u32,
-              line_height: f32, ascent: f32, out_font: [*c]abi_ui_components.c.ke_ui_font_handle) callconv(.c) abi_result.c.ke_result {
+fn uiLoadFont(self: [*c]abi_render_ui.c.ke_render_ui, key: [*c]const u8, atlas: abi_render_handles.c.ke_texture_handle, glyphs: [*c]const abi_text.c.ke_glyph_metrics, glyph_count: u32, line_height: f32, ascent: f32, out_font: [*c]abi_ui_components.c.ke_ui_font_handle) callconv(.c) abi_result.c.ke_result {
     const out = out_font orelse return R.code(error.InvalidArgument);
     out.* = abi_ui_components.c.KE_UI_FONT_NONE;
     if (self == null or key == null or (glyph_count != 0 and glyphs == null)) return R.code(error.InvalidArgument);
@@ -126,7 +124,10 @@ fn loadFont(ui: *UiState, key_slice: []const u8, atlas: abi_render_handles.c.ke_
 
     var slot: ?usize = null;
     for (ui.fonts.items, 0..) |f, i| {
-        if (!f.in_use) { slot = i; break; }
+        if (!f.in_use) {
+            slot = i;
+            break;
+        }
     }
     const idx = slot orelse blk: {
         try ui.fonts.append(gpa, .{});
@@ -194,7 +195,10 @@ fn shapeLabel(ui: *UiState, l_ptr: [*c]abi_ui_components.c.ke_label_component, b
             .dst_y = baseline_y - g.bearing_y,
             .dst_w = g.width,
             .dst_h = g.height,
-            .u0 = g.u0, .v0 = g.v0, .u1 = g.u1, .v1 = g.v1,
+            .u0 = g.u0,
+            .v0 = g.v0,
+            .u1 = g.u1,
+            .v1 = g.v1,
         };
         pen += g.advance_x;
         slot += 1;
@@ -230,13 +234,12 @@ fn uiSetFor(ui: *UiState, tex: abi_render_handles.c.ke_texture_handle) abi_rende
 
 /// The user pointer both systems receive is the `UiState` itself, set by `ke_render_ui_create`.
 inline fn moduleOf(user: ?*anyopaque) *UiState {
-    return @alignCast(@ptrCast(user.?));
+    return @ptrCast(@alignCast(user.?));
 }
 
 /// Called by `system` for each quad and each glyph. A null texture is drawn with the white texture.
 /// Returns false when the vertex or batch list cannot grow.
-fn emitQuad(ui: *UiState, tex_in: abi_render_handles.c.ke_texture_handle,
-            x0: f32, y0: f32, x1: f32, y1: f32, tu0: f32, tv0: f32, tu1: f32, tv1: f32, color: [4]f32) bool {
+fn emitQuad(ui: *UiState, tex_in: abi_render_handles.c.ke_texture_handle, x0: f32, y0: f32, x1: f32, y1: f32, tu0: f32, tv0: f32, tu1: f32, tv1: f32, color: [4]f32) bool {
     const tex = if (tex_in.bits == abi_render_handles.c.KE_HANDLE_NONE) ui.core.*.white_texture.?(ui.core) else tex_in;
     const first: u32 = @intCast(ui.vertices.items.len);
     const need_new_batch = ui.batches.items.len == 0 or ui.batches.items[ui.batches.items.len - 1].texture.bits != tex.bits;
@@ -344,9 +347,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
         while (i < quad_segs.?[s].count) : (i += 1) {
             const q = quads[i];
             if (q.dst_w <= 0 or q.dst_h <= 0) continue;
-            emitted = emitQuad(ui, .{ .bits = q.texture_bits },
-                q.dst_x, q.dst_y, q.dst_x + q.dst_w, q.dst_y + q.dst_h,
-                q.u0, q.v0, q.u1, q.v1, q.color);
+            emitted = emitQuad(ui, .{ .bits = q.texture_bits }, q.dst_x, q.dst_y, q.dst_x + q.dst_w, q.dst_y + q.dst_h, q.u0, q.v0, q.u1, q.v1, q.color);
             if (!emitted) break;
         }
     }
@@ -366,9 +367,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
             var gi: u32 = 0;
             while (gi < l.glyph_count) : (gi += 1) {
                 const g = l.glyphs[gi];
-                emitted = emitQuad(ui, tex,
-                    g.dst_x, g.dst_y, g.dst_x + g.dst_w, g.dst_y + g.dst_h,
-                    g.u0, g.v0, g.u1, g.v1, premul);
+                emitted = emitQuad(ui, tex, g.dst_x, g.dst_y, g.dst_x + g.dst_w, g.dst_y + g.dst_h, g.u0, g.v0, g.u1, g.v1, premul);
                 if (!emitted) break;
             }
         }
@@ -621,8 +620,8 @@ comptime {
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_ui_create, .{ .name = "render_ui", .slots = &.{"main", "render", "extraction", "service", "device", "frame"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_ui").setLogCallback) }),
-    part.of(ke_render_ui_systems_create, .{ .name = "render_ui_systems", .slots = &.{"ui"}, .hooks = &.{"render_prepare", "render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_ui").setLogCallback) }),
+    part.of(ke_render_ui_create, .{ .name = "render_ui", .slots = &.{ "main", "render", "extraction", "service", "device", "frame" }, .set_log = @ptrCast(&@import("log").Destination("ke_render_ui").setLogCallback) }),
+    part.of(ke_render_ui_systems_create, .{ .name = "render_ui_systems", .slots = &.{"ui"}, .hooks = &.{ "render_prepare", "render_queue" }, .set_log = @ptrCast(&@import("log").Destination("ke_render_ui").setLogCallback) }),
     part.of(@import("ui_nodes.zig").ke_ui_nodes_create, .{ .name = "ui_nodes", .slots = &.{"types"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_ui").setLogCallback) }),
 };
 

@@ -137,7 +137,7 @@ const GBufferModule = struct {
 const rc_MAX_SHADER_QUALIFIED = 128;
 
 inline fn moduleOf(user: ?*anyopaque) *GBufferModule {
-    return @alignCast(@ptrCast(user.?));
+    return @ptrCast(@alignCast(user.?));
 }
 
 /// "render.gbuffer.targets", in the render prepare set: makes the three targets the size of the
@@ -389,7 +389,7 @@ export fn ke_render_gbuffer_create(
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_gbuffer_create, .{ .name = "render_gbuffer", .slots = &.{"service", "device", "frame", "scene"}, .hooks = &.{"render_prepare", "render_queue"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_gbuffer").setLogCallback) }),
+    part.of(ke_render_gbuffer_create, .{ .name = "render_gbuffer", .slots = &.{ "service", "device", "frame", "scene" }, .hooks = &.{ "render_prepare", "render_queue" }, .set_log = @ptrCast(&@import("log").Destination("ke_render_gbuffer").setLogCallback) }),
 };
 
 /// The library's parts.
@@ -438,8 +438,8 @@ fn oneSegment(meshes: []const abi_render_components.c.ke_mesh_component, wts: []
     var seg = std.mem.zeroes(abi_ecs.c.ke_ecs_segment);
     const cols = &column_pool[column_pool_next % column_pool.len];
     column_pool_next += 1;
-    cols[0] = @constCast(@ptrCast(meshes.ptr));
-    cols[1] = @constCast(@ptrCast(wts.ptr));
+    cols[0] = @ptrCast(@constCast(meshes.ptr));
+    cols[1] = @ptrCast(@constCast(wts.ptr));
     seg.columns = cols[0..].ptr;
     seg.column_count = 2;
     seg.count = meshes.len;

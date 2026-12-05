@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 
 static string ScriptDir([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 var rootDir = Path.GetFullPath(Path.Combine(ScriptDir(), ".."));
@@ -17,10 +18,21 @@ var goldenDir = Path.Combine(rootDir, "tests", "visual", "golden", Platform);
 var outputDir = Path.Combine(rootDir, "build", "visual", Platform);
 Directory.CreateDirectory(outputDir);
 
+var pinned = Regex.Match(File.ReadAllText(Path.Combine(rootDir, "scripts", "ci", "Dockerfile")), @"^ARG APT_SNAPSHOT=(\S+)", RegexOptions.Multiline);
+if (!pinned.Success)
+{
+    Console.Error.WriteLine("scripts/ci/Dockerfile declares no ARG APT_SNAPSHOT, so the pinned ci image cannot be told apart");
+    return 2;
+}
+if (Environment.GetEnvironmentVariable("KE_CI_IMAGE_SNAPSHOT") != pinned.Groups[1].Value)
+{
+    Console.Error.WriteLine($"the goldens under tests/visual/golden/{Platform} are drawn by the driver of the ci image at apt snapshot {pinned.Groups[1].Value}, and this is not that image; run scripts/ci_local.cs (--rebuild-image when its image is older)");
+    return 2;
+}
 if (!File.Exists(SoftwareIcd))
 {
     Console.Error.WriteLine($"the goldens under tests/visual/golden/{Platform} are drawn by the pinned lavapipe driver, and {SoftwareIcd} is missing; run this inside the ci image (scripts/ci_local.cs)");
-    return 1;
+    return 2;
 }
 
 var failures = 0;

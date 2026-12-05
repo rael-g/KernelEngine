@@ -92,7 +92,7 @@ const Material = struct {
 };
 
 fn stateOf(self: [*c]abi_render_gpu.c.ke_render_resource_binder) *State {
-    return @alignCast(@ptrCast(self.*.handle));
+    return @ptrCast(@alignCast(self.*.handle));
 }
 
 fn handleOf(ptr: anytype) u64 {
@@ -539,7 +539,7 @@ fn newBinder(device: *abi_render_gpu.c.ke_gpu_device, io: *abi_io.c.ke_io, shade
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_resource_binder_grouped_create, .{ .name = "render_binder_grouped", .slots = &.{"device", "io"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_binder_grouped").setLogCallback) }),
+    part.of(ke_render_resource_binder_grouped_create, .{ .name = "render_binder_grouped", .slots = &.{ "device", "io" }, .set_log = @ptrCast(&@import("log").Destination("ke_render_binder_grouped").setLogCallback) }),
 };
 
 /// The library's parts.

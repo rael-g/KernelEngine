@@ -24,8 +24,8 @@ call C can reach the ECS, the renderer or the framework the same way.
 Native (Zig and vcpkg):
 
 ```bash
-zig build --prefix build/native --global-cache-dir build/zig-global
-zig build test --prefix build/native --global-cache-dir build/zig-global
+zig build --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global
+zig build test --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global
 ```
 
 Managed (.NET):

@@ -156,7 +156,7 @@ fn registerTexture(
 /// the State and writes nothing into it.
 fn loadModel(s: *State, path: [*c]const u8) R.Error!*abi_mesh_data.c.ke_model_data {
     if (path == null) {
-                return error.InvalidArgument;
+        return error.InvalidArgument;
     }
 
     const props = c.aiCreatePropertyStore();
@@ -170,7 +170,7 @@ fn loadModel(s: *State, path: [*c]const u8) R.Error!*abi_mesh_data.c.ke_model_da
     {
         const detail = c.aiGetErrorString();
         log.warn("{s}: {s}", .{ std.mem.span(path), if (detail != null) std.mem.span(detail) else "(no detail)" });
-                if (scene_c != null) c.aiReleaseImport(scene_c);
+        if (scene_c != null) c.aiReleaseImport(scene_c);
         return error.Io;
     }
     const scene = scene_c.*;
@@ -184,16 +184,16 @@ fn loadModel(s: *State, path: [*c]const u8) R.Error!*abi_mesh_data.c.ke_model_da
 
     const mat_count = scene.mNumMaterials;
     const mats = gpa.alloc(abi_mesh_data.c.ke_material_data, mat_count) catch {
-                return error.OutOfMemory;
+        return error.OutOfMemory;
     };
     const albedo_idx = gpa.alloc(i32, mat_count) catch {
         gpa.free(mats);
-                return error.OutOfMemory;
+        return error.OutOfMemory;
     };
     defer gpa.free(albedo_idx);
     const normal_idx = gpa.alloc(i32, mat_count) catch {
         gpa.free(mats);
-                return error.OutOfMemory;
+        return error.OutOfMemory;
     };
     defer gpa.free(normal_idx);
 
@@ -213,7 +213,7 @@ fn loadModel(s: *State, path: [*c]const u8) R.Error!*abi_mesh_data.c.ke_model_da
     const tex_count: u32 = @intCast(table.items.items.len);
     const texs = gpa.alloc(abi_mesh_data.c.ke_texture_data, tex_count) catch {
         gpa.free(mats);
-                return error.OutOfMemory;
+        return error.OutOfMemory;
     };
     for (table.items.items, 0..) |*ref, ti| {
         texs[ti] = std.mem.zeroes(abi_mesh_data.c.ke_texture_data);
@@ -237,7 +237,7 @@ fn loadModel(s: *State, path: [*c]const u8) R.Error!*abi_mesh_data.c.ke_model_da
     const meshes = gpa.alloc(abi_mesh_data.c.ke_mesh_data, mesh_count) catch {
         gpa.free(mats);
         gpa.free(texs);
-                return error.OutOfMemory;
+        return error.OutOfMemory;
     };
     for (0..mesh_count) |si| {
         const am = scene.mMeshes[si];
@@ -252,7 +252,7 @@ fn loadModel(s: *State, path: [*c]const u8) R.Error!*abi_mesh_data.c.ke_model_da
         gpa.free(mats);
         gpa.free(texs);
         gpa.free(meshes);
-                return error.OutOfMemory;
+        return error.OutOfMemory;
     };
     model.* = .{
         .meshes = meshes.ptr,

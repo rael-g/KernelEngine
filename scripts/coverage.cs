@@ -107,6 +107,7 @@ static class Coverage
         Run([
             "zig", "build", "coverage", "-Dcoverage",
             "--prefix", NativePrefix,
+            "--cache-dir", Path.Combine(BaseDir, "build", "zig-cache"),
             "--global-cache-dir", Path.Combine(BaseDir, "build", "zig-global"),
         ], check: false, cwd: BaseDir);
     }

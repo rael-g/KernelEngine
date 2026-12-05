@@ -110,12 +110,21 @@ pub fn plugin(b: *std.Build, description: Plugin) Built {
     }
 
     const lib = b.addLibrary(.{ .name = description.name, .root_module = modules.lib, .linkage = .dynamic });
+    if (target.result.ofmt == .elf) exportOnlyEngineSymbols(b, lib);
     b.getInstallStep().dependOn(&b.addInstallArtifact(lib, .{ .dest_dir = .{ .override = .{ .custom = "lib" } } }).step);
     const test_step = b.step("test", description.tests);
     const test_compile = b.addTest(.{ .name = description.name, .root_module = tests[0] });
     test_step.dependOn(&b.addRunArtifact(test_compile).step);
     coverage(b, description.name, test_compile, "src");
     return .{ .test_step = test_step, .extra = tests[1..] };
+}
+
+/// Keeps every symbol of `lib` but the `ke_` ones out of its export table. A workaround for Zig's
+/// own linker, which ignores a version script: the library is compiled with LLVM and linked by LLD.
+fn exportOnlyEngineSymbols(b: *std.Build, lib: *std.Build.Step.Compile) void {
+    lib.use_llvm = true;
+    lib.use_lld = true;
+    lib.setVersionScript(b.dependency("ke_build", .{}).path("exports.map"));
 }
 
 /// Measures `tests`, of the package `name`, over the directory `sources` of the package when the build is given the option `kcov`, the path of a kcov

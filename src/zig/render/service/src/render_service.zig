@@ -145,7 +145,6 @@ pub const CoreState = struct {
         return self.material_store.get(h.bits) orelse
             self.material_store.get(self.white_material.bits).?;
     }
-
 };
 
 /// The state behind a render service vtable.
@@ -362,7 +361,7 @@ fn prepare(core: *abi_render.c.ke_render_service) R.Error!void {
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_render_service_create, .{ .name = "render_service", .slots = &.{"device", "target", "io", "binder"}, .set_log = @ptrCast(&@import("log").Destination("ke_render_service").setLogCallback) }),
+    part.of(ke_render_service_create, .{ .name = "render_service", .slots = &.{ "device", "target", "io", "binder" }, .set_log = @ptrCast(&@import("log").Destination("ke_render_service").setLogCallback) }),
 };
 
 /// The library's parts.

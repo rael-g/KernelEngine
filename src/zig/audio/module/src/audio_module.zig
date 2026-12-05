@@ -12,7 +12,7 @@ comptime {
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(@import("sound.zig").ke_sound_create, .{ .name = "sound", .slots = &.{"ecs", "audio"}, .hooks = &.{"post_update"}, .set_log = @ptrCast(&@import("log").Destination("ke_audio_module").setLogCallback) }),
+    part.of(@import("sound.zig").ke_sound_create, .{ .name = "sound", .slots = &.{ "ecs", "audio" }, .hooks = &.{"post_update"}, .set_log = @ptrCast(&@import("log").Destination("ke_audio_module").setLogCallback) }),
     part.of(@import("audio_nodes.zig").ke_audio_nodes_create, .{ .name = "audio_nodes", .slots = &.{"types"}, .set_log = @ptrCast(&@import("log").Destination("ke_audio_module").setLogCallback) }),
 };
 

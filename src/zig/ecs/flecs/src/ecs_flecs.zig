@@ -165,7 +165,6 @@ fn freeRegistered(rq: *const RegisteredQuery) void {
     heap.gpa.free(rq.without);
 }
 
-
 /// The state behind `api.handle`, made by `ke_ecs_flecs_create` and freed by `destroy`. The world
 /// has two sources of entity ids that never meet: flecs's own allocator, moved to start at
 /// the `reserved_id_capacity` setting and serving `entityCreate`, and the pool of ids from
@@ -1063,7 +1062,6 @@ fn destroy(self_in: ?*abi_ecs.c.ke_ecs) callconv(.c) void {
 
 /// The factory the plugin exports. Its settings are read once through `Settings`. A failure after the world exists finalizes it and frees the state,
 /// leaving the handle zeroed.
-
 /// Slot `pair`. A pair id is flecs's own pair of the relation's component entity and the target, or
 /// flecs's wildcard for KE_ENTITY_WILDCARD.
 fn pair(self_in: ?*abi_ecs.c.ke_ecs, relation: abi_ecs.c.ke_component_id, target: abi_ecs.c.ke_entity, out_cid: ?*abi_ecs.c.ke_component_id) callconv(.c) abi_result.c.ke_result {

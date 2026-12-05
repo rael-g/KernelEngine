@@ -18,7 +18,7 @@ pub fn build(b: *std.Build) void {
         defaultTriplet(b, root, b.graph.host.result);
 
     const tools_dir = b.pathJoin(&.{ root, "build", "tools" });
-    const zig_cache_dir = b.pathJoin(&.{ root, ".zig-cache" });
+    const zig_cache_dir = b.pathJoin(&.{ root, "build", "zig-cache" });
 
     const vcpkg_tool_version = "2026-07-13";
     const vcpkg_dir_default = b.pathJoin(&.{ tools_dir, b.fmt("vcpkg-{s}", .{vcpkg_tool_version}) });
@@ -209,7 +209,6 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     }, &.{}, .has_tests);
 
-
     _ = ctx.member("ke_job_system_enki", .{
         .target = target,
         .optimize = optimize,
@@ -243,7 +242,6 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     }, &.{}, .has_tests);
-
 
     _ = ctx.member("ke_framework", .{
         .target = target,
@@ -1087,10 +1085,9 @@ const Ctx = struct {
         return steps.toOwnedSlice(b.allocator) catch @panic("OOM");
     }
 
-    /// Invokes `zig build --prefix <shared prefix> <extra args>` in `dir`.
-    /// Every plugin's own build.zig installs its .so to "lib" under whatever
-    /// --prefix it is given, so pointing every invocation at the same prefix
-    /// makes them all land in one directory.
+    /// Takes the plugin `name` as a dependency of this graph, given `args`, and installs its library
+    /// under `lib`. The library is built after the ports and after `deps`, and a plugin with
+    /// `.has_tests` joins the `test` step.
     fn member(ctx: *Ctx, name: []const u8, args: anytype, deps: []const *std.Build.Step, tests: Tests) *std.Build.Step.InstallArtifact {
         const b = ctx.b;
         const dependency = if (ctx.kcov) |kcov| b.dependency(name, withKcov(args, kcov)) else b.dependency(name, args);

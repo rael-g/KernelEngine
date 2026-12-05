@@ -12,6 +12,7 @@ RUN apt-get update \
         ca-certificates curl git unzip zip tar xz-utils build-essential cmake ninja-build \
         pkg-config xorg-dev libgl1-mesa-dev libglu1-mesa-dev libicu74 mesa-vulkan-drivers \
     && rm -rf /var/lib/apt/lists/*
+ENV KE_CI_IMAGE_SNAPSHOT=${APT_SNAPSHOT}
 
 ARG ZIG_VERSION=0.16.0
 RUN curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/zig-x86_64-linux-${ZIG_VERSION}.tar.xz" | tar -xJ -C /opt \

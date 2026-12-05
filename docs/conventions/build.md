@@ -58,7 +58,7 @@ Everything a build fetches or produces is under `build/`, apart from the `zig-pk
 | `build/zig-global/` | Zig's global cache, when the root build is given `--global-cache-dir build/zig-global`, as `scripts/verify.cs` gives it; the vcpkg ports' `zig cc` is always given it |
 | `build/nuget/packages/` | NuGet's global packages folder, set by `nuget.config` at the repository root |
 | `build/nuget/http-cache/` | NuGet's HTTP cache, set by `scripts/verify.cs` for the commands it runs |
-| `.zig-cache/` at the root | the local cache of Zig, in its default place; the vcpkg ports' `zig cc` is given the same directory. `zig-pkg/` beside it is where Zig unpacks packages declared by URL |
+| `build/zig-cache/` | Zig's local cache, when the root build is given `--cache-dir build/zig-cache`, as `scripts/verify.cs`, `scripts/coverage.cs` and `scripts/check_sdk.cs` give it; the vcpkg ports' `zig cc` is always given it. The `zig-cache` stage of `scripts/verify.cs` deletes it past a size ceiling, and every `.zig-cache` under `src/` (`scripts/trim_zig_cache.cs`). A `zig build` typed without the option caches into `.zig-cache/` beside the invocation |
 | `<--prefix>/lib`, `/bin`, `/gen` | plugin libraries, executables, generated shader output |
 
 `--prefix` is the install root the caller picks. The root installs every plugin's library under
@@ -94,6 +94,15 @@ not importable. Its options are only the paths of the third-party libraries it w
 A plugin that links another plugin's library takes it from `<--prefix>/lib`, so the root makes its
 compile step wait for the steps listed in the `deps` argument of `Ctx.member`:
 the install steps of the plugins it links, and the fetch or shader steps it reads the output of.
+
+## What a plugin library exports
+
+On Linux `ke_build.plugin` gives every library the version script `src/zig/build/exports.map`, which keeps
+only the `ke_` symbols in its export table, so the third-party code a plugin compiles in is not offered to a
+host or to another library. As a workaround for Zig's own linker, which ignores a version script, the
+library is compiled with LLVM and linked by LLD. `scripts/check_exports.cs` reads every library the root
+build declares under `build/native/lib` and fails when one exports a symbol the headers under its
+plugin's `include/` do not declare. It reads ELF only; the Windows DLLs are not checked.
 
 ## Tests
 

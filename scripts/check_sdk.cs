@@ -27,7 +27,7 @@ if (vcpkg is null)
 {
     var info = new ProcessStartInfo(file) { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = rootDir };
     foreach (var a in args) info.ArgumentList.Add(a);
-    info.Environment["ZIG_LOCAL_CACHE_DIR"] = Path.Combine(rootDir, ".zig-cache");
+    info.Environment["ZIG_LOCAL_CACHE_DIR"] = Path.Combine(rootDir, "build", "zig-cache");
     info.Environment["ZIG_GLOBAL_CACHE_DIR"] = Path.Combine(rootDir, "build", "zig-global");
     using var process = Process.Start(info)!;
     var stdout = process.StandardOutput.ReadToEndAsync();
@@ -48,10 +48,13 @@ var cmake = Fetch("cmake");
 var ninja = Fetch("ninja");
 if (cmake is null || ninja is null) return 2;
 
+if (Directory.Exists(buildDir)) Directory.Delete(buildDir, recursive: true);
+
 var configure = Run(cmake, [
     "-S", Path.Combine(rootDir, "examples", "c", "pong"), "-B", buildDir, "-G", "Ninja",
     $"-DCMAKE_MAKE_PROGRAM={ninja}", $"-DCMAKE_PREFIX_PATH={prefix}",
-    "-DCMAKE_C_COMPILER=zig", "-DCMAKE_C_COMPILER_ARG1=cc"]);
+    "-DCMAKE_C_COMPILER=zig", "-DCMAKE_C_COMPILER_ARG1=cc",
+    "-DCMAKE_LINK_DEPENDS_USE_LINKER=OFF"]);
 if (configure.Code != 0)
 {
     Console.Error.WriteLine($"FAIL configuring the C Pong against the SDK:\n{configure.Output}");

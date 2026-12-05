@@ -322,7 +322,7 @@ pub fn tryGetMaterial(self: [*c]abi_render.c.ke_render_service, key: [*c]const u
 /// Runs from the mesh cache when the last reference goes. Removes the slot and destroys both
 /// buffers; a handle already removed does nothing.
 pub fn destroyMeshResource(handle: abi_resource_cache.c.ke_resource_handle, ctx: ?*anyopaque) callconv(.c) void {
-    const st: *rc.CoreState = @alignCast(@ptrCast(ctx));
+    const st: *rc.CoreState = @ptrCast(@alignCast(ctx));
     if (st.mesh_store.remove(handle)) |m| {
         st.device.destroy_buffer.?(st.device, m.vbo);
         st.device.destroy_buffer.?(st.device, m.ibo);
@@ -332,7 +332,7 @@ pub fn destroyMeshResource(handle: abi_resource_cache.c.ke_resource_handle, ctx:
 /// Runs from the texture cache when the last reference goes. Removes the slot and destroys the
 /// view and the texture; a handle already removed does nothing.
 pub fn destroyTextureResource(handle: abi_resource_cache.c.ke_resource_handle, ctx: ?*anyopaque) callconv(.c) void {
-    const st: *rc.CoreState = @alignCast(@ptrCast(ctx));
+    const st: *rc.CoreState = @ptrCast(@alignCast(ctx));
     if (st.texture_store.remove(handle)) |t| {
         st.device.destroy_texture_view.?(st.device, t.view);
         st.device.destroy_texture.?(st.device, t.tex);
@@ -342,7 +342,7 @@ pub fn destroyTextureResource(handle: abi_resource_cache.c.ke_resource_handle, c
 /// Runs from the material cache's release when the last reference goes. Besides the slot and the
 /// GPU objects, it releases the two textures the material retained at creation.
 pub fn destroyMaterialResource(handle: abi_resource_cache.c.ke_resource_handle, ctx: ?*anyopaque) callconv(.c) void {
-    const st: *rc.CoreState = @alignCast(@ptrCast(ctx));
+    const st: *rc.CoreState = @ptrCast(@alignCast(ctx));
     if (st.material_store.remove(handle)) |m| {
         st.binder.destroy_material.?(st.binder, m.binding);
         _ = st.texture_cache.release.?(st.texture_cache, m.albedo.bits);

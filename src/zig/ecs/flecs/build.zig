@@ -6,7 +6,7 @@ pub fn build(b: *std.Build) void {
         .name = "ke_ecs_flecs",
         .root = "src/ecs_flecs.zig",
         .abi = &.{ "abi_part", "abi_ecs_variant", "abi_asset_resolver", "abi_ecs", "abi_ecs_flecs_factory", "abi_math", "abi_result", "abi_settings" },
-        .packages = &.{ .{ .name = "part", .dependency = "ke_part", .module = "part" }, .{ .name = "settings_schema", .dependency = "ke_settings_schema", .module = "settings_schema" }},
+        .packages = &.{ .{ .name = "part", .dependency = "ke_part", .module = "part" }, .{ .name = "settings_schema", .dependency = "ke_settings_schema", .module = "settings_schema" } },
         .common = &.{"heap"},
         .translations = &.{.{ .name = "c", .header = "src/c.h" }},
         .third_party = thirdParty,

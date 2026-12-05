@@ -45,6 +45,8 @@ Each `NativeDep` becomes a `None` item pointing at
 
 The managed side reads `build/native/lib` unless `NativePrefix` is given to the build, so the two agree
 when the native build ran with `--prefix build/native` or `NativePrefix` names the prefix it ran with.
+`KernelEngine.Sdk.Defaults` takes the compiled shaders and the fonts it copies from `$(NativePrefix)/bin`,
+so they follow the same property.
 
 ## What reaches an executable
 

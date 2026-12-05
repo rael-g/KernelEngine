@@ -5,18 +5,21 @@ using System.Runtime.CompilerServices;
 
 static string ScriptDir([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 var rootDir = Path.GetFullPath(Path.Combine(ScriptDir(), ".."));
-var nativeArgs = new[] { "--prefix", "build/native", "--global-cache-dir", "build/zig-global" };
+var nativeArgs = new[] { "--prefix", "build/native", "--cache-dir", "build/zig-cache", "--global-cache-dir", "build/zig-global" };
 
 var stages = new Dictionary<string, Func<List<Step>>>
 {
+    ["zig-cache"] = TrimZigCache,
     ["build"] = () => [new Step("zig build", "zig", ["build", "--summary", "all", .. nativeArgs]), new Step("dotnet build", "dotnet", ["build", "KernelEngine.slnx", "--no-incremental"])],
     ["test-native"] = () => [new Step("zig build test", "zig", ["build", "test", .. nativeArgs])],
     ["test-managed"] = () => [new Step("dotnet test", "dotnet", ["test", "KernelEngine.slnx"])],
+    ["exports"] = () => [new Step("check_exports.cs", "dotnet", ["run", "scripts/check_exports.cs"])],
     ["sdk"] = () => [new Step("check_sdk.cs", "dotnet", ["run", "scripts/check_sdk.cs"])],
     ["smoke"] = () => [new Step("19_node_stress", "dotnet", ["run", "--project", "tests/stress/node_stress/node_stress.csproj", "--", "--ticks", "60"])],
-    ["test-windows"] = () => [new Step("zig build test windows", "zig", ["build", "test", "-Dtarget=x86_64-windows-gnu", "-fwine", "--prefix", "build/cross-windows", "--global-cache-dir", "build/zig-global"])],
+    ["test-windows"] = () => [new Step("zig build test windows", "zig", ["build", "test", "-Dtarget=x86_64-windows-gnu", "-fwine", "--prefix", "build/cross-windows", "--cache-dir", "build/zig-cache", "--global-cache-dir", "build/zig-global"])],
     ["test-managed-windows"] = ManagedWindowsTests,
     ["gates"] = Gates,
+    ["zig-fmt"] = ZigFormat,
     ["docs"] = () =>
     [
         new Step("zig build docs", "zig", ["build", "docs", .. nativeArgs]),
@@ -26,9 +29,9 @@ var stages = new Dictionary<string, Func<List<Step>>>
     ],
     ["visual"] = () => [new Step("visual", "dotnet", ["run", "scripts/visual.cs", .. args.Where(a => a == "--update")])],
     ["capture"] = () => [new Step("capture", "dotnet", ["run", "scripts/capture.cs", .. args.Where(a => a == "--update")])],
-    ["cross-windows"] = () => [new Step("zig build windows", "zig", ["build", "-Dtarget=x86_64-windows-gnu", "--prefix", "build/cross-windows", "--global-cache-dir", "build/zig-global"])],
+    ["cross-windows"] = () => [new Step("zig build windows", "zig", ["build", "-Dtarget=x86_64-windows-gnu", "--prefix", "build/cross-windows", "--cache-dir", "build/zig-cache", "--global-cache-dir", "build/zig-global"])],
 };
-string[] order = ["build", "test-native", "test-managed", "smoke", "sdk", "gates", "docs", "visual", "capture", "cross-windows", "test-windows", "test-managed-windows"];
+string[] order = ["zig-cache", "build", "test-native", "test-managed", "smoke", "exports", "sdk", "gates", "zig-fmt", "docs", "visual", "capture", "cross-windows", "test-windows", "test-managed-windows"];
 
 var selected = args.Where(a => !a.StartsWith("--")).ToList();
 if (selected.Count == 0 || selected.Contains("all")) selected = [.. order.Where(s => s is not ("capture" or "cross-windows" or "test-windows" or "test-managed-windows"))];
@@ -60,6 +63,13 @@ foreach (var (name, seconds, exit) in results)
 Console.WriteLine($"{"",5}{"total",-40} {results.Sum(r => r.Seconds),7:F1}s");
 return results.Any(r => r.Exit != 0) ? 1 : 0;
 
+List<Step> TrimZigCache()
+{
+    const string option = "--zig-cache-ceiling-gib=";
+    var ceiling = args.LastOrDefault(a => a.StartsWith(option));
+    return [new Step("trim_zig_cache.cs", "dotnet", ["run", "scripts/trim_zig_cache.cs", .. ceiling is null ? Array.Empty<string>() : ["--", "--ceiling-gib", ceiling[option.Length..]]])];
+}
+
 List<Step> ManagedWindowsTests()
 {
     var windowsDotnet = Environment.GetEnvironmentVariable("DOTNET_WINDOWS_ROOT");
@@ -88,6 +98,18 @@ List<Step> Gates() =>
         .Select(f => new Step(Path.GetFileName(f), "dotnet", ["run", f])),
     new Step("dotnet format", "dotnet", ["format", "KernelEngine.slnx", "--verify-no-changes"]),
 ];
+
+List<Step> ZigFormat()
+{
+    string[] skipped = ["abi", "third_party", ".zig-cache", "zig-out", "zig-pkg", "bin", "obj"];
+    var files = new[] { "src", "examples", "scripts", "tests" }
+        .SelectMany(dir => Directory.EnumerateFiles(Path.Combine(rootDir, dir), "*.*", SearchOption.AllDirectories))
+        .Concat(Directory.EnumerateFiles(rootDir))
+        .Select(f => Path.GetRelativePath(rootDir, f))
+        .Where(f => (f.EndsWith(".zig") || f.EndsWith(".zon")) && !f.Split(Path.DirectorySeparatorChar).SkipLast(1).Any(skipped.Contains))
+        .Order();
+    return [new Step("zig fmt --check", "zig", ["fmt", "--check", .. files])];
+}
 
 int Run(Step step)
 {
