@@ -810,6 +810,7 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ src_zig, "render/scene/include" }),
         b.pathJoin(&.{ src_zig, "render/ui/include" }),
         b.pathJoin(&.{ src_zig, "audio/module/include" }),
+        b.pathJoin(&.{ src_zig, "audio/miniaudio/include" }),
         b.pathJoin(&.{ src_zig, "physics/box2d/include" }),
         b.pathJoin(&.{ src_zig, "scheduling/runner_headless/include" }),
         b.pathJoin(&.{ src_zig, "scheduling/schedule/include" }),
@@ -833,6 +834,7 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_scene") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_ui") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_module") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_miniaudio") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_headless") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_schedule") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_scheduler") }),
@@ -846,6 +848,7 @@ pub fn build(b: *std.Build) void {
     }, &.{ctx.plugins_step});
     const pong_headless_dir = b.pathJoin(&.{ root, "tests/integration/c/pong_headless" });
     const pong_headless_files = [_]*std.Build.Step{
+        &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ root, "examples/assets/sounds" }) }, .install_dir = .bin, .install_subdir = "pong_headless/assets/sounds" }).step,
         &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ pong_headless_dir, "Project" }) }, "bin/pong_headless/Project").step,
         &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ pong_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "pong_headless/scenes" }).step,
     };
