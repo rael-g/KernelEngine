@@ -32,9 +32,9 @@ same headers, driven by `scripts/api_domains.json`. Neither output is edited by 
 
 **Layer 4 reaches native code through layer 3.** The managed projects copy the plugin libraries
 from `build/native/lib` (`NativeDependencies.targets`); game code starts from the SDK: a
-`KernelEngineHost` opens an assembly, adds the parts of the libraries the host links, writes the standard
-composition over them (`ke_composition_standard`, `src/zig/assembly/standard/`) and the project file's
-`[composition]` table, and creates every instance when it starts.
+`KernelEngineHost` opens an assembly, adds the parts of the libraries the host links, the project file's
+`[composition]` table and what the game composes (the SDK's templates, `src/zig/assembly/templates/`, and its own
+instances), and creates every instance when it starts.
 
 ## Source the plugins share
 

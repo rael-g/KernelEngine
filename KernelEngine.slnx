@@ -38,7 +38,6 @@
     <Project Path="src/csharp/assembly/KernelEngine.Assembly/KernelEngine.Assembly.csproj" />
     <Project Path="src/csharp/assembly/KernelEngine.Assembly.Default/KernelEngine.Assembly.Default.csproj" />
     <Project Path="src/csharp/assembly/KernelEngine.Assembly.Toml/KernelEngine.Assembly.Toml.csproj" />
-    <Project Path="src/csharp/assembly/KernelEngine.Assembly.Standard/KernelEngine.Assembly.Standard.csproj" />
     <Project Path="src/csharp/assembly/KernelEngine.Assembly.Templates/KernelEngine.Assembly.Templates.csproj" />
     <Project Path="src/csharp/scheduling/KernelEngine.Runner/KernelEngine.Runner.csproj" />
     <Project Path="src/csharp/scheduling/KernelEngine.Runner.Headless/KernelEngine.Runner.Headless.csproj" />

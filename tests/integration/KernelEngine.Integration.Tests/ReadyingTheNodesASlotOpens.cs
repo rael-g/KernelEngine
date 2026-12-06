@@ -1,3 +1,4 @@
+using KernelEngine.Assembly.Templates;
 using KernelEngine.Framework;
 using KernelEngine.Framework.Nodes;
 using KernelEngine.Framework.Nodes.Native;
@@ -33,7 +34,13 @@ public class ReadyingTheNodesASlotOpens
 
         public Headless()
         {
-            _services = new ServiceCollection().AddDefaultKernelEngine(AppContext.BaseDirectory, headless: true).BuildServiceProvider();
+            _services = new ServiceCollection().AddDefaultKernelEngine(AppContext.BaseDirectory, assembly =>
+{
+    using (var runtime = new TemplateRuntimeComposition()) runtime.Compose(assembly);
+    using (var physics = new TemplatePhysics2DComposition()) physics.Compose(assembly);
+    assembly.AddInstance("input", "input_default", null!);
+    assembly.AddInstance("runner", "runner_headless", "runner");
+}).BuildServiceProvider();
             var host = _services.GetRequiredService<KernelEngineHost>();
             host.Start();
             Types = _services.GetRequiredKeyedService<INodeTypes>("node_types");

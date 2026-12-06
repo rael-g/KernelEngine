@@ -1,6 +1,8 @@
 #include "pong.h"
 
 #include <kernel_engine/assembly/default/assembly_default_create.h>
+#include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
+#include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
 #include <kernel_engine/async/enki/async_enki_parts.h>
 #include <kernel_engine/audio/module/audio_module_parts.h>
 #include <kernel_engine/configuration/configuration_create.h>
@@ -28,6 +30,7 @@
 enum { PATH_CAPACITY = 4096 };
 
 typedef const ke_part *(*parts_fn)(size_t *out_count);
+typedef ke_result (*template_fn)(ke_composition_handle *out);
 
 static pong_game game;
 static int scores_seen;
@@ -103,66 +106,17 @@ static void compose(ke_assembly *a)
     for (size_t i = 0; i < sizeof libraries / sizeof libraries[0]; ++i) add_parts(a, libraries[i]);
     check("add_part", a->add_part(a, &pong_part));
 
-    static const char *const instances[][3] = {
-        { "job", "job_system_enki", "job" },
-        { "async", "async_enki", "async" },
-        { "io", "io_std", "io" },
-        { "input", "input_default", NULL },
-        { "world", "ecs_flecs", "ecs" },
-        { "startup", "schedule", "schedule" },
-        { "pre_update", "schedule", "schedule" },
-        { "fixed_pre_update", "schedule", "schedule" },
-        { "fixed_update", "schedule", "schedule" },
-        { "fixed_post_update", "schedule", "schedule" },
-        { "update", "schedule", "schedule" },
-        { "post_update", "schedule", "schedule" },
-        { "shutdown", "schedule", "schedule" },
-        { "scheduler", "scheduler", "scheduler" },
-        { "layout", "scheduler_layout", NULL },
-        { "scene_tree", "scene_tree", NULL },
-        { "hierarchy", "scene_hierarchy", NULL },
-        { "physics", "physics_2d_box2d", "physics" },
-        { "bodies", "physics_body2d", NULL },
-        { "actions", "input_actions", "actions" },
-        { "action_evaluation", "input_actions_evaluation", NULL },
-        { "node_types", "node_types", NULL },
-        { "node_systems", "node_types_systems", NULL },
-        { "spatial_nodes", "spatial_nodes", NULL },
-        { "render_nodes", "render_nodes", NULL },
-        { "ui_nodes", "ui_nodes", NULL },
-        { "audio_nodes", "audio_nodes", NULL },
-        { "physics_nodes", "physics_nodes", NULL },
-        { "pong_nodes", "pong_nodes", NULL },
-        { "assets", "asset_resolver", NULL },
-        { "scene_files", "scene_files", "scene_files" },
-        { "runner", "runner_headless", "runner" },
-    };
-    for (size_t i = 0; i < sizeof instances / sizeof instances[0]; ++i)
-        check("add_instance", a->add_instance(a, instances[i][0], instances[i][1], instances[i][2]));
-
-    static const char *const cadences[][2] = {
-        { "startup", "startup" },       { "every_tick", "pre_update" }, { "fixed", "fixed_pre_update" },
-        { "fixed", "fixed_update" },     { "fixed", "fixed_post_update" }, { "every_tick", "update" },
-        { "every_tick", "post_update" }, { "shutdown", "shutdown" },
-    };
-    for (size_t i = 0; i < sizeof cadences / sizeof cadences[0]; ++i) check("bind", a->bind(a, "layout", cadences[i][0], cadences[i][1]));
-
-    static const char *const phases[] = {
-        "startup", "pre_update", "fixed_pre_update", "fixed_update", "fixed_post_update", "update", "post_update", "shutdown",
-    };
-    for (size_t i = 1; i < sizeof phases / sizeof phases[0]; ++i) check("order", a->order(a, "layout", NULL, phases[i - 1], phases[i]));
-
-    static const char *const hooks[][3] = {
-        { "hierarchy", "post_update", "post_update" },
-        { "action_evaluation", "pre_update", "pre_update" },
-        { "node_systems", "pre_update", "pre_update" },
-        { "node_systems", "fixed_update", "fixed_update" },
-        { "node_systems", "update", "update" },
-        { "node_systems", "post_update", "post_update" },
-        { "bodies", "fixed_post_update", "fixed_post_update" },
-        { "scene_files", "first_scene", "startup" },
-    };
-    for (size_t i = 0; i < sizeof hooks / sizeof hooks[0]; ++i) check("bind", a->bind(a, hooks[i][0], hooks[i][1], hooks[i][2]));
+    static const template_fn templates[] = { ke_composition_template_runtime_create, ke_composition_template_physics2d_create };
+    for (size_t i = 0; i < sizeof templates / sizeof templates[0]; ++i)
+    {
+        ke_composition_handle template_handle;
+        check("template", templates[i](&template_handle));
+        check("compose", template_handle.ref->compose(template_handle.ref, a));
+        template_handle.destroy(template_handle.ref);
+    }
+    check("add_instance", a->add_instance(a, "input", "input_default", NULL));
+    check("add_instance", a->add_instance(a, "pong_nodes", "pong_nodes", NULL));
+    check("add_instance", a->add_instance(a, "runner", "runner_headless", "runner"));
 }
 
 static void *instance_of(ke_assembly *a, const char *name, const char *contract)

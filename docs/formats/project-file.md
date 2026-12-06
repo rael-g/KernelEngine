@@ -23,8 +23,8 @@ the key (`settings_schema`, `src/zig/configuration/settings_schema/settings_sche
 Each part is made with its section as `ke_settings` and reads the keys its contract declares
 (`KE_<DOMAIN>_SETTING_*`) and those its plugin declares in its settings struct, with the plugin's
 default for an absent key. Which section an instance reads is the `section` of the instance in the composition
-(`windowed`, `src/zig/assembly/standard/src/composition_standard.zig`); an instance with none reads empty
-settings. The sections of the standard composition:
+(the templates in `src/zig/assembly/templates/src/composition_templates.zig`, or the game's own); an instance
+with none reads empty settings. The sections of the templates:
 
 | section | instance | keys |
 |---|---|---|

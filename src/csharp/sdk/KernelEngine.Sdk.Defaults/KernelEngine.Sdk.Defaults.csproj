@@ -23,7 +23,7 @@
     <ProjectReference Include="..\..\asset\KernelEngine.Text.StbTrueType\KernelEngine.Text.StbTrueType.csproj" />
     <ProjectReference Include="..\..\assembly\KernelEngine.Assembly.Default\KernelEngine.Assembly.Default.csproj" />
     <ProjectReference Include="..\..\assembly\KernelEngine.Assembly.Toml\KernelEngine.Assembly.Toml.csproj" />
-    <ProjectReference Include="..\..\assembly\KernelEngine.Assembly.Standard\KernelEngine.Assembly.Standard.csproj" />
+    <ProjectReference Include="..\..\assembly\KernelEngine.Assembly.Templates\KernelEngine.Assembly.Templates.csproj" />
     <ProjectReference Include="..\..\framework\KernelEngine.Framework\KernelEngine.Framework.csproj" />
     <ProjectReference Include="..\..\input\KernelEngine.Input\KernelEngine.Input.csproj" />
     <ProjectReference Include="..\..\physics\KernelEngine.Physics\KernelEngine.Physics.csproj" />

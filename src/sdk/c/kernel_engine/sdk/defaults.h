@@ -2,7 +2,6 @@
 #define KERNEL_ENGINE_SDK_DEFAULTS_H_
 
 #include <kernel_engine/assembly/default/assembly_default_create.h>
-#include <kernel_engine/assembly/standard/composition_standard_create.h>
 #include <kernel_engine/assembly/toml/assembly_toml_create.h>
 #include <kernel_engine/async/enki/async_enki_parts.h>
 #include <kernel_engine/audio/miniaudio/audio_miniaudio_parts.h>
@@ -81,18 +80,13 @@ static inline ke_result ke_sdk_default_parts(ke_assembly *a)
 }
 
 /**
- * Adds the default parts to the assembly of @p host, writes the standard composition with a window over them
- * (ke_composition_standard_create), then adds the table `[composition]` of the project file, when there is one. The
- * game adds its own parts and instances after it.
+ * Adds the default parts to the assembly of @p host, then the table `[composition]` of the project file, when there
+ * is one. It writes no composition of its own: the game adds the templates and its own instances after it.
  */
 static inline ke_result ke_sdk_defaults_compose(ke_sdk_host *host)
 {
     ke_assembly *a = host->assembly.ref;
     ke_result made = ke_sdk_default_parts(a);
-    ke_composition_handle standard = { 0 };
-    if (made == KE_OK) made = ke_composition_standard_create(&standard);
-    if (made == KE_OK) made = standard.ref->compose(standard.ref, a);
-    if (standard.destroy) standard.destroy(standard.ref);
     ke_file_stat stat;
     if (made != KE_OK || host->files.ref->stat(host->files.ref, host->project_file, &stat) != KE_OK) return made;
     ke_composition_source_handle project = { 0 };
