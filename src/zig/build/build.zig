@@ -142,7 +142,7 @@ pub fn coverage(b: *std.Build, name: []const u8, tests: *std.Build.Step.Compile,
     run.addArg("--skip-solibs");
     const root = b.build_root.path orelse ".";
     const from = std.mem.lastIndexOf(u8, root, "/src/zig/") orelse 0;
-    run.addArg(b.fmt("--include-pattern={s}/{s}{s},{s}/third_party/,/src/c/,/src/sdk/c/", .{ root[from..], sources, if (sources.len > 0) "/" else "", root[from..] }));
+    run.addArg(b.fmt("--include-pattern={s}/{s}{s},/src/c/,/src/sdk/c/", .{ root[from..], sources, if (sources.len > 0) "/" else "" }));
     const report = run.addOutputDirectoryArg("coverage");
     run.addArtifactArg(tests);
     b.addNamedLazyPath("coverage", report);
