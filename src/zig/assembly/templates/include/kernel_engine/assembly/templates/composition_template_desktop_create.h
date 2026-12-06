@@ -18,7 +18,7 @@ extern "C"
 #endif
 
 /**
- * Creates the template `desktop`, meant to be added after `runtime`: input, the second world and the render
+ * Creates the template `desktop`, meant to be added after `runtime`: the second world and the render
  * schedules with their binds and orders on the instance `layout`, the extraction, a GLFW window with a WebGPU
  * device and window target, the renderer with its passes, fonts, the UI and labels, audio, sound, and the instance
  * `runner` over the window.

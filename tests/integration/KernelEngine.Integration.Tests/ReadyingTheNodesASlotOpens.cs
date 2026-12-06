@@ -38,7 +38,6 @@ public class ReadyingTheNodesASlotOpens
 {
     using (var runtime = new TemplateRuntimeComposition()) runtime.Compose(assembly);
     using (var physics = new TemplatePhysics2DComposition()) physics.Compose(assembly);
-    assembly.AddInstance("input", "input_default", null!);
     assembly.AddInstance("runner", "runner_headless", "runner");
 }).BuildServiceProvider();
             var host = _services.GetRequiredService<KernelEngineHost>();

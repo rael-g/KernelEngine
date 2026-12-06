@@ -114,7 +114,6 @@ static void compose(ke_assembly *a)
         check("compose", template_handle.ref->compose(template_handle.ref, a));
         template_handle.destroy(template_handle.ref);
     }
-    check("add_instance", a->add_instance(a, "input", "input_default", NULL));
     check("add_instance", a->add_instance(a, "pong_nodes", "pong_nodes", NULL));
     check("add_instance", a->add_instance(a, "runner", "runner_headless", "runner"));
 }

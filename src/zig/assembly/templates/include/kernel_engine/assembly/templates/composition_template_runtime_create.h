@@ -18,7 +18,7 @@ extern "C"
 #endif
 
 /**
- * Creates the template `runtime`: the job and async systems, I/O, the world and the schedules of every phase laid out on
+ * Creates the template `runtime`: the job and async systems, I/O, input, the world and the schedules of every phase laid out on
  * the scheduler, the scene tree and its hierarchy, input actions, node types with every domain's node pack, assets
  * and scene files, and the default of ke_ecs set to the instance `world`. The world reads the project file's
  * section `ecs`, the schedules the section `schedule`, and every other instance that reads settings the section of

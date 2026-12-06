@@ -47,6 +47,7 @@ const runtime: Template = .{
         .{ .name = "job", .part = "job_system_enki", .section = "job" },
         .{ .name = "async", .part = "async_enki", .section = "async" },
         .{ .name = "io", .part = "io_std", .section = "io" },
+        .{ .name = "input", .part = "input_default" },
         .{ .name = "world", .part = "ecs_flecs", .section = "ecs" },
         .{ .name = "startup", .part = "schedule", .section = "schedule" },
         .{ .name = "pre_update", .part = "schedule", .section = "schedule" },
@@ -77,7 +78,6 @@ const runtime: Template = .{
 
 const desktop: Template = .{
     .instances = &.{
-        .{ .name = "input", .part = "input_default" },
         .{ .name = "render_world", .part = "ecs_flecs", .section = "ecs" },
         .{ .name = "render_begin", .part = "schedule", .section = "schedule", .bind = &.{.{ .slot = "ecs", .targets = &.{"render_world"} }} },
         .{ .name = "render_prepare", .part = "schedule", .section = "schedule", .bind = &.{.{ .slot = "ecs", .targets = &.{"render_world"} }} },

@@ -18,18 +18,18 @@ pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callco
 /// Receives one reason a composition cannot be assembled.
 pub const ke_assembly_report_fn = ?*const fn (?*anyopaque, abi_assembly.c.ke_assembly_failure, ?[*:0]const u8, ?[*:0]const u8, ?[*:0]const u8) callconv(.c) void;
 
-/// Creates the template `runtime`: the job and async systems, I/O, the world and the schedules
-/// of every phase laid out on the scheduler, the scene tree and its hierarchy, input actions,
-/// node types with every domain's node pack, assets and scene files, and the default of ke_ecs
-/// set to the instance `world`. The world reads the project file's section `ecs`, the schedules
-/// the section `schedule`, and every other instance that reads settings the section of its own
-/// name.
+/// Creates the template `runtime`: the job and async systems, I/O, input, the world and the
+/// schedules of every phase laid out on the scheduler, the scene tree and its hierarchy, input
+/// actions, node types with every domain's node pack, assets and scene files, and the default of
+/// ke_ecs set to the instance `world`. The world reads the project file's section `ecs`, the
+/// schedules the section `schedule`, and every other instance that reads settings the section of
+/// its own name.
 pub extern fn ke_composition_template_runtime_create(out_composition: ?*abi_assembly.c.ke_composition_handle) abi_result.c.ke_result;
 
-/// Creates the template `desktop`, meant to be added after `runtime`: input, the second world
-/// and the render schedules with their binds and orders on the instance `layout`, the
-/// extraction, a GLFW window with a WebGPU device and window target, the renderer with its
-/// passes, fonts, the UI and labels, audio, sound, and the instance `runner` over the window.
+/// Creates the template `desktop`, meant to be added after `runtime`: the second world and the
+/// render schedules with their binds and orders on the instance `layout`, the extraction, a GLFW
+/// window with a WebGPU device and window target, the renderer with its passes, fonts, the UI
+/// and labels, audio, sound, and the instance `runner` over the window.
 pub extern fn ke_composition_template_desktop_create(out_composition: ?*abi_assembly.c.ke_composition_handle) abi_result.c.ke_result;
 
 /// Creates the template `physics2d`, meant to be added after `runtime`: the Box2D world and the

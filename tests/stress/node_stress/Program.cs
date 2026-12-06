@@ -16,7 +16,6 @@ using var services = new ServiceCollection().AddDefaultKernelEngine(AppContext.B
 {
     using (var runtime = new TemplateRuntimeComposition()) runtime.Compose(assembly);
     using (var physics = new TemplatePhysics2DComposition()) physics.Compose(assembly);
-    assembly.AddInstance("input", "input_default", null!);
     assembly.AddInstance("runner", "runner_headless", "runner");
 }).BuildServiceProvider();
 services.GetRequiredService<DefaultProject>().Configuration.SetInt("job", "worker_count", workers);
