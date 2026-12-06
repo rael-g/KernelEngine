@@ -24,21 +24,41 @@ frames = 900
 dt = 0.016666668
 
 [[runner.script]]
-frame = 10
+frame = 30
 key = "Space"
 action = "down"
 
 [[runner.script]]
-frame = 12
+frame = 32
 key = "Space"
 action = "up"
 
 [[runner.script]]
-frame = 70
+frame = 90
 key = "Space"
 action = "down"
 
 [[runner.script]]
-frame = 72
+frame = 92
 key = "Space"
+action = "up"
+
+[[runner.script]]
+frame = 260
+key = "Escape"
+action = "down"
+
+[[runner.script]]
+frame = 262
+key = "Escape"
+action = "up"
+
+[[runner.script]]
+frame = 340
+key = "Escape"
+action = "down"
+
+[[runner.script]]
+frame = 342
+key = "Escape"
 action = "up"
