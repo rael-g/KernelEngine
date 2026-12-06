@@ -42,8 +42,8 @@ typedef struct ke_gpu_render_target
     ///        also when capacity is too small.
     /// @return KE_OK when the pixels were written, KE_RESULT_PENDING while the copy has not
     ///         completed, KE_RESULT_OUT_OF_MEMORY when capacity is smaller than the image,
-    ///         KE_RESULT_NOT_SUPPORTED when the target cannot be read back or its format has no
-    ///         texel size here.
+    ///         KE_RESULT_NOT_SUPPORTED when the target is one a frame is not read back from, or its
+    ///         format has no texel size here.
     ke_result (*read)(struct ke_gpu_render_target *self, uint8_t *out_pixels, size_t capacity, size_t *out_size);
 } ke_gpu_render_target;
 

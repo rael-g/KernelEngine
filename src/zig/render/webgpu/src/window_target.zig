@@ -24,13 +24,20 @@ const log = std.log.scoped(.gpu_webgpu);
 /// null except between `acquire` and `present`. `width` and `height` are zero until the surface is
 /// first configured, and afterwards hold the size it was last configured to. `display` is non-null
 /// only on Linux, where it is the display the surface was made on. `usage` is what the surface is
-/// configured to be used for, and includes copying from it only when the surface offers that; `read`
-/// answers not supported otherwise. `readback` serves `read` through `api`, the device's vtable.
+/// configured to be used for, and includes copying from or to it only when the surface offers that. A
+/// frame `read` asked for, on a surface that cannot be copied from, is drawn into `intermediate` (with
+/// its `intermediate_view`, of `intermediate_size`, all invalid until first needed) and copied from
+/// there, then copied to the surface when it can be; `drawn` is true while the held frame goes to it.
+/// `readback` serves `read` through `api`, the device's vtable.
 const WindowTarget = struct {
     vtable: abi_render_gpu.c.ke_gpu_render_target,
     api: *abi_render_gpu.c.ke_gpu_device,
     readback: frame_readback.Readback,
     usage: wgpu.WGPUTextureUsage,
+    intermediate: abi_render_gpu.c.ke_gpu_texture,
+    intermediate_view: abi_render_gpu.c.ke_gpu_texture_view,
+    intermediate_size: [2]u32,
+    drawn: bool,
     device: *dev_impl.DeviceState,
     window: *abi_window.c.ke_window,
     surface: wgpu.WGPUSurface,
@@ -189,14 +196,89 @@ fn acquire(self: [*c]abi_render_gpu.c.ke_gpu_render_target, out_view: ?*abi_rend
     t.texture = st.texture;
     t.view = view;
     out.* = @intFromPtr(view);
+    if (t.readback.requested() and t.usage & wgpu.WGPUTextureUsage_CopySrc == 0 and ensureIntermediate(t)) {
+        t.drawn = true;
+        out.* = t.intermediate_view;
+    }
     return R.ok;
 }
 
+/// Makes sure `intermediate` exists at the size of the surface, replacing one of another size.
+/// Returns false, logging why, when the device refuses it.
+fn ensureIntermediate(t: *WindowTarget) bool {
+    if (t.intermediate != abi_render_gpu.c.KE_GPU_INVALID_HANDLE and t.intermediate_size[0] == t.width and t.intermediate_size[1] == t.height) return true;
+    releaseIntermediate(t);
+    const dev = t.api;
+    var texture: abi_render_gpu.c.ke_gpu_texture = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    if (dev.create_texture.?(dev, &abi_render_gpu.c.ke_gpu_texture_desc{
+        .label = "window_target.intermediate",
+        .width = t.width,
+        .height = t.height,
+        .depth_or_array_layers = 1,
+        .format = t.format,
+        .dimension = abi_render_gpu.c.KE_GPU_TEXTURE_DIM_2D,
+        .usage = abi_render_gpu.c.KE_GPU_TEXTURE_USAGE_COLOR_ATTACH | abi_render_gpu.c.KE_GPU_TEXTURE_USAGE_COPY_SRC,
+        .mip_level_count = 1,
+        .sample_count = 1,
+    }, &texture) != R.ok) {
+        log.warn("window target: the intermediate texture was refused", .{});
+        return false;
+    }
+    var view: abi_render_gpu.c.ke_gpu_texture_view = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    if (dev.create_texture_view.?(dev, texture, &abi_render_gpu.c.ke_gpu_texture_view_desc{
+        .label = "window_target.intermediate.view",
+        .format = t.format,
+        .dimension = abi_render_gpu.c.KE_GPU_TEXTURE_DIM_2D,
+        .aspect = abi_render_gpu.c.KE_GPU_TEXTURE_ASPECT_COLOR,
+        .base_mip_level = 0,
+        .mip_level_count = 1,
+        .base_array_layer = 0,
+        .array_layer_count = 1,
+    }, &view) != R.ok) {
+        log.warn("window target: the intermediate texture has no view", .{});
+        dev.destroy_texture.?(dev, texture);
+        return false;
+    }
+    t.intermediate = texture;
+    t.intermediate_view = view;
+    t.intermediate_size = .{ t.width, t.height };
+    return true;
+}
+
+fn releaseIntermediate(t: *WindowTarget) void {
+    if (t.intermediate == abi_render_gpu.c.KE_GPU_INVALID_HANDLE) return;
+    t.api.destroy_texture_view.?(t.api, t.intermediate_view);
+    t.api.destroy_texture.?(t.api, t.intermediate);
+    t.intermediate = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    t.intermediate_view = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+}
+
 /// Copies the held frame when `read` asked for it, which has to happen before the surface presents
-/// it. A frame that cannot be copied leaves the request failed and is presented all the same.
+/// it, from the intermediate texture when the frame was drawn there. A frame that cannot be copied
+/// leaves the request failed and is presented all the same.
 fn captureHeld(t: *WindowTarget) void {
     const texture = t.texture orelse return;
-    t.readback.capture(@intFromPtr(texture), t.width, t.height, t.format);
+    t.readback.capture(if (t.drawn) t.intermediate else @intFromPtr(texture), t.width, t.height, t.format);
+}
+
+/// Copies a frame drawn into the intermediate texture to the surface texture, so the window shows it
+/// too. A surface that cannot be copied to shows nothing of that frame. Clears `drawn`.
+fn blitDrawn(t: *WindowTarget) void {
+    if (!t.drawn) return;
+    t.drawn = false;
+    const texture = t.texture orelse return;
+    if (t.usage & wgpu.WGPUTextureUsage_CopyDst == 0) return;
+    const dev = t.api;
+    var encoder: abi_render_gpu.c.ke_gpu_command_encoder_handle = .{ .ref = null, .destroy = null };
+    if (dev.create_command_encoder.?(dev, "window_target.blit", &encoder) != R.ok or encoder.ref == null) return;
+    const enc = encoder.ref.?;
+    defer encoder.destroy.?(enc);
+    enc.copy_texture_to_texture.?(enc, t.intermediate, @intFromPtr(texture), t.width, t.height);
+    var command: abi_render_gpu.c.ke_gpu_command_buffer_handle = .{ .ref = null, .destroy = null };
+    if (enc.finish.?(enc, &command) != R.ok or command.ref == null) return;
+    defer command.destroy.?(command.ref);
+    var submitted = [_]?*abi_render_gpu.c.ke_gpu_command_buffer{command.ref};
+    dev.queue_submit.?(dev, dev.get_default_queue.?(dev), @ptrCast(&submitted), 1);
 }
 
 /// Presents the held frame and releases it. A frame `read` asked for is copied first. The result of
@@ -206,6 +288,7 @@ fn present(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) abi_res
     const t = of(self);
     if (t.view == null) return fail(error.InvalidArgument, "window target: no frame is acquired");
     captureHeld(t);
+    blitDrawn(t);
     _ = wgpu.wgpuSurfacePresent(t.surface);
     releaseFrame(t);
     return R.ok;
@@ -224,12 +307,10 @@ fn format(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) abi_rend
     return of(self).format;
 }
 
-/// Answers through the shared read-back of the frames this target presents, or not supported when the
-/// surface cannot be copied from.
+/// Answers through the shared read-back of the frames this target presents.
 fn read(self: [*c]abi_render_gpu.c.ke_gpu_render_target, out_pixels: [*c]u8, capacity: usize, out_size: [*c]usize) callconv(.c) abi_result.c.ke_result {
     if (self == null) return R.code(error.InvalidArgument);
     const t = of(self);
-    if (t.usage & wgpu.WGPUTextureUsage_CopySrc == 0) return fail(error.NotSupported, "window target: the surface cannot be copied from");
     return t.readback.read(t.format, out_pixels, capacity, if (out_size == null) null else out_size);
 }
 
@@ -239,6 +320,7 @@ fn read(self: [*c]abi_render_gpu.c.ke_gpu_render_target, out_pixels: [*c]u8, cap
 fn destroy(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) void {
     const t = of(self);
     t.readback.deinit();
+    releaseIntermediate(t);
     releaseFrame(t);
     wgpu.wgpuSurfaceUnconfigure(t.surface);
     wgpu.wgpuSurfaceRelease(t.surface);
@@ -248,9 +330,9 @@ fn destroy(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) void {
 
 const Choice = struct { ke_format: abi_render_gpu.c.ke_gpu_texture_format, wgpu_format: wgpu.WGPUTextureFormat, usage: wgpu.WGPUTextureUsage };
 
-/// The usage to configure a surface with: drawing into it, and copying from it when it offers that.
+/// The usage to configure a surface with: drawing into it, and copying from and to it when it offers that.
 fn usageOf(caps: wgpu.WGPUSurfaceCapabilities) wgpu.WGPUTextureUsage {
-    return wgpu.WGPUTextureUsage_RenderAttachment | (caps.usages & wgpu.WGPUTextureUsage_CopySrc);
+    return wgpu.WGPUTextureUsage_RenderAttachment | (caps.usages & (wgpu.WGPUTextureUsage_CopySrc | wgpu.WGPUTextureUsage_CopyDst));
 }
 
 /// Returns the first format in the surface's listing that is BGRA8 or RGBA8, so the order the
@@ -343,6 +425,10 @@ pub export fn ke_gpu_render_target_webgpu_window_create(
         .api = device,
         .readback = frame_readback.Readback.init(device),
         .usage = choice.usage,
+        .intermediate = abi_render_gpu.c.KE_GPU_INVALID_HANDLE,
+        .intermediate_view = abi_render_gpu.c.KE_GPU_INVALID_HANDLE,
+        .intermediate_size = .{ 0, 0 },
+        .drawn = false,
         .device = ds,
         .window = win,
         .surface = surface,
@@ -445,23 +531,64 @@ const Readable = struct {
         r.target.width = 4;
         r.target.height = 2;
         r.target.texture = null;
+        r.target.intermediate = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+        r.target.intermediate_view = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+        r.target.intermediate_size = .{ 0, 0 };
+        r.target.drawn = false;
+        _ = r.device.when(.create_texture).writesFresh(2);
+        _ = r.device.when(.create_texture_view).writesFresh(3);
         r.target.vtable = .{ .handle = &r.target, .acquire = acquire, .present = present, .size = size, .format = format, .read = read };
     }
 
     fn tearDown(r: *Readable) void {
         r.target.readback.deinit();
+        releaseIntermediate(&r.target);
         r.encoder.deinit();
         r.device.deinit();
     }
 };
 
-test "a window target whose surface cannot be copied from answers a read as not supported" {
+test "a window target whose surface cannot be copied from draws a requested frame into an intermediate texture, copies the read from it and then to the surface" {
+    var r: Readable = .{};
+    try r.setUp(wgpu.WGPUTextureUsage_RenderAttachment | wgpu.WGPUTextureUsage_CopyDst);
+    defer r.tearDown();
+    const self = &r.target.vtable;
+    var pixels: [4 * 2 * 4]u8 = undefined;
+    r.target.texture = @ptrFromInt(0x40);
+
+    try std.testing.expect(ensureIntermediate(&r.target));
+    try std.testing.expect(ensureIntermediate(&r.target));
+    try r.device.received(.create_texture).times(1);
+    r.target.drawn = true;
+
+    try std.testing.expectError(error.Pending, R.check(read(self, &pixels, pixels.len, null)));
+    captureHeld(&r.target);
+    try std.testing.expectEqual(r.target.intermediate, r.encoder.received(.copy_texture_to_buffer).lastArgs().?.@"1");
+    blitDrawn(&r.target);
+    try std.testing.expect(!r.target.drawn);
+    try r.encoder.received(.copy_texture_to_texture).times(1);
+    const blit = r.encoder.received(.copy_texture_to_texture).lastArgs().?;
+    try std.testing.expectEqual(r.target.intermediate, blit.@"1");
+    try std.testing.expectEqual(@as(abi_render_gpu.c.ke_gpu_texture, 0x40), blit.@"2");
+    try R.check(read(self, &pixels, pixels.len, null));
+
+    r.target.width = 8;
+    try std.testing.expect(ensureIntermediate(&r.target));
+    try r.device.received(.create_texture).times(2);
+    try r.device.received(.destroy_texture).times(1);
+    r.target.texture = null;
+}
+
+test "a window target that cannot be copied to presents no copy of a frame drawn into the intermediate texture" {
     var r: Readable = .{};
     try r.setUp(wgpu.WGPUTextureUsage_RenderAttachment);
     defer r.tearDown();
-    var pixels: [32]u8 = undefined;
-    try std.testing.expectError(error.NotSupported, R.check(read(&r.target.vtable, &pixels, pixels.len, null)));
-    try std.testing.expect(!r.target.readback.requested());
+    r.target.texture = @ptrFromInt(0x40);
+    r.target.drawn = true;
+    blitDrawn(&r.target);
+    try std.testing.expect(!r.target.drawn);
+    try r.encoder.received(.copy_texture_to_texture).never();
+    r.target.texture = null;
 }
 
 test "a window target copies the held frame only after a read asked for it, and hands the pixels back" {
