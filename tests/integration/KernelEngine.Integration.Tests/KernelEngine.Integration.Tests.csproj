@@ -42,6 +42,10 @@
   <ItemGroup>
     <None Include="..\..\..\examples\assets\Box.gltf;..\..\..\examples\assets\Box0.bin" Link="assets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="scenes\*.scene.toml" Link="scenes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\..\..\examples\csharp\games\pong\*.cs" Exclude="..\..\..\examples\csharp\games\pong\Program.cs" Link="pong\%(Filename)%(Extension)" />
+    <AdditionalFiles Include="..\..\..\examples\csharp\games\pong\scenes\*.scene.toml" Link="pong\scenes\%(Filename)%(Extension)" />
+    <None Include="..\..\..\examples\csharp\games\pong\scenes\*.scene.toml" Link="pong\scenes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\c\pong_headless\Project" Link="pong\Project" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

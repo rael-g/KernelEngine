@@ -33,8 +33,6 @@ typedef const ke_part *(*parts_fn)(size_t *out_count);
 typedef ke_result (*template_fn)(ke_composition_handle *out);
 
 static pong_game game;
-static int scores_seen;
-static pong_score_changed last_score;
 
 static void die_result(const char *what, ke_result result)
 {
@@ -78,13 +76,58 @@ static const ke_part_slot pong_slots[] = { { .name = "node_types", .contract = "
 
 static const ke_part pong_part = { .name = "pong_nodes", .slots = pong_slots, .slot_count = 1, .create = pong_create };
 
+enum { FRAME_CAPACITY = 4096 };
+
+typedef struct frame_sample
+{
+    bool    menu;
+    bool    match;
+    int32_t sounds;
+    int32_t left;
+    int32_t right;
+} frame_sample;
+
+static frame_sample samples[FRAME_CAPACITY];
+static uint32_t     frames_seen;
+static int32_t      left_now;
+static int32_t      right_now;
+static int          scores_seen;
+
+static ke_entity find_node(ke_node_ctx *ctx, ke_entity parent, const char *name)
+{
+    ke_entity found = ctx->child(ctx, parent, name);
+    for (ke_entity c = ctx->first_child(ctx, parent); found == KE_ENTITY_INVALID && c != KE_ENTITY_INVALID; c = ctx->next_sibling(ctx, c))
+        found = find_node(ctx, c, name);
+    return found;
+}
+
 static ke_result probe_on(ke_node_ctx *ctx, void *user_data)
 {
     (void)user_data;
     while (ctx->next(ctx))
     {
-        last_score = *(const pong_score_changed *)ctx->event;
+        const pong_score_changed *score = ctx->event;
+        left_now = score->left;
+        right_now = score->right;
         ++scores_seen;
+    }
+    return KE_OK;
+}
+
+static ke_result probe_update(ke_node_ctx *ctx, void *user_data)
+{
+    (void)user_data;
+    while (ctx->next(ctx))
+    {
+        if (frames_seen >= FRAME_CAPACITY) return KE_OK;
+        frame_sample *sample = &samples[frames_seen++];
+        ke_entity root = ctx->parent(ctx, ctx->self);
+        sample->menu = find_node(ctx, root, "Controller") != KE_ENTITY_INVALID;
+        ke_entity match = find_node(ctx, root, "Match");
+        sample->match = match != KE_ENTITY_INVALID;
+        sample->sounds = match != KE_ENTITY_INVALID && ctx->child(ctx, match, "Sound") != KE_ENTITY_INVALID ? 1 : 0;
+        sample->left = left_now;
+        sample->right = right_now;
     }
     return KE_OK;
 }
@@ -130,11 +173,76 @@ static void spawn_probe(ke_assembly *a)
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
     ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
     const ke_component_id events[] = { game.score_changed };
-    const ke_node_type_desc probe = { .name = "test.score_probe", KE_NODE_EVENTS(events), .on = probe_on };
+    const ke_node_type_desc probe = { .name = "test.probe", KE_NODE_EVENTS(events), .update = probe_update, .on = probe_on };
     ke_component_id type = KE_COMPONENT_INVALID;
     check("register the probe", types->register_type(types, &probe, &type));
     ke_entity node = KE_ENTITY_INVALID;
     check("spawn the probe", types->spawn(types, pre_update->commands(pre_update), type, "Probe", KE_ENTITY_INVALID, NULL, 0, &node));
+}
+
+enum
+{
+    MENU_SHOWN_FIRST = 25,
+    MENU_SHOWN_LAST = 29,
+    MATCH_SHOWN_FIRST = 40,
+    MATCH_SHOWN_LAST = 60,
+    SERVE_FRAME = 90,
+    GOAL_FIRST = 92,
+    GOAL_LAST = 250,
+    SOUND_SPAWN_SLACK = 3,
+    MENU_RETURN_FIRST = 265,
+    MENU_RETURN_LAST = 280,
+    EXIT_FIRST = 341,
+    EXIT_LAST = 345,
+};
+
+static int failures;
+
+static void expect(bool ok, const char *what, uint32_t first, uint32_t last)
+{
+    if (ok) return;
+    fprintf(stderr, "FAILED: %s (expected within frames %u..%u)\n", what, first, last);
+    ++failures;
+}
+
+static bool always(uint32_t first, uint32_t last, bool (*holds)(const frame_sample *))
+{
+    if (last >= frames_seen) return false;
+    for (uint32_t f = first; f <= last; ++f)
+        if (!holds(&samples[f])) return false;
+    return true;
+}
+
+static bool in_menu(const frame_sample *s) { return s->menu && !s->match; }
+static bool in_match(const frame_sample *s) { return s->match && !s->menu; }
+static bool unscored(const frame_sample *s) { return s->left == 0 && s->right == 0; }
+
+static uint32_t first_frame_scored(void)
+{
+    for (uint32_t f = SERVE_FRAME; f < frames_seen; ++f)
+        if (samples[f].left + samples[f].right > 0) return f;
+    return frames_seen;
+}
+
+static int verify(int64_t frame_budget)
+{
+    expect(always(MENU_SHOWN_FIRST, MENU_SHOWN_LAST, in_menu), "the menu is shown before Launch", MENU_SHOWN_FIRST, MENU_SHOWN_LAST);
+    expect(always(MATCH_SHOWN_FIRST, MATCH_SHOWN_LAST, in_match), "Launch leaves the menu for the match", MATCH_SHOWN_FIRST, MATCH_SHOWN_LAST);
+    expect(always(MATCH_SHOWN_FIRST, SERVE_FRAME - 1, unscored), "the match starts at 0-0", MATCH_SHOWN_FIRST, SERVE_FRAME - 1);
+
+    uint32_t goal = first_frame_scored();
+    expect(goal >= GOAL_FIRST && goal <= GOAL_LAST, "a goal changes the score after the serve", GOAL_FIRST, GOAL_LAST);
+    bool sound = false;
+    for (uint32_t f = goal; f < frames_seen && f <= goal + SOUND_SPAWN_SLACK; ++f) sound = sound || samples[f].sounds > 0;
+    expect(sound, "the goal's sound node spawns", goal, goal + SOUND_SPAWN_SLACK);
+    expect(scores_seen == 1 && left_now + right_now == 1, "exactly one goal is scored before Quit", GOAL_FIRST, MENU_RETURN_FIRST);
+
+    expect(always(MENU_RETURN_FIRST, MENU_RETURN_LAST, in_menu), "Quit returns from the match to the menu", MENU_RETURN_FIRST, MENU_RETURN_LAST);
+    expect(frames_seen >= EXIT_FIRST && frames_seen <= EXIT_LAST && (int64_t)frames_seen < frame_budget, "a second Quit exits before the frame budget", EXIT_FIRST, EXIT_LAST);
+
+    if (failures != 0) { fprintf(stderr, "frames seen %u\n", frames_seen); return 1; }
+    printf("pong headless: %u frames of a budget of %lld, score %d-%d\n", frames_seen, (long long)frame_budget, (int)left_now, (int)right_now);
+    return 0;
 }
 
 int main(void)
@@ -164,6 +272,7 @@ int main(void)
     check("advance", made);
 
     spawn_probe(a);
+    int64_t frame_budget = configuration.ref->get_int(configuration.ref, "runner", "frames", 0);
     ke_runner *runner = instance_of(a, "runner", "ke_runner");
     ke_result ran = runner->run(runner);
 
@@ -173,11 +282,5 @@ int main(void)
     files.destroy(files.ref);
 
     check("run", ran);
-    if (scores_seen == 0)
-    {
-        fprintf(stderr, "no goal was scored\n");
-        return 1;
-    }
-    printf("pong headless: %d goals, last score %d-%d\n", scores_seen, (int)last_score.left, (int)last_score.right);
-    return 0;
+    return verify(frame_budget);
 }
