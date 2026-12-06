@@ -27,7 +27,8 @@ const log = std.log.scoped(.gpu_webgpu);
 /// configured to be used for, and includes copying from or to it only when the surface offers that. A
 /// frame `read` asked for, on a surface that cannot be copied from, is drawn into `intermediate` (with
 /// its `intermediate_view`, of `intermediate_size`, all invalid until first needed) and copied from
-/// there, then copied to the surface when it can be; `drawn` is true while the held frame goes to it.
+/// there, then copied to the surface when it can be and drawn onto it otherwise, with `blit_pipeline`,
+/// `blit_layout` and `blit_sampler`, made on first use; `drawn` is true while the held frame goes to it.
 /// `readback` serves `read` through `api`, the device's vtable.
 const WindowTarget = struct {
     vtable: abi_render_gpu.c.ke_gpu_render_target,
@@ -38,6 +39,9 @@ const WindowTarget = struct {
     intermediate_view: abi_render_gpu.c.ke_gpu_texture_view,
     intermediate_size: [2]u32,
     drawn: bool,
+    blit_pipeline: abi_render_gpu.c.ke_gpu_pipeline,
+    blit_layout: abi_render_gpu.c.ke_gpu_bind_group_layout,
+    blit_sampler: abi_render_gpu.c.ke_gpu_sampler,
     device: *dev_impl.DeviceState,
     window: *abi_window.c.ke_window,
     surface: wgpu.WGPUSurface,
@@ -217,7 +221,7 @@ fn ensureIntermediate(t: *WindowTarget) bool {
         .depth_or_array_layers = 1,
         .format = t.format,
         .dimension = abi_render_gpu.c.KE_GPU_TEXTURE_DIM_2D,
-        .usage = abi_render_gpu.c.KE_GPU_TEXTURE_USAGE_COLOR_ATTACH | abi_render_gpu.c.KE_GPU_TEXTURE_USAGE_COPY_SRC,
+        .usage = abi_render_gpu.c.KE_GPU_TEXTURE_USAGE_COLOR_ATTACH | abi_render_gpu.c.KE_GPU_TEXTURE_USAGE_COPY_SRC | abi_render_gpu.c.KE_GPU_TEXTURE_USAGE_SAMPLED,
         .mip_level_count = 1,
         .sample_count = 1,
     }, &texture) != R.ok) {
@@ -261,19 +265,128 @@ fn captureHeld(t: *WindowTarget) void {
     t.readback.capture(if (t.drawn) t.intermediate else @intFromPtr(texture), t.width, t.height, t.format);
 }
 
-/// Copies a frame drawn into the intermediate texture to the surface texture, so the window shows it
-/// too. A surface that cannot be copied to shows nothing of that frame. Clears `drawn`.
+const blit_shader =
+    \\@group(0) @binding(0) var src: texture_2d<f32>;
+    \\@group(0) @binding(1) var smp: sampler;
+    \\struct Fragment { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<f32> };
+    \\@vertex fn vs_main(@builtin(vertex_index) index: u32) -> Fragment {
+    \\    var corners = array<vec2<f32>, 3>(vec2<f32>(-1.0, -1.0), vec2<f32>(3.0, -1.0), vec2<f32>(-1.0, 3.0));
+    \\    var out: Fragment;
+    \\    out.position = vec4<f32>(corners[index], 0.0, 1.0);
+    \\    out.uv = vec2<f32>((corners[index].x + 1.0) * 0.5, (1.0 - corners[index].y) * 0.5);
+    \\    return out;
+    \\}
+    \\@fragment fn fs_main(in: Fragment) -> @location(0) vec4<f32> { return textureSample(src, smp, in.uv); }
+;
+
+fn releaseBlit(t: *WindowTarget) void {
+    const dev = t.api;
+    if (t.blit_pipeline != abi_render_gpu.c.KE_GPU_INVALID_HANDLE) dev.destroy_pipeline.?(dev, t.blit_pipeline);
+    if (t.blit_layout != abi_render_gpu.c.KE_GPU_INVALID_HANDLE) dev.destroy_bind_group_layout.?(dev, t.blit_layout);
+    if (t.blit_sampler != abi_render_gpu.c.KE_GPU_INVALID_HANDLE) dev.destroy_sampler.?(dev, t.blit_sampler);
+    t.blit_pipeline = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    t.blit_layout = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    t.blit_sampler = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+}
+
+/// Makes the pipeline that draws the intermediate texture over the surface, with its layout and
+/// sampler, once. Returns false, logging why and leaving nothing made, when the device refuses one.
+fn ensureBlit(t: *WindowTarget) bool {
+    if (t.blit_pipeline != abi_render_gpu.c.KE_GPU_INVALID_HANDLE) return true;
+    const dev = t.api;
+    var module: abi_render_gpu.c.ke_gpu_shader_module = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    if (dev.create_shader_module.?(dev, &abi_render_gpu.c.ke_gpu_shader_module_desc{ .label = "window_target.blit", .code = blit_shader.ptr, .byte_size = blit_shader.len }, &module) != R.ok) {
+        log.warn("window target: the blit shader was refused", .{});
+        return false;
+    }
+    defer dev.destroy_shader_module.?(dev, module);
+    const entries = [_]abi_render_gpu.c.ke_gpu_bind_group_layout_entry{
+        .{ .binding = 0, .visibility = abi_render_gpu.c.KE_GPU_SHADER_STAGE_FRAGMENT, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_TEXTURE, .has_dynamic_offset = false, .view_dimension = abi_render_gpu.c.KE_GPU_TEXTURE_DIM_2D },
+        .{ .binding = 1, .visibility = abi_render_gpu.c.KE_GPU_SHADER_STAGE_FRAGMENT, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_SAMPLER, .has_dynamic_offset = false, .view_dimension = abi_render_gpu.c.KE_GPU_TEXTURE_DIM_2D },
+    };
+    if (dev.create_bind_group_layout.?(dev, &abi_render_gpu.c.ke_gpu_bind_group_layout_desc{ .label = "window_target.blit", .entry_count = entries.len, .entries = &entries }, &t.blit_layout) != R.ok) {
+        log.warn("window target: the blit layout was refused", .{});
+        return false;
+    }
+    if (dev.create_sampler.?(dev, &abi_render_gpu.c.ke_gpu_sampler_desc{
+        .label = "window_target.blit",
+        .min_filter = abi_render_gpu.c.KE_GPU_FILTER_NEAREST,
+        .mag_filter = abi_render_gpu.c.KE_GPU_FILTER_NEAREST,
+        .mipmap_filter = abi_render_gpu.c.KE_GPU_SAMPLER_MIPMAP_NEAREST,
+        .address_mode_u = abi_render_gpu.c.KE_GPU_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .address_mode_v = abi_render_gpu.c.KE_GPU_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .address_mode_w = abi_render_gpu.c.KE_GPU_ADDRESS_MODE_CLAMP_TO_EDGE,
+        .lod_min_clamp = 0,
+        .lod_max_clamp = 1,
+        .compare = 0,
+        .max_anisotropy = 1,
+    }, &t.blit_sampler) != R.ok) {
+        log.warn("window target: the blit sampler was refused", .{});
+        releaseBlit(t);
+        return false;
+    }
+    var pipeline_desc = std.mem.zeroes(abi_render_gpu.c.ke_gpu_render_pipeline_desc);
+    pipeline_desc.label = "window_target.blit";
+    pipeline_desc.vertex_module = module;
+    pipeline_desc.fragment_module = module;
+    pipeline_desc.vertex_entry = "vs_main";
+    pipeline_desc.fragment_entry = "fs_main";
+    pipeline_desc.primitive_topology = abi_render_gpu.c.KE_GPU_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    pipeline_desc.cull_mode = abi_render_gpu.c.KE_GPU_CULL_MODE_NONE;
+    pipeline_desc.blend_state = .{ .blend_enabled = false, .src_color = abi_render_gpu.c.KE_GPU_BLEND_FACTOR_ONE, .dst_color = abi_render_gpu.c.KE_GPU_BLEND_FACTOR_ZERO, .color_op = abi_render_gpu.c.KE_GPU_BLEND_OP_ADD, .src_alpha = abi_render_gpu.c.KE_GPU_BLEND_FACTOR_ONE, .dst_alpha = abi_render_gpu.c.KE_GPU_BLEND_FACTOR_ZERO, .alpha_op = abi_render_gpu.c.KE_GPU_BLEND_OP_ADD, .write_mask = 0x0F };
+    pipeline_desc.bind_group_layouts[0] = t.blit_layout;
+    pipeline_desc.bind_group_layout_count = 1;
+    pipeline_desc.color_target_formats[0] = t.format;
+    pipeline_desc.color_target_count = 1;
+    if (dev.create_render_pipeline.?(dev, &pipeline_desc, &t.blit_pipeline) != R.ok) {
+        log.warn("window target: the blit pipeline was refused", .{});
+        releaseBlit(t);
+        return false;
+    }
+    return true;
+}
+
+/// Records, on `enc`, a pass over the surface view that draws the intermediate texture across it.
+fn drawBlit(t: *WindowTarget, enc: *abi_render_gpu.c.ke_gpu_command_encoder, surface_view: abi_render_gpu.c.ke_gpu_texture_view) void {
+    const dev = t.api;
+    const entries = [_]abi_render_gpu.c.ke_gpu_bind_group_entry{
+        .{ .binding = 0, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_TEXTURE, .buffer = abi_render_gpu.c.KE_GPU_INVALID_HANDLE, .buffer_offset = 0, .buffer_size = 0, .texture_view = t.intermediate_view, .sampler = abi_render_gpu.c.KE_GPU_INVALID_HANDLE },
+        .{ .binding = 1, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_SAMPLER, .buffer = abi_render_gpu.c.KE_GPU_INVALID_HANDLE, .buffer_offset = 0, .buffer_size = 0, .texture_view = abi_render_gpu.c.KE_GPU_INVALID_HANDLE, .sampler = t.blit_sampler },
+    };
+    var group: abi_render_gpu.c.ke_gpu_bind_group = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    if (dev.create_bind_group.?(dev, &abi_render_gpu.c.ke_gpu_bind_group_desc{ .label = "window_target.blit", .layout = t.blit_layout, .entry_count = entries.len, .entries = &entries }, &group) != R.ok) {
+        log.warn("window target: the blit bind group was refused", .{});
+        return;
+    }
+    defer dev.destroy_bind_group.?(dev, group);
+    const attachment = abi_render_gpu.c.ke_gpu_color_attachment{
+        .view = surface_view,
+        .load_op = abi_render_gpu.c.KE_GPU_LOAD_OP_CLEAR,
+        .store_op = abi_render_gpu.c.KE_GPU_STORE_OP_STORE,
+        .clear_value = std.mem.zeroes(abi_render_gpu.c.ke_gpu_clear_value),
+    };
+    const pass = enc.begin_render_pass.?(enc, &abi_render_gpu.c.ke_gpu_render_pass_desc{ .label = "window_target.blit", .color_attachments = &[_]abi_render_gpu.c.ke_gpu_color_attachment{attachment}, .color_attachment_count = 1, .depth_stencil_attachment = null }) orelse return;
+    pass.set_pipeline.?(pass, t.blit_pipeline);
+    pass.set_bind_group.?(pass, 0, group, null, 0);
+    pass.draw.?(pass, 3, 1, 0, 0);
+    pass.end.?(pass);
+}
+
+/// Puts a frame drawn into the intermediate texture on the surface, by a copy when the surface can be
+/// copied to and by a draw otherwise, so the window shows it too. Clears `drawn`.
 fn blitDrawn(t: *WindowTarget) void {
     if (!t.drawn) return;
     t.drawn = false;
     const texture = t.texture orelse return;
-    if (t.usage & wgpu.WGPUTextureUsage_CopyDst == 0) return;
+    const copy = t.usage & wgpu.WGPUTextureUsage_CopyDst != 0;
+    const surface_view: abi_render_gpu.c.ke_gpu_texture_view = if (t.view) |v| @intFromPtr(v) else abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    if (!copy and (surface_view == abi_render_gpu.c.KE_GPU_INVALID_HANDLE or !ensureBlit(t))) return;
     const dev = t.api;
     var encoder: abi_render_gpu.c.ke_gpu_command_encoder_handle = .{ .ref = null, .destroy = null };
     if (dev.create_command_encoder.?(dev, "window_target.blit", &encoder) != R.ok or encoder.ref == null) return;
     const enc = encoder.ref.?;
     defer encoder.destroy.?(enc);
-    enc.copy_texture_to_texture.?(enc, t.intermediate, @intFromPtr(texture), t.width, t.height);
+    if (copy) enc.copy_texture_to_texture.?(enc, t.intermediate, @intFromPtr(texture), t.width, t.height) else drawBlit(t, enc, surface_view);
     var command: abi_render_gpu.c.ke_gpu_command_buffer_handle = .{ .ref = null, .destroy = null };
     if (enc.finish.?(enc, &command) != R.ok or command.ref == null) return;
     defer command.destroy.?(command.ref);
@@ -321,6 +434,7 @@ fn destroy(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) void {
     const t = of(self);
     t.readback.deinit();
     releaseIntermediate(t);
+    releaseBlit(t);
     releaseFrame(t);
     wgpu.wgpuSurfaceUnconfigure(t.surface);
     wgpu.wgpuSurfaceRelease(t.surface);
@@ -429,6 +543,9 @@ pub export fn ke_gpu_render_target_webgpu_window_create(
         .intermediate_view = abi_render_gpu.c.KE_GPU_INVALID_HANDLE,
         .intermediate_size = .{ 0, 0 },
         .drawn = false,
+        .blit_pipeline = abi_render_gpu.c.KE_GPU_INVALID_HANDLE,
+        .blit_layout = abi_render_gpu.c.KE_GPU_INVALID_HANDLE,
+        .blit_sampler = abi_render_gpu.c.KE_GPU_INVALID_HANDLE,
         .device = ds,
         .window = win,
         .surface = surface,
@@ -475,10 +592,12 @@ test "a window target refuses a device it did not come from, a missing window an
 const zsub = @import("zsub");
 const DeviceSub = zsub.For(abi_render_gpu.c.ke_gpu_device);
 const EncoderSub = zsub.For(abi_render_gpu.c.ke_gpu_command_encoder);
+const PassSub = zsub.For(abi_render_gpu.c.ke_gpu_render_pass);
 
 const Readable = struct {
     device: DeviceSub = undefined,
     encoder: EncoderSub = undefined,
+    pass: PassSub = undefined,
     target: WindowTarget = undefined,
     memory: [alignment * 2]u8 = undefined,
     on_ready: abi_render_gpu.c.ke_gpu_buffer_mapped_func = null,
@@ -514,6 +633,17 @@ const Readable = struct {
     fn setUp(r: *Readable, usage: wgpu.WGPUTextureUsage) !void {
         try r.device.init();
         try r.encoder.init();
+        try r.pass.init();
+        _ = r.device.when(.create_shader_module).writesFresh(2);
+        _ = r.device.when(.create_bind_group_layout).writesFresh(2);
+        _ = r.device.when(.create_sampler).writesFresh(2);
+        _ = r.device.when(.create_render_pipeline).writesFresh(2);
+        _ = r.device.when(.create_bind_group).writesFresh(2);
+        _ = r.encoder.when(.begin_render_pass).returns(r.pass.api());
+        r.target.blit_pipeline = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+        r.target.blit_layout = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+        r.target.blit_sampler = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+        r.target.view = null;
         for (&r.memory, 0..) |*byte, i| byte.* = @truncate(i);
         _ = r.device.when(.get_capabilities).doesWith(r, capabilities);
         _ = r.device.when(.create_buffer).writesFresh(2);
@@ -543,6 +673,8 @@ const Readable = struct {
     fn tearDown(r: *Readable) void {
         r.target.readback.deinit();
         releaseIntermediate(&r.target);
+        releaseBlit(&r.target);
+        r.pass.deinit();
         r.encoder.deinit();
         r.device.deinit();
     }
@@ -579,7 +711,33 @@ test "a window target whose surface cannot be copied from draws a requested fram
     r.target.texture = null;
 }
 
-test "a window target that cannot be copied to presents no copy of a frame drawn into the intermediate texture" {
+test "a window target that cannot be copied to draws a frame held in the intermediate texture onto the surface" {
+    var r: Readable = .{};
+    try r.setUp(wgpu.WGPUTextureUsage_RenderAttachment);
+    defer r.tearDown();
+    r.target.texture = @ptrFromInt(0x40);
+    r.target.view = @ptrFromInt(0x50);
+    r.target.drawn = true;
+    try std.testing.expect(ensureIntermediate(&r.target));
+    blitDrawn(&r.target);
+    try std.testing.expect(!r.target.drawn);
+    try r.encoder.received(.copy_texture_to_texture).never();
+    try r.device.received(.create_render_pipeline).times(1);
+    try r.encoder.received(.begin_render_pass).times(1);
+    try r.pass.received(.draw).times(1);
+    try r.pass.received(.end).times(1);
+    try r.device.received(.queue_submit).times(1);
+    try r.device.received(.destroy_bind_group).sameAs(r.device.received(.create_bind_group));
+
+    r.target.drawn = true;
+    blitDrawn(&r.target);
+    try r.device.received(.create_render_pipeline).times(1);
+    try r.pass.received(.draw).times(2);
+    r.target.texture = null;
+    r.target.view = null;
+}
+
+test "a window target with no surface view shows nothing of a drawn frame and makes no pipeline" {
     var r: Readable = .{};
     try r.setUp(wgpu.WGPUTextureUsage_RenderAttachment);
     defer r.tearDown();
@@ -587,7 +745,7 @@ test "a window target that cannot be copied to presents no copy of a frame drawn
     r.target.drawn = true;
     blitDrawn(&r.target);
     try std.testing.expect(!r.target.drawn);
-    try r.encoder.received(.copy_texture_to_texture).never();
+    try r.device.received(.create_render_pipeline).never();
     r.target.texture = null;
 }
 
