@@ -265,9 +265,11 @@ fn captureHeld(t: *WindowTarget) void {
     t.readback.capture(if (t.drawn) t.intermediate else @intFromPtr(texture), t.width, t.height, t.format);
 }
 
-const blit_shader =
-    \\@group(0) @binding(0) var src: texture_2d<f32>;
-    \\@group(0) @binding(1) var smp: sampler;
+const source_binding: u32 = 0;
+const sampler_binding: u32 = 1;
+
+const blit_shader = "@group(0) @binding(" ++ std.fmt.comptimePrint("{d}", .{source_binding}) ++ ") var src: texture_2d<f32>;\n" ++
+    "@group(0) @binding(" ++ std.fmt.comptimePrint("{d}", .{sampler_binding}) ++ ") var smp: sampler;\n" ++
     \\struct Fragment { @builtin(position) position: vec4<f32>, @location(0) uv: vec2<f32> };
     \\@vertex fn vs_main(@builtin(vertex_index) index: u32) -> Fragment {
     \\    var corners = array<vec2<f32>, 3>(vec2<f32>(-1.0, -1.0), vec2<f32>(3.0, -1.0), vec2<f32>(-1.0, 3.0));
@@ -301,8 +303,8 @@ fn ensureBlit(t: *WindowTarget) bool {
     }
     defer dev.destroy_shader_module.?(dev, module);
     const entries = [_]abi_render_gpu.c.ke_gpu_bind_group_layout_entry{
-        .{ .binding = 0, .visibility = abi_render_gpu.c.KE_GPU_SHADER_STAGE_FRAGMENT, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_TEXTURE, .has_dynamic_offset = false, .view_dimension = abi_render_gpu.c.KE_GPU_TEXTURE_DIM_2D },
-        .{ .binding = 1, .visibility = abi_render_gpu.c.KE_GPU_SHADER_STAGE_FRAGMENT, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_SAMPLER, .has_dynamic_offset = false, .view_dimension = abi_render_gpu.c.KE_GPU_TEXTURE_DIM_2D },
+        .{ .binding = source_binding, .visibility = abi_render_gpu.c.KE_GPU_SHADER_STAGE_FRAGMENT, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_TEXTURE, .has_dynamic_offset = false, .view_dimension = abi_render_gpu.c.KE_GPU_TEXTURE_DIM_2D },
+        .{ .binding = sampler_binding, .visibility = abi_render_gpu.c.KE_GPU_SHADER_STAGE_FRAGMENT, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_SAMPLER, .has_dynamic_offset = false, .view_dimension = abi_render_gpu.c.KE_GPU_TEXTURE_DIM_2D },
     };
     if (dev.create_bind_group_layout.?(dev, &abi_render_gpu.c.ke_gpu_bind_group_layout_desc{ .label = "window_target.blit", .entry_count = entries.len, .entries = &entries }, &t.blit_layout) != R.ok) {
         log.warn("window target: the blit layout was refused", .{});
@@ -350,8 +352,8 @@ fn ensureBlit(t: *WindowTarget) bool {
 fn drawBlit(t: *WindowTarget, enc: *abi_render_gpu.c.ke_gpu_command_encoder, surface_view: abi_render_gpu.c.ke_gpu_texture_view) void {
     const dev = t.api;
     const entries = [_]abi_render_gpu.c.ke_gpu_bind_group_entry{
-        .{ .binding = 0, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_TEXTURE, .buffer = abi_render_gpu.c.KE_GPU_INVALID_HANDLE, .buffer_offset = 0, .buffer_size = 0, .texture_view = t.intermediate_view, .sampler = abi_render_gpu.c.KE_GPU_INVALID_HANDLE },
-        .{ .binding = 1, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_SAMPLER, .buffer = abi_render_gpu.c.KE_GPU_INVALID_HANDLE, .buffer_offset = 0, .buffer_size = 0, .texture_view = abi_render_gpu.c.KE_GPU_INVALID_HANDLE, .sampler = t.blit_sampler },
+        .{ .binding = source_binding, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_TEXTURE, .buffer = abi_render_gpu.c.KE_GPU_INVALID_HANDLE, .buffer_offset = 0, .buffer_size = 0, .texture_view = t.intermediate_view, .sampler = abi_render_gpu.c.KE_GPU_INVALID_HANDLE },
+        .{ .binding = sampler_binding, .type = abi_render_gpu.c.KE_GPU_BINDING_TYPE_SAMPLER, .buffer = abi_render_gpu.c.KE_GPU_INVALID_HANDLE, .buffer_offset = 0, .buffer_size = 0, .texture_view = abi_render_gpu.c.KE_GPU_INVALID_HANDLE, .sampler = t.blit_sampler },
     };
     var group: abi_render_gpu.c.ke_gpu_bind_group = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
     if (dev.create_bind_group.?(dev, &abi_render_gpu.c.ke_gpu_bind_group_desc{ .label = "window_target.blit", .layout = t.blit_layout, .entry_count = entries.len, .entries = &entries }, &group) != R.ok) {
@@ -778,4 +780,20 @@ test "a window target copies the held frame only after a read asked for it, and 
     }
     try r.device.received(.destroy_buffer).sameAs(r.device.received(.create_buffer));
     r.target.texture = null;
+}
+
+test "the blit pipeline is accepted by a real device" {
+    var handle: abi_render_gpu.c.ke_gpu_device_handle = undefined;
+    var no_settings = settings_schema.Fixed.init(&.{});
+    if (dev_impl.ke_gpu_device_webgpu_create(null, &no_settings.api, &device_ready, &handle) != R.ok) return error.SkipZigTest;
+    defer handle.destroy.?(handle.ref);
+    var target: WindowTarget = undefined;
+    target.api = handle.ref.?;
+    target.format = abi_render_gpu.c.KE_GPU_TEXTURE_FORMAT_RGBA8_UNORM;
+    target.blit_pipeline = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    target.blit_layout = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    target.blit_sampler = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    try std.testing.expect(ensureBlit(&target));
+    try std.testing.expect(ensureBlit(&target));
+    releaseBlit(&target);
 }
