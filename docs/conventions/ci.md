@@ -44,7 +44,7 @@ changed; the triplets pass `PATH` through as untracked for that reason, so a run
 does not enter the hash.
 
 `scripts/verify.cs` is the one entry point the local run shares with this workflow: `zig-cache` runs `scripts/trim_zig_cache.cs`, which deletes `build/zig-cache` when it is larger than a ceiling, since Zig never evicts from it, and every `.zig-cache` under `src/`, which an editor writes (`--zig-cache-ceiling-gib=<size>` replaces the script's default), `build` is `zig build --prefix build/native` followed by `dotnet build KernelEngine.slnx`, `test-native` the same with `test`, which also runs `c_pong_headless`, the C Pong assembled from the plugins' parts and played headless by a script, failing unless a goal is scored, and `c_engine_headless`, three scripted runs without a window (input actions, physics, scenes) that fail when a frame-window assertion does not hold, `test-managed` is `dotnet test KernelEngine.slnx`, `smoke` runs `tests/stress/node_stress`, which needs no display and fails when its nodes lose a borrow or a signal, `exports` runs `scripts/check_exports.cs`, `sdk` runs `scripts/check_sdk.cs`, `gates` runs the `kabic check` commands, every `scripts/check_*.cs` it finds and `dotnet format --verify-no-changes`, which holds the C# to `.editorconfig`, generated files included, `zig-fmt` runs `zig fmt --check` over the Zig sources outside the generated `abi/` directories, `docs` generates the reference pages and builds the site with DocFX into `build/docs-site`, failing on
-a warning such as a link to a section that does not exist, and `visual` is described below. With no stage it runs those eleven in that order and prints each step's time. `--keep-going` does not stop at the first failing step. Each stage runs alone when it is the only one named.
+a warning such as a link to a section that does not exist, `coverage` runs only when named: `scripts/coverage.cs` measures the C#, the Zig and the C the plugins compile and prints one report, with no floor, and `visual` is described below. With no stage it runs those eleven in that order and prints each step's time. `--keep-going` does not stop at the first failing step. Each stage runs alone when it is the only one named.
 
 Three more stages exist for the Windows target and are run only when named: `cross-windows` builds it, `test-windows` runs its Zig tests under Wine, and `test-managed-windows` builds each project under `tests/csharp/` and `tests/integration/` against the Windows libraries and runs its assembly under Wine with the Windows .NET SDK. `scripts/ci_local.cs -- --windows` runs the three inside the image `scripts/ci/Dockerfile.wine` describes, which is where Wine and that SDK come from.
 
@@ -107,7 +107,7 @@ and does not prevent one.
 
 - **Running the examples.** No example is started; `visual` runs only the capture fixtures under
   `tests/visual/`, so a defect that only shows when an example starts is not caught here.
-- **Coverage.** Neither `scripts/coverage.cs` nor `zig build coverage` is called.
+- **Coverage.** No job calls it; `verify.cs -- coverage` runs `scripts/coverage.cs`, which prints the C#, Zig and C tables and never fails on a number.
 - **Artifacts.** The libraries it builds are discarded with the runner; the only upload is the images of
   a failed `visual`.
 - **Zig generation.** Nothing calls `kabic write zig`; `kabic check zig` compares the Zig packages against the
