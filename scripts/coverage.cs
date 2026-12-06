@@ -164,14 +164,12 @@ static class Coverage
 
     static string? CModule(string filePath)
     {
-        if (!IsCSource(filePath)) return null;
-        var vendored = filePath.IndexOf("/third_party/", StringComparison.Ordinal);
-        var tree = filePath.LastIndexOf("src/zig/", vendored < 0 ? filePath.Length : vendored, StringComparison.Ordinal);
-        if (vendored > 0 && tree >= 0) return filePath[(tree + "src/zig/".Length)..vendored] + " (vendored)";
-        var contracts = filePath.LastIndexOf("src/c/", StringComparison.Ordinal);
-        if (contracts >= 0) return "c/" + filePath[(contracts + "src/c/".Length)..].Split('/')[0];
-        var sdk = filePath.LastIndexOf("src/sdk/c/", StringComparison.Ordinal);
-        return sdk >= 0 ? "sdk/c" : null;
+        if (!IsCSource(filePath) || filePath.Contains("/third_party/") || filePath.Contains("/abi/")) return null;
+        var rooted = "/" + filePath;
+        var sdk = rooted.LastIndexOf("/sdk/c/", StringComparison.Ordinal);
+        if (sdk >= 0) return "sdk/c";
+        var contracts = rooted.LastIndexOf("/c/", StringComparison.Ordinal);
+        return contracts >= 0 && !rooted.Contains("/zig/") ? "c/" + rooted[(contracts + "/c/".Length)..].Split('/')[0] : null;
     }
 
     static string? ZigModule(string filePath)
@@ -212,7 +210,7 @@ static class Coverage
         outLines.Add("");
         Section(outLines, "C#", Path.Combine(ReportDir, "Cobertura.xml"), ManagedModule, "no Cobertura.xml - run the pipeline first", ManagedProjects());
         Section(outLines, "Zig", ZigCobertura, ZigModule, "no kcov report - run zig build coverage -Dcoverage");
-        Section(outLines, "C the plugins compile", ZigCobertura, CModule, "no kcov report - run zig build coverage -Dcoverage");
+        Section(outLines, "Our C", ZigCobertura, CModule, "no kcov report - run zig build coverage -Dcoverage");
         outLines.Add($"  HTML: {Path.GetRelativePath(BaseDir, Path.Combine(ReportDir, "index.html"))}, {Path.GetRelativePath(BaseDir, Path.Combine(NativePrefix, "coverage", "index.html"))}");
         outLines.Add(new string('=', 70));
 

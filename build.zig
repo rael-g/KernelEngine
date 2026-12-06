@@ -509,7 +509,6 @@ pub fn build(b: *std.Build) void {
     }, &.{}, .has_tests);
 
     ctx.plugins_step.dependOn(ctx.libraries_step);
-    ctx.mergeCoverage();
     b.getInstallStep().dependOn(&wgpu_copy.step);
     b.getInstallStep().dependOn(ctx.plugins_step);
     ctx.plugins_step.dependOn(&wgpu_copy.step);
@@ -860,6 +859,7 @@ pub fn build(b: *std.Build) void {
         pong_headless_run.step.dependOn(f);
     }
     ctx.test_step.dependOn(&pong_headless_run.step);
+    ctx.coverC("c_pong_headless", pong_headless, &.{}, &pong_headless_files);
 
     const engine_headless = ctx.example("c_engine_headless", .{
         .target = target,
@@ -868,6 +868,7 @@ pub fn build(b: *std.Build) void {
         .libs = headless_libs,
     }, &.{ctx.plugins_step});
     const engine_headless_dir = b.pathJoin(&.{ root, "tests/integration/c/engine_headless" });
+    const scene_files = b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ engine_headless_dir, "scenes/scenes" }) }, .install_dir = .bin, .install_subdir = "engine_headless/scenes/scenes" });
     for ([_][]const u8{ "input", "physics", "scenes" }) |scenario| {
         const run = b.addSystemCommand(&.{ b.getInstallPath(.bin, b.fmt("c_engine_headless{s}", .{ctx.exe_suffix})), scenario });
         run.expectExitCode(0);
@@ -876,8 +877,8 @@ pub fn build(b: *std.Build) void {
         b.getInstallStep().dependOn(project);
         run.step.dependOn(project);
         ctx.test_step.dependOn(&run.step);
+        ctx.coverC(b.fmt("c_engine_headless_{s}", .{scenario}), engine_headless, &.{scenario}, &.{ project, &scene_files.step });
     }
-    const scene_files = b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ engine_headless_dir, "scenes/scenes" }) }, .install_dir = .bin, .install_subdir = "engine_headless/scenes/scenes" });
     b.getInstallStep().dependOn(&scene_files.step);
     ctx.test_step.dependOn(&scene_files.step);
 
@@ -1018,6 +1019,7 @@ pub fn build(b: *std.Build) void {
     };
     for (all_examples) |e| b.getInstallStep().dependOn(&e.step);
     installSdk(&ctx, src_c, b.pathJoin(&.{ root, "src/sdk/c" }), b.pathJoin(&.{ src_zig, "common/include" }));
+    ctx.mergeCoverage();
 }
 
 /// Makes the install prefix a C SDK: every contract, factory and SDK header under `include/`, and
@@ -1294,6 +1296,24 @@ const Ctx = struct {
         const report = merge.addOutputDirectoryArg("coverage");
         for (ctx.coverage_reports.items) |r| merge.addDirectoryArg(r);
         step.dependOn(&b.addInstallDirectory(.{ .source_dir = report, .install_dir = .prefix, .install_subdir = "coverage" }).step);
+    }
+
+    /// Runs `exe` with `args` under kcov, measuring only the contract and SDK C under `src/c/` and
+    /// `src/sdk/c/`, and gives the report to the `coverage` step. The headers' `static inline`
+    /// functions run only inside such executables.
+    fn coverC(ctx: *Ctx, name: []const u8, exe: *std.Build.Step.InstallArtifact, args: []const []const u8, ready: []const *std.Build.Step) void {
+        const kcov = ctx.kcov orelse return;
+        const b = ctx.b;
+        const run = std.Build.Step.Run.create(b, b.fmt("cover {s}", .{name}));
+        run.addFileArg(kcov);
+        run.addArg("--skip-solibs");
+        run.addArg("--include-pattern=/src/c/,/src/sdk/c/");
+        const report = run.addOutputDirectoryArg(name);
+        run.addArg(b.getInstallPath(.bin, exe.dest_sub_path));
+        for (args) |a| run.addArg(a);
+        run.step.dependOn(&exe.step);
+        for (ready) |d| run.step.dependOn(d);
+        ctx.coverage_reports.append(b.allocator, report) catch @panic("OOM");
     }
 
     /// Runs, under the root `test` step, the tests of `name`, a package of shared Zig modules that
