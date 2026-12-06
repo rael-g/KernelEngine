@@ -45,8 +45,9 @@ with none reads empty settings. The sections of the templates:
 
 ## The composition table
 
-The table `[composition]` adds instances to the standard composition the SDK writes first; it cannot replace or
-remove one, and an instance it repeats is a mistake `resolve` reports. It is read by `ke_assembly_toml`
+The table `[composition]` is the game's last composition, added after the templates and the instances the game
+composes in code. An instance it adds is the last added, so it replaces what the others provide to a slot that takes
+one; an instance whose name is taken is a mistake `resolve` reports. It is read by `ke_assembly_toml`
 (`src/zig/assembly/toml/src/assembly_toml.zig`), and the configuration sees it as sections no part reads:
 
 ```toml

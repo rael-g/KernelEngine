@@ -80,18 +80,16 @@ static inline ke_result ke_sdk_default_parts(ke_assembly *a)
 }
 
 /**
- * Adds the default parts to the assembly of @p host, then the table `[composition]` of the project file, when there
- * is one. It writes no composition of its own: the game adds the templates and its own instances after it.
+ * Adds the table `[composition]` of the project file of @p host to its assembly, when there is a file. It is the
+ * game's last composition, after the templates and the instances it added in code, so what it names wins.
  */
-static inline ke_result ke_sdk_defaults_compose(ke_sdk_host *host)
+static inline ke_result ke_sdk_project_compose(ke_sdk_host *host)
 {
-    ke_assembly *a = host->assembly.ref;
-    ke_result made = ke_sdk_default_parts(a);
     ke_file_stat stat;
-    if (made != KE_OK || host->files.ref->stat(host->files.ref, host->project_file, &stat) != KE_OK) return made;
+    if (host->files.ref->stat(host->files.ref, host->project_file, &stat) != KE_OK) return KE_OK;
     ke_composition_source_handle project = { 0 };
-    made = ke_assembly_toml_create(host->files.ref, &project);
-    if (made == KE_OK) made = project.ref->load(project.ref, a, host->project_file);
+    ke_result made = ke_assembly_toml_create(host->files.ref, &project);
+    if (made == KE_OK) made = project.ref->load(project.ref, host->assembly.ref, host->project_file);
     if (project.destroy) project.destroy(project.ref);
     return made;
 }

@@ -62,9 +62,9 @@ public sealed unsafe class DefaultProject : IDisposable
 
     /// <summary>
     /// Makes an assembly over <see cref="Configuration"/> with <see cref="Files"/> as the external
-    /// <c>file_system</c>, the parts of every default library, and the table <c>[composition]</c> of the project
-    /// file when there is one and it has the table. It writes no composition of its own: the game adds the templates
-    /// and its own instances. The assembly keeps the project's objects alive.
+    /// <c>file_system</c> and the parts of every default library. It writes no composition: the game adds the
+    /// templates and its own instances, then <see cref="ComposeFile"/> adds the project file's. The assembly keeps
+    /// the project's objects alive.
     /// </summary>
     public KernelEngine.Assembly.Assembly Open()
     {
@@ -80,11 +80,6 @@ public sealed unsafe class DefaultProject : IDisposable
                 var parts = library(&count);
                 for (nuint i = 0; i < count; i++) assembly.AddPart((nint)(parts + i));
             }
-            if (File.Exists(ProjectFile))
-            {
-                using var source = new AssemblyTomlCompositionSource(Files);
-                source.Load(assembly, ProjectFile);
-            }
             return assembly;
         }
         catch
@@ -92,6 +87,15 @@ public sealed unsafe class DefaultProject : IDisposable
             assembly.Dispose();
             throw;
         }
+    }
+
+    /// <summary>Adds the table <c>[composition]</c> of the project file to <paramref name="assembly"/>, when there is a file.</summary>
+    /// <param name="assembly">The assembly the game composed in code.</param>
+    public void ComposeFile(KernelEngine.Assembly.Assembly assembly)
+    {
+        if (!File.Exists(ProjectFile)) return;
+        using var source = new AssemblyTomlCompositionSource(Files);
+        source.Load(assembly, ProjectFile);
     }
 
     /// <summary>Releases the project's objects; an assembly opened over them keeps them until it is destroyed.</summary>
