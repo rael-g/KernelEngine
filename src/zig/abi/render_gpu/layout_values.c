@@ -281,6 +281,7 @@ const unsigned long long layout_values[] = {
     offsetof(ke_gpu_render_target, present),
     offsetof(ke_gpu_render_target, size),
     offsetof(ke_gpu_render_target, format),
+    offsetof(ke_gpu_render_target, read),
     sizeof(ke_gpu_render_target_handle),
     offsetof(ke_gpu_render_target_handle, ref),
     offsetof(ke_gpu_render_target_handle, destroy),

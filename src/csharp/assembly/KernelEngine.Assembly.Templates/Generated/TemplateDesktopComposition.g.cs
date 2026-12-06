@@ -5,7 +5,7 @@
 
 namespace KernelEngine.Assembly.Templates;
 
-/// <summary>Creates the template `desktop`, meant to be added after `runtime`: the second world and the render schedules with their binds and orders on the instance `layout`, the extraction, a GLFW window with a WebGPU device and window target, the renderer with its passes, fonts, the UI and labels, audio, sound, and the instance `runner` over the window.</summary>
+/// <summary>Creates the template `desktop`: the templates `runtime`, `render` and `audio`, then a GLFW window, the render target that presents to it and the instance `runner` over the window. A game adds it instead of those three.</summary>
 public sealed unsafe partial class TemplateDesktopComposition : KernelEngine.Assembly.Composition
 {
 
@@ -50,7 +50,7 @@ public sealed unsafe partial class TemplateDesktopComposition : KernelEngine.Ass
         }
     }
 
-    /// <summary>Creates the template `desktop`, meant to be added after `runtime`: the second world and the render schedules with their binds and orders on the instance `layout`, the extraction, a GLFW window with a WebGPU device and window target, the renderer with its passes, fonts, the UI and labels, audio, sound, and the instance `runner` over the window.</summary>
+    /// <summary>Creates the template `desktop`: the templates `runtime`, `render` and `audio`, then a GLFW window, the render target that presents to it and the instance `runner` over the window. A game adds it instead of those three.</summary>
     public TemplateDesktopComposition() : base(Create())
     {
     }

@@ -368,12 +368,13 @@ ke_gpu_command_encoder size=88 align=8
   push_debug_group 64
   pop_debug_group 72
   insert_debug_marker 80
-ke_gpu_render_target size=40 align=8
+ke_gpu_render_target size=48 align=8
   handle 0
   acquire 8
   present 16
   size 24
   format 32
+  read 40
 ke_gpu_render_target_handle size=16 align=8
   ref 0
   destroy 8

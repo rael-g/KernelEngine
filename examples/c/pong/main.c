@@ -33,7 +33,7 @@ typedef ke_result (*template_fn)(ke_composition_handle *out);
 static ke_result add_templates(ke_assembly *a)
 {
     static const template_fn templates[] = {
-        ke_composition_template_runtime_create, ke_composition_template_desktop_create, ke_composition_template_physics2d_create,
+        ke_composition_template_desktop_create, ke_composition_template_physics2d_create,
     };
     ke_result made = KE_OK;
     for (size_t i = 0; made == KE_OK && i < sizeof templates / sizeof templates[0]; ++i)

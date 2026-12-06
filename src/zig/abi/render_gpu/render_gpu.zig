@@ -1033,6 +1033,13 @@ pub const GpuRenderTarget = struct {
                     return @intFromEnum(T.format(state));
                 }
             }.call,
+            .read = &struct {
+                fn call(self: ?*c.ke_gpu_render_target, a0: ?[*]u8, a1: usize, a2: ?*usize) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.read(state, a0, a1, a2) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
         };
     }
 
@@ -1059,6 +1066,15 @@ pub const GpuRenderTarget = struct {
     /// Texel format of every view acquire returns.
     pub fn format(self: GpuRenderTarget) GpuTextureFormat {
         return @enumFromInt(self.ptr.format.?(self.ptr));
+    }
+
+    /// Reads back a frame the target presented. The first call asks the next present to copy its
+    /// frame and answers KE_RESULT_PENDING; each later call answers KE_RESULT_PENDING until the copy
+    /// completes, then writes the pixels and answers KE_OK. No frame is copied unless asked, and a
+    /// request is answered once. The pixels are the rows of the frame from the top, each exactly
+    /// width times the texel size of format bytes, with the width and height size reports.
+    pub fn read(self: GpuRenderTarget, out_pixels: ?[*]u8, capacity: usize, out_size: ?*usize) Error!void {
+        try checkResult(self.ptr.read.?(self.ptr, out_pixels, capacity, out_size));
     }
 
 };

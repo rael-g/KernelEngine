@@ -26,11 +26,20 @@ pub const ke_assembly_report_fn = ?*const fn (?*anyopaque, abi_assembly.c.ke_ass
 /// its own name.
 pub extern fn ke_composition_template_runtime_create(out_composition: ?*abi_assembly.c.ke_composition_handle) abi_result.c.ke_result;
 
-/// Creates the template `desktop`, meant to be added after `runtime`: the second world and the
-/// render schedules with their binds and orders on the instance `layout`, the extraction, a GLFW
-/// window with a WebGPU device and window target, the renderer with its passes, fonts, the UI
-/// and labels, audio, sound, and the instance `runner` over the window.
+/// Creates the template `desktop`: the templates `runtime`, `render` and `audio`, then a GLFW
+/// window, the render target that presents to it and the instance `runner` over the window. A
+/// game adds it instead of those three.
 pub extern fn ke_composition_template_desktop_create(out_composition: ?*abi_assembly.c.ke_composition_handle) abi_result.c.ke_result;
+
+/// Creates the template `render`, meant to be added after `runtime`: the second world and the
+/// render schedules with their binds and orders on the instance `layout`, the extraction and its
+/// history, a WebGPU device, the renderer with its passes, fonts, the UI and labels. It has no
+/// window, no render target and no runner: the game adds the instance that provides each.
+pub extern fn ke_composition_template_render_create(out_composition: ?*abi_assembly.c.ke_composition_handle) abi_result.c.ke_result;
+
+/// Creates the template `audio`, meant to be added after `runtime`: the audio device and the
+/// sound instance.
+pub extern fn ke_composition_template_audio_create(out_composition: ?*abi_assembly.c.ke_composition_handle) abi_result.c.ke_result;
 
 /// Creates the template `physics2d`, meant to be added after `runtime`: the Box2D world and the
 /// bodies synchronised on the fixed schedule.

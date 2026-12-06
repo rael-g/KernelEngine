@@ -23,13 +23,30 @@ pub fn compositionTemplateRuntimeCreate() Error!abi_assembly.c.ke_composition_ha
     return written;
 }
 
-/// Creates the template `desktop`, meant to be added after `runtime`: the second world and the
-/// render schedules with their binds and orders on the instance `layout`, the extraction, a GLFW
-/// window with a WebGPU device and window target, the renderer with its passes, fonts, the UI
-/// and labels, audio, sound, and the instance `runner` over the window.
+/// Creates the template `desktop`: the templates `runtime`, `render` and `audio`, then a GLFW
+/// window, the render target that presents to it and the instance `runner` over the window. A
+/// game adds it instead of those three.
 pub fn compositionTemplateDesktopCreate() Error!abi_assembly.c.ke_composition_handle {
     var written: abi_assembly.c.ke_composition_handle = undefined;
     try checkResult(c.ke_composition_template_desktop_create(&written));
+    return written;
+}
+
+/// Creates the template `render`, meant to be added after `runtime`: the second world and the
+/// render schedules with their binds and orders on the instance `layout`, the extraction and its
+/// history, a WebGPU device, the renderer with its passes, fonts, the UI and labels. It has no
+/// window, no render target and no runner: the game adds the instance that provides each.
+pub fn compositionTemplateRenderCreate() Error!abi_assembly.c.ke_composition_handle {
+    var written: abi_assembly.c.ke_composition_handle = undefined;
+    try checkResult(c.ke_composition_template_render_create(&written));
+    return written;
+}
+
+/// Creates the template `audio`, meant to be added after `runtime`: the audio device and the
+/// sound instance.
+pub fn compositionTemplateAudioCreate() Error!abi_assembly.c.ke_composition_handle {
+    var written: abi_assembly.c.ke_composition_handle = undefined;
+    try checkResult(c.ke_composition_template_audio_create(&written));
     return written;
 }
 

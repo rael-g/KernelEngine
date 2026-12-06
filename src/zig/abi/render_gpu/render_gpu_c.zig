@@ -663,6 +663,12 @@ pub const ke_gpu_render_target = extern struct {
     size: ?*const fn (?*ke_gpu_render_target, ?*u32, ?*u32) callconv(.c) void = null,
     /// Texel format of every view acquire returns.
     format: ?*const fn (?*ke_gpu_render_target) callconv(.c) ke_gpu_texture_format = null,
+    /// Reads back a frame the target presented. The first call asks the next present to copy its
+    /// frame and answers KE_RESULT_PENDING; each later call answers KE_RESULT_PENDING until the copy
+    /// completes, then writes the pixels and answers KE_OK. No frame is copied unless asked, and a
+    /// request is answered once. The pixels are the rows of the frame from the top, each exactly
+    /// width times the texel size of format bytes, with the width and height size reports.
+    read: ?*const fn (?*ke_gpu_render_target, ?[*]u8, usize, ?*usize) callconv(.c) abi_result.c.ke_result = null,
 };
 
 pub const ke_gpu_render_target_handle = extern struct {

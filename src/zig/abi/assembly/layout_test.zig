@@ -39,7 +39,6 @@ test "every enum value is the header's value" {
     try std.testing.expectEqual(@as(i64, c.KE_ASSEMBLY_FAILURE_UNKNOWN_PART), @as(i64, abi.c.KE_ASSEMBLY_FAILURE_UNKNOWN_PART));
     try std.testing.expectEqual(@as(i64, c.KE_ASSEMBLY_FAILURE_UNKNOWN_NAME), @as(i64, abi.c.KE_ASSEMBLY_FAILURE_UNKNOWN_NAME));
     try std.testing.expectEqual(@as(i64, c.KE_ASSEMBLY_FAILURE_UNSATISFIED), @as(i64, abi.c.KE_ASSEMBLY_FAILURE_UNSATISFIED));
-    try std.testing.expectEqual(@as(i64, c.KE_ASSEMBLY_FAILURE_AMBIGUOUS), @as(i64, abi.c.KE_ASSEMBLY_FAILURE_AMBIGUOUS));
     try std.testing.expectEqual(@as(i64, c.KE_ASSEMBLY_FAILURE_WRONG_CONTRACT), @as(i64, abi.c.KE_ASSEMBLY_FAILURE_WRONG_CONTRACT));
     try std.testing.expectEqual(@as(i64, c.KE_ASSEMBLY_FAILURE_CYCLE), @as(i64, abi.c.KE_ASSEMBLY_FAILURE_CYCLE));
     try std.testing.expectEqual(@as(i64, c.KE_ASSEMBLY_FAILURE_DUPLICATE), @as(i64, abi.c.KE_ASSEMBLY_FAILURE_DUPLICATE));

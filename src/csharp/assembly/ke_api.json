@@ -216,11 +216,6 @@
           "doc": "A slot that takes one instance has no candidate."
         },
         {
-          "name": "KE_ASSEMBLY_FAILURE_AMBIGUOUS",
-          "value": 4,
-          "doc": "A slot that takes one instance is bound to more than one."
-        },
-        {
           "name": "KE_ASSEMBLY_FAILURE_WRONG_CONTRACT",
           "value": 5,
           "doc": "A bound instance does not provide the slot\u0027s contract."
@@ -233,7 +228,7 @@
         {
           "name": "KE_ASSEMBLY_FAILURE_DUPLICATE",
           "value": 8,
-          "doc": "A part, an instance or an external contract is given a name already taken."
+          "doc": "A part or an external contract is given a name already taken, or an instance of a part the name of one given from outside."
         },
         {
           "name": "KE_ASSEMBLY_FAILURE_SHARED_SECTION",
@@ -498,7 +493,7 @@
     },
     {
       "name": "ke_assembly",
-      "doc": "Assembles instances of parts from a composition: which instances exist, of which part, with which section of settings, and which instance each slot is bound to. Nothing is created before the whole composition resolves. Every name is copied. Gathering records what it is given and checks nothing: every mistake in it, as a name taken twice or one nothing declares, is reported by resolve, with the others.",
+      "doc": "Assembles instances of parts from a composition: which instances exist, of which part, with which section of settings, and which instance each slot is bound to. Nothing is created before the whole composition resolves. Every name is copied. Gathering records what it is given and checks nothing: every mistake in it, as a part or external name taken twice or a name nothing declares, is reported by resolve, with the others. What the composition says twice is not a mistake: the last said wins, and resolve logs each replacement.",
       "tags": [
         "interface"
       ],
@@ -568,7 +563,7 @@
               "tags": [
                 "utf8"
               ],
-              "doc": "Unique among the instances."
+              "doc": "An instance already declared by a part is replaced by this declaration: its part and section are replaced; what it was bound and ordered on its slots, and the binds of other instances to its name, stay and apply to the replacement, resolve reporting a bind to a slot its new part lacks. It counts as added now. A name given from outside, by add_external, cannot be declared again."
             },
             {
               "name": "part",
@@ -628,7 +623,7 @@
           "name": "bind",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Binds the slot slot of instance to target; a slot that takes many is bound once per target.",
+          "doc": "Binds the slot slot of instance to target; a slot that takes many is bound once per target, a bind repeated counting once, and a slot that takes one takes the target bound last.",
           "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument; KE_RESULT_NOT_SUPPORTED after resolve; KE_RESULT_OUT_OF_MEMORY.",
           "params": [
             {
@@ -705,7 +700,7 @@
           "name": "set_default",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Names the instance every slot of contract the composition binds nothing to takes.",
+          "doc": "Names the instance every slot of contract the composition binds nothing to takes; the last call for a contract wins.",
           "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument; KE_RESULT_NOT_SUPPORTED after resolve; KE_RESULT_OUT_OF_MEMORY.",
           "params": [
             {
@@ -731,7 +726,7 @@
           "name": "resolve",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Resolves the whole composition, creating nothing. A slot that takes one instance, or none, takes the one bound to it, else the default of its contract, else the instance that provides it and was added last; a slot that takes many takes exactly the instances bound to it, none when nothing is. An instance that was a candidate for slots, lost every one and is taken by no instance that stays is not created. Every reason it cannot be assembled is reported.",
+          "doc": "Resolves the whole composition, creating nothing. A slot that takes one instance, or none, takes the one bound to it last, else the default of its contract, else the instance that provides it and was added last; a slot that takes many takes exactly the instances bound to it, none when nothing is. An instance that was a candidate for slots, lost every one and is taken by no instance that stays is not created. Every reason it cannot be assembled is reported.",
           "return_doc": "KE_OK; KE_RESULT_ASSEMBLY_UNRESOLVED when any reason was found; KE_RESULT_NOT_SUPPORTED when already resolved.",
           "params": [
             {
@@ -1063,7 +1058,7 @@
             "borrowed",
             "utf8"
           ],
-          "doc": "A line naming what was found: for a name nothing declares, the names of that kind that exist; for a slot with no candidate, the instances that provide its contract; for an ambiguous one, the candidates. Valid only during the call."
+          "doc": "A line naming what was found: for a name nothing declares, the names of that kind that exist; for a slot with no candidate, the instances that provide its contract. Valid only during the call."
         }
       ]
     }

@@ -1,0 +1,46 @@
+[scene]
+version = 2
+
+[[entity]]
+name = "Camera"
+type = "camera"
+[entity.transform]
+position = [0.0, 1.5, 5.0]
+rotation = [-0.15, 0.0, 0.0, 0.9887]
+[entity.camera]
+near_plane = 0.1
+far_plane = 100.0
+
+[[entity]]
+name = "Floor"
+type = "mesh"
+[entity.transform]
+position = [0.0, -1.0, 0.0]
+scale = [6.0, 1.0, 6.0]
+[entity.mesh]
+mesh = "plane"
+color = [0.8, 0.8, 0.8, 1.0]
+roughness = 0.5
+alpha_mode = "opaque"
+
+[[entity]]
+name = "Ball"
+type = "mesh"
+[entity.transform]
+position = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+[entity.mesh]
+mesh = "sphere"
+color = [0.8, 0.3, 0.2, 1.0]
+roughness = 0.5
+alpha_mode = "opaque"
+
+[[entity]]
+name = "Lamp"
+type = "point_light"
+[entity.transform]
+position = [1.5, 1.5, 1.5]
+[entity.point_light]
+color = [1.0, 0.9, 0.7]
+intensity = 20.0
+radius = 8.0

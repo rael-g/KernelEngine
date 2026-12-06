@@ -30,6 +30,21 @@ typedef struct ke_gpu_render_target
 
     /// Texel format of every view acquire returns.
     ke_gpu_texture_format (*format)(struct ke_gpu_render_target *self);
+
+    /// Reads back a frame the target presented. The first call asks the next present to copy its
+    /// frame and answers KE_RESULT_PENDING; each later call answers KE_RESULT_PENDING until the copy
+    /// completes, then writes the pixels and answers KE_OK. No frame is copied unless asked, and a
+    /// request is answered once. The pixels are the rows of the frame from the top, each exactly
+    /// width times the texel size of format bytes, with the width and height size reports.
+    /// @param out_pixels [out,array_of:capacity] Receives the pixels.
+    /// @param capacity Bytes available at out_pixels.
+    /// @param out_size [out] Receives the byte size of the image once the copy completed, and
+    ///        also when capacity is too small.
+    /// @return KE_OK when the pixels were written, KE_RESULT_PENDING while the copy has not
+    ///         completed, KE_RESULT_OUT_OF_MEMORY when capacity is smaller than the image,
+    ///         KE_RESULT_NOT_SUPPORTED when the target is one a frame is not read back from, or its
+    ///         format has no texel size here.
+    ke_result (*read)(struct ke_gpu_render_target *self, uint8_t *out_pixels, size_t capacity, size_t *out_size);
 } ke_gpu_render_target;
 
 /// [owner]

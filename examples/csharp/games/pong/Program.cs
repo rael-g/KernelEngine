@@ -8,7 +8,6 @@ using Pong;
 
 using var services = new ServiceCollection().AddDefaultKernelEngine(AppContext.BaseDirectory, assembly =>
 {
-    using (var runtime = new TemplateRuntimeComposition()) runtime.Compose(assembly);
     using (var desktop = new TemplateDesktopComposition()) desktop.Compose(assembly);
     using (var physics = new TemplatePhysics2DComposition()) physics.Compose(assembly);
 }).BuildServiceProvider();
