@@ -2,6 +2,7 @@
 
 #include <kernel_engine/assembly/default/assembly_default_create.h>
 #include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
+#include <kernel_engine/assembly/templates/composition_template_render_create.h>
 #include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
 #include <kernel_engine/configuration/configuration_create.h>
 #include <kernel_engine/configuration/toml/configuration_toml.h>
@@ -41,39 +42,6 @@ static const instance optional_passes[] = {
     { "cluster", "render_cluster", NULL, { { "render_prepare", "render_prepare" }, { "render_queue", "render_queue" } } },
     { "shadow", "render_shadow", NULL, { { "render_prepare", "render_prepare" }, { "render_queue", "render_queue" } } },
 };
-
-static const instance render_instances[] = {
-    { "render_world", "ecs_flecs", "ecs", { { 0 } } },
-    { "render_begin", "schedule", "schedule", { { "ecs", "render_world" } } },
-    { "render_prepare", "schedule", "schedule", { { "ecs", "render_world" } } },
-    { "render_queue", "schedule", "schedule", { { "ecs", "render_world" } } },
-    { "render_submit", "schedule", "schedule", { { "ecs", "render_world" } } },
-    { "extraction", "extraction", NULL, { { "render", "render_world" } } },
-    { "extraction_history", "extraction_history", NULL, { { "fixed_pre_update", "fixed_pre_update" } } },
-    { "fonts", "font_loader_stb", NULL, { { 0 } } },
-    { "device", "gpu_device_webgpu", "device", { { 0 } } },
-    { "target", "gpu_render_target_texture", "target", { { 0 } } },
-    { "binder", "render_binder_grouped", "binder", { { 0 } } },
-    { "service", "render_service", "service", { { 0 } } },
-    { "graph", "render_graph_simple", NULL, { { 0 } } },
-    { "view_space", "view_space_rh", NULL, { { 0 } } },
-    { "camera", "render_camera", NULL, { { 0 } } },
-    { "render_assets", "render_assets", NULL, { { 0 } } },
-    { "scene", "render_scene_resolve", NULL, { { "render", "render_world" } } },
-    { "scene_systems", "render_scene_resolve_systems", NULL, { { "update", "update" }, { "post_update", "post_update" } } },
-    { "frame", "render_frame", "frame", { { "ecs", "render_world" } } },
-    { "frame_systems", "render_frame_systems", NULL, { { "render_begin", "render_begin" }, { "render_submit", "render_submit" } } },
-    { "gbuffer", "render_gbuffer", NULL, { { "render_prepare", "render_prepare" }, { "render_queue", "render_queue" } } },
-    { "deferred_lighting", "render_deferred_lighting", "deferred_lighting", { { "render_queue", "render_queue" } } },
-    { "forward", "render_forward", "forward", { { "render_queue", "render_queue" } } },
-    { "tonemap", "render_tonemap", NULL, { { "render_queue", "render_queue" } } },
-    { "ui", "render_ui", NULL, { { "render", "render_world" } } },
-    { "ui_systems", "render_ui_systems", NULL, { { "render_prepare", "render_prepare" }, { "render_queue", "render_queue" } } },
-    { "labels", "render_label_resolve", "labels", { { "update", "update" } } },
-};
-
-static const char *const every_tick[] = { "extraction", "render_begin", "render_prepare", "render_queue", "render_submit" };
-static const char *const frame_order[] = { "post_update", "extraction", "render_begin", "render_prepare", "render_queue", "render_submit", "shutdown" };
 
 static pong_game game;
 static ke_gpu_render_target *target;
@@ -172,16 +140,8 @@ static void compose(ke_assembly *a, ke_configuration *configuration)
     add_template(a, ke_composition_template_runtime_create);
     add_template(a, ke_composition_template_physics2d_create);
 
-    for (size_t i = 0; i < sizeof render_instances / sizeof render_instances[0]; ++i)
-    {
-        const instance *in = &render_instances[i];
-        check("add_instance", a->add_instance(a, in->name, in->part, in->section));
-    }
-    for (size_t i = 0; i < sizeof render_instances / sizeof render_instances[0]; ++i)
-    {
-        const instance *in = &render_instances[i];
-        for (size_t b = 0; in->binds[b].slot; ++b) check("bind", a->bind(a, in->name, in->binds[b].slot, in->binds[b].target));
-    }
+    add_template(a, ke_composition_template_render_create);
+    check("add_instance", a->add_instance(a, "target", "gpu_render_target_texture", "target"));
     for (size_t i = 0; i < sizeof optional_passes / sizeof optional_passes[0]; ++i)
     {
         const instance *in = &optional_passes[i];
@@ -189,9 +149,6 @@ static void compose(ke_assembly *a, ke_configuration *configuration)
         check("add_instance", a->add_instance(a, in->name, in->part, in->section));
         for (size_t b = 0; in->binds[b].slot; ++b) check("bind", a->bind(a, in->name, in->binds[b].slot, in->binds[b].target));
     }
-    for (size_t i = 0; i < sizeof every_tick / sizeof every_tick[0]; ++i) check("bind", a->bind(a, "layout", "every_tick", every_tick[i]));
-    for (size_t i = 1; i < sizeof frame_order / sizeof frame_order[0]; ++i) check("order", a->order(a, "layout", NULL, frame_order[i - 1], frame_order[i]));
-
     check("add_instance", a->add_instance(a, "pong_nodes", "pong_nodes", NULL));
     check("add_instance", a->add_instance(a, "runner", "runner_headless", "runner"));
 }
