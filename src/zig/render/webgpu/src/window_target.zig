@@ -785,7 +785,7 @@ test "a window target copies the held frame only after a read asked for it, and 
 test "the blit pipeline is accepted by a real device" {
     var handle: abi_render_gpu.c.ke_gpu_device_handle = undefined;
     var no_settings = settings_schema.Fixed.init(&.{});
-    if (dev_impl.ke_gpu_device_webgpu_create(null, &no_settings.api, &device_ready, &handle) != R.ok) return error.SkipZigTest;
+    if (@import("gpu_device_webgpu.zig").ke_gpu_device_webgpu_create(null, &no_settings.api, &device_ready, &handle) != R.ok) return error.SkipZigTest;
     defer handle.destroy.?(handle.ref);
     var target: WindowTarget = undefined;
     target.api = handle.ref.?;
