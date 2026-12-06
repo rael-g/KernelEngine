@@ -58,6 +58,8 @@ public class PongEndToEnd
     const int GoalFirst = 92;
     const int GoalLast = 250;
     const int SoundSpawnSlack = 3;
+    const int SoundGoneFirst = 12;
+    const int SoundGoneLast = 30;
     const int MenuReturnFirst = 265;
     const int MenuReturnLast = 280;
     const int ExitFirst = 341;
@@ -74,6 +76,7 @@ public class PongEndToEnd
         using var services = new ServiceCollection().AddDefaultKernelEngine(Path.Combine(AppContext.BaseDirectory, "pong"), assembly =>
         {
             using (var runtime = new TemplateRuntimeComposition()) runtime.Compose(assembly);
+            using (var audio = new TemplateAudioComposition()) audio.Compose(assembly);
             using (var physics = new TemplatePhysics2DComposition()) physics.Compose(assembly);
             assembly.AddInstance("runner", "runner_headless", "runner");
         }).BuildServiceProvider();
@@ -104,6 +107,7 @@ public class PongEndToEnd
         var goal = samples.Select((s, f) => (s, f)).Where(t => t.f >= ServeFrame && t.s.Left + t.s.Right > 0).Select(t => t.f).DefaultIfEmpty(samples.Count).First();
         Assert.True(goal >= GoalFirst && goal <= GoalLast, $"a goal changes the score after the serve, frames {GoalFirst}..{GoalLast}, was {goal}");
         Assert.True(samples.Skip(goal).Take(SoundSpawnSlack + 1).Any(s => s.Sounds > 0), $"the goal's sound node spawns, frames {goal}..{goal + SoundSpawnSlack}");
+        Assert.True(Holds(samples, goal + SoundGoneFirst, goal + SoundGoneLast, s => s.Sounds == 0), $"the goal's sound node is gone once its sound ends, frames {goal + SoundGoneFirst}..{goal + SoundGoneLast}");
         Assert.True(PongProbe.Scores == 1 && PongProbe.Left + PongProbe.Right == 1, $"exactly one goal is scored before Quit, frames {GoalFirst}..{MenuReturnFirst}");
 
         Assert.True(Holds(samples, MenuReturnFirst, MenuReturnLast, s => s.Menu && !s.Match), $"Quit returns from the match to the menu, frames {MenuReturnFirst}..{MenuReturnLast}");

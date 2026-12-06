@@ -52,16 +52,17 @@ public sealed unsafe partial class MiniaudioAudio : KernelEngine.Audio.Audio
 
     /// <summary>Creates a ke_audio backend for the audio output device, reading each sound file through io and decoding it from memory.</summary>
     /// <param name="io">The io it reads through; borrowed for the lifetime of the backend.</param>
-    public MiniaudioAudio(KernelEngine.Io.INativeIo io) : base(Create(io))
+    /// <param name="settings">Read once. `device`, a string, `default` for the machine's output device or `none` for no device, default `default`: with none, a voice that does not loop reaches its end the first time it is asked whether it plays, which is how a run with no sound hardware plays its sounds out; `channels` and `sample_rate`, integers, the format the backend mixes in when `device` is `none`, defaults 2 and 48000.</param>
+    public MiniaudioAudio(KernelEngine.Io.INativeIo io, KernelEngine.Settings.IPartSettings settings) : base(Create(io, settings))
     {
         Hold(io.Owner);
     }
 
-    private static KernelEngine.Audio.Native.ke_audio_handle Create(KernelEngine.Io.INativeIo io)
+    private static KernelEngine.Audio.Native.ke_audio_handle Create(KernelEngine.Io.INativeIo io, KernelEngine.Settings.IPartSettings settings)
     {
         ArgumentNullException.ThrowIfNull(io);
         KernelEngine.Audio.Native.ke_audio_handle handle;
-        NativeResult.ThrowIfFailed(KernelEngine.Audio.MiniAudio.Native.NativeMethods.audio_miniaudio_create(io.Native, &handle), "ke_audio_miniaudio_create");
+        NativeResult.ThrowIfFailed(KernelEngine.Audio.MiniAudio.Native.NativeMethods.audio_miniaudio_create(io.Native, ((KernelEngine.Settings.INativeSettings)settings).Native, &handle), "ke_audio_miniaudio_create");
         return handle;
     }
 }

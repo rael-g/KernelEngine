@@ -1,0 +1,18 @@
+[scene]
+version = 2
+
+[[entity]]
+name = "Root"
+type = "test.marker"
+[entity.marker]
+tag = 1
+
+[[entity]]
+name = "Nested"
+parent = "Root"
+scene = "res://scenes/Nested.scene.toml"
+
+[[entity]]
+name = "Switcher"
+parent = "Root"
+type = "test.switcher"

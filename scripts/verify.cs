@@ -27,14 +27,15 @@ var stages = new Dictionary<string, Func<List<Step>>>
         new Step("site home from README.md", "dotnet", ["run", "scripts/site_home.cs"]),
         new Step("docfx build", "dotnet", ["tool", "run", "docfx", "build", "docs/docfx.json", "--warningsAsErrors"]),
     ],
+    ["coverage"] = () => [new Step("coverage", "dotnet", ["run", "scripts/coverage.cs"])],
     ["visual"] = () => [new Step("visual", "dotnet", ["run", "scripts/visual.cs", .. args.Where(a => a == "--update")])],
     ["capture"] = () => [new Step("capture", "dotnet", ["run", "scripts/capture.cs", .. args.Where(a => a == "--update")])],
     ["cross-windows"] = () => [new Step("zig build windows", "zig", ["build", "-Dtarget=x86_64-windows-gnu", "--prefix", "build/cross-windows", "--cache-dir", "build/zig-cache", "--global-cache-dir", "build/zig-global"])],
 };
-string[] order = ["zig-cache", "build", "test-native", "test-managed", "smoke", "exports", "sdk", "gates", "zig-fmt", "docs", "visual", "capture", "cross-windows", "test-windows", "test-managed-windows"];
+string[] order = ["zig-cache", "build", "test-native", "test-managed", "smoke", "exports", "sdk", "gates", "zig-fmt", "docs", "visual", "coverage", "capture", "cross-windows", "test-windows", "test-managed-windows"];
 
 var selected = args.Where(a => !a.StartsWith("--")).ToList();
-if (selected.Count == 0 || selected.Contains("all")) selected = [.. order.Where(s => s is not ("capture" or "cross-windows" or "test-windows" or "test-managed-windows"))];
+if (selected.Count == 0 || selected.Contains("all")) selected = [.. order.Where(s => s is not ("coverage" or "capture" or "cross-windows" or "test-windows" or "test-managed-windows"))];
 var unknown = selected.Where(s => !stages.ContainsKey(s)).ToList();
 if (unknown.Count > 0)
 {

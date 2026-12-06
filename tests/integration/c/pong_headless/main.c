@@ -1,9 +1,11 @@
 #include "pong.h"
 
 #include <kernel_engine/assembly/default/assembly_default_create.h>
+#include <kernel_engine/assembly/templates/composition_template_audio_create.h>
 #include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
 #include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
 #include <kernel_engine/async/enki/async_enki_parts.h>
+#include <kernel_engine/audio/miniaudio/audio_miniaudio_parts.h>
 #include <kernel_engine/audio/module/audio_module_parts.h>
 #include <kernel_engine/configuration/configuration_create.h>
 #include <kernel_engine/configuration/toml/configuration_toml.h>
@@ -144,12 +146,12 @@ static void compose(ke_assembly *a)
     static const parts_fn libraries[] = {
         ke_job_system_enki_parts, ke_async_enki_parts, ke_io_std_parts, ke_input_default_parts, ke_ecs_flecs_parts,
         ke_schedule_parts, ke_scheduler_parts, ke_framework_parts, ke_physics_2d_box2d_parts,
-        ke_physics_body2d_parts, ke_render_scene_parts, ke_render_ui_parts, ke_audio_module_parts, ke_runner_headless_parts,
+        ke_physics_body2d_parts, ke_render_scene_parts, ke_render_ui_parts, ke_audio_module_parts, ke_audio_miniaudio_parts, ke_runner_headless_parts,
     };
     for (size_t i = 0; i < sizeof libraries / sizeof libraries[0]; ++i) add_parts(a, libraries[i]);
     check("add_part", a->add_part(a, &pong_part));
 
-    static const template_fn templates[] = { ke_composition_template_runtime_create, ke_composition_template_physics2d_create };
+    static const template_fn templates[] = { ke_composition_template_runtime_create, ke_composition_template_audio_create, ke_composition_template_physics2d_create };
     for (size_t i = 0; i < sizeof templates / sizeof templates[0]; ++i)
     {
         ke_composition_handle template_handle;
@@ -190,6 +192,8 @@ enum
     GOAL_FIRST = 92,
     GOAL_LAST = 250,
     SOUND_SPAWN_SLACK = 3,
+    SOUND_GONE_FIRST = 12,
+    SOUND_GONE_LAST = 30,
     MENU_RETURN_FIRST = 265,
     MENU_RETURN_LAST = 280,
     EXIT_FIRST = 341,
@@ -235,6 +239,9 @@ static int verify(int64_t frame_budget)
     bool sound = false;
     for (uint32_t f = goal; f < frames_seen && f <= goal + SOUND_SPAWN_SLACK; ++f) sound = sound || samples[f].sounds > 0;
     expect(sound, "the goal's sound node spawns", goal, goal + SOUND_SPAWN_SLACK);
+    bool gone = goal + SOUND_GONE_LAST < frames_seen;
+    for (uint32_t f = goal + SOUND_GONE_FIRST; gone && f <= goal + SOUND_GONE_LAST; ++f) gone = samples[f].sounds == 0;
+    expect(gone, "the goal's sound node is gone once its sound ends", goal + SOUND_GONE_FIRST, goal + SOUND_GONE_LAST);
     expect(scores_seen == 1 && left_now + right_now == 1, "exactly one goal is scored before Quit", GOAL_FIRST, MENU_RETURN_FIRST);
 
     expect(always(MENU_RETURN_FIRST, MENU_RETURN_LAST, in_menu), "Quit returns from the match to the menu", MENU_RETURN_FIRST, MENU_RETURN_LAST);

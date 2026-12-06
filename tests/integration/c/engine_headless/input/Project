@@ -1,0 +1,86 @@
+[runner]
+frames = 120
+dt = 0.015625
+
+[actions.map.Low]
+priority = 0
+
+[actions.map.Low.action.Fire]
+bindings = [{ kind = "key", key = "Space" }]
+
+[actions.map.Low.action.Move]
+type = "Axis1D"
+bindings = [{ kind = "key_pair", negative = "A", positive = "D" }]
+
+[actions.map.High]
+priority = 10
+
+[actions.map.High.action.Confirm]
+bindings = [{ kind = "key", key = "Space" }]
+
+[actions.map.Off]
+priority = 20
+enabled = false
+
+[actions.map.Off.action.Ghost]
+bindings = [{ kind = "key", key = "Q" }]
+
+[[runner.script]]
+frame = 10
+key = "D"
+action = "down"
+
+[[runner.script]]
+frame = 20
+key = "D"
+action = "up"
+
+[[runner.script]]
+frame = 30
+key = "A"
+action = "down"
+
+[[runner.script]]
+frame = 40
+key = "A"
+action = "up"
+
+[[runner.script]]
+frame = 50
+key = "D"
+action = "down"
+
+[[runner.script]]
+frame = 52
+key = "A"
+action = "down"
+
+[[runner.script]]
+frame = 60
+key = "D"
+action = "up"
+
+[[runner.script]]
+frame = 60
+key = "A"
+action = "up"
+
+[[runner.script]]
+frame = 70
+key = "Space"
+action = "down"
+
+[[runner.script]]
+frame = 75
+key = "Space"
+action = "up"
+
+[[runner.script]]
+frame = 80
+key = "Q"
+action = "down"
+
+[[runner.script]]
+frame = 85
+key = "Q"
+action = "up"

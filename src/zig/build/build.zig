@@ -131,7 +131,8 @@ fn exportOnlyEngineSymbols(b: *std.Build, lib: *std.Build.Step.Compile) void {
 /// executable: the tests are compiled with LLVM, whose line table kcov reads, and the `coverage`
 /// step runs them under kcov, installs the report under `coverage` and names it `coverage` for a
 /// consumer. The sources are matched by their path from `src/zig/`, so a test binary compiled where
-/// the tree is reached by another absolute path is still measured. Without the option it changes
+/// the tree is reached by another absolute path is still measured. The C the tests compile is measured
+/// beside them: the plugin's `third_party/` directory and the contract and SDK headers under `src/c/` and `src/sdk/c/`. Without the option it changes
 /// nothing. Call it once per build.
 pub fn coverage(b: *std.Build, name: []const u8, tests: *std.Build.Step.Compile, sources: []const u8) void {
     const kcov = b.option(std.Build.LazyPath, "kcov", "kcov executable the coverage step runs the tests under") orelse return;
@@ -141,7 +142,7 @@ pub fn coverage(b: *std.Build, name: []const u8, tests: *std.Build.Step.Compile,
     run.addArg("--skip-solibs");
     const root = b.build_root.path orelse ".";
     const from = std.mem.lastIndexOf(u8, root, "/src/zig/") orelse 0;
-    run.addArg(b.fmt("--include-pattern={s}/{s}{s}", .{ root[from..], sources, if (sources.len > 0) "/" else "" }));
+    run.addArg(b.fmt("--include-pattern={s}/{s}{s},{s}/third_party/,/src/c/,/src/sdk/c/", .{ root[from..], sources, if (sources.len > 0) "/" else "", root[from..] }));
     const report = run.addOutputDirectoryArg("coverage");
     run.addArtifactArg(tests);
     b.addNamedLazyPath("coverage", report);

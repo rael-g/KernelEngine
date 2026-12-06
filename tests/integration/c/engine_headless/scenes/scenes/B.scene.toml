@@ -1,0 +1,8 @@
+[scene]
+version = 2
+
+[[entity]]
+name = "Other"
+type = "test.marker"
+[entity.marker]
+tag = 9

@@ -160,8 +160,23 @@ static class Coverage
             .ToDictionary(dir => Path.GetFileName(dir!)!, dir => Directory.EnumerateFiles(dir!, "*.cs", SearchOption.AllDirectories)
                 .Where(HandWritten).Sum(f => File.ReadLines(f).Count()));
 
+    static bool IsCSource(string filePath) => filePath.EndsWith(".c", StringComparison.Ordinal) || filePath.EndsWith(".h", StringComparison.Ordinal);
+
+    static string? CModule(string filePath)
+    {
+        if (!IsCSource(filePath)) return null;
+        var vendored = filePath.IndexOf("/third_party/", StringComparison.Ordinal);
+        var tree = filePath.LastIndexOf("src/zig/", vendored < 0 ? filePath.Length : vendored, StringComparison.Ordinal);
+        if (vendored > 0 && tree >= 0) return filePath[(tree + "src/zig/".Length)..vendored] + " (vendored)";
+        var contracts = filePath.LastIndexOf("src/c/", StringComparison.Ordinal);
+        if (contracts >= 0) return "c/" + filePath[(contracts + "src/c/".Length)..].Split('/')[0];
+        var sdk = filePath.LastIndexOf("src/sdk/c/", StringComparison.Ordinal);
+        return sdk >= 0 ? "sdk/c" : null;
+    }
+
     static string? ZigModule(string filePath)
     {
+        if (!filePath.EndsWith(".zig", StringComparison.Ordinal)) return null;
         var tree = filePath.LastIndexOf("src/zig/", StringComparison.Ordinal);
         if (tree >= 0) filePath = filePath[(tree + "src/zig/".Length)..];
         var at = filePath.IndexOf("/src/", StringComparison.Ordinal);
@@ -197,6 +212,7 @@ static class Coverage
         outLines.Add("");
         Section(outLines, "C#", Path.Combine(ReportDir, "Cobertura.xml"), ManagedModule, "no Cobertura.xml - run the pipeline first", ManagedProjects());
         Section(outLines, "Zig", ZigCobertura, ZigModule, "no kcov report - run zig build coverage -Dcoverage");
+        Section(outLines, "C the plugins compile", ZigCobertura, CModule, "no kcov report - run zig build coverage -Dcoverage");
         outLines.Add($"  HTML: {Path.GetRelativePath(BaseDir, Path.Combine(ReportDir, "index.html"))}, {Path.GetRelativePath(BaseDir, Path.Combine(NativePrefix, "coverage", "index.html"))}");
         outLines.Add(new string('=', 70));
 

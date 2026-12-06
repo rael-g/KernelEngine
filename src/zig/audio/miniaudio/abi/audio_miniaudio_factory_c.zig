@@ -5,6 +5,7 @@ const abi_io = @import("io");
 const abi_logger = @import("logger");
 const abi_part = @import("part");
 const abi_result = @import("result");
+const abi_settings = @import("settings");
 
 pub const ke_audio_sound = u32;
 pub const ke_audio_voice = u32;
@@ -25,7 +26,7 @@ pub extern fn ke_audio_miniaudio_set_log_callback(callback: ke_log_callback, ctx
 
 /// Creates a ke_audio backend for the audio output device, reading each sound file through io
 /// and decoding it from memory.
-pub extern fn ke_audio_miniaudio_create(io: ?*abi_io.c.ke_io, out_audio: ?*abi_audio.c.ke_audio_handle) abi_result.c.ke_result;
+pub extern fn ke_audio_miniaudio_create(io: ?*abi_io.c.ke_io, settings: ?*abi_settings.c.ke_settings, out_audio: ?*abi_audio.c.ke_audio_handle) abi_result.c.ke_result;
 
 /// Gives the parts ke_audio_miniaudio contains: `audio_miniaudio`, providing ke_audio, with the
 /// slot `io`.

@@ -112,7 +112,7 @@ const render: Template = .{
 
 const audio: Template = .{
     .instances = &.{
-        .{ .name = "audio", .part = "audio_miniaudio" },
+        .{ .name = "audio", .part = "audio_miniaudio", .section = "audio" },
         .{ .name = "sound", .part = "sound", .bind = &.{.{ .slot = "post_update", .targets = &.{"post_update"} }} },
     },
     .defaults = &.{},
