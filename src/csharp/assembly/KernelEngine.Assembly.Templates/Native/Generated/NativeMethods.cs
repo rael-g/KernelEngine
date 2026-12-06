@@ -18,6 +18,14 @@ public static unsafe partial class NativeMethods
     [return: NativeTypeName("ke_result")]
     public static extern KernelEngine.Result.Native.Result composition_template_desktop_create([NativeTypeName("ke_composition_handle *")] KernelEngine.Assembly.Native.ke_composition_handle* out_composition);
 
+    [DllImport("ke_composition_templates", CallingConvention = CallingConvention.Cdecl, EntryPoint = "ke_composition_template_render_create", ExactSpelling = true)]
+    [return: NativeTypeName("ke_result")]
+    public static extern KernelEngine.Result.Native.Result composition_template_render_create([NativeTypeName("ke_composition_handle *")] KernelEngine.Assembly.Native.ke_composition_handle* out_composition);
+
+    [DllImport("ke_composition_templates", CallingConvention = CallingConvention.Cdecl, EntryPoint = "ke_composition_template_audio_create", ExactSpelling = true)]
+    [return: NativeTypeName("ke_result")]
+    public static extern KernelEngine.Result.Native.Result composition_template_audio_create([NativeTypeName("ke_composition_handle *")] KernelEngine.Assembly.Native.ke_composition_handle* out_composition);
+
     [DllImport("ke_composition_templates", CallingConvention = CallingConvention.Cdecl, EntryPoint = "ke_composition_template_physics2d_create", ExactSpelling = true)]
     [return: NativeTypeName("ke_result")]
     public static extern KernelEngine.Result.Native.Result composition_template_physics2d_create([NativeTypeName("ke_composition_handle *")] KernelEngine.Assembly.Native.ke_composition_handle* out_composition);

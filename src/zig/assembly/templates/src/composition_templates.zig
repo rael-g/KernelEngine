@@ -38,6 +38,7 @@ const Default = struct {
 };
 
 const Template = struct {
+    includes: []const *const Template = &.{},
     instances: []const Instance,
     defaults: []const Default,
 };
@@ -76,7 +77,7 @@ const runtime: Template = .{
     .defaults = &.{.{ .contract = "ke_ecs", .instance = "world" }},
 };
 
-const desktop: Template = .{
+const render: Template = .{
     .instances = &.{
         .{ .name = "render_world", .part = "ecs_flecs", .section = "ecs" },
         .{ .name = "render_begin", .part = "schedule", .section = "schedule", .bind = &.{.{ .slot = "ecs", .targets = &.{"render_world"} }} },
@@ -86,9 +87,7 @@ const desktop: Template = .{
         .{ .name = "extraction", .part = "extraction", .bind = &.{.{ .slot = "render", .targets = &.{"render_world"} }} },
         .{ .name = "extraction_history", .part = "extraction_history", .bind = &.{.{ .slot = "fixed_pre_update", .targets = &.{"fixed_pre_update"} }} },
         .{ .name = "fonts", .part = "font_loader_stb" },
-        .{ .name = "window", .part = "window_glfw", .section = "window" },
         .{ .name = "device", .part = "gpu_device_webgpu", .section = "device" },
-        .{ .name = "target", .part = "gpu_render_target_webgpu_window", .section = "target" },
         .{ .name = "binder", .part = "render_binder_grouped", .section = "binder" },
         .{ .name = "service", .part = "render_service", .section = "service" },
         .{ .name = "graph", .part = "render_graph_simple" },
@@ -106,10 +105,25 @@ const desktop: Template = .{
         .{ .name = "ui", .part = "render_ui", .bind = &.{.{ .slot = "render", .targets = &.{"render_world"} }} },
         .{ .name = "ui_systems", .part = "render_ui_systems", .bind = &.{ .{ .slot = "render_prepare", .targets = &.{"render_prepare"} }, .{ .slot = "render_queue", .targets = &.{"render_queue"} } } },
         .{ .name = "labels", .part = "render_label_resolve", .section = "labels", .bind = &.{.{ .slot = "update", .targets = &.{"update"} }} },
+        .{ .name = "layout", .bind = &.{.{ .slot = "every_tick", .targets = &.{ "extraction", "render_begin", "render_prepare", "render_queue", "render_submit" } }}, .order = &.{ "post_update", "extraction", "render_begin", "render_prepare", "render_queue", "render_submit", "shutdown" } },
+    },
+    .defaults = &.{},
+};
+
+const audio: Template = .{
+    .instances = &.{
         .{ .name = "audio", .part = "audio_miniaudio" },
         .{ .name = "sound", .part = "sound", .bind = &.{.{ .slot = "post_update", .targets = &.{"post_update"} }} },
+    },
+    .defaults = &.{},
+};
+
+const desktop: Template = .{
+    .includes = &.{ &runtime, &render, &audio },
+    .instances = &.{
+        .{ .name = "window", .part = "window_glfw", .section = "window" },
+        .{ .name = "target", .part = "gpu_render_target_webgpu_window", .section = "target" },
         .{ .name = "runner", .part = "runner_window" },
-        .{ .name = "layout", .bind = &.{.{ .slot = "every_tick", .targets = &.{ "extraction", "render_begin", "render_prepare", "render_queue", "render_submit" } }}, .order = &.{ "post_update", "extraction", "render_begin", "render_prepare", "render_queue", "render_submit", "shutdown" } },
     },
     .defaults = &.{},
 };
@@ -133,6 +147,7 @@ fn stateOf(self: [*c]Api) *State {
 }
 
 fn write(a: *Assembly, table: *const Template) R.Error!void {
+    for (table.includes) |included| try write(a, included);
     for (table.instances) |i| if (i.part) |part| try R.check(a.add_instance.?(a, i.name.ptr, part.ptr, if (i.section) |s| s.ptr else null));
     for (table.instances) |i| {
         for (i.bind) |b| for (b.targets) |t| try R.check(a.bind.?(a, i.name.ptr, b.slot.ptr, t.ptr));
@@ -175,6 +190,16 @@ fn create(table: *const Template, out_composition: ?*Handle) abi_result.c.ke_res
 /// The factory of the template `runtime`. Fails with out of memory, leaving the handle zeroed.
 export fn ke_composition_template_runtime_create(out_composition: ?*Handle) callconv(.c) abi_result.c.ke_result {
     return create(&runtime, out_composition);
+}
+
+/// The factory of the template `render`. Fails with out of memory, leaving the handle zeroed.
+export fn ke_composition_template_render_create(out_composition: ?*Handle) callconv(.c) abi_result.c.ke_result {
+    return create(&render, out_composition);
+}
+
+/// The factory of the template `audio`. Fails with out of memory, leaving the handle zeroed.
+export fn ke_composition_template_audio_create(out_composition: ?*Handle) callconv(.c) abi_result.c.ke_result {
+    return create(&audio, out_composition);
 }
 
 /// The factory of the template `desktop`. Fails with out of memory, leaving the handle zeroed.
@@ -276,14 +301,39 @@ test "an order of n instances is written as n - 1 pairs" {
     try std.testing.expect(indexOf("order layout - post_update shutdown") != null);
 }
 
-test "the desktop template extends the layout of the runtime template without declaring it" {
+test "the render template extends the layout of the runtime template without declaring it, and has no window, target or runner" {
     defer clearCalls();
-    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_template_desktop_create));
+    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_template_render_create));
     try std.testing.expectEqual(@as(usize, 0), countStarting("instance layout "));
     try std.testing.expect(indexOf("bind layout every_tick render_submit") != null);
     try std.testing.expect(indexOf("order layout - render_submit shutdown") != null);
-    try std.testing.expect(indexOf("instance window window_glfw window") != null);
+    try std.testing.expect(indexOf("instance device gpu_device_webgpu device") != null);
+    try std.testing.expectEqual(@as(usize, 0), countStarting("instance window "));
+    try std.testing.expectEqual(@as(usize, 0), countStarting("instance target "));
+    try std.testing.expectEqual(@as(usize, 0), countStarting("instance runner "));
+    try std.testing.expectEqual(@as(usize, 0), countStarting("instance audio "));
     try std.testing.expectEqual(@as(usize, 0), countStarting("default "));
+}
+
+test "the audio template adds the audio device and the sound" {
+    defer clearCalls();
+    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_template_audio_create));
+    try std.testing.expectEqual(@as(usize, 2), countStarting("instance "));
+    try std.testing.expect(indexOf("bind sound post_update post_update") != null);
+}
+
+test "the desktop template is the runtime, render and audio templates plus the window, its target and its runner" {
+    defer clearCalls();
+    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_template_desktop_create));
+    try std.testing.expectEqual(runtime.instances.len + render.instances.len - 1 + audio.instances.len + 3, countStarting("instance "));
+    try std.testing.expect(indexOf("instance job job_system_enki job") != null);
+    try std.testing.expect(indexOf("instance device gpu_device_webgpu device") != null);
+    try std.testing.expect(indexOf("instance sound sound -") != null);
+    try std.testing.expect(indexOf("instance window window_glfw window") != null);
+    try std.testing.expect(indexOf("instance target gpu_render_target_webgpu_window target") != null);
+    try std.testing.expect(indexOf("instance runner runner_window -") != null);
+    try std.testing.expect(indexOf("instance job job_system_enki job").? < indexOf("instance window window_glfw window").?);
+    try std.testing.expect(indexOf("default ke_ecs world") != null);
 }
 
 test "the physics2d template adds the world and the bodies" {
@@ -303,6 +353,8 @@ test "a call the assembly refuses stops the composition with its code, and the c
 test "null arguments are refused" {
     try std.testing.expectError(error.InvalidArgument, R.check(ke_composition_template_runtime_create(null)));
     try std.testing.expectError(error.InvalidArgument, R.check(ke_composition_template_desktop_create(null)));
+    try std.testing.expectError(error.InvalidArgument, R.check(ke_composition_template_render_create(null)));
+    try std.testing.expectError(error.InvalidArgument, R.check(ke_composition_template_audio_create(null)));
     try std.testing.expectError(error.InvalidArgument, R.check(ke_composition_template_physics2d_create(null)));
     var h: Handle = undefined;
     try R.check(ke_composition_template_runtime_create(&h));
@@ -315,6 +367,8 @@ test "null arguments are refused" {
 test "composing and clearing the recorded calls leaves no block allocated" {
     _ = try testCompose(ke_composition_template_runtime_create);
     _ = try testCompose(ke_composition_template_desktop_create);
+    _ = try testCompose(ke_composition_template_render_create);
+    _ = try testCompose(ke_composition_template_audio_create);
     _ = try testCompose(ke_composition_template_physics2d_create);
     clearCalls();
     try heap.expectNoLeaks();
