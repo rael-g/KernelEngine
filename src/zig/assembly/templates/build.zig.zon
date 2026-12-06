@@ -1,11 +1,11 @@
 .{
-    .name = .ke_composition_standard,
+    .name = .ke_composition_templates,
     .version = "0.1.0",
-    .fingerprint = 0xb87a1f13949278be,
+    .fingerprint = 0x98e2a71b9077a1b0,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .abi_assembly = .{ .path = "../../abi/assembly" },
-        .abi_composition_standard_factory = .{ .path = "abi" },
+        .abi_composition_templates_factory = .{ .path = "abi" },
         .abi_result = .{ .path = "../../abi/result" },
         .ke_common = .{ .path = "../../common" },
         .ke_build = .{ .path = "../../build" },

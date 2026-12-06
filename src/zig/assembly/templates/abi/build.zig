@@ -4,15 +4,16 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const abi = b.addModule("abi", .{ .root_source_file = b.path("composition_standard_factory.zig") });
+    const abi = b.addModule("abi", .{ .root_source_file = b.path("composition_templates_factory.zig") });
     abi.addImport("assembly", b.dependency("abi_assembly", .{}).module("abi"));
     abi.addImport("logger", b.dependency("abi_logger", .{}).module("abi"));
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/assembly/standard/composition_standard_create.h>
-        \\#include <kernel_engine/assembly/standard/composition_standard_headless_create.h>
-        \\#include <kernel_engine/assembly/standard/composition_standard_log.h>
+        \\#include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
+        \\#include <kernel_engine/assembly/templates/composition_template_desktop_create.h>
+        \\#include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
+        \\#include <kernel_engine/assembly/templates/composition_templates_log.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/assembly"));
@@ -40,5 +41,5 @@ pub fn build(b: *std.Build) void {
     tests.root_module.addIncludePath(b.path("../../../../c/logger"));
     tests.root_module.addIncludePath(b.path("../../../../c/result"));
     tests.root_module.addIncludePath(b.path("../../../../c/configuration"));
-    b.step("test", "Check the composition_standard_factory ABI against its headers").dependOn(&b.addRunArtifact(tests).step);
+    b.step("test", "Check the composition_templates_factory ABI against its headers").dependOn(&b.addRunArtifact(tests).step);
 }

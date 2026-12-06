@@ -20,7 +20,7 @@ typedef enum ke_assembly_failure {
     KE_ASSEMBLY_FAILURE_UNKNOWN_NAME = 2,
     /// A slot that takes one instance has no candidate.
     KE_ASSEMBLY_FAILURE_UNSATISFIED = 3,
-    /// A slot that takes one instance has more than one candidate and the composition chose none.
+    /// A slot that takes one instance is bound to more than one.
     KE_ASSEMBLY_FAILURE_AMBIGUOUS = 4,
     /// A bound instance does not provide the slot's contract.
     KE_ASSEMBLY_FAILURE_WRONG_CONTRACT = 5,
@@ -109,8 +109,10 @@ typedef struct ke_assembly {
     ke_result (*set_default)(struct ke_assembly *self, const char *contract, const char *instance);
 
     /// Resolves the whole composition, creating nothing. A slot that takes one instance, or none, takes the one bound
-    /// to it, else the default of its contract, else the only instance that provides it; a slot that takes many takes
-    /// exactly the instances bound to it, none when nothing is. Every reason it cannot be assembled is reported.
+    /// to it, else the default of its contract, else the instance that provides it and was added last; a slot that
+    /// takes many takes exactly the instances bound to it, none when nothing is. An instance that was a candidate
+    /// for slots, lost every one and is taken by no instance that stays is not created. Every reason it cannot be
+    /// assembled is reported.
     /// @param report [closure:ctx,optional] Receives each reason; NULL reports none.
     /// @param ctx [context] Handed to @p report unchanged.
     /// @return KE_OK; KE_RESULT_ASSEMBLY_UNRESOLVED when any reason was found; KE_RESULT_NOT_SUPPORTED when already

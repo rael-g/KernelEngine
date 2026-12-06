@@ -83,7 +83,7 @@ with `std.log`, the host sets where each library's log goes, and the host inject
 
 **Assembly.** A host adds the parts of the libraries it links to a `ke_assembly` (`src/c/assembly/`) and
 writes a composition over them: which instances exist, with which section of the project file, bound to
-which. A composition is code first (`ke_composition`; the SDK's is `ke_composition_standard`) and a file on top
+which. A composition is code first (`ke_composition`; the SDK ships the templates `runtime`, `desktop` and `physics2d`, none required) and a file on top
 (`ke_composition_source`, which reads the `[composition]` table of the project file); resolving it reports every mistake at once, and the instances are made in dependency order and destroyed in
 reverse. Contract types reach a plugin through the ABI
 packages kabic generates (`src/zig/abi/<domain>/`).

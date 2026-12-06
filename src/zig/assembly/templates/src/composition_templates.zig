@@ -1,19 +1,19 @@
-//! The standard compositions, with a window and without one, written in code: tables of instances, their bindings
-//! and orders, and the defaults, written into an assembly in that order through its composition slots.
+//! The composition templates, `runtime`, `desktop` and `physics2d`, written in code: tables of instances, their
+//! bindings and orders, and the defaults, written into an assembly in that order through its composition slots.
 
 const std = @import("std");
 
-pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @import("log").Destination("ke_composition_standard").logFn };
+pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @import("log").Destination("ke_composition_templates").logFn };
 
 const abi_assembly = @import("abi_assembly");
 const abi_result = @import("abi_result");
-const abi_standard = @import("abi_composition_standard_factory");
+const abi_templates = @import("abi_composition_templates_factory");
 
 const heap = @import("heap");
 const gpa = heap.gpa;
 
 const R = @import("result").Result(.{});
-const log = std.log.scoped(.composition_standard);
+const log = std.log.scoped(.composition_templates);
 
 const Assembly = abi_assembly.c.ke_assembly;
 const Api = abi_assembly.c.ke_composition;
@@ -26,7 +26,7 @@ const Bind = struct {
 
 const Instance = struct {
     name: [:0]const u8,
-    part: [:0]const u8,
+    part: ?[:0]const u8 = null,
     section: ?[:0]const u8 = null,
     bind: []const Bind = &.{},
     order: []const [:0]const u8 = &.{},
@@ -37,19 +37,18 @@ const Default = struct {
     instance: [:0]const u8,
 };
 
-const Composition = struct {
+const Template = struct {
     instances: []const Instance,
     defaults: []const Default,
 };
 
-const windowed: Composition = .{
+const runtime: Template = .{
     .instances = &.{
         .{ .name = "job", .part = "job_system_enki", .section = "job" },
         .{ .name = "async", .part = "async_enki", .section = "async" },
         .{ .name = "io", .part = "io_std", .section = "io" },
         .{ .name = "input", .part = "input_default" },
         .{ .name = "world", .part = "ecs_flecs", .section = "ecs" },
-        .{ .name = "render_world", .part = "ecs_flecs", .section = "ecs" },
         .{ .name = "startup", .part = "schedule", .section = "schedule" },
         .{ .name = "pre_update", .part = "schedule", .section = "schedule" },
         .{ .name = "fixed_pre_update", .part = "schedule", .section = "schedule" },
@@ -57,19 +56,11 @@ const windowed: Composition = .{
         .{ .name = "fixed_post_update", .part = "schedule", .section = "schedule" },
         .{ .name = "update", .part = "schedule", .section = "schedule" },
         .{ .name = "post_update", .part = "schedule", .section = "schedule" },
-        .{ .name = "render_begin", .part = "schedule", .section = "schedule", .bind = &.{.{ .slot = "ecs", .targets = &.{"render_world"} }} },
-        .{ .name = "render_prepare", .part = "schedule", .section = "schedule", .bind = &.{.{ .slot = "ecs", .targets = &.{"render_world"} }} },
-        .{ .name = "render_queue", .part = "schedule", .section = "schedule", .bind = &.{.{ .slot = "ecs", .targets = &.{"render_world"} }} },
-        .{ .name = "render_submit", .part = "schedule", .section = "schedule", .bind = &.{.{ .slot = "ecs", .targets = &.{"render_world"} }} },
         .{ .name = "shutdown", .part = "schedule", .section = "schedule" },
         .{ .name = "scheduler", .part = "scheduler", .section = "scheduler" },
-        .{ .name = "layout", .part = "scheduler_layout", .bind = &.{ .{ .slot = "startup", .targets = &.{"startup"} }, .{ .slot = "every_tick", .targets = &.{ "pre_update", "update", "post_update", "extraction", "render_begin", "render_prepare", "render_queue", "render_submit" } }, .{ .slot = "fixed", .targets = &.{ "fixed_pre_update", "fixed_update", "fixed_post_update" } }, .{ .slot = "shutdown", .targets = &.{"shutdown"} } }, .order = &.{ "startup", "pre_update", "fixed_pre_update", "fixed_update", "fixed_post_update", "update", "post_update", "extraction", "render_begin", "render_prepare", "render_queue", "render_submit", "shutdown" } },
-        .{ .name = "extraction", .part = "extraction", .bind = &.{.{ .slot = "render", .targets = &.{"render_world"} }} },
-        .{ .name = "extraction_history", .part = "extraction_history", .bind = &.{.{ .slot = "fixed_pre_update", .targets = &.{"fixed_pre_update"} }} },
+        .{ .name = "layout", .part = "scheduler_layout", .bind = &.{ .{ .slot = "startup", .targets = &.{"startup"} }, .{ .slot = "every_tick", .targets = &.{ "pre_update", "update", "post_update" } }, .{ .slot = "fixed", .targets = &.{ "fixed_pre_update", "fixed_update", "fixed_post_update" } }, .{ .slot = "shutdown", .targets = &.{"shutdown"} } }, .order = &.{ "startup", "pre_update", "fixed_pre_update", "fixed_update", "fixed_post_update", "update", "post_update", "shutdown" } },
         .{ .name = "scene_tree", .part = "scene_tree" },
         .{ .name = "hierarchy", .part = "scene_hierarchy", .bind = &.{.{ .slot = "post_update", .targets = &.{"post_update"} }} },
-        .{ .name = "physics", .part = "physics_2d_box2d", .section = "physics" },
-        .{ .name = "bodies", .part = "physics_body2d", .bind = &.{.{ .slot = "fixed_post_update", .targets = &.{"fixed_post_update"} }} },
         .{ .name = "actions", .part = "input_actions", .section = "actions" },
         .{ .name = "action_evaluation", .part = "input_actions_evaluation", .bind = &.{.{ .slot = "pre_update", .targets = &.{"pre_update"} }} },
         .{ .name = "node_types", .part = "node_types" },
@@ -79,9 +70,22 @@ const windowed: Composition = .{
         .{ .name = "ui_nodes", .part = "ui_nodes" },
         .{ .name = "audio_nodes", .part = "audio_nodes" },
         .{ .name = "physics_nodes", .part = "physics_nodes" },
-        .{ .name = "fonts", .part = "font_loader_stb" },
         .{ .name = "assets", .part = "asset_resolver" },
         .{ .name = "scene_files", .part = "scene_files", .section = "scene_files", .bind = &.{.{ .slot = "first_scene", .targets = &.{"startup"} }} },
+    },
+    .defaults = &.{.{ .contract = "ke_ecs", .instance = "world" }},
+};
+
+const desktop: Template = .{
+    .instances = &.{
+        .{ .name = "render_world", .part = "ecs_flecs", .section = "ecs" },
+        .{ .name = "render_begin", .part = "schedule", .section = "schedule", .bind = &.{.{ .slot = "ecs", .targets = &.{"render_world"} }} },
+        .{ .name = "render_prepare", .part = "schedule", .section = "schedule", .bind = &.{.{ .slot = "ecs", .targets = &.{"render_world"} }} },
+        .{ .name = "render_queue", .part = "schedule", .section = "schedule", .bind = &.{.{ .slot = "ecs", .targets = &.{"render_world"} }} },
+        .{ .name = "render_submit", .part = "schedule", .section = "schedule", .bind = &.{.{ .slot = "ecs", .targets = &.{"render_world"} }} },
+        .{ .name = "extraction", .part = "extraction", .bind = &.{.{ .slot = "render", .targets = &.{"render_world"} }} },
+        .{ .name = "extraction_history", .part = "extraction_history", .bind = &.{.{ .slot = "fixed_pre_update", .targets = &.{"fixed_pre_update"} }} },
+        .{ .name = "fonts", .part = "font_loader_stb" },
         .{ .name = "window", .part = "window_glfw", .section = "window" },
         .{ .name = "device", .part = "gpu_device_webgpu", .section = "device" },
         .{ .name = "target", .part = "gpu_render_target_webgpu_window", .section = "target" },
@@ -105,59 +109,31 @@ const windowed: Composition = .{
         .{ .name = "audio", .part = "audio_miniaudio" },
         .{ .name = "sound", .part = "sound", .bind = &.{.{ .slot = "post_update", .targets = &.{"post_update"} }} },
         .{ .name = "runner", .part = "runner_window" },
+        .{ .name = "layout", .bind = &.{.{ .slot = "every_tick", .targets = &.{ "extraction", "render_begin", "render_prepare", "render_queue", "render_submit" } }}, .order = &.{ "post_update", "extraction", "render_begin", "render_prepare", "render_queue", "render_submit", "shutdown" } },
     },
-    .defaults = &.{.{ .contract = "ke_ecs", .instance = "world" }},
+    .defaults = &.{},
 };
 
-const headless: Composition = .{
+const physics2d: Template = .{
     .instances = &.{
-        .{ .name = "job", .part = "job_system_enki", .section = "job" },
-        .{ .name = "async", .part = "async_enki", .section = "async" },
-        .{ .name = "io", .part = "io_std", .section = "io" },
-        .{ .name = "input", .part = "input_default" },
-        .{ .name = "world", .part = "ecs_flecs", .section = "ecs" },
-        .{ .name = "startup", .part = "schedule", .section = "schedule" },
-        .{ .name = "pre_update", .part = "schedule", .section = "schedule" },
-        .{ .name = "fixed_pre_update", .part = "schedule", .section = "schedule" },
-        .{ .name = "fixed_update", .part = "schedule", .section = "schedule" },
-        .{ .name = "fixed_post_update", .part = "schedule", .section = "schedule" },
-        .{ .name = "update", .part = "schedule", .section = "schedule" },
-        .{ .name = "post_update", .part = "schedule", .section = "schedule" },
-        .{ .name = "shutdown", .part = "schedule", .section = "schedule" },
-        .{ .name = "scheduler", .part = "scheduler", .section = "scheduler" },
-        .{ .name = "layout", .part = "scheduler_layout", .bind = &.{ .{ .slot = "startup", .targets = &.{"startup"} }, .{ .slot = "every_tick", .targets = &.{ "pre_update", "update", "post_update" } }, .{ .slot = "fixed", .targets = &.{ "fixed_pre_update", "fixed_update", "fixed_post_update" } }, .{ .slot = "shutdown", .targets = &.{"shutdown"} } }, .order = &.{ "startup", "pre_update", "fixed_pre_update", "fixed_update", "fixed_post_update", "update", "post_update", "shutdown" } },
-        .{ .name = "scene_tree", .part = "scene_tree" },
-        .{ .name = "hierarchy", .part = "scene_hierarchy", .bind = &.{.{ .slot = "post_update", .targets = &.{"post_update"} }} },
         .{ .name = "physics", .part = "physics_2d_box2d", .section = "physics" },
         .{ .name = "bodies", .part = "physics_body2d", .bind = &.{.{ .slot = "fixed_post_update", .targets = &.{"fixed_post_update"} }} },
-        .{ .name = "actions", .part = "input_actions", .section = "actions" },
-        .{ .name = "action_evaluation", .part = "input_actions_evaluation", .bind = &.{.{ .slot = "pre_update", .targets = &.{"pre_update"} }} },
-        .{ .name = "node_types", .part = "node_types" },
-        .{ .name = "node_systems", .part = "node_types_systems", .bind = &.{ .{ .slot = "pre_update", .targets = &.{"pre_update"} }, .{ .slot = "fixed_update", .targets = &.{"fixed_update"} }, .{ .slot = "update", .targets = &.{"update"} }, .{ .slot = "post_update", .targets = &.{"post_update"} } } },
-        .{ .name = "spatial_nodes", .part = "spatial_nodes" },
-        .{ .name = "render_nodes", .part = "render_nodes" },
-        .{ .name = "ui_nodes", .part = "ui_nodes" },
-        .{ .name = "audio_nodes", .part = "audio_nodes" },
-        .{ .name = "physics_nodes", .part = "physics_nodes" },
-        .{ .name = "assets", .part = "asset_resolver" },
-        .{ .name = "scene_files", .part = "scene_files", .section = "scene_files", .bind = &.{.{ .slot = "first_scene", .targets = &.{"startup"} }} },
-        .{ .name = "runner", .part = "runner_headless", .section = "runner" },
     },
-    .defaults = &.{.{ .contract = "ke_ecs", .instance = "world" }},
+    .defaults = &.{},
 };
 
 /// The state behind a composition the factories return: the vtable and the table it writes.
 const State = struct {
     api: Api,
-    table: *const Composition,
+    table: *const Template,
 };
 
 fn stateOf(self: [*c]Api) *State {
     return @fieldParentPtr("api", @as(*Api, @ptrCast(self)));
 }
 
-fn write(a: *Assembly, table: *const Composition) R.Error!void {
-    for (table.instances) |i| try R.check(a.add_instance.?(a, i.name.ptr, i.part.ptr, if (i.section) |s| s.ptr else null));
+fn write(a: *Assembly, table: *const Template) R.Error!void {
+    for (table.instances) |i| if (i.part) |part| try R.check(a.add_instance.?(a, i.name.ptr, part.ptr, if (i.section) |s| s.ptr else null));
     for (table.instances) |i| {
         for (i.bind) |b| for (b.targets) |t| try R.check(a.bind.?(a, i.name.ptr, b.slot.ptr, t.ptr));
         if (i.order.len > 1) for (i.order[0 .. i.order.len - 1], i.order[1..]) |first, then|
@@ -171,7 +147,7 @@ fn write(a: *Assembly, table: *const Composition) R.Error!void {
 fn compose(self: [*c]Api, assembly: [*c]Assembly) callconv(.c) abi_result.c.ke_result {
     if (self == null or assembly == null) return R.code(error.InvalidArgument);
     write(assembly, stateOf(self).table) catch |err| {
-        log.warn("writing the standard composition failed: {t}", .{err});
+        log.warn("writing the composition template failed: {t}", .{err});
         return R.code(err);
     };
     return R.ok;
@@ -182,11 +158,11 @@ fn destroy(self: [*c]Api) callconv(.c) void {
     gpa.destroy(stateOf(self));
 }
 
-fn create(table: *const Composition, out_composition: ?*Handle) abi_result.c.ke_result {
+fn create(table: *const Template, out_composition: ?*Handle) abi_result.c.ke_result {
     const out = out_composition orelse return R.code(error.InvalidArgument);
     out.* = std.mem.zeroes(Handle);
     const s = gpa.create(State) catch {
-        log.warn("creating the standard composition failed: out of memory", .{});
+        log.warn("creating the composition template failed: out of memory", .{});
         return R.code(error.OutOfMemory);
     };
     s.* = .{ .api = std.mem.zeroes(Api), .table = table };
@@ -196,14 +172,19 @@ fn create(table: *const Composition, out_composition: ?*Handle) abi_result.c.ke_
     return R.ok;
 }
 
-/// The factory of the composition with a window. Fails with out of memory, leaving the handle zeroed.
-export fn ke_composition_standard_create(out_composition: ?*Handle) callconv(.c) abi_result.c.ke_result {
-    return create(&windowed, out_composition);
+/// The factory of the template `runtime`. Fails with out of memory, leaving the handle zeroed.
+export fn ke_composition_template_runtime_create(out_composition: ?*Handle) callconv(.c) abi_result.c.ke_result {
+    return create(&runtime, out_composition);
 }
 
-/// The factory of the composition without a window. Fails with out of memory, leaving the handle zeroed.
-export fn ke_composition_standard_headless_create(out_composition: ?*Handle) callconv(.c) abi_result.c.ke_result {
-    return create(&headless, out_composition);
+/// The factory of the template `desktop`. Fails with out of memory, leaving the handle zeroed.
+export fn ke_composition_template_desktop_create(out_composition: ?*Handle) callconv(.c) abi_result.c.ke_result {
+    return create(&desktop, out_composition);
+}
+
+/// The factory of the template `physics2d`. Fails with out of memory, leaving the handle zeroed.
+export fn ke_composition_template_physics2d_create(out_composition: ?*Handle) callconv(.c) abi_result.c.ke_result {
+    return create(&physics2d, out_composition);
 }
 
 const zsub = @import("zsub");
@@ -276,55 +257,55 @@ fn countStarting(prefix: []const u8) usize {
     return n;
 }
 
-test "the windowed composition adds every instance before any binding, and the defaults last" {
+test "a template adds every instance before any binding, and the defaults last" {
     defer clearCalls();
-    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_standard_create));
-    try std.testing.expectEqual(windowed.instances.len, countStarting("instance "));
+    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_template_runtime_create));
+    try std.testing.expectEqual(runtime.instances.len, countStarting("instance "));
     try std.testing.expectEqualStrings("instance job job_system_enki job", calls.items[0]);
     try std.testing.expectEqualStrings("default ke_ecs world", calls.items[calls.items.len - 1]);
-    const last_instance = indexOf("instance runner runner_window -").?;
-    try std.testing.expectEqual(windowed.instances.len - 1, last_instance);
-    try std.testing.expect(indexOf("bind render_begin ecs render_world").? > last_instance);
-}
-
-test "a slot bound to many is bound once per target, in order" {
-    defer clearCalls();
-    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_standard_create));
-    const first = indexOf("bind layout every_tick pre_update").?;
-    try std.testing.expectEqualStrings("bind layout every_tick update", calls.items[first + 1]);
-    try std.testing.expectEqualStrings("bind layout every_tick render_submit", calls.items[first + 7]);
+    const last_instance = indexOf("instance scene_files scene_files scene_files").?;
+    try std.testing.expectEqual(runtime.instances.len - 1, last_instance);
+    try std.testing.expect(indexOf("bind layout startup startup").? > last_instance);
 }
 
 test "an order of n instances is written as n - 1 pairs" {
     defer clearCalls();
-    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_standard_create));
-    try std.testing.expectEqual(@as(usize, 12), countStarting("order layout - "));
+    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_template_runtime_create));
+    try std.testing.expectEqual(@as(usize, 7), countStarting("order layout - "));
     try std.testing.expect(indexOf("order layout - startup pre_update") != null);
-    try std.testing.expect(indexOf("order layout - render_submit shutdown") != null);
+    try std.testing.expect(indexOf("order layout - post_update shutdown") != null);
 }
 
-test "the headless composition runs headless and has no window, device or render world" {
+test "the desktop template extends the layout of the runtime template without declaring it" {
     defer clearCalls();
-    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_standard_headless_create));
-    try std.testing.expectEqual(headless.instances.len, countStarting("instance "));
-    try std.testing.expect(indexOf("instance runner runner_headless runner") != null);
-    try std.testing.expectEqual(@as(usize, 0), countStarting("instance window "));
-    try std.testing.expectEqual(@as(usize, 0), countStarting("instance device "));
-    try std.testing.expectEqual(@as(usize, 0), countStarting("instance render_world "));
+    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_template_desktop_create));
+    try std.testing.expectEqual(@as(usize, 0), countStarting("instance layout "));
+    try std.testing.expect(indexOf("bind layout every_tick render_submit") != null);
+    try std.testing.expect(indexOf("order layout - render_submit shutdown") != null);
+    try std.testing.expect(indexOf("instance window window_glfw window") != null);
+    try std.testing.expectEqual(@as(usize, 0), countStarting("default "));
+}
+
+test "the physics2d template adds the world and the bodies" {
+    defer clearCalls();
+    try std.testing.expectEqual(R.ok, try testCompose(ke_composition_template_physics2d_create));
+    try std.testing.expectEqual(@as(usize, 2), countStarting("instance "));
+    try std.testing.expect(indexOf("bind bodies fixed_post_update fixed_post_update") != null);
 }
 
 test "a call the assembly refuses stops the composition with its code, and the calls before it stay" {
     defer clearCalls();
     refused_call = "instance io io_std io";
-    try std.testing.expectError(error.NotFound, R.check(try testCompose(ke_composition_standard_create)));
+    try std.testing.expectError(error.NotFound, R.check(try testCompose(ke_composition_template_runtime_create)));
     try std.testing.expectEqual(@as(usize, 2), calls.items.len);
 }
 
 test "null arguments are refused" {
-    try std.testing.expectError(error.InvalidArgument, R.check(ke_composition_standard_create(null)));
-    try std.testing.expectError(error.InvalidArgument, R.check(ke_composition_standard_headless_create(null)));
+    try std.testing.expectError(error.InvalidArgument, R.check(ke_composition_template_runtime_create(null)));
+    try std.testing.expectError(error.InvalidArgument, R.check(ke_composition_template_desktop_create(null)));
+    try std.testing.expectError(error.InvalidArgument, R.check(ke_composition_template_physics2d_create(null)));
     var h: Handle = undefined;
-    try R.check(ke_composition_standard_create(&h));
+    try R.check(ke_composition_template_runtime_create(&h));
     defer h.destroy.?(h.ref);
     var assembly = std.mem.zeroes(Assembly);
     try std.testing.expectError(error.InvalidArgument, R.check(h.ref.?.compose.?(null, &assembly)));
@@ -332,8 +313,9 @@ test "null arguments are refused" {
 }
 
 test "composing and clearing the recorded calls leaves no block allocated" {
-    _ = try testCompose(ke_composition_standard_create);
-    _ = try testCompose(ke_composition_standard_headless_create);
+    _ = try testCompose(ke_composition_template_runtime_create);
+    _ = try testCompose(ke_composition_template_desktop_create);
+    _ = try testCompose(ke_composition_template_physics2d_create);
     clearCalls();
     try heap.expectNoLeaks();
 }

@@ -316,7 +316,7 @@ pub fn build(b: *std.Build) void {
         .@"tomlc99-dir" = tomlc99_dir,
     }, &.{}, .has_tests);
 
-    _ = ctx.member("ke_composition_standard", .{
+    _ = ctx.member("ke_composition_templates", .{
         .target = target,
         .optimize = optimize,
     }, &.{}, .has_tests);
@@ -687,7 +687,7 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ src_c, "scheduling" }),
             b.pathJoin(&.{ src_zig, "assembly/default/include" }),
             b.pathJoin(&.{ src_zig, "assembly/toml/include" }),
-            b.pathJoin(&.{ src_zig, "assembly/standard/include" }),
+            b.pathJoin(&.{ src_zig, "assembly/templates/include" }),
             b.pathJoin(&.{ src_zig, "scheduling/runner_window/include" }),
             b.pathJoin(&.{ src_zig, "ecs/flecs/include" }),
             b.pathJoin(&.{ src_zig, "scheduling/scheduler/include" }),
@@ -753,7 +753,7 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_ui") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_default") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_toml") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_standard") }),
+            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_templates") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_window") }),
         }),
     }, &.{ctx.plugins_step});
@@ -799,6 +799,7 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ src_c, "window" }),
             b.pathJoin(&.{ root, "src/sdk/c" }),
             b.pathJoin(&.{ src_zig, "assembly/default/include" }),
+            b.pathJoin(&.{ src_zig, "assembly/templates/include" }),
             b.pathJoin(&.{ src_zig, "tasks/async_enki/include" }),
             b.pathJoin(&.{ src_zig, "configuration/include" }),
             b.pathJoin(&.{ src_zig, "configuration/toml/include" }),
@@ -820,6 +821,7 @@ pub fn build(b: *std.Build) void {
         }),
         .libs = joinPaths(b, &.{
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_default") }),
+            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_templates") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_async_enki") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration_toml") }),

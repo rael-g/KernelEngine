@@ -23,8 +23,8 @@ the key (`settings_schema`, `src/zig/configuration/settings_schema/settings_sche
 Each part is made with its section as `ke_settings` and reads the keys its contract declares
 (`KE_<DOMAIN>_SETTING_*`) and those its plugin declares in its settings struct, with the plugin's
 default for an absent key. Which section an instance reads is the `section` of the instance in the composition
-(`windowed`, `src/zig/assembly/standard/src/composition_standard.zig`); an instance with none reads empty
-settings. The sections of the standard composition:
+(the templates in `src/zig/assembly/templates/src/composition_templates.zig`, or the game's own); an instance
+with none reads empty settings. The sections of the templates:
 
 | section | instance | keys |
 |---|---|---|
@@ -45,8 +45,9 @@ settings. The sections of the standard composition:
 
 ## The composition table
 
-The table `[composition]` adds instances to the standard composition the SDK writes first; it cannot replace or
-remove one, and an instance it repeats is a mistake `resolve` reports. It is read by `ke_assembly_toml`
+The table `[composition]` is the game's last composition, added after the templates and the instances the game
+composes in code. An instance it adds is the last added, so it replaces what the others provide to a slot that takes
+one; an instance whose name is taken is a mistake `resolve` reports. It is read by `ke_assembly_toml`
 (`src/zig/assembly/toml/src/assembly_toml.zig`), and the configuration sees it as sections no part reads:
 
 ```toml

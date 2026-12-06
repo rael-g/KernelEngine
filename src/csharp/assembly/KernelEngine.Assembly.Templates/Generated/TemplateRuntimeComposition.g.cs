@@ -3,10 +3,10 @@
 
 #nullable enable
 
-namespace KernelEngine.Assembly.Standard;
+namespace KernelEngine.Assembly.Templates;
 
-/// <summary>Creates the standard composition with a window: the job and async systems, I/O and input, the main and the render world, one schedule per phase laid out on the scheduler, the extraction, the scene tree, physics, input actions, node types and every domain's nodes, fonts, assets and scene files, a GLFW window with a WebGPU device, the deferred renderer with the UI and labels, audio, and the instance `runner` over the window. The worlds read the project file's section `ecs`, the schedules the section `schedule`, and every other instance that reads settings the section of its own name.</summary>
-public sealed unsafe partial class StandardComposition : KernelEngine.Assembly.Composition
+/// <summary>Creates the template `runtime`: the job and async systems, I/O, input, the world and the schedules of every phase laid out on the scheduler, the scene tree and its hierarchy, input actions, node types with every domain's node pack, assets and scene files, and the default of ke_ecs set to the instance `world`. The world reads the project file's section `ecs`, the schedules the section `schedule`, and every other instance that reads settings the section of its own name.</summary>
+public sealed unsafe partial class TemplateRuntimeComposition : KernelEngine.Assembly.Composition
 {
 
     /// <summary>Turns a result code into the exception that carries it, and back.</summary>
@@ -50,15 +50,15 @@ public sealed unsafe partial class StandardComposition : KernelEngine.Assembly.C
         }
     }
 
-    /// <summary>Creates the standard composition with a window: the job and async systems, I/O and input, the main and the render world, one schedule per phase laid out on the scheduler, the extraction, the scene tree, physics, input actions, node types and every domain's nodes, fonts, assets and scene files, a GLFW window with a WebGPU device, the deferred renderer with the UI and labels, audio, and the instance `runner` over the window. The worlds read the project file's section `ecs`, the schedules the section `schedule`, and every other instance that reads settings the section of its own name.</summary>
-    public StandardComposition() : base(Create())
+    /// <summary>Creates the template `runtime`: the job and async systems, I/O, input, the world and the schedules of every phase laid out on the scheduler, the scene tree and its hierarchy, input actions, node types with every domain's node pack, assets and scene files, and the default of ke_ecs set to the instance `world`. The world reads the project file's section `ecs`, the schedules the section `schedule`, and every other instance that reads settings the section of its own name.</summary>
+    public TemplateRuntimeComposition() : base(Create())
     {
     }
 
     private static KernelEngine.Assembly.Native.ke_composition_handle Create()
     {
         KernelEngine.Assembly.Native.ke_composition_handle handle;
-        NativeResult.ThrowIfFailed(KernelEngine.Assembly.Standard.Native.NativeMethods.composition_standard_create(&handle), "ke_composition_standard_create");
+        NativeResult.ThrowIfFailed(KernelEngine.Assembly.Templates.Native.NativeMethods.composition_template_runtime_create(&handle), "ke_composition_template_runtime_create");
         return handle;
     }
 }

@@ -1,7 +1,7 @@
 .{
-    .name = .abi_composition_standard_factory,
+    .name = .abi_composition_templates_factor,
     .version = "0.1.0",
-    .fingerprint = 0x18f1eea0ee113290,
+    .fingerprint = 0x210819acd7e8c59c,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .abi_assembly = .{ .path = "../../../abi/assembly" },

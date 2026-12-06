@@ -45,6 +45,9 @@ const Instance = struct {
     slots: [][]usize = &.{},
     positions: [][]usize = &.{},
     made: ?P.ke_owner = null,
+    added: usize = 0,
+    candidate: bool = false,
+    dropped: bool = false,
 
     fn isExternal(self: *const Instance) bool {
         return self.externals.items.len > 0;
@@ -92,6 +95,7 @@ const State = struct {
     defaults: std.StringHashMapUnmanaged(Name) = .empty,
     problems: std.ArrayListUnmanaged(Problem) = .empty,
     resolved: bool = false,
+    added_count: usize = 0,
     plan: []usize = &.{},
     next: usize = 0,
     waiting: ?*abi_completion.c.ke_completion = null,
@@ -174,6 +178,8 @@ fn addInstance(self: ?*A.ke_assembly, name: ?[*:0]const u8, part: ?[*:0]const u8
         const at = declared(s, name) catch |err| break :blk err;
         if (!isPlaceholder(at)) break :blk s.problem(A.KE_ASSEMBLY_FAILURE_DUPLICATE, at.name, null, "two instances are named {s}", .{at.name});
         at.part_name = part_name;
+        at.added = s.added_count;
+        s.added_count += 1;
         at.section = if (section != null) s.copy(section) catch |err| break :blk err else null;
     });
 }
@@ -187,6 +193,10 @@ fn addExternal(self: ?*A.ke_assembly, name: ?[*:0]const u8, contract: ?[*:0]cons
         const at = declared(s, name) catch |err| break :blk err;
         if (at.part_name != null) break :blk s.problem(A.KE_ASSEMBLY_FAILURE_DUPLICATE, at.name, given, "{s} is an instance of {s} and is also given from outside", .{ at.name, at.part_name.? });
         if (at.provides(given)) break :blk s.problem(A.KE_ASSEMBLY_FAILURE_DUPLICATE, at.name, given, "{s} is given twice as {s}", .{ at.name, given });
+        if (!at.isExternal()) {
+            at.added = s.added_count;
+            s.added_count += 1;
+        }
         break :blk at.externals.append(s.names(), .{ .contract = given, .ref = ref });
     });
 }
@@ -312,7 +322,11 @@ fn resolveSlots(s: *State, report: *Report, at: usize) R.Error!void {
         if (!explicit and !many) {
             if (s.defaults.get(contract)) |d| {
                 if (s.by_name.get(d)) |j| try chosen.append(s.names(), j) else report.add(A.KE_ASSEMBLY_FAILURE_UNKNOWN_NAME, null, contract, "the default of {s} is {s}, which is no instance", .{ contract, d });
-            } else try providing(s, contract, at, &chosen);
+            } else {
+                try providing(s, contract, at, &chosen);
+                for (chosen.items) |j| s.instances.items[j].candidate = true;
+                if (chosen.items.len > 1) chosen.items = lastAdded(s, chosen.items);
+            }
         }
         if (!many and chosen.items.len > 1) {
             report.add(A.KE_ASSEMBLY_FAILURE_AMBIGUOUS, self.name, slot_name, "{s}.{s} takes one {s} and {s} provide it; bind one or name the default", .{ self.name, slot_name, contract, try instanceNames(s, chosen.items) });
@@ -361,6 +375,37 @@ fn positionSlots(s: *State, report: *Report, at: usize) R.Error!void {
     for (sorted, 0..) |node, p| position[node] = p;
     self.positions = try s.names().alloc([]usize, self.slots.len);
     for (self.slots, 0..) |targets, k| self.positions[k] = position[offsets[k] .. offsets[k] + targets.len];
+}
+
+fn lastAdded(s: *State, candidates: []usize) []usize {
+    var best: usize = 0;
+    for (candidates, 0..) |j, i| if (s.instances.items[j].added > s.instances.items[candidates[best]].added) {
+        best = i;
+    };
+    candidates[0] = candidates[best];
+    return candidates[0..1];
+}
+
+/// Marks every instance that was a candidate for a slot, lost every one and is consumed by no instance that stays,
+/// until no instance more is marked.
+fn dropUnconsumed(s: *State) R.Error!void {
+    const consumed = try s.names().alloc(bool, s.instances.items.len);
+    var changed = true;
+    while (changed) {
+        changed = false;
+        @memset(consumed, false);
+        for (s.instances.items) |*self| {
+            if (self.dropped) continue;
+            for (self.slots) |targets| for (targets) |t| {
+                consumed[t] = true;
+            };
+        }
+        for (s.instances.items, 0..) |*self, j| {
+            if (self.dropped or !self.candidate or consumed[j]) continue;
+            self.dropped = true;
+            changed = true;
+        }
+    }
 }
 
 fn slotNames(s: *State, slots: []const P.ke_part_slot) R.Error![]const u8 {
@@ -417,8 +462,10 @@ fn orderSlot(s: *State, report: *Report, self: *const Instance, slot: []const u8
 /// Two instances of different parts created with one section: the keys one reads, the other refuses.
 fn checkSections(s: *State, report: *Report) void {
     for (s.instances.items, 0..) |*a, i| {
+        if (a.dropped) continue;
         const sa = a.section orelse continue;
         for (s.instances.items[i + 1 ..]) |*b| {
+            if (b.dropped) continue;
             const sb = b.section orelse continue;
             if (!std.mem.eql(u8, sa, sb) or std.mem.eql(u8, a.part_name.?, b.part_name.?)) continue;
             report.add(A.KE_ASSEMBLY_FAILURE_SHARED_SECTION, b.name, sb, "{s} ({s}) and {s} ({s}) are both created with the section {s}", .{ a.name, a.part_name.?, b.name, b.part_name.?, sb });
@@ -429,6 +476,7 @@ fn checkSections(s: *State, report: *Report) void {
 fn plan(s: *State, report: *Report) R.Error!void {
     var edges: std.ArrayListUnmanaged([2]usize) = .empty;
     for (s.instances.items, 0..) |*self, at| {
+        if (self.dropped) continue;
         for (self.slots) |targets| for (targets) |t| try edges.append(s.names(), .{ t, at });
     }
     const sorted = try s.names().alloc(usize, s.instances.items.len);
@@ -478,6 +526,7 @@ fn resolveAll(s: *State, report: *Report) R.Error!void {
         if (self.part == null) continue;
         try resolveSlots(s, report, at);
     }
+    try dropUnconsumed(s);
     checkSections(s, report);
     var defaults = s.defaults.iterator();
     while (defaults.next()) |d| if (s.by_name.get(d.value_ptr.*) == null)
@@ -517,6 +566,7 @@ fn pumpAll(s: *State) void {
     for (s.plan[0..s.next]) |at| {
         const self = &s.instances.items[at];
         const part = self.part orelse continue;
+        if (self.dropped) continue;
         if (part.pump) |pump| pump(self.made.?.ref);
     }
 }
@@ -561,7 +611,7 @@ fn advanceAll(s: *State) R.Error!void {
     while (s.next < s.plan.len) {
         const at = s.plan[s.next];
         s.next += 1;
-        if (s.instances.items[at].isExternal()) continue;
+        if (s.instances.items[at].isExternal() or s.instances.items[at].dropped) continue;
         try make(s, at);
         if (s.waiting != null) {
             pumpAll(s);
@@ -848,6 +898,54 @@ test "a slot takes what the composition binds, else the contract's default, else
     try testing.expectEqual(try rig.ref("a", "ke_gear"), (try rig.thing("rear", "ke_wheel")).first);
 }
 
+test "a slot that takes one instance with several candidates and no choice takes the one added last" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&wheel);
+    try rig.part(&gear_a);
+    try rig.part(&gear_b);
+    try rig.instance("front", "wheel");
+    try rig.instance("b", "gear_b");
+    try rig.instance("a", "gear_a");
+    try R.check(rig.resolve());
+    try R.check(rig.a().advance.?(rig.a()));
+    try testing.expectEqual(try rig.ref("a", "ke_gear"), (try rig.thing("front", "ke_wheel")).first);
+}
+
+test "an instance that lost every slot it was a candidate for and that nothing consumes is not created" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&wheel);
+    try rig.part(&gear_a);
+    try rig.part(&gear_b);
+    try rig.instance("front", "wheel");
+    try rig.instance("b", "gear_b");
+    try rig.instance("a", "gear_a");
+    try R.check(rig.resolve());
+    try R.check(rig.a().advance.?(rig.a()));
+    try createdIs(&.{ "gear_a", "wheel" });
+    try testing.expectEqual(R.code(error.NotFound), rig.a().get.?(rig.a(), "b", "ke_gear", &Probe.seen_slots[0]));
+}
+
+test "an instance that lost a slot but is bound to another is created" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&wheel);
+    try rig.part(&gear_a);
+    try rig.part(&gear_b);
+    try rig.instance("front", "wheel");
+    try rig.instance("rear", "wheel");
+    try rig.instance("b", "gear_b");
+    try rig.instance("a", "gear_a");
+    try R.check(rig.a().bind.?(rig.a(), "rear", "gear", "b"));
+    try R.check(rig.resolve());
+    try R.check(rig.a().advance.?(rig.a()));
+    try testing.expectEqual(@as(usize, 4), Probe.created_count);
+}
+
 test "every reason a composition cannot be assembled is reported together, and nothing is created" {
     var rig: Rig = undefined;
     try rig.init();
@@ -860,6 +958,8 @@ test "every reason a composition cannot be assembled is reported together, and n
     try rig.instance("b", "gear_b");
     try rig.instance("ghost", "no_such_part");
     try R.check(rig.a().bind.?(rig.a(), "a", "gear", "b"));
+    try R.check(rig.a().bind.?(rig.a(), "lonely", "gear", "a"));
+    try R.check(rig.a().bind.?(rig.a(), "lonely", "gear", "b"));
     try testing.expectEqual(abi_assembly.c.KE_RESULT_ASSEMBLY_UNRESOLVED, rig.resolve());
     try testing.expect(rig.reported(A.KE_ASSEMBLY_FAILURE_AMBIGUOUS));
     try testing.expect(rig.reported(A.KE_ASSEMBLY_FAILURE_UNKNOWN_PART));
@@ -1047,6 +1147,8 @@ test "a reason names what exists: the instances providing a slot's contract, a p
     try rig.instance("b", "gear_b");
     try R.check(rig.a().bind.?(rig.a(), "front", "gear", "c"));
     try R.check(rig.a().bind.?(rig.a(), "front", "tyre", "a"));
+    try R.check(rig.a().bind.?(rig.a(), "rear", "gear", "a"));
+    try R.check(rig.a().bind.?(rig.a(), "rear", "gear", "b"));
     try testing.expectEqual(abi_assembly.c.KE_RESULT_ASSEMBLY_UNRESOLVED, rig.resolve());
     try testing.expect(rig.told("ke_gear is provided by a, b"));
     try testing.expect(rig.told("it has gear"));

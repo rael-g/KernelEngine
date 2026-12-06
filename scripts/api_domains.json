@@ -1267,7 +1267,7 @@
     { "name": "runner_headless_factory", "packageDir": "src/zig/scheduling/runner_headless/abi", "headers": ["src/zig/scheduling/runner_headless/include/kernel_engine/runner/headless/runner_headless_create.h", "src/zig/scheduling/runner_headless/include/kernel_engine/runner/headless/runner_headless_log.h", "src/zig/scheduling/runner_headless/include/kernel_engine/runner/headless/runner_headless_parts.h"], "includeDirs": ["src/zig/scheduling/runner_headless/include", "src/c/scheduling", "src/c/assembly", "src/c/input", "src/c/configuration", "src/c/tasks", "src/c/ecs", "src/c/math", "src/c/logger", "src/c/result", "src/zig/common/include"] },
     { "name": "runner_window_factory", "packageDir": "src/zig/scheduling/runner_window/abi", "headers": ["src/zig/scheduling/runner_window/include/kernel_engine/runner/window/runner_window_create.h", "src/zig/scheduling/runner_window/include/kernel_engine/runner/window/runner_window_log.h", "src/zig/scheduling/runner_window/include/kernel_engine/runner/window/runner_window_parts.h"], "includeDirs": ["src/c/window", "src/c/configuration", "src/c/tasks", "src/zig/scheduling/runner_window/include", "src/c/scheduling", "src/c/assembly", "src/c/ecs", "src/c/math", "src/c/logger", "src/c/result", "src/zig/common/include"] },
     { "name": "assembly_default_factory", "packageDir": "src/zig/assembly/default/abi", "headers": ["src/zig/assembly/default/include/kernel_engine/assembly/default/assembly_default_create.h", "src/zig/assembly/default/include/kernel_engine/assembly/default/assembly_default_log.h"], "includeDirs": ["src/zig/assembly/default/include", "src/c/assembly", "src/c/io", "src/c/logger", "src/c/result", "src/c/tasks", "src/zig/common/include", "src/c/asset", "src/c/audio", "src/c/configuration", "src/c/ecs", "src/c/framework", "src/c/input", "src/c/math", "src/c/physics", "src/c/render", "src/c/resource_cache", "src/c/scheduling", "src/c/window"] },
-    { "name": "composition_standard_factory", "packageDir": "src/zig/assembly/standard/abi", "headers": ["src/zig/assembly/standard/include/kernel_engine/assembly/standard/composition_standard_create.h", "src/zig/assembly/standard/include/kernel_engine/assembly/standard/composition_standard_headless_create.h", "src/zig/assembly/standard/include/kernel_engine/assembly/standard/composition_standard_log.h"], "includeDirs": ["src/zig/assembly/standard/include", "src/c/assembly", "src/c/logger", "src/c/result", "src/c/tasks", "src/zig/common/include", "src/c/configuration"] },
+    { "name": "composition_templates_factory", "packageDir": "src/zig/assembly/templates/abi", "headers": ["src/zig/assembly/templates/include/kernel_engine/assembly/templates/composition_template_runtime_create.h", "src/zig/assembly/templates/include/kernel_engine/assembly/templates/composition_template_desktop_create.h", "src/zig/assembly/templates/include/kernel_engine/assembly/templates/composition_template_physics2d_create.h", "src/zig/assembly/templates/include/kernel_engine/assembly/templates/composition_templates_log.h"], "includeDirs": ["src/zig/assembly/templates/include", "src/c/assembly", "src/c/logger", "src/c/result", "src/c/tasks", "src/zig/common/include", "src/c/configuration"] },
     { "name": "assembly_toml_factory", "packageDir": "src/zig/assembly/toml/abi", "headers": ["src/zig/assembly/toml/include/kernel_engine/assembly/toml/assembly_toml_create.h", "src/zig/assembly/toml/include/kernel_engine/assembly/toml/assembly_toml_log.h"], "includeDirs": ["src/zig/assembly/toml/include", "src/c/assembly", "src/c/io", "src/c/logger", "src/c/result", "src/c/tasks", "src/zig/common/include", "src/c/asset", "src/c/audio", "src/c/configuration", "src/c/ecs", "src/c/framework", "src/c/input", "src/c/math", "src/c/physics", "src/c/render", "src/c/resource_cache", "src/c/scheduling", "src/c/window"] },
     { "name": "render_graph_simple_factory", "packageDir": "src/zig/render/graph_simple/abi", "headers": ["src/zig/render/graph_simple/include/kernel_engine/render_graph/simple/render_graph_simple_create.h", "src/zig/render/graph_simple/include/kernel_engine/render_graph/simple/render_graph_simple_log.h", "src/zig/render/graph_simple/include/kernel_engine/render_graph/simple/render_graph_simple_parts.h"], "includeDirs": ["src/c/assembly", "src/c/configuration", "src/c/render", "src/c/asset", "src/c/ecs", "src/c/logger", "src/c/math", "src/zig/render/graph_simple/include", "src/c/result", "src/c/tasks", "src/zig/common/include", "src/c/scheduling"] },
     { "name": "extraction_default_factory", "packageDir": "src/zig/render/extraction_default/abi", "headers": ["src/zig/render/extraction_default/include/kernel_engine/extraction/default/extraction_create.h", "src/zig/render/extraction_default/include/kernel_engine/extraction/default/extraction_history_create.h", "src/zig/render/extraction_default/include/kernel_engine/extraction/default/extraction_default_log.h", "src/zig/render/extraction_default/include/kernel_engine/extraction/default/extraction_default_parts.h"], "includeDirs": ["src/c/assembly", "src/c/configuration", "src/c/render", "src/c/asset", "src/c/ecs", "src/c/logger", "src/c/math", "src/zig/render/extraction_default/include", "src/c/result", "src/c/scheduling", "src/c/tasks", "src/zig/common/include"] },
@@ -1338,7 +1338,7 @@
       "render/texture_target/gpu_render_target_texture_log.h": "log of a library with no managed caller"
   },
   "extensions": {
-    "factories": { "bindings": ["Assimp", "Input", "Ui", "RenderLabelResolve", "Shadow", "Cluster", "Gbuffer", "DeferredLighting", "Skybox", "Forward", "RenderFrame", "RenderSceneResolve", "Tonemap", "Camera", "ViewSpaceRh", "BinderGrouped", "RenderServiceFactory", "Box2D", "GpuDevice", "GpuWindowTarget", "Glfw", "EcsFlecs", "MiniAudio", "FileSystemStd", "IoStd", "IoInline", "AssemblyDefault", "AssemblyToml", "CompositionStandard", "RunnerHeadless", "RunnerWindow", "StbImage", "StbTrueType", "Store", "Toml", "Scheduler", "Schedule", "Framework", "FrameworkNodes", "AudioModule", "Body2DModule", "ExtractionDefault", "RenderGraphSimple", "JobEnki", "JobInline", "AsyncEnki", "AsyncInline"] }
+    "factories": { "bindings": ["Assimp", "Input", "Ui", "RenderLabelResolve", "Shadow", "Cluster", "Gbuffer", "DeferredLighting", "Skybox", "Forward", "RenderFrame", "RenderSceneResolve", "Tonemap", "Camera", "ViewSpaceRh", "BinderGrouped", "RenderServiceFactory", "Box2D", "GpuDevice", "GpuWindowTarget", "Glfw", "EcsFlecs", "MiniAudio", "FileSystemStd", "IoStd", "IoInline", "AssemblyDefault", "AssemblyToml", "CompositionTemplates", "RunnerHeadless", "RunnerWindow", "StbImage", "StbTrueType", "Store", "Toml", "Scheduler", "Schedule", "Framework", "FrameworkNodes", "AudioModule", "Body2DModule", "ExtractionDefault", "RenderGraphSimple", "JobEnki", "JobInline", "AsyncEnki", "AsyncInline"] }
   },
   "bindings": [
     {
@@ -1961,15 +1961,16 @@
       "output": "Generated/"
     },
     {
-      "name": "CompositionStandard",
-      "project": "src/csharp/assembly/KernelEngine.Assembly.Standard",
-      "namespace": "KernelEngine.Assembly.Standard.Native",
+      "name": "CompositionTemplates",
+      "project": "src/csharp/assembly/KernelEngine.Assembly.Templates",
+      "namespace": "KernelEngine.Assembly.Templates.Native",
       "headers": [
-        "src/zig/assembly/standard/include/kernel_engine/assembly/standard/composition_standard_create.h",
-        "src/zig/assembly/standard/include/kernel_engine/assembly/standard/composition_standard_headless_create.h",
-        "src/zig/assembly/standard/include/kernel_engine/assembly/standard/composition_standard_log.h"
+        "src/zig/assembly/templates/include/kernel_engine/assembly/templates/composition_template_runtime_create.h",
+        "src/zig/assembly/templates/include/kernel_engine/assembly/templates/composition_template_desktop_create.h",
+        "src/zig/assembly/templates/include/kernel_engine/assembly/templates/composition_template_physics2d_create.h",
+        "src/zig/assembly/templates/include/kernel_engine/assembly/templates/composition_templates_log.h"
       ],
-      "library": "ke_composition_standard",
+      "library": "ke_composition_templates",
       "output": "Generated/"
     },
     {

@@ -2,7 +2,6 @@
 #define KERNEL_ENGINE_SDK_DEFAULTS_H_
 
 #include <kernel_engine/assembly/default/assembly_default_create.h>
-#include <kernel_engine/assembly/standard/composition_standard_create.h>
 #include <kernel_engine/assembly/toml/assembly_toml_create.h>
 #include <kernel_engine/async/enki/async_enki_parts.h>
 #include <kernel_engine/audio/miniaudio/audio_miniaudio_parts.h>
@@ -81,23 +80,16 @@ static inline ke_result ke_sdk_default_parts(ke_assembly *a)
 }
 
 /**
- * Adds the default parts to the assembly of @p host, writes the standard composition with a window over them
- * (ke_composition_standard_create), then adds the table `[composition]` of the project file, when there is one. The
- * game adds its own parts and instances after it.
+ * Adds the table `[composition]` of the project file of @p host to its assembly, when there is a file. It is the
+ * game's last composition, after the templates and the instances it added in code, so what it names wins.
  */
-static inline ke_result ke_sdk_defaults_compose(ke_sdk_host *host)
+static inline ke_result ke_sdk_project_compose(ke_sdk_host *host)
 {
-    ke_assembly *a = host->assembly.ref;
-    ke_result made = ke_sdk_default_parts(a);
-    ke_composition_handle standard = { 0 };
-    if (made == KE_OK) made = ke_composition_standard_create(&standard);
-    if (made == KE_OK) made = standard.ref->compose(standard.ref, a);
-    if (standard.destroy) standard.destroy(standard.ref);
     ke_file_stat stat;
-    if (made != KE_OK || host->files.ref->stat(host->files.ref, host->project_file, &stat) != KE_OK) return made;
+    if (host->files.ref->stat(host->files.ref, host->project_file, &stat) != KE_OK) return KE_OK;
     ke_composition_source_handle project = { 0 };
-    made = ke_assembly_toml_create(host->files.ref, &project);
-    if (made == KE_OK) made = project.ref->load(project.ref, a, host->project_file);
+    ke_result made = ke_assembly_toml_create(host->files.ref, &project);
+    if (made == KE_OK) made = project.ref->load(project.ref, host->assembly.ref, host->project_file);
     if (project.destroy) project.destroy(project.ref);
     return made;
 }

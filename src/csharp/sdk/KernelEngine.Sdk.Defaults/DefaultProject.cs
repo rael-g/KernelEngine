@@ -1,6 +1,5 @@
 using KernelEngine.Assembly;
 using KernelEngine.Assembly.Default;
-using KernelEngine.Assembly.Standard;
 using KernelEngine.Assembly.Toml;
 using KernelEngine.Configuration;
 using KernelEngine.FileSystem;
@@ -63,12 +62,11 @@ public sealed unsafe class DefaultProject : IDisposable
 
     /// <summary>
     /// Makes an assembly over <see cref="Configuration"/> with <see cref="Files"/> as the external
-    /// <c>file_system</c>, the parts of every default library, the standard composition over them, and the table
-    /// <c>[composition]</c> of the project file when there is one and it has the table. The assembly keeps the project's objects alive.
+    /// <c>file_system</c> and the parts of every default library. It writes no composition: the game adds the
+    /// templates and its own instances, then <see cref="ComposeFile"/> adds the project file's. The assembly keeps
+    /// the project's objects alive.
     /// </summary>
-    /// <param name="headless">False runs in a window (<see cref="StandardComposition"/>); true without one,
-    /// rendering nothing (<see cref="StandardHeadlessComposition"/>).</param>
-    public KernelEngine.Assembly.Assembly Open(bool headless = false)
+    public KernelEngine.Assembly.Assembly Open()
     {
         var assembly = new DefaultAssembly(Configuration);
         try
@@ -82,13 +80,6 @@ public sealed unsafe class DefaultProject : IDisposable
                 var parts = library(&count);
                 for (nuint i = 0; i < count; i++) assembly.AddPart((nint)(parts + i));
             }
-            using (KernelEngine.Assembly.Composition standard = headless ? new StandardHeadlessComposition() : new StandardComposition())
-                standard.Compose(assembly);
-            if (File.Exists(ProjectFile))
-            {
-                using var source = new AssemblyTomlCompositionSource(Files);
-                source.Load(assembly, ProjectFile);
-            }
             return assembly;
         }
         catch
@@ -96,6 +87,15 @@ public sealed unsafe class DefaultProject : IDisposable
             assembly.Dispose();
             throw;
         }
+    }
+
+    /// <summary>Adds the table <c>[composition]</c> of the project file to <paramref name="assembly"/>, when there is a file.</summary>
+    /// <param name="assembly">The assembly the game composed in code.</param>
+    public void ComposeFile(KernelEngine.Assembly.Assembly assembly)
+    {
+        if (!File.Exists(ProjectFile)) return;
+        using var source = new AssemblyTomlCompositionSource(Files);
+        source.Load(assembly, ProjectFile);
     }
 
     /// <summary>Releases the project's objects; an assembly opened over them keeps them until it is destroyed.</summary>

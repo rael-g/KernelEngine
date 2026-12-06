@@ -1,11 +1,17 @@
 using KernelEngine;
+using KernelEngine.Assembly.Templates;
 using KernelEngine.Framework.Nodes;
 
 using Microsoft.Extensions.DependencyInjection;
 
 using Pong;
 
-using var services = new ServiceCollection().AddDefaultKernelEngine(AppContext.BaseDirectory).BuildServiceProvider();
+using var services = new ServiceCollection().AddDefaultKernelEngine(AppContext.BaseDirectory, assembly =>
+{
+    using (var runtime = new TemplateRuntimeComposition()) runtime.Compose(assembly);
+    using (var desktop = new TemplateDesktopComposition()) desktop.Compose(assembly);
+    using (var physics = new TemplatePhysics2DComposition()) physics.Compose(assembly);
+}).BuildServiceProvider();
 var host = services.GetRequiredService<KernelEngineHost>();
 host.Start();
 

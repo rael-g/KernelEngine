@@ -3,10 +3,10 @@
 
 #nullable enable
 
-namespace KernelEngine.Assembly.Standard;
+namespace KernelEngine.Assembly.Templates;
 
-/// <summary>Creates the standard composition without a window: the one of ke_composition_standard_create with no render world, extraction, window, device, renderer, fonts or audio, and the instance `runner` of the part `runner_headless`, reading the section `runner`.</summary>
-public sealed unsafe partial class StandardHeadlessComposition : KernelEngine.Assembly.Composition
+/// <summary>Creates the template `physics2d`, meant to be added after `runtime`: the Box2D world and the bodies synchronised on the fixed schedule.</summary>
+public sealed unsafe partial class TemplatePhysics2DComposition : KernelEngine.Assembly.Composition
 {
 
     /// <summary>Turns a result code into the exception that carries it, and back.</summary>
@@ -50,15 +50,15 @@ public sealed unsafe partial class StandardHeadlessComposition : KernelEngine.As
         }
     }
 
-    /// <summary>Creates the standard composition without a window: the one of ke_composition_standard_create with no render world, extraction, window, device, renderer, fonts or audio, and the instance `runner` of the part `runner_headless`, reading the section `runner`.</summary>
-    public StandardHeadlessComposition() : base(Create())
+    /// <summary>Creates the template `physics2d`, meant to be added after `runtime`: the Box2D world and the bodies synchronised on the fixed schedule.</summary>
+    public TemplatePhysics2DComposition() : base(Create())
     {
     }
 
     private static KernelEngine.Assembly.Native.ke_composition_handle Create()
     {
         KernelEngine.Assembly.Native.ke_composition_handle handle;
-        NativeResult.ThrowIfFailed(KernelEngine.Assembly.Standard.Native.NativeMethods.composition_standard_headless_create(&handle), "ke_composition_standard_headless_create");
+        NativeResult.ThrowIfFailed(KernelEngine.Assembly.Templates.Native.NativeMethods.composition_template_physics2d_create(&handle), "ke_composition_template_physics2d_create");
         return handle;
     }
 }
