@@ -1,0 +1,11 @@
+[scene]
+version = 2
+
+[[entity]]
+name = "Camera"
+type = "camera"
+[entity.transform]
+position = [0.0, 0.0, 5.0]
+[entity.camera]
+near_plane = 0.1
+far_plane = 100.0

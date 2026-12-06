@@ -9,9 +9,11 @@ using System.Text.RegularExpressions;
 static string ScriptDir([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 var rootDir = Path.GetFullPath(Path.Combine(ScriptDir(), ".."));
 
+string[] goldenScenes = ["clear", "mesh_directional", "roughness_ramp", "point_light", "spot_light", "many_lights", "shadow", "ui_text", "pong"];
+
 const string Platform = "linux-lavapipe";
 const string SoftwareIcd = "/usr/share/vulkan/icd.d/lvp_icd.json";
-string[] scenes = ["c_demo_15", "c_demo_16"];
+string[] scenes = ["c_demo_15", "c_demo_16", .. goldenScenes.Select(name => "golden_" + name)];
 
 var update = args.Contains("--update");
 var goldenDir = Path.Combine(rootDir, "tests", "visual", "golden", Platform);
@@ -95,8 +97,11 @@ return failures == 0 ? 0 : 1;
 int Capture(string scene, string outputPath)
 {
     var binDir = Path.Combine(rootDir, "build", "native", "bin");
-    var exe = Path.Combine(binDir, OperatingSystem.IsWindows() ? scene + ".exe" : scene);
+    var golden = scene.StartsWith("golden_");
+    var program = golden ? "c_golden_capture" : scene;
+    var exe = Path.Combine(binDir, OperatingSystem.IsWindows() ? program + ".exe" : program);
     var info = new ProcessStartInfo(exe) { WorkingDirectory = binDir };
+    if (golden) info.ArgumentList.Add(scene["golden_".Length..]);
     info.ArgumentList.Add(outputPath);
     info.Environment["VK_ICD_FILENAMES"] = SoftwareIcd;
     using var process = Process.Start(info)!;

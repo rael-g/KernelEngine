@@ -1,0 +1,8 @@
+.{
+    .name = .c_golden_capture,
+    .version = "0.1.0",
+    .fingerprint = 0x121eb6cde2648272,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{},
+    .paths = .{"."},
+}

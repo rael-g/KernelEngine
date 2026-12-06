@@ -62,6 +62,7 @@
         .ke_render_scene = .{ .path = "src/zig/render/scene" },
         .c_demo_15 = .{ .path = "tests/visual/offscreen_capture" },
         .c_demo_16 = .{ .path = "tests/visual/forward_capture" },
+        .c_golden_capture = .{ .path = "tests/visual/golden_capture" },
         .c_pong = .{ .path = "examples/c/pong" },
         .c_pong_headless = .{ .path = "tests/integration/c/pong_headless" },
         .liberation_fonts = .{

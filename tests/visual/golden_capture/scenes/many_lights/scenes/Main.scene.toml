@@ -1,0 +1,76 @@
+[scene]
+version = 2
+
+[[entity]]
+name = "Camera"
+type = "camera"
+[entity.transform]
+position = [0.0, 1.5, 5.0]
+rotation = [-0.15, 0.0, 0.0, 0.9887]
+[entity.camera]
+near_plane = 0.1
+far_plane = 100.0
+
+[[entity]]
+name = "Floor"
+type = "mesh"
+[entity.transform]
+position = [0.0, -1.0, 0.0]
+scale = [8.0, 1.0, 8.0]
+[entity.mesh]
+mesh = "plane"
+color = [0.8, 0.8, 0.8, 1.0]
+roughness = 0.5
+alpha_mode = "opaque"
+
+[[entity]]
+name = "Ball"
+type = "mesh"
+[entity.transform]
+position = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+[entity.mesh]
+mesh = "sphere"
+color = [0.8, 0.3, 0.2, 1.0]
+roughness = 0.5
+alpha_mode = "opaque"
+
+[[entity]]
+name = "Red"
+type = "point_light"
+[entity.transform]
+position = [-2.5, 0.5, 1.0]
+[entity.point_light]
+color = [1.0, 0.1, 0.1]
+intensity = 15.0
+radius = 6.0
+
+[[entity]]
+name = "Green"
+type = "point_light"
+[entity.transform]
+position = [0.0, 0.5, 2.0]
+[entity.point_light]
+color = [0.1, 1.0, 0.1]
+intensity = 15.0
+radius = 6.0
+
+[[entity]]
+name = "Blue"
+type = "point_light"
+[entity.transform]
+position = [2.5, 0.5, 1.0]
+[entity.point_light]
+color = [0.1, 0.1, 1.0]
+intensity = 15.0
+radius = 6.0
+
+[[entity]]
+name = "Warm"
+type = "point_light"
+[entity.transform]
+position = [0.0, 2.5, -1.0]
+[entity.point_light]
+color = [1.0, 0.8, 0.5]
+intensity = 15.0
+radius = 6.0
