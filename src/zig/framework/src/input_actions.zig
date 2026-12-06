@@ -455,14 +455,16 @@ fn vtIsActionDown(self_in: ?*abi_input_actions.c.ke_input_actions, id: i32) call
 /// unknown id.
 fn vtWasActionPressed(self_in: ?*abi_input_actions.c.ke_input_actions, id: i32) callconv(.c) bool {
     const a = getAction(self_in, id) orelse return false;
-    return a.curr_active and !a.prev_active;
+    if (a.prev_active) return false;
+    return a.curr_active;
 }
 
 /// Slot `was_action_released`. True when the last evaluation made the action inactive; false for
 /// an unknown id.
 fn vtWasActionReleased(self_in: ?*abi_input_actions.c.ke_input_actions, id: i32) callconv(.c) bool {
     const a = getAction(self_in, id) orelse return false;
-    return !a.curr_active and a.prev_active;
+    if (a.curr_active) return false;
+    return a.prev_active;
 }
 
 /// Slot `get_axis1d`. The stored x value; zero for an unknown id.
@@ -894,6 +896,34 @@ test "a key bound by hand drives its button, pressed only on the first evaluatio
     try testing.expect(!a.api().was_action_pressed.?(a.api(), id));
     try a.eval(&std.mem.zeroes(abi_input.c.ke_input_snapshot));
     try testing.expect(a.api().was_action_released.?(a.api(), id));
+}
+
+test "the edge slots return exactly 0 or 1 as a byte on every tick of a press" {
+    var a = try Actions.init();
+    defer a.deinit();
+    const map = a.api().add_map.?(a.api(), "Game", 0);
+    const id = a.action(map, "Jump", abi_input_actions.c.KE_ACTION_TYPE_BUTTON);
+    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), id, abi_input.c.KE_KEY_SPACE));
+    const Byte = *const fn (?*abi_input_actions.c.ke_input_actions, i32) callconv(.c) u8;
+    const pressed: Byte = @ptrCast(a.api().was_action_pressed.?);
+    const released: Byte = @ptrCast(a.api().was_action_released.?);
+    const down: Byte = @ptrCast(a.api().is_action_down.?);
+
+    const idle = std.mem.zeroes(abi_input.c.ke_input_snapshot);
+    const space = held(&.{abi_input.c.KE_KEY_SPACE});
+    const ticks = [_]struct { *const abi_input.c.ke_input_snapshot, u8, u8, u8 }{
+        .{ &idle, 0, 0, 0 },
+        .{ &space, 1, 0, 1 },
+        .{ &space, 0, 0, 1 },
+        .{ &idle, 0, 1, 0 },
+        .{ &idle, 0, 0, 0 },
+    };
+    for (ticks) |tick| {
+        try a.eval(tick[0]);
+        try testing.expectEqual(tick[1], pressed(a.api(), id));
+        try testing.expectEqual(tick[2], released(a.api(), id));
+        try testing.expectEqual(tick[3], down(a.api(), id));
+    }
 }
 
 test "a key pair reads one at each end, and a key quad drives two axes" {
