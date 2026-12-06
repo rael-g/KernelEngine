@@ -64,9 +64,10 @@ typedef struct ke_assembly {
     ke_result (*add_part)(struct ke_assembly *self, const ke_part *part);
 
     /// Declares the instance @p name of the part @p part, created with the section @p section of the configuration.
-    /// @param name [utf8] An instance already declared by a part is replaced by this declaration: its part, its
-    ///        section and what it was bound and ordered are dropped, binds of other instances to its name stay, and
-    ///        it counts as added now. A name given from outside, by add_external, cannot be declared again.
+    /// @param name [utf8] An instance already declared by a part is replaced by this declaration: its part and
+    ///        section are replaced; what it was bound and ordered on its slots, and the binds of other instances to
+    ///        its name, stay and apply to the replacement, resolve reporting a bind to a slot its new part lacks.
+    ///        It counts as added now. A name given from outside, by add_external, cannot be declared again.
     /// @param part [utf8] A part's name.
     /// @param section [utf8,optional] A section of the configuration; NULL creates the instance with empty settings.
     /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p name or @p part; KE_RESULT_NOT_SUPPORTED after

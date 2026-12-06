@@ -185,8 +185,6 @@ fn addInstance(self: ?*A.ke_assembly, name: ?[*:0]const u8, part: ?[*:0]const u8
         if (at.isExternal()) break :blk s.problem(A.KE_ASSEMBLY_FAILURE_DUPLICATE, at.name, null, "{s} is given from outside and is also an instance of {s}", .{ at.name, part_name });
         if (!isPlaceholder(at)) {
             s.replaced("instance {s} of part {s} replaces the earlier {s} of part {s}", .{ at.name, part_name, at.name, at.part_name.? }) catch |err| break :blk err;
-            at.bindings = .empty;
-            at.orders = .empty;
         }
         at.part_name = part_name;
         at.added = s.added_count;
@@ -1326,7 +1324,7 @@ test "an instance declared again replaces the earlier declaration, and the binds
     try testing.expectEqual(try rig.ref("g", "ke_gear"), (try rig.thing("front", "ke_wheel")).first);
 }
 
-test "an instance declared again drops what the earlier declaration bound" {
+test "what an instance declared again had bound on its own slots carries over to the replacement" {
     var rig: Rig = undefined;
     try rig.init();
     defer rig.deinit();
@@ -1340,7 +1338,23 @@ test "an instance declared again drops what the earlier declaration bound" {
     try rig.instance("front", "wheel");
     try R.check(rig.resolve());
     try R.check(rig.a().advance.?(rig.a()));
-    try testing.expectEqual(try rig.ref("b", "ke_gear"), (try rig.thing("front", "ke_wheel")).first);
+    try testing.expectEqual(try rig.ref("a", "ke_gear"), (try rig.thing("front", "ke_wheel")).first);
+}
+
+test "a bind carried to a slot the replacement's part lacks is reported as an unknown name" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&wheel);
+    try rig.part(&axle);
+    try rig.part(&gear_a);
+    try rig.instance("front", "wheel");
+    try rig.instance("a", "gear_a");
+    try R.check(rig.a().bind.?(rig.a(), "front", "gear", "a"));
+    try rig.instance("front", "axle");
+    try testing.expectEqual(abi_assembly.c.KE_RESULT_ASSEMBLY_UNRESOLVED, rig.resolve());
+    try testing.expect(rig.reported(A.KE_ASSEMBLY_FAILURE_UNKNOWN_NAME));
+    try testing.expect(rig.told("front binds gear"));
 }
 
 test "a slot that takes one instance takes the last bound, and the replacement is logged" {

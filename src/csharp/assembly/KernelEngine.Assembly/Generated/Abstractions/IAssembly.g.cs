@@ -31,7 +31,7 @@ public interface IAssembly : IDisposable
     /// <exception cref="Exception">The native call failed.</exception>
     void AddPart(nint part);
     /// <summary>Declares the instance name of the part part, created with the section section of the configuration.</summary>
-    /// <param name="name">An instance already declared by a part is replaced by this declaration: its part, its section and what it was bound and ordered are dropped, binds of other instances to its name stay, and it counts as added now. A name given from outside, by add_external, cannot be declared again.</param>
+    /// <param name="name">An instance already declared by a part is replaced by this declaration: its part and section are replaced; what it was bound and ordered on its slots, and the binds of other instances to its name, stay and apply to the replacement, resolve reporting a bind to a slot its new part lacks. It counts as added now. A name given from outside, by add_external, cannot be declared again.</param>
     /// <param name="part">A part's name.</param>
     /// <param name="section">A section of the configuration; NULL creates the instance with empty settings.</param>
     /// <exception cref="Exception">The native call failed.</exception>
