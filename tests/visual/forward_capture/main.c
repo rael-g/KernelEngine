@@ -88,57 +88,6 @@ static const uint16_t cube_idx[] = {
 
 enum { WIDTH = 320, HEIGHT = 240, BYTES_PER_TEXEL = 4, FRAMES = 3 };
 
-typedef struct readback
-{
-    bool done;
-    bool ok;
-} readback;
-
-static void on_mapped(ke_result result, ke_gpu_buffer buffer, void *user)
-{
-    (void)buffer;
-    readback *r = user;
-    r->ok = result == KE_OK;
-    r->done = true;
-}
-
-static void read_texture(ke_gpu_device *gpu, ke_gpu_texture texture, uint8_t *out_pixels)
-{
-    ke_gpu_capabilities caps = { 0 };
-    gpu->get_capabilities(gpu, &caps);
-    uint32_t align = caps.copy_bytes_per_row_alignment;
-    uint32_t padded_row = (WIDTH * BYTES_PER_TEXEL + align - 1) / align * align;
-
-    ke_gpu_buffer staging = { 0 };
-    check("staging buffer create", gpu->create_buffer(gpu, &(ke_gpu_buffer_desc){
-        .size = (size_t)padded_row * HEIGHT,
-        .usage = KE_GPU_BUFFER_USAGE_COPY_DST | KE_GPU_BUFFER_USAGE_MAP_READ }, &staging));
-
-    ke_gpu_queue q = gpu->get_default_queue(gpu);
-    ke_gpu_command_encoder_handle enc_handle = { 0 };
-    check("command encoder creation", gpu->create_command_encoder(gpu, NULL, &enc_handle));
-    ke_gpu_command_encoder *enc = enc_handle.ref;
-    check("copy to buffer", enc->copy_texture_to_buffer(enc, texture, 0, 0, 0, staging, 0, padded_row, WIDTH, HEIGHT));
-    ke_gpu_command_buffer_handle cmd = { 0 };
-    check("command encoder finish", enc->finish(enc, &cmd));
-    enc_handle.destroy(enc);
-    ke_gpu_command_buffer *cmds[] = { cmd.ref };
-    gpu->queue_submit(gpu, q, cmds, 1);
-    cmd.destroy(cmd.ref);
-
-    readback r = { 0 };
-    gpu->map_buffer_read(gpu, staging, 0, (size_t)padded_row * HEIGHT, on_mapped, &r);
-    while (!r.done) gpu->queue_wait_idle(gpu, q);
-    if (!r.ok) die("map for reading failed");
-
-    const uint8_t *mapped = gpu->map_buffer(gpu, staging, 0, (size_t)padded_row * HEIGHT);
-    if (!mapped) die("mapped range unavailable");
-    for (uint32_t y = 0; y < HEIGHT; ++y)
-        memcpy(out_pixels + (size_t)y * WIDTH * BYTES_PER_TEXEL, mapped + (size_t)y * padded_row, WIDTH * BYTES_PER_TEXEL);
-    gpu->unmap_buffer(gpu, staging);
-    gpu->destroy_buffer(gpu, staging);
-}
-
 typedef struct renderer
 {
     ke_render_resource_binder_handle binder;
@@ -223,16 +172,13 @@ int main(int argc, char **argv)
     ke_completion *gpu_ready = NULL;
     check("gpu device", ke_gpu_device_webgpu_create(NULL, dp, &gpu_ready, &gpu));
 
-    ke_gpu_texture texture = { 0 };
-    check("texture create", gpu.ref->create_texture(gpu.ref, &(ke_gpu_texture_desc){
-        .width = WIDTH, .height = HEIGHT, .depth_or_array_layers = 1,
-        .format = KE_GPU_TEXTURE_FORMAT_RGBA8_UNORM, .dimension = KE_GPU_TEXTURE_DIM_2D,
-        .usage = KE_GPU_TEXTURE_USAGE_COLOR_ATTACH | KE_GPU_TEXTURE_USAGE_COPY_SRC,
-        .mip_level_count = 1, .sample_count = 1 }, &texture));
-
+    check("target settings", configuration.ref->set_int(configuration.ref, "target", KE_GPU_RENDER_TARGET_TEXTURE_SETTING_WIDTH, WIDTH));
+    check("target settings", configuration.ref->set_int(configuration.ref, "target", KE_GPU_RENDER_TARGET_TEXTURE_SETTING_HEIGHT, HEIGHT));
+    check("target settings", configuration.ref->set_string(configuration.ref, "target", KE_GPU_RENDER_TARGET_TEXTURE_SETTING_FORMAT, "rgba8_unorm"));
+    ke_settings *tp = NULL;
+    check("target settings", configuration.ref->section(configuration.ref, "target", &tp));
     ke_gpu_render_target_handle target = { 0 };
-    check("render target", ke_gpu_render_target_texture_create(gpu.ref, texture, WIDTH, HEIGHT,
-                                                                  KE_GPU_TEXTURE_FORMAT_RGBA8_UNORM, &target));
+    check("render target", ke_gpu_render_target_texture_create(gpu.ref, tp, &target));
 
     ke_gpu_render_target_handle captured = { 0 };
     if (renderdoc)
@@ -325,18 +271,29 @@ int main(int argc, char **argv)
         .ambient = { 0.03f, 0.03f, 0.04f },
     };
 
+    size_t image_bytes = (size_t)WIDTH * HEIGHT * BYTES_PER_TEXEL;
+    uint8_t *pixels = malloc(image_bytes);
+    if (!pixels) die("out of memory");
+    size_t pixel_bytes = 0;
+
     const float dt = 1.0f / 60.0f;
     for (int i = 0; i < FRAMES; ++i)
     {
+        if (i == FRAMES - 1)
+        {
+            ke_result asked = target.ref->read(target.ref, pixels, image_bytes, &pixel_bytes);
+            if (asked != KE_RESULT_PENDING) die_result("read request", asked);
+        }
         ke_result ticked = scheduler.ref->tick(scheduler.ref, dt);
         if (ticked != KE_OK) die_result("tick", ticked);
     }
     check("shutdown", scheduler.ref->shutdown(scheduler.ref));
 
-    size_t image_bytes = (size_t)WIDTH * HEIGHT * BYTES_PER_TEXEL;
-    uint8_t *pixels = malloc(image_bytes);
-    if (!pixels) die("out of memory");
-    read_texture(gpu.ref, texture, pixels);
+    ke_gpu_queue queue = gpu.ref->get_default_queue(gpu.ref);
+    ke_result read;
+    while ((read = target.ref->read(target.ref, pixels, image_bytes, &pixel_bytes)) == KE_RESULT_PENDING)
+        gpu.ref->queue_wait_idle(gpu.ref, queue);
+    check("read", read);
 
     size_t lit = 0;
     for (size_t i = 0; i < image_bytes; i += BYTES_PER_TEXEL)
@@ -363,7 +320,6 @@ int main(int argc, char **argv)
     ecs.destroy(ecs.ref);
     if (captured.ref) captured.destroy(captured.ref);
     target.destroy(target.ref);
-    gpu.ref->destroy_texture(gpu.ref, texture);
     gpu.destroy(gpu.ref);
     configuration.destroy(configuration.ref);
 

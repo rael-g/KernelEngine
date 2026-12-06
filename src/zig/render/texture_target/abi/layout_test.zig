@@ -39,6 +39,14 @@ test "every record is laid out as the header lays it out" {
     if (@hasDecl(c, "ke_gpu_texture_usage")) try expectSameLayout(abi.c.ke_gpu_texture_usage, c.ke_gpu_texture_usage);
     if (@hasDecl(c, "ke_gpu_texture_view")) try expectSameLayout(abi.c.ke_gpu_texture_view, c.ke_gpu_texture_view);
     if (@hasDecl(c, "ke_log_callback")) try expectSameLayout(abi.c.ke_log_callback, c.ke_log_callback);
+    if (@hasDecl(c, "ke_settings_key_func")) try expectSameLayout(abi.c.ke_settings_key_func, c.ke_settings_key_func);
+}
+
+test "every constant is the header's value" {
+    @setEvalBranchQuota(100_000_000);
+    try std.testing.expectEqualStrings(c.KE_GPU_RENDER_TARGET_TEXTURE_SETTING_WIDTH, abi.c.KE_GPU_RENDER_TARGET_TEXTURE_SETTING_WIDTH);
+    try std.testing.expectEqualStrings(c.KE_GPU_RENDER_TARGET_TEXTURE_SETTING_HEIGHT, abi.c.KE_GPU_RENDER_TARGET_TEXTURE_SETTING_HEIGHT);
+    try std.testing.expectEqualStrings(c.KE_GPU_RENDER_TARGET_TEXTURE_SETTING_FORMAT, abi.c.KE_GPU_RENDER_TARGET_TEXTURE_SETTING_FORMAT);
 }
 
 extern const layout_values: [1]c_ulonglong;
