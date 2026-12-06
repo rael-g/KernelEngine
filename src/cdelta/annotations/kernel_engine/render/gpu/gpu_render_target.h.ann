@@ -1,0 +1,1 @@
+ke_gpu_render_target_handle ann.owner(value: ref, release: destroy)

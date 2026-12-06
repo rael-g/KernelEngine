@@ -1,0 +1,4 @@
+ke_body2d_component.gravity_scale ann.default(value: 1)
+ke_collider2d_component.density ann.default(value: 1)
+ke_collider2d_component.layer ann.default(value: 1)
+ke_collider2d_component.mask ann.default(value: 4294967295)

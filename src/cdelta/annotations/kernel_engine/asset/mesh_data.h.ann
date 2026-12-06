@@ -1,0 +1,6 @@
+ke_mesh_data.vertices ann.sequence(count: vertex_count)
+ke_mesh_data.indices ann.sequence(count: index_count)
+ke_texture_data.pixels ann.sequence(count: byte_count)
+ke_model_data.meshes ann.sequence(count: mesh_count)
+ke_model_data.materials ann.sequence(count: material_count)
+ke_model_data.textures ann.sequence(count: texture_count)

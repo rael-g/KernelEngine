@@ -1,0 +1,3 @@
+ke_render_frame ann.table(self: self)
+ke_render_frame.handle ann.hidden
+ke_render_frame_handle ann.owner(value: ref, release: destroy)

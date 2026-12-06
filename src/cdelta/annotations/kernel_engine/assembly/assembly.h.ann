@@ -1,0 +1,6 @@
+ke_assembly_report_fn.2 ann.text ann.optional
+ke_assembly_report_fn.3 ann.text ann.optional
+ke_assembly_report_fn.4 ann.text
+ke_assembly ann.table(self: self)
+ke_assembly.handle ann.hidden
+ke_assembly_handle ann.owner(value: ref, release: destroy)

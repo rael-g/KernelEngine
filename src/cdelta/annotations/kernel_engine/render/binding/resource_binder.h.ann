@@ -1,0 +1,2 @@
+ke_render_shader_layout_desc.hints ann.sequence(count: hint_count)
+ke_render_resource_binder_handle ann.owner(value: ref, release: destroy)

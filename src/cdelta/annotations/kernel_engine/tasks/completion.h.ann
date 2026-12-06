@@ -1,0 +1,2 @@
+ke_completion ann.table(self: self)
+ke_completion.handle ann.hidden

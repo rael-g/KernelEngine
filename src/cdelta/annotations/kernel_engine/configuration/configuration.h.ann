@@ -1,0 +1,4 @@
+ke_configuration_child_func.0 ann.text
+ke_configuration ann.table(self: self)
+ke_configuration.handle ann.hidden
+ke_configuration_handle ann.owner(value: ref, release: destroy)

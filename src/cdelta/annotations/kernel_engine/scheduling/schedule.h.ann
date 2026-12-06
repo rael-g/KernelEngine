@@ -1,0 +1,11 @@
+ke_schedule_set_desc.name ann.text
+ke_schedule_set_desc.after ann.sequence(count: after_count)
+ke_schedule_condition_fn.1 ann.out
+ke_schedule_system_desc.name ann.text
+ke_schedule_system_desc.condition ann.optional
+ke_schedule_system_desc.queries ann.sequence(count: query_count)
+ke_schedule_system_desc.access ann.sequence(count: access_count)
+ke_schedule_system_desc.sets ann.sequence(count: set_count)
+ke_schedule ann.table(self: self)
+ke_schedule.handle ann.hidden
+ke_schedule_handle ann.owner(value: ref, release: destroy)

@@ -1,0 +1,8 @@
+ke_ecs_query_desc.terms ann.sequence(count: term_count)
+ke_ecs_query_desc.with ann.optional ann.sequence(count: with_count)
+ke_ecs_query_desc.without ann.optional ann.sequence(count: without_count)
+ke_ecs_segment.entities ann.sequence(count: count)
+ke_ecs_segment.columns ann.sequence(count: column_count)
+ke_ecs_segment.matched ann.sequence(count: column_count)
+ke_removal_tracker ann.id
+ke_ecs_handle ann.owner(value: ref, release: destroy)

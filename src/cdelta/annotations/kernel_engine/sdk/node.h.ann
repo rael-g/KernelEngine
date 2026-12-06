@@ -1,0 +1,4 @@
+ke_sdk_get.component ann.text
+ke_sdk_spawn.type ann.text
+ke_sdk_spawn.name ann.text
+ke_sdk_spawn.data ann.sequence(count: size)

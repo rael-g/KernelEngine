@@ -1,0 +1,17 @@
+ke_camera_component.fov ann.default(value: 60)
+ke_camera_component.far_plane ann.default(value: 1000)
+ke_camera_component.orthographic_size ann.default(value: 5)
+ke_camera_component.orthographic ann.bool
+ke_camera_component.cull_mask ann.default(value: 4294967295)
+ke_directional_light_component.intensity ann.default(value: 1)
+ke_point_light_component.intensity ann.default(value: 1)
+ke_point_light_component.radius ann.default(value: 10)
+ke_spot_light_component.intensity ann.default(value: 1)
+ke_spot_light_component.range ann.default(value: 20)
+ke_spot_light_component.inner_angle ann.default(value: 25)
+ke_spot_light_component.outer_angle ann.default(value: 35)
+ke_mesh_component.roughness ann.default(value: 1)
+ke_mesh_component.layers ann.default(value: 1)
+ke_sprite2d_component.flip_h ann.bool
+ke_sprite2d_component.flip_v ann.bool
+ke_sprite2d_component.attached ann.bool

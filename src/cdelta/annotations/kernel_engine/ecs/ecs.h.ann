@@ -1,0 +1,5 @@
+ke_entity ann.id
+ke_component_id ann.id
+ke_component_desc.name ann.text
+ke_component_desc.fields ann.optional ann.sequence(count: field_count)
+ke_component_meta.fields ann.sequence(count: field_count)

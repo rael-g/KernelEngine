@@ -1,0 +1,5 @@
+ke_font_data.atlas_rgba ann.sequence(count: atlas_byte_count)
+ke_font_data.glyphs ann.sequence(count: glyph_count)
+ke_font_loader ann.table(self: self)
+ke_font_loader.handle ann.hidden
+ke_font_loader_handle ann.owner(value: ref, release: destroy)
