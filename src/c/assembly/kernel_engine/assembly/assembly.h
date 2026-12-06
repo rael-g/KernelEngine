@@ -20,13 +20,11 @@ typedef enum ke_assembly_failure {
     KE_ASSEMBLY_FAILURE_UNKNOWN_NAME = 2,
     /// A slot that takes one instance has no candidate.
     KE_ASSEMBLY_FAILURE_UNSATISFIED = 3,
-    /// A slot that takes one instance is bound to more than one.
-    KE_ASSEMBLY_FAILURE_AMBIGUOUS = 4,
     /// A bound instance does not provide the slot's contract.
     KE_ASSEMBLY_FAILURE_WRONG_CONTRACT = 5,
     /// The instances need each other, or the orders of a slot contradict each other.
     KE_ASSEMBLY_FAILURE_CYCLE = 6,
-    /// A part, an instance or an external contract is given a name already taken.
+    /// A part or an external contract is given a name already taken, or an instance of a part the name of one given from outside.
     KE_ASSEMBLY_FAILURE_DUPLICATE = 8,
     /// Instances of different parts are created with the same section, whose keys one of them would refuse.
     KE_ASSEMBLY_FAILURE_SHARED_SECTION = 9,
@@ -38,15 +36,17 @@ typedef enum ke_assembly_failure {
 /// @param instance [borrowed,utf8,optional] The instance it concerns; valid only during the call.
 /// @param name [borrowed,utf8,optional] The slot, part or instance name it concerns; valid only during the call.
 /// @param detail [borrowed,utf8] A line naming what was found: for a name nothing declares, the names of that kind
-///        that exist; for a slot with no candidate, the instances that provide its contract; for an ambiguous one,
-///        the candidates. Valid only during the call.
+///        that exist; for a slot with no candidate, the instances that provide its contract. Valid only during
+///        the call.
 typedef void (*ke_assembly_report_fn)(void *ctx, ke_assembly_failure failure, const char *instance, const char *name,
                                       const char *detail);
 
 /// [interface] Assembles instances of parts from a composition: which instances exist, of which part, with which
 /// section of settings, and which instance each slot is bound to. Nothing is created before the whole
 /// composition resolves. Every name is copied. Gathering records what it is given and checks nothing: every
-/// mistake in it, as a name taken twice or one nothing declares, is reported by resolve, with the others.
+/// mistake in it, as a part or external name taken twice or a name nothing declares, is reported by resolve, with
+/// the others. What the composition says twice is not a mistake: the last said wins, and resolve logs each
+/// replacement.
 typedef struct ke_assembly {
     void *handle;
 
@@ -64,7 +64,9 @@ typedef struct ke_assembly {
     ke_result (*add_part)(struct ke_assembly *self, const ke_part *part);
 
     /// Declares the instance @p name of the part @p part, created with the section @p section of the configuration.
-    /// @param name [utf8] Unique among the instances.
+    /// @param name [utf8] An instance already declared by a part is replaced by this declaration: its part, its
+    ///        section and what it was bound and ordered are dropped, binds of other instances to its name stay, and
+    ///        it counts as added now. A name given from outside, by add_external, cannot be declared again.
     /// @param part [utf8] A part's name.
     /// @param section [utf8,optional] A section of the configuration; NULL creates the instance with empty settings.
     /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p name or @p part; KE_RESULT_NOT_SUPPORTED after
@@ -80,7 +82,8 @@ typedef struct ke_assembly {
     ///         KE_RESULT_OUT_OF_MEMORY.
     ke_result (*add_external)(struct ke_assembly *self, const char *name, const char *contract, void *instance);
 
-    /// Binds the slot @p slot of @p instance to @p target; a slot that takes many is bound once per target.
+    /// Binds the slot @p slot of @p instance to @p target; a slot that takes many is bound once per target, a bind
+    /// repeated counting once, and a slot that takes one takes the target bound last.
     /// @param instance [utf8]
     /// @param slot [utf8]
     /// @param target [utf8] An instance's name.
@@ -101,7 +104,8 @@ typedef struct ke_assembly {
     ke_result (*order)(struct ke_assembly *self, const char *instance, const char *slot, const char *first,
                        const char *then);
 
-    /// Names the instance every slot of @p contract the composition binds nothing to takes.
+    /// Names the instance every slot of @p contract the composition binds nothing to takes; the last call for a
+    /// contract wins.
     /// @param contract [utf8]
     /// @param instance [utf8]
     /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument; KE_RESULT_NOT_SUPPORTED after resolve;
@@ -109,7 +113,7 @@ typedef struct ke_assembly {
     ke_result (*set_default)(struct ke_assembly *self, const char *contract, const char *instance);
 
     /// Resolves the whole composition, creating nothing. A slot that takes one instance, or none, takes the one bound
-    /// to it, else the default of its contract, else the instance that provides it and was added last; a slot that
+    /// to it last, else the default of its contract, else the instance that provides it and was added last; a slot that
     /// takes many takes exactly the instances bound to it, none when nothing is. An instance that was a candidate
     /// for slots, lost every one and is taken by no instance that stays is not created. Every reason it cannot be
     /// assembled is reported.

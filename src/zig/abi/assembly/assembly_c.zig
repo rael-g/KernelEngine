@@ -17,13 +17,12 @@ pub const KE_ASSEMBLY_FAILURE_UNKNOWN_PART: ke_assembly_failure = 1;
 pub const KE_ASSEMBLY_FAILURE_UNKNOWN_NAME: ke_assembly_failure = 2;
 /// A slot that takes one instance has no candidate.
 pub const KE_ASSEMBLY_FAILURE_UNSATISFIED: ke_assembly_failure = 3;
-/// A slot that takes one instance is bound to more than one.
-pub const KE_ASSEMBLY_FAILURE_AMBIGUOUS: ke_assembly_failure = 4;
 /// A bound instance does not provide the slot's contract.
 pub const KE_ASSEMBLY_FAILURE_WRONG_CONTRACT: ke_assembly_failure = 5;
 /// The instances need each other, or the orders of a slot contradict each other.
 pub const KE_ASSEMBLY_FAILURE_CYCLE: ke_assembly_failure = 6;
-/// A part, an instance or an external contract is given a name already taken.
+/// A part or an external contract is given a name already taken, or an instance of a part the
+/// name of one given from outside.
 pub const KE_ASSEMBLY_FAILURE_DUPLICATE: ke_assembly_failure = 8;
 /// Instances of different parts are created with the same section, whose keys one of them would
 /// refuse.
@@ -45,8 +44,9 @@ pub const ke_assembly_report_fn = ?*const fn (?*anyopaque, ke_assembly_failure, 
 /// Assembles instances of parts from a composition: which instances exist, of which part, with
 /// which section of settings, and which instance each slot is bound to. Nothing is created
 /// before the whole composition resolves. Every name is copied. Gathering records what it is
-/// given and checks nothing: every mistake in it, as a name taken twice or one nothing declares,
-/// is reported by resolve, with the others.
+/// given and checks nothing: every mistake in it, as a part or external name taken twice or a
+/// name nothing declares, is reported by resolve, with the others. What the composition says
+/// twice is not a mistake: the last said wins, and resolve logs each replacement.
 pub const ke_assembly = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     /// Sends every line the parts' libraries log to log: resolve calls each distinct log setter of
@@ -60,20 +60,23 @@ pub const ke_assembly = extern struct {
     /// Declares that the instance name, made by someone else, provides contract as instance; called
     /// once per contract it provides. Never destroyed by the assembly.
     add_external: ?*const fn (?*ke_assembly, ?[*:0]const u8, ?[*:0]const u8, ?*anyopaque) callconv(.c) abi_result.c.ke_result = null,
-    /// Binds the slot slot of instance to target; a slot that takes many is bound once per target.
+    /// Binds the slot slot of instance to target; a slot that takes many is bound once per target, a
+    /// bind repeated counting once, and a slot that takes one takes the target bound last.
     bind: ?*const fn (?*ke_assembly, ?[*:0]const u8, ?[*:0]const u8, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,
     /// Orders two instances bound to the slot slot of instance: first comes before then. Instances
     /// of a slot with no order between them come in no guaranteed order. With no slot, orders two
     /// instances bound to slots of instance, the same or different ones, by the positions the part
     /// receives.
     order: ?*const fn (?*ke_assembly, ?[*:0]const u8, ?[*:0]const u8, ?[*:0]const u8, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,
-    /// Names the instance every slot of contract the composition binds nothing to takes.
+    /// Names the instance every slot of contract the composition binds nothing to takes; the last
+    /// call for a contract wins.
     set_default: ?*const fn (?*ke_assembly, ?[*:0]const u8, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,
     /// Resolves the whole composition, creating nothing. A slot that takes one instance, or none,
-    /// takes the one bound to it, else the default of its contract, else the instance that provides
-    /// it and was added last; a slot that takes many takes exactly the instances bound to it, none
-    /// when nothing is. An instance that was a candidate for slots, lost every one and is taken by
-    /// no instance that stays is not created. Every reason it cannot be assembled is reported.
+    /// takes the one bound to it last, else the default of its contract, else the instance that
+    /// provides it and was added last; a slot that takes many takes exactly the instances bound to
+    /// it, none when nothing is. An instance that was a candidate for slots, lost every one and is
+    /// taken by no instance that stays is not created. Every reason it cannot be assembled is
+    /// reported.
     resolve: ?*const fn (?*ke_assembly, ke_assembly_report_fn, ?*anyopaque) callconv(.c) abi_result.c.ke_result = null,
     /// Creates the instances whose slots are ready, each after every instance it is bound to became
     /// usable, pumping the instances already made while one is not.

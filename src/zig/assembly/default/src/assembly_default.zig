@@ -94,6 +94,7 @@ const State = struct {
     by_name: std.StringHashMapUnmanaged(usize) = .empty,
     defaults: std.StringHashMapUnmanaged(Name) = .empty,
     problems: std.ArrayListUnmanaged(Problem) = .empty,
+    replacements: std.ArrayListUnmanaged(Name) = .empty,
     resolved: bool = false,
     added_count: usize = 0,
     plan: []usize = &.{},
@@ -110,6 +111,11 @@ const State = struct {
 
     fn instanceOf(s: *State, name: []const u8) ?*Instance {
         return &s.instances.items[s.by_name.get(name) orelse return null];
+    }
+
+    /// Remembers that a later declaration replaced an earlier one, for resolve to log.
+    fn replaced(s: *State, comptime fmt: []const u8, args: anytype) R.Error!void {
+        try s.replacements.append(s.names(), try std.fmt.allocPrintSentinel(s.names(), fmt, args, 0));
     }
 
     /// Remembers a mistake gathering found, for resolve to report with the others.
@@ -176,7 +182,12 @@ fn addInstance(self: ?*A.ke_assembly, name: ?[*:0]const u8, part: ?[*:0]const u8
         const s = gathering(self) catch |err| break :blk err;
         const part_name = s.copy(part) catch |err| break :blk err;
         const at = declared(s, name) catch |err| break :blk err;
-        if (!isPlaceholder(at)) break :blk s.problem(A.KE_ASSEMBLY_FAILURE_DUPLICATE, at.name, null, "two instances are named {s}", .{at.name});
+        if (at.isExternal()) break :blk s.problem(A.KE_ASSEMBLY_FAILURE_DUPLICATE, at.name, null, "{s} is given from outside and is also an instance of {s}", .{ at.name, part_name });
+        if (!isPlaceholder(at)) {
+            s.replaced("instance {s} of part {s} replaces the earlier {s} of part {s}", .{ at.name, part_name, at.name, at.part_name.? }) catch |err| break :blk err;
+            at.bindings = .empty;
+            at.orders = .empty;
+        }
         at.part_name = part_name;
         at.added = s.added_count;
         s.added_count += 1;
@@ -226,6 +237,8 @@ fn setDefault(self: ?*A.ke_assembly, contract: ?[*:0]const u8, instance: ?[*:0]c
     return code(blk: {
         const s = gathering(self) catch |err| break :blk err;
         const target = s.copy(instance) catch |err| break :blk err;
+        const named = s.copy(contract) catch |err| break :blk err;
+        if (s.defaults.get(named)) |earlier| if (!std.mem.eql(u8, earlier, target)) s.replaced("the default of {s} is {s}, replacing {s}", .{ named, target, earlier }) catch |err| break :blk err;
         break :blk s.defaults.put(s.names(), s.copy(contract) catch |err| break :blk err, target);
     });
 }
@@ -325,12 +338,25 @@ fn resolveSlots(s: *State, report: *Report, at: usize) R.Error!void {
             } else {
                 try providing(s, contract, at, &chosen);
                 for (chosen.items) |j| s.instances.items[j].candidate = true;
-                if (chosen.items.len > 1) chosen.items = lastAdded(s, chosen.items);
+                if (chosen.items.len > 1) {
+                    try s.replaced("{s}.{s} takes {s}, the last added of {s}", .{ self.name, slot_name, s.instances.items[lastAdded(s, chosen.items)[0]].name, try instanceNames(s, chosen.items) });
+                    chosen.items = lastAdded(s, chosen.items);
+                }
             }
         }
-        if (!many and chosen.items.len > 1) {
-            report.add(A.KE_ASSEMBLY_FAILURE_AMBIGUOUS, self.name, slot_name, "{s}.{s} takes one {s} and {s} provide it; bind one or name the default", .{ self.name, slot_name, contract, try instanceNames(s, chosen.items) });
-        } else if (slot.cardinality == P.KE_PART_CARDINALITY_ONE and chosen.items.len == 0 and !explicit) {
+        var kept: usize = 0;
+        for (chosen.items) |j| {
+            if (indexIn(chosen.items[0..kept], j) == null) {
+                chosen.items[kept] = j;
+                kept += 1;
+            }
+        }
+        chosen.items.len = kept;
+        if (!many and explicit and chosen.items.len > 1) {
+            try s.replaced("{s}.{s} is bound to {s}, replacing {s}", .{ self.name, slot_name, s.instances.items[chosen.items[chosen.items.len - 1]].name, try instanceNames(s, chosen.items[0 .. chosen.items.len - 1]) });
+            chosen.items = chosen.items[chosen.items.len - 1 ..];
+        }
+        if (slot.cardinality == P.KE_PART_CARDINALITY_ONE and chosen.items.len == 0 and !explicit) {
             report.add(A.KE_ASSEMBLY_FAILURE_UNSATISFIED, self.name, slot_name, "{s}.{s} takes one {s} and no instance provides it", .{ self.name, slot_name, contract });
         }
         self.slots[k] = try orderSlot(s, report, self, slot_name, chosen.items);
@@ -510,6 +536,7 @@ fn resolve(self: ?*A.ke_assembly, callback: A.ke_assembly_report_fn, ctx: ?*anyo
 }
 
 fn resolveAll(s: *State, report: *Report) R.Error!void {
+    defer for (s.replacements.items) |line| log.info("{s}", .{line});
     for (s.problems.items) |p| report.add(p.failure, p.instance, p.name, "{s}", .{p.detail});
     for (s.instances.items) |*self| {
         if (self.isExternal()) continue;
@@ -961,7 +988,7 @@ test "every reason a composition cannot be assembled is reported together, and n
     try R.check(rig.a().bind.?(rig.a(), "lonely", "gear", "a"));
     try R.check(rig.a().bind.?(rig.a(), "lonely", "gear", "b"));
     try testing.expectEqual(abi_assembly.c.KE_RESULT_ASSEMBLY_UNRESOLVED, rig.resolve());
-    try testing.expect(rig.reported(A.KE_ASSEMBLY_FAILURE_AMBIGUOUS));
+    try testing.expect(!rig.reported(A.KE_ASSEMBLY_FAILURE_DUPLICATE));
     try testing.expect(rig.reported(A.KE_ASSEMBLY_FAILURE_UNKNOWN_PART));
     try testing.expect(rig.reported(A.KE_ASSEMBLY_FAILURE_UNKNOWN_NAME));
     try testing.expectEqual(R.code(error.NotSupported), rig.a().advance.?(rig.a()));
@@ -1097,16 +1124,18 @@ test "each distinct log setter of the parts is called once, before anything is c
     try testing.expectEqual(@as(usize, 0), Probe.created_count);
 }
 
-test "a name taken twice is reported by resolve with the other reasons, and nothing is gathered after resolve" {
+test "a part name or an external name taken twice is reported by resolve with the other reasons, and nothing is gathered after resolve" {
     var rig: Rig = undefined;
     try rig.init();
     defer rig.deinit();
     try rig.part(&gear_a);
     try rig.part(&gear_a);
     try rig.instance("a", "gear_a");
-    try rig.instance("a", "gear_a");
     var outside = Thing{ .name = "outside" };
     try R.check(rig.a().add_external.?(rig.a(), "a", "ke_gear", &outside));
+    var twice = Thing{ .name = "twice" };
+    try R.check(rig.a().add_external.?(rig.a(), "e", "ke_gear", &outside));
+    try R.check(rig.a().add_external.?(rig.a(), "e", "ke_gear", &twice));
     try testing.expectEqual(abi_assembly.c.KE_RESULT_ASSEMBLY_UNRESOLVED, rig.resolve());
     try testing.expectEqual(@as(usize, 3), rig.failure_count);
     try testing.expect(rig.reported(A.KE_ASSEMBLY_FAILURE_DUPLICATE));
@@ -1134,7 +1163,7 @@ test "a slot that takes many takes only what the composition binds, none when no
     try testing.expectEqual(@as(usize, 0), Probe.seen_count);
 }
 
-test "a reason names what exists: the instances providing a slot's contract, a part's slots, the ambiguous candidates" {
+test "a reason names what exists: the instances providing a slot's contract and a part's slots" {
     var rig: Rig = undefined;
     try rig.init();
     defer rig.deinit();
@@ -1152,7 +1181,7 @@ test "a reason names what exists: the instances providing a slot's contract, a p
     try testing.expectEqual(abi_assembly.c.KE_RESULT_ASSEMBLY_UNRESOLVED, rig.resolve());
     try testing.expect(rig.told("ke_gear is provided by a, b"));
     try testing.expect(rig.told("it has gear"));
-    try testing.expect(rig.told("ke_gear and a, b provide it"));
+    try testing.expect(!rig.told("provide it"));
 }
 
 test "an instance declared with no section is created with empty settings, and parts sharing a section are reported" {
@@ -1273,4 +1302,95 @@ test "assembling and destroying leaves no block allocated" {
     try R.check(rig.a().advance.?(rig.a()));
     rig.deinit();
     try heap.expectNoLeaks();
+}
+
+fn replacedCount(rig: *Rig) usize {
+    return stateOf(rig.a()).?.replacements.items.len;
+}
+
+test "an instance declared again replaces the earlier declaration, and the binds to its name follow it" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&wheel);
+    try rig.part(&gear_a);
+    try rig.part(&gear_b);
+    try rig.instance("front", "wheel");
+    try rig.instance("g", "gear_a");
+    try R.check(rig.a().bind.?(rig.a(), "front", "gear", "g"));
+    try rig.instance("g", "gear_b");
+    try R.check(rig.resolve());
+    try testing.expectEqual(@as(usize, 1), replacedCount(&rig));
+    try R.check(rig.a().advance.?(rig.a()));
+    try createdIs(&.{ "gear_b", "wheel" });
+    try testing.expectEqual(try rig.ref("g", "ke_gear"), (try rig.thing("front", "ke_wheel")).first);
+}
+
+test "an instance declared again drops what the earlier declaration bound" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&wheel);
+    try rig.part(&gear_a);
+    try rig.part(&gear_b);
+    try rig.instance("front", "wheel");
+    try rig.instance("a", "gear_a");
+    try rig.instance("b", "gear_b");
+    try R.check(rig.a().bind.?(rig.a(), "front", "gear", "a"));
+    try rig.instance("front", "wheel");
+    try R.check(rig.resolve());
+    try R.check(rig.a().advance.?(rig.a()));
+    try testing.expectEqual(try rig.ref("b", "ke_gear"), (try rig.thing("front", "ke_wheel")).first);
+}
+
+test "a slot that takes one instance takes the last bound, and the replacement is logged" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&wheel);
+    try rig.part(&gear_a);
+    try rig.part(&gear_b);
+    try rig.instance("front", "wheel");
+    try rig.instance("a", "gear_a");
+    try rig.instance("b", "gear_b");
+    try R.check(rig.a().bind.?(rig.a(), "front", "gear", "a"));
+    try R.check(rig.a().bind.?(rig.a(), "front", "gear", "b"));
+    try R.check(rig.resolve());
+    try testing.expectEqual(@as(usize, 1), replacedCount(&rig));
+    try R.check(rig.a().advance.?(rig.a()));
+    try testing.expectEqual(try rig.ref("b", "ke_gear"), (try rig.thing("front", "ke_wheel")).first);
+}
+
+test "the last set_default of a contract is the default, and the replacement is logged" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&wheel);
+    try rig.part(&gear_a);
+    try rig.part(&gear_b);
+    try rig.instance("front", "wheel");
+    try rig.instance("a", "gear_a");
+    try rig.instance("b", "gear_b");
+    try R.check(rig.a().set_default.?(rig.a(), "ke_gear", "b"));
+    try R.check(rig.a().set_default.?(rig.a(), "ke_gear", "a"));
+    try R.check(rig.resolve());
+    try testing.expectEqual(@as(usize, 1), replacedCount(&rig));
+    try R.check(rig.a().advance.?(rig.a()));
+    try testing.expectEqual(try rig.ref("a", "ke_gear"), (try rig.thing("front", "ke_wheel")).first);
+}
+
+test "a bind repeated on a slot that takes many counts once" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&axle);
+    try rig.part(&gear_a);
+    try rig.instance("shaft", "axle");
+    try rig.instance("cog", "gear_a");
+    try R.check(rig.a().bind.?(rig.a(), "shaft", "gears", "cog"));
+    try R.check(rig.a().bind.?(rig.a(), "shaft", "gears", "cog"));
+    try R.check(rig.resolve());
+    try R.check(rig.a().advance.?(rig.a()));
+    try testing.expectEqual(@as(usize, 1), Probe.seen_count);
+    try testing.expectEqual(@as(usize, 0), replacedCount(&rig));
 }

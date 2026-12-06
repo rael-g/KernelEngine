@@ -15,7 +15,7 @@ namespace KernelEngine.Assembly;
 /// <param name="failure">The reason.</param>
 /// <param name="instance">The instance it concerns; valid only during the call.</param>
 /// <param name="name">The slot, part or instance name it concerns; valid only during the call.</param>
-/// <param name="detail">A line naming what was found: for a name nothing declares, the names of that kind that exist; for a slot with no candidate, the instances that provide its contract; for an ambiguous one, the candidates. Valid only during the call.</param>
+/// <param name="detail">A line naming what was found: for a name nothing declares, the names of that kind that exist; for a slot with no candidate, the instances that provide its contract. Valid only during the call.</param>
 public delegate void AssemblyReport(AssemblyFailure failure, string instance, string name, string detail);
 
 /// <summary>The assembly contract game code depends on, so a caller names a capability rather than the <see cref="Assembly"/> that carries it.</summary>
@@ -31,7 +31,7 @@ public interface IAssembly : IDisposable
     /// <exception cref="Exception">The native call failed.</exception>
     void AddPart(nint part);
     /// <summary>Declares the instance name of the part part, created with the section section of the configuration.</summary>
-    /// <param name="name">Unique among the instances.</param>
+    /// <param name="name">An instance already declared by a part is replaced by this declaration: its part, its section and what it was bound and ordered are dropped, binds of other instances to its name stay, and it counts as added now. A name given from outside, by add_external, cannot be declared again.</param>
     /// <param name="part">A part's name.</param>
     /// <param name="section">A section of the configuration; NULL creates the instance with empty settings.</param>
     /// <exception cref="Exception">The native call failed.</exception>
@@ -42,7 +42,7 @@ public interface IAssembly : IDisposable
     /// <param name="instance">Must outlive the assembly.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void AddExternal(string name, string contract, nint instance);
-    /// <summary>Binds the slot slot of instance to target; a slot that takes many is bound once per target.</summary>
+    /// <summary>Binds the slot slot of instance to target; a slot that takes many is bound once per target, a bind repeated counting once, and a slot that takes one takes the target bound last.</summary>
     /// <param name="target">An instance's name.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void Bind(string instance, string slot, string target);
@@ -50,10 +50,10 @@ public interface IAssembly : IDisposable
     /// <param name="slot">NULL orders across the slots of instance.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void Order(string instance, string slot, string first, string then);
-    /// <summary>Names the instance every slot of contract the composition binds nothing to takes.</summary>
+    /// <summary>Names the instance every slot of contract the composition binds nothing to takes; the last call for a contract wins.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     void SetDefault(string contract, string instance);
-    /// <summary>Resolves the whole composition, creating nothing. A slot that takes one instance, or none, takes the one bound to it, else the default of its contract, else the instance that provides it and was added last; a slot that takes many takes exactly the instances bound to it, none when nothing is. An instance that was a candidate for slots, lost every one and is taken by no instance that stays is not created. Every reason it cannot be assembled is reported.</summary>
+    /// <summary>Resolves the whole composition, creating nothing. A slot that takes one instance, or none, takes the one bound to it last, else the default of its contract, else the instance that provides it and was added last; a slot that takes many takes exactly the instances bound to it, none when nothing is. An instance that was a candidate for slots, lost every one and is taken by no instance that stays is not created. Every reason it cannot be assembled is reported.</summary>
     /// <param name="report">Receives each reason; NULL reports none.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void Resolve(AssemblyReport? report);

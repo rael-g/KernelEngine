@@ -16,7 +16,6 @@ pub const AssemblyFailure = enum(c.ke_assembly_failure) {
     unknown_part = 1,
     unknown_name = 2,
     unsatisfied = 3,
-    ambiguous = 4,
     wrong_contract = 5,
     cycle = 6,
     duplicate = 8,
@@ -132,7 +131,8 @@ pub const Assembly = struct {
         try checkResult(self.ptr.add_external.?(self.ptr, name.ptr, contract.ptr, instance));
     }
 
-    /// Binds the slot slot of instance to target; a slot that takes many is bound once per target.
+    /// Binds the slot slot of instance to target; a slot that takes many is bound once per target, a
+    /// bind repeated counting once, and a slot that takes one takes the target bound last.
     pub fn bind(self: Assembly, instance: [:0]const u8, slot: [:0]const u8, target: [:0]const u8) Error!void {
         try checkResult(self.ptr.bind.?(self.ptr, instance.ptr, slot.ptr, target.ptr));
     }
@@ -145,16 +145,18 @@ pub const Assembly = struct {
         try checkResult(self.ptr.order.?(self.ptr, instance.ptr, if (slot) |text| text.ptr else null, first.ptr, then.ptr));
     }
 
-    /// Names the instance every slot of contract the composition binds nothing to takes.
+    /// Names the instance every slot of contract the composition binds nothing to takes; the last
+    /// call for a contract wins.
     pub fn setDefault(self: Assembly, contract: [:0]const u8, instance: [:0]const u8) Error!void {
         try checkResult(self.ptr.set_default.?(self.ptr, contract.ptr, instance.ptr));
     }
 
     /// Resolves the whole composition, creating nothing. A slot that takes one instance, or none,
-    /// takes the one bound to it, else the default of its contract, else the instance that provides
-    /// it and was added last; a slot that takes many takes exactly the instances bound to it, none
-    /// when nothing is. An instance that was a candidate for slots, lost every one and is taken by
-    /// no instance that stays is not created. Every reason it cannot be assembled is reported.
+    /// takes the one bound to it last, else the default of its contract, else the instance that
+    /// provides it and was added last; a slot that takes many takes exactly the instances bound to
+    /// it, none when nothing is. An instance that was a candidate for slots, lost every one and is
+    /// taken by no instance that stays is not created. Every reason it cannot be assembled is
+    /// reported.
     pub fn resolve(self: Assembly, report: c.ke_assembly_report_fn, ctx: ?*anyopaque) Error!void {
         try checkResult(self.ptr.resolve.?(self.ptr, report, ctx));
     }
