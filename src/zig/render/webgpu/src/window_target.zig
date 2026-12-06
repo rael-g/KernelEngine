@@ -11,6 +11,7 @@ const abi_render = @import("abi_render");
 const abi_result = @import("abi_result");
 const abi_settings = @import("abi_settings");
 const settings_schema = @import("settings_schema");
+const frame_readback = @import("frame_readback");
 const abi_window = @import("abi_window");
 const gpa = dev_impl.gpa;
 var device_ready: ?*@import("abi_completion").c.ke_completion = null;
@@ -22,9 +23,14 @@ const log = std.log.scoped(.gpu_webgpu);
 /// `destroy` slot frees the frame, the surface and, on Linux, the display. `texture` and `view` are
 /// null except between `acquire` and `present`. `width` and `height` are zero until the surface is
 /// first configured, and afterwards hold the size it was last configured to. `display` is non-null
-/// only on Linux, where it is the display the surface was made on.
+/// only on Linux, where it is the display the surface was made on. `usage` is what the surface is
+/// configured to be used for, and includes copying from it only when the surface offers that; `read`
+/// answers not supported otherwise. `readback` serves `read` through `api`, the device's vtable.
 const WindowTarget = struct {
     vtable: abi_render_gpu.c.ke_gpu_render_target,
+    api: *abi_render_gpu.c.ke_gpu_device,
+    readback: frame_readback.Readback,
+    usage: wgpu.WGPUTextureUsage,
     device: *dev_impl.DeviceState,
     window: *abi_window.c.ke_window,
     surface: wgpu.WGPUSurface,
@@ -112,7 +118,7 @@ fn configure(t: *WindowTarget, width: u32, height: u32) void {
         .nextInChain = null,
         .device = t.device.device,
         .format = t.wgpu_format,
-        .usage = wgpu.WGPUTextureUsage_RenderAttachment,
+        .usage = t.usage,
         .viewFormatCount = 0,
         .viewFormats = null,
         .alphaMode = wgpu.WGPUCompositeAlphaMode_Auto,
@@ -186,11 +192,20 @@ fn acquire(self: [*c]abi_render_gpu.c.ke_gpu_render_target, out_view: ?*abi_rend
     return R.ok;
 }
 
-/// Presents the held frame and releases it. The result of the surface's present is discarded, so a
-/// failed present is not reported, and the frame is released either way.
+/// Copies the held frame when `read` asked for it, which has to happen before the surface presents
+/// it. A frame that cannot be copied leaves the request failed and is presented all the same.
+fn captureHeld(t: *WindowTarget) void {
+    const texture = t.texture orelse return;
+    t.readback.capture(@intFromPtr(texture), t.width, t.height, t.format);
+}
+
+/// Presents the held frame and releases it. A frame `read` asked for is copied first. The result of
+/// the surface's present is discarded, so a failed present is not reported, and the frame is released
+/// either way.
 fn present(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) abi_result.c.ke_result {
     const t = of(self);
     if (t.view == null) return fail(error.InvalidArgument, "window target: no frame is acquired");
+    captureHeld(t);
     _ = wgpu.wgpuSurfacePresent(t.surface);
     releaseFrame(t);
     return R.ok;
@@ -209,11 +224,21 @@ fn format(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) abi_rend
     return of(self).format;
 }
 
+/// Answers through the shared read-back of the frames this target presents, or not supported when the
+/// surface cannot be copied from.
+fn read(self: [*c]abi_render_gpu.c.ke_gpu_render_target, out_pixels: [*c]u8, capacity: usize, out_size: [*c]usize) callconv(.c) abi_result.c.ke_result {
+    if (self == null) return R.code(error.InvalidArgument);
+    const t = of(self);
+    if (t.usage & wgpu.WGPUTextureUsage_CopySrc == 0) return fail(error.NotSupported, "window target: the surface cannot be copied from");
+    return t.readback.read(t.format, out_pixels, capacity, if (out_size == null) null else out_size);
+}
+
 /// The function behind the `destroy` slot of the factory's handle. It releases a held frame before
 /// the surface it was drawn from, and closes the display last, after the surface made on it is
 /// gone.
 fn destroy(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) void {
     const t = of(self);
+    t.readback.deinit();
     releaseFrame(t);
     wgpu.wgpuSurfaceUnconfigure(t.surface);
     wgpu.wgpuSurfaceRelease(t.surface);
@@ -221,7 +246,12 @@ fn destroy(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) void {
     gpa.destroy(t);
 }
 
-const Choice = struct { ke_format: abi_render_gpu.c.ke_gpu_texture_format, wgpu_format: wgpu.WGPUTextureFormat };
+const Choice = struct { ke_format: abi_render_gpu.c.ke_gpu_texture_format, wgpu_format: wgpu.WGPUTextureFormat, usage: wgpu.WGPUTextureUsage };
+
+/// The usage to configure a surface with: drawing into it, and copying from it when it offers that.
+fn usageOf(caps: wgpu.WGPUSurfaceCapabilities) wgpu.WGPUTextureUsage {
+    return wgpu.WGPUTextureUsage_RenderAttachment | (caps.usages & wgpu.WGPUTextureUsage_CopySrc);
+}
 
 /// Returns the first format in the surface's listing that is BGRA8 or RGBA8, so the order the
 /// driver lists them decides between the two. Returns null when the capabilities cannot be read
@@ -233,8 +263,8 @@ fn chooseFormat(surface: wgpu.WGPUSurface, adapter: wgpu.WGPUAdapter) ?Choice {
     var i: usize = 0;
     while (i < caps.formatCount) : (i += 1) {
         switch (caps.formats[i]) {
-            wgpu.WGPUTextureFormat_BGRA8Unorm => return .{ .ke_format = abi_render_gpu.c.KE_GPU_TEXTURE_FORMAT_BGRA8_UNORM, .wgpu_format = caps.formats[i] },
-            wgpu.WGPUTextureFormat_RGBA8Unorm => return .{ .ke_format = abi_render_gpu.c.KE_GPU_TEXTURE_FORMAT_RGBA8_UNORM, .wgpu_format = caps.formats[i] },
+            wgpu.WGPUTextureFormat_BGRA8Unorm => return .{ .ke_format = abi_render_gpu.c.KE_GPU_TEXTURE_FORMAT_BGRA8_UNORM, .wgpu_format = caps.formats[i], .usage = usageOf(caps) },
+            wgpu.WGPUTextureFormat_RGBA8Unorm => return .{ .ke_format = abi_render_gpu.c.KE_GPU_TEXTURE_FORMAT_RGBA8_UNORM, .wgpu_format = caps.formats[i], .usage = usageOf(caps) },
             else => {},
         }
     }
@@ -275,8 +305,8 @@ pub export fn ke_gpu_render_target_webgpu_window_create(
 ) callconv(.c) abi_result.c.ke_result {
     const out = out_target orelse return R.code(error.InvalidArgument);
     out.* = .{ .ref = null, .destroy = null };
-    const read = settings_schema.read(TargetSettings, settings orelse return fail(error.InvalidArgument, "window target: no settings")) catch |err| return R.code(err);
-    const given = .{ .present_mode = @as(abi_render_gpu.c.ke_gpu_present_mode, switch (read.present_mode) {
+    const parsed = settings_schema.read(TargetSettings, settings orelse return fail(error.InvalidArgument, "window target: no settings")) catch |err| return R.code(err);
+    const given = .{ .present_mode = @as(abi_render_gpu.c.ke_gpu_present_mode, switch (parsed.present_mode) {
         .fifo => abi_render_gpu.c.KE_GPU_PRESENT_MODE_FIFO,
         .mailbox => abi_render_gpu.c.KE_GPU_PRESENT_MODE_MAILBOX,
         .immediate => abi_render_gpu.c.KE_GPU_PRESENT_MODE_IMMEDIATE,
@@ -309,7 +339,10 @@ pub export fn ke_gpu_render_target_webgpu_window_create(
         return fail(error.OutOfMemory, "window target: out of memory");
     };
     t.* = .{
-        .vtable = .{ .handle = t, .acquire = acquire, .present = present, .size = size, .format = format },
+        .vtable = .{ .handle = t, .acquire = acquire, .present = present, .size = size, .format = format, .read = read },
+        .api = device,
+        .readback = frame_readback.Readback.init(device),
+        .usage = choice.usage,
         .device = ds,
         .window = win,
         .surface = surface,
@@ -351,4 +384,113 @@ test "a window target refuses a device it did not come from, a missing window an
     const dev = handle.ref;
     defer handle.destroy.?(dev);
     try std.testing.expectEqual(R.code(error.InvalidArgument), ke_gpu_render_target_webgpu_window_create(dev, null, null, &target));
+}
+
+const zsub = @import("zsub");
+const DeviceSub = zsub.For(abi_render_gpu.c.ke_gpu_device);
+const EncoderSub = zsub.For(abi_render_gpu.c.ke_gpu_command_encoder);
+
+const Readable = struct {
+    device: DeviceSub = undefined,
+    encoder: EncoderSub = undefined,
+    target: WindowTarget = undefined,
+    memory: [alignment * 2]u8 = undefined,
+    on_ready: abi_render_gpu.c.ke_gpu_buffer_mapped_func = null,
+    user: ?*anyopaque = null,
+
+    const alignment = 256;
+
+    fn noopEncoder(_: [*c]abi_render_gpu.c.ke_gpu_command_encoder) callconv(.c) void {}
+    fn noopCommand(_: [*c]abi_render_gpu.c.ke_gpu_command_buffer) callconv(.c) void {}
+
+    fn capabilities(_: *Readable, args: DeviceSub.Args(.get_capabilities)) void {
+        args.@"1".?.*.copy_bytes_per_row_alignment = alignment;
+    }
+    fn mapStarted(r: *Readable, args: DeviceSub.Args(.map_buffer_read)) void {
+        r.on_ready = args.@"4";
+        r.user = args.@"5";
+    }
+    fn mapped(r: *Readable, _: DeviceSub.Args(.map_buffer)) ?*anyopaque {
+        return &r.memory;
+    }
+    fn deliver(r: *Readable) void {
+        const callback = r.on_ready orelse return;
+        r.on_ready = null;
+        callback(abi_result.c.KE_OK, 1, r.user);
+    }
+    fn polled(r: *Readable, _: DeviceSub.Args(.queue_poll)) void {
+        r.deliver();
+    }
+    fn waited(r: *Readable, _: DeviceSub.Args(.queue_wait_idle)) void {
+        r.deliver();
+    }
+
+    fn setUp(r: *Readable, usage: wgpu.WGPUTextureUsage) !void {
+        try r.device.init();
+        try r.encoder.init();
+        for (&r.memory, 0..) |*byte, i| byte.* = @truncate(i);
+        _ = r.device.when(.get_capabilities).doesWith(r, capabilities);
+        _ = r.device.when(.create_buffer).writesFresh(2);
+        _ = r.device.when(.create_command_encoder).writes(2, .{ .ref = r.encoder.api(), .destroy = noopEncoder });
+        _ = r.device.when(.get_default_queue).returns(1);
+        _ = r.device.when(.map_buffer_read).doesWith(r, mapStarted);
+        _ = r.device.when(.map_buffer).doesWith(r, mapped);
+        _ = r.device.when(.queue_poll).doesWith(r, polled);
+        _ = r.device.when(.queue_wait_idle).doesWith(r, waited);
+        _ = r.encoder.when(.finish).writes(1, .{ .ref = @ptrFromInt(8), .destroy = noopCommand });
+        r.target.api = r.device.api();
+        r.target.readback = frame_readback.Readback.init(r.device.api());
+        r.target.usage = usage;
+        r.target.format = abi_render_gpu.c.KE_GPU_TEXTURE_FORMAT_RGBA8_UNORM;
+        r.target.width = 4;
+        r.target.height = 2;
+        r.target.texture = null;
+        r.target.vtable = .{ .handle = &r.target, .acquire = acquire, .present = present, .size = size, .format = format, .read = read };
+    }
+
+    fn tearDown(r: *Readable) void {
+        r.target.readback.deinit();
+        r.encoder.deinit();
+        r.device.deinit();
+    }
+};
+
+test "a window target whose surface cannot be copied from answers a read as not supported" {
+    var r: Readable = .{};
+    try r.setUp(wgpu.WGPUTextureUsage_RenderAttachment);
+    defer r.tearDown();
+    var pixels: [32]u8 = undefined;
+    try std.testing.expectError(error.NotSupported, R.check(read(&r.target.vtable, &pixels, pixels.len, null)));
+    try std.testing.expect(!r.target.readback.requested());
+}
+
+test "a window target copies the held frame only after a read asked for it, and hands the pixels back" {
+    var r: Readable = .{};
+    try r.setUp(wgpu.WGPUTextureUsage_RenderAttachment | wgpu.WGPUTextureUsage_CopySrc);
+    defer r.tearDown();
+    const self = &r.target.vtable;
+    var pixels: [4 * 2 * 4]u8 = undefined;
+    var bytes: usize = 0;
+    r.target.texture = @ptrFromInt(0x40);
+
+    captureHeld(&r.target);
+    try r.device.received(.create_buffer).never();
+
+    try std.testing.expectError(error.Pending, R.check(read(self, &pixels, pixels.len, &bytes)));
+    r.target.texture = null;
+    captureHeld(&r.target);
+    try r.device.received(.create_buffer).never();
+    r.target.texture = @ptrFromInt(0x40);
+    captureHeld(&r.target);
+    try r.device.received(.create_buffer).times(1);
+    try r.encoder.received(.copy_texture_to_buffer).times(1);
+    try std.testing.expectEqual(@as(abi_render_gpu.c.ke_gpu_texture, 0x40), r.encoder.received(.copy_texture_to_buffer).lastArgs().?.@"1");
+
+    try R.check(read(self, &pixels, pixels.len, &bytes));
+    try std.testing.expectEqual(pixels.len, bytes);
+    for (0..2) |y| {
+        for (0..16) |x| try std.testing.expectEqual(@as(u8, @truncate(y * Readable.alignment + x)), pixels[y * 16 + x]);
+    }
+    try r.device.received(.destroy_buffer).sameAs(r.device.received(.create_buffer));
+    r.target.texture = null;
 }

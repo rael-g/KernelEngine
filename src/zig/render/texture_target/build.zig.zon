@@ -9,6 +9,7 @@
         .abi_render = .{ .path = "../../abi/render" },
         .abi_result = .{ .path = "../../abi/result" },
         .abi_gpu_render_target_texture_factory = .{ .path = "abi" },
+        .ke_frame_readback = .{ .path = "../frame_readback" },
         .ke_common = .{ .path = "../../common" },
         .ke_build = .{ .path = "../../build" },
         .ke_logger = .{ .path = "../../logger" },

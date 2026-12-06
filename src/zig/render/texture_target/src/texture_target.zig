@@ -10,6 +10,7 @@ const abi_gpu_render_target_texture_factory = @import("abi_gpu_render_target_tex
 const abi_render = @import("abi_render");
 const abi_result = @import("abi_result");
 
+const frame_readback = @import("frame_readback");
 const heap = @import("heap");
 const gpa = heap.gpa;
 const R = @import("result").Result(.{});
@@ -18,10 +19,12 @@ const log = std.log.scoped(.texture_target);
 /// The state behind a texture-target handle, allocated by `ke_gpu_render_target_texture_create`
 /// and freed by `destroy`. The `vtable` field is handed out, and its `handle` points back here.
 /// The device is borrowed; `view` is owned and released through it. `acquired` is true only
-/// between `acquire` and `present`.
+/// between `acquire` and `present`. `texture` is borrowed and `readback` serves `read`.
 const TextureTarget = struct {
     vtable: abi_render_gpu.c.ke_gpu_render_target,
     device: *abi_render_gpu.c.ke_gpu_device,
+    texture: abi_render_gpu.c.ke_gpu_texture,
+    readback: frame_readback.Readback,
     view: abi_render.c.ke_gpu_texture_view,
     width: u32,
     height: u32,
@@ -51,7 +54,8 @@ fn acquire(self: [*c]abi_render_gpu.c.ke_gpu_render_target, out_view: [*c]abi_re
 }
 
 /// Closes the frame that `acquire` opened. Fails as an invalid argument, leaving the flag clear,
-/// when no frame is open. It records and submits nothing; it only clears `acquired`.
+/// when no frame is open. It submits nothing of the frame's, and copies the texture only when `read`
+/// asked for it.
 fn present(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) abi_result.c.ke_result {
     if (self == null) return R.code(error.InvalidArgument);
     const t = of(self);
@@ -60,6 +64,7 @@ fn present(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) abi_res
         return R.code(error.InvalidArgument);
     }
     t.acquired = false;
+    t.readback.capture(t.texture, t.width, t.height, t.format);
     return R.ok;
 }
 
@@ -75,10 +80,19 @@ fn format(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) abi_rend
     return of(self).format;
 }
 
+/// Answers through the shared read-back of the frames this target presents. The texture needs
+/// KE_GPU_TEXTURE_USAGE_COPY_SRC.
+fn read(self: [*c]abi_render_gpu.c.ke_gpu_render_target, out_pixels: [*c]u8, capacity: usize, out_size: [*c]usize) callconv(.c) abi_result.c.ke_result {
+    if (self == null) return R.code(error.InvalidArgument);
+    const t = of(self);
+    return t.readback.read(t.format, out_pixels, capacity, if (out_size == null) null else out_size);
+}
+
 /// Runs through the handle's `destroy` field, not through the vtable. Releases the view and frees
 /// the target, after which the handle's `ref` is dangling.
 fn destroy(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) void {
     const t = of(self);
+    t.readback.deinit();
     t.device.destroy_texture_view.?(t.device, t.view);
     gpa.destroy(t);
 }
@@ -119,8 +133,10 @@ export fn ke_gpu_render_target_texture_create(
         return R.code(err);
     };
     t.* = .{
-        .vtable = .{ .handle = t, .acquire = acquire, .present = present, .size = size, .format = format },
+        .vtable = .{ .handle = t, .acquire = acquire, .present = present, .size = size, .format = format, .read = read },
         .device = dev,
+        .texture = p.texture,
+        .readback = frame_readback.Readback.init(dev),
         .view = view,
         .width = p.width,
         .height = p.height,
@@ -140,6 +156,63 @@ fn substituteDevice(dev: *DeviceSub) !void {
     try dev.init();
     _ = dev.when(.create_texture_view).writesFresh(3);
 }
+
+const EncoderSub = zsub.For(abi_render_gpu.c.ke_gpu_command_encoder);
+
+const Readable = struct {
+    device: DeviceSub = undefined,
+    encoder: EncoderSub = undefined,
+    memory: [alignment * 2]u8 = undefined,
+    on_ready: abi_render_gpu.c.ke_gpu_buffer_mapped_func = null,
+    user: ?*anyopaque = null,
+
+    const alignment = 256;
+
+    fn noopEncoder(_: [*c]abi_render_gpu.c.ke_gpu_command_encoder) callconv(.c) void {}
+    fn noopCommand(_: [*c]abi_render_gpu.c.ke_gpu_command_buffer) callconv(.c) void {}
+
+    fn capabilities(_: *Readable, args: DeviceSub.Args(.get_capabilities)) void {
+        args.@"1".?.*.copy_bytes_per_row_alignment = alignment;
+    }
+    fn mapStarted(r: *Readable, args: DeviceSub.Args(.map_buffer_read)) void {
+        r.on_ready = args.@"4";
+        r.user = args.@"5";
+    }
+    fn mapped(r: *Readable, _: DeviceSub.Args(.map_buffer)) ?*anyopaque {
+        return &r.memory;
+    }
+    fn deliver(r: *Readable) void {
+        const callback = r.on_ready orelse return;
+        r.on_ready = null;
+        callback(abi_result.c.KE_OK, 1, r.user);
+    }
+    fn polled(r: *Readable, _: DeviceSub.Args(.queue_poll)) void {
+        r.deliver();
+    }
+    fn waited(r: *Readable, _: DeviceSub.Args(.queue_wait_idle)) void {
+        r.deliver();
+    }
+
+    fn setUp(r: *Readable) !void {
+        try substituteDevice(&r.device);
+        try r.encoder.init();
+        for (&r.memory, 0..) |*byte, i| byte.* = @truncate(i);
+        _ = r.device.when(.get_capabilities).doesWith(r, capabilities);
+        _ = r.device.when(.create_buffer).writesFresh(2);
+        _ = r.device.when(.create_command_encoder).writes(2, .{ .ref = r.encoder.api(), .destroy = noopEncoder });
+        _ = r.device.when(.get_default_queue).returns(1);
+        _ = r.device.when(.map_buffer_read).doesWith(r, mapStarted);
+        _ = r.device.when(.map_buffer).doesWith(r, mapped);
+        _ = r.device.when(.queue_poll).doesWith(r, polled);
+        _ = r.device.when(.queue_wait_idle).doesWith(r, waited);
+        _ = r.encoder.when(.finish).writes(1, .{ .ref = @ptrFromInt(8), .destroy = noopCommand });
+    }
+
+    fn tearDown(r: *Readable) void {
+        r.encoder.deinit();
+        r.device.deinit();
+    }
+};
 
 const Target = struct {
     texture: abi_render_gpu.c.ke_gpu_texture,
@@ -223,4 +296,70 @@ test "a texture target without a device, texture, format or size is refused and 
     try testing.expectError(error.InvalidArgument, R.check(createdOn(null, &valid, &h)));
     try dev.received(.destroy_texture_view).sameAs(dev.received(.create_texture_view));
     try heap.expectNoLeaks();
+}
+
+test "a texture target copies its texture at the present a read asked for and hands the pixels back" {
+    var r: Readable = .{};
+    try r.setUp();
+    defer r.tearDown();
+    var p = validParams();
+    p.width = 4;
+    p.height = 2;
+    var h: abi_render_gpu.c.ke_gpu_render_target_handle = undefined;
+    try R.check(createdOn(r.device.api(), &p, &h));
+    const t = h.ref orelse return error.TestUnexpectedResult;
+    var view: abi_render.c.ke_gpu_texture_view = undefined;
+    var pixels: [4 * 2 * 4]u8 = undefined;
+    var bytes: usize = 0;
+
+    try R.check(t.*.acquire.?(t, &view));
+    try R.check(t.*.present.?(t));
+    try r.device.received(.create_buffer).never();
+
+    try testing.expectError(error.Pending, R.check(t.*.read.?(t, &pixels, pixels.len, &bytes)));
+    try r.device.received(.create_buffer).never();
+    try R.check(t.*.acquire.?(t, &view));
+    try R.check(t.*.present.?(t));
+    try r.device.received(.create_buffer).times(1);
+    try r.encoder.received(.copy_texture_to_buffer).times(1);
+    try testing.expectEqual(@as(abi_render_gpu.c.ke_gpu_texture, 7), r.encoder.received(.copy_texture_to_buffer).lastArgs().?.@"1");
+
+    try R.check(t.*.read.?(t, &pixels, pixels.len, &bytes));
+    try testing.expectEqual(pixels.len, bytes);
+    for (0..2) |y| {
+        for (0..16) |x| try testing.expectEqual(@as(u8, @truncate(y * Readable.alignment + x)), pixels[y * 16 + x]);
+    }
+
+    try R.check(t.*.acquire.?(t, &view));
+    try R.check(t.*.present.?(t));
+    try r.device.received(.create_buffer).times(1);
+
+    try testing.expectError(error.Pending, R.check(t.*.read.?(t, &pixels, pixels.len, &bytes)));
+    try R.check(t.*.acquire.?(t, &view));
+    try R.check(t.*.present.?(t));
+    h.destroy.?(t);
+    try r.device.received(.destroy_buffer).sameAs(r.device.received(.create_buffer));
+    try heap.expectNoLeaks();
+}
+
+test "a texture target refuses a read into too small a capacity and a read of a null buffer" {
+    var r: Readable = .{};
+    try r.setUp();
+    defer r.tearDown();
+    const p = validParams();
+    var h: abi_render_gpu.c.ke_gpu_render_target_handle = undefined;
+    try R.check(createdOn(r.device.api(), &p, &h));
+    const t = h.ref orelse return error.TestUnexpectedResult;
+    defer h.destroy.?(t);
+    var view: abi_render.c.ke_gpu_texture_view = undefined;
+    var pixels: [64 * 32 * 4]u8 = undefined;
+    var bytes: usize = 0;
+
+    try testing.expectError(error.InvalidArgument, R.check(t.*.read.?(t, null, 0, &bytes)));
+    try testing.expectError(error.Pending, R.check(t.*.read.?(t, &pixels, pixels.len, &bytes)));
+    try R.check(t.*.acquire.?(t, &view));
+    try R.check(t.*.present.?(t));
+    try testing.expectError(error.OutOfMemory, R.check(t.*.read.?(t, &pixels, 10, &bytes)));
+    try testing.expectEqual(pixels.len, bytes);
+    try R.check(t.*.read.?(t, &pixels, pixels.len, &bytes));
 }

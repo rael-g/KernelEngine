@@ -148,6 +148,20 @@ public unsafe partial class GpuRenderTarget : IDisposable, INativeGpuRenderTarge
         return (GpuTextureFormat)Handle->format(Handle);
     }
 
+    /// <summary>Reads back a frame the target presented. The first call asks the next present to copy its frame and answers KE_RESULT_PENDING; each later call answers KE_RESULT_PENDING until the copy completes, then writes the pixels and answers KE_OK. No frame is copied unless asked, and a request is answered once. The pixels are the rows of the frame from the top, each exactly width times the texel size of format bytes, with the width and height size reports.</summary>
+    /// <param name="outPixels">Receives the pixels.</param>
+    /// <returns>Receives the byte size of the image once the copy completed, and also when capacity is too small.</returns>
+    /// <exception cref="Exception">The native call failed.</exception>
+    public nuint Read(Span<byte> outPixels)
+    {
+        fixed (byte* outPixelsPtr = outPixels)
+        {
+            nuint resultOut = default;
+            NativeResult.ThrowIfFailed(Handle->read(Handle, outPixelsPtr, (nuint)outPixels.Length, &resultOut), "read");
+            return resultOut;
+        }
+    }
+
     /// <summary>Releases the native gpurendertarget.</summary>
     public void Dispose()
     {

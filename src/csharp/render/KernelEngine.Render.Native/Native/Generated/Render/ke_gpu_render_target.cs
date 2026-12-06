@@ -23,4 +23,7 @@ public unsafe partial struct ke_gpu_render_target
 
     [NativeTypeName("ke_gpu_texture_format (*)(struct ke_gpu_render_target *)")]
     public delegate* unmanaged[Cdecl]<ke_gpu_render_target*, global::KernelEngine.Render.GpuTextureFormat> format;
+
+    [NativeTypeName("ke_result (*)(struct ke_gpu_render_target *, uint8_t *, size_t, size_t *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_render_target*, byte*, nuint, nuint*, KernelEngine.Result.Native.Result> read;
 }

@@ -6,6 +6,7 @@
     .dependencies = .{
         .ke_abi = .{ .path = "src/zig/abi" },
         .ke_io_pending_reads = .{ .path = "src/zig/io/pending_reads" },
+        .ke_frame_readback = .{ .path = "src/zig/render/frame_readback" },
         .ke_input_names = .{ .path = "src/zig/input/names" },
         .ke_settings_schema = .{ .path = "src/zig/configuration/settings_schema" },
         .ke_part = .{ .path = "src/zig/assembly/part" },

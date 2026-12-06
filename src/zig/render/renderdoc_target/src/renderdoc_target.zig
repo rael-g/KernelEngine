@@ -89,6 +89,13 @@ fn format(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) abi_rend
     return t.inner.format.?(t.inner);
 }
 
+/// A RenderDoc capture is the way a frame is taken from this target, so a read-back is not supported.
+fn read(self: [*c]abi_render_gpu.c.ke_gpu_render_target, _: [*c]u8, _: usize, _: [*c]usize) callconv(.c) abi_result.c.ke_result {
+    if (self == null) return R.code(error.InvalidArgument);
+    log.warn("a RenderDoc target cannot be read back", .{});
+    return R.code(error.NotSupported);
+}
+
 /// Runs when the handle is released. A capture still open is discarded rather than ended, and the
 /// borrowed inner target is not destroyed.
 fn destroy(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) void {
@@ -145,7 +152,7 @@ fn create(
     };
     const t = try gpa.create(RenderdocTarget);
     t.* = .{
-        .vtable = .{ .handle = t, .acquire = acquire, .present = present, .size = size, .format = format },
+        .vtable = .{ .handle = t, .acquire = acquire, .present = present, .size = size, .format = format, .read = read },
         .inner = target,
         .api = rdoc,
         .first_frame = first_frame,
@@ -194,7 +201,7 @@ const Fake = struct {
         acquired_while_open = 0;
         presented_while_open = 0;
         self.* = .{
-            .vtable = .{ .handle = self, .acquire = innerAcquire, .present = innerPresent, .size = innerSize, .format = innerFormat },
+            .vtable = .{ .handle = self, .acquire = innerAcquire, .present = innerPresent, .size = innerSize, .format = innerFormat, .read = null },
             .empty_frames = empty_frames,
             .presented = 0,
         };
@@ -322,6 +329,20 @@ test "size and format are the inner target's" {
     try testing.expectEqual(@as(abi_render_gpu.c.ke_gpu_texture_format, abi_render_gpu.c.KE_GPU_TEXTURE_FORMAT_BGRA8_UNORM), t.*.format.?(t));
     try frame(t);
     try testing.expectEqual(@as(u32, 0), Fake.started);
+}
+
+test "a read of a RenderDoc target is not supported and asks the inner target for nothing" {
+    var inner: Fake = undefined;
+    const api = inner.init(0);
+    const h = try create(&inner.vtable, 0, 1, api);
+    const t = h.ref orelse return error.TestUnexpectedResult;
+    defer h.destroy.?(t);
+
+    var pixels: [4]u8 = undefined;
+    var bytes: usize = 0;
+    try testing.expectError(error.NotSupported, R.check(t.*.read.?(t, &pixels, pixels.len, &bytes)));
+    try testing.expectEqual(@as(u32, 0), Fake.started);
+    try testing.expectEqual(@as(u32, 0), inner.presented);
 }
 
 test "a target destroyed with a capture open discards it" {

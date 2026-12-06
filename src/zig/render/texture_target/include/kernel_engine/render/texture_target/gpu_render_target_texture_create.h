@@ -26,7 +26,8 @@ extern "C"
  * @brief Creates a render target whose every frame draws into a texture the caller owns, so the
  *        caller reads the frame back from that texture once it was presented.
  * @param device  Borrowed, must outlive the target.
- * @param texture Borrowed, must outlive the target; created with KE_GPU_TEXTURE_USAGE_COLOR_ATTACH.
+ * @param texture Borrowed, must outlive the target; created with KE_GPU_TEXTURE_USAGE_COLOR_ATTACH, and with
+ *                KE_GPU_TEXTURE_USAGE_COPY_SRC for the target to be read.
  * @param width   The texture's width.
  * @param height  The texture's height.
  * @param format  The texture's format.
