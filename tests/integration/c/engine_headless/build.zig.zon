@@ -1,0 +1,8 @@
+.{
+    .name = .c_engine_headless,
+    .version = "0.1.0",
+    .fingerprint = 0x40489b67b7952b2e,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{},
+    .paths = .{"."},
+}
