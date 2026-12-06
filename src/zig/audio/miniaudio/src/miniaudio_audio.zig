@@ -19,6 +19,8 @@ const pending_reads = @import("pending_reads");
 const abi_resource_cache = @import("abi_resource_cache");
 const abi_resource_cache_default_factory = @import("abi_resource_cache_default_factory");
 const abi_result = @import("abi_result");
+const abi_settings = @import("abi_settings");
+const settings_schema = @import("settings_schema");
 
 const R = @import("result").Result(.{});
 
@@ -40,6 +42,16 @@ const Voice = struct {
     initialized: bool,
 };
 
+/// The backend's settings, with this implementation's defaults. `channels` and `sample_rate` are the mixing
+/// format of a backend with no device.
+const Settings = struct {
+    device: enum { default, none } = .default,
+    channels: u32 = 2,
+    sample_rate: u32 = 48000,
+
+    pub const ranges = .{ .channels = .{ 1, 32 }, .sample_rate = .{ 8000, 384000 } };
+};
+
 /// The backend's whole state: allocated by `ke_audio_miniaudio_create`, freed by `audioDestroy`,
 /// and passed to the cache as the context of `destroySoundResource`. `engine` is uninitialised only
 /// when `engine_ready` is set. `cache` and `cache_destroy` are undefined until the cache is
@@ -52,6 +64,7 @@ const State = struct {
     reads: pending_reads.Reads,
     engine: ma.ma_engine,
     engine_ready: bool,
+    deviceless: bool,
     sounds: std.AutoHashMap(abi_audio.c.ke_audio_sound, *LoadedSound),
     next_id: abi_audio.c.ke_audio_sound,
     voices: std.AutoHashMap(abi_audio.c.ke_audio_voice, *Voice),
@@ -216,8 +229,22 @@ fn audioVoicePlaying(self: ?*abi_audio.c.ke_audio, voice: abi_audio.c.ke_audio_v
     const api = self orelse return false;
     const state: *State = @ptrCast(@alignCast(api.handle));
     const v = state.voices.get(voice) orelse return false;
+    if (state.deviceless and ma.ma_sound_is_looping(&v.sound) == ma.MA_FALSE) playOut(state, v);
     return ma.ma_sound_is_playing(&v.sound) == ma.MA_TRUE;
 }
+
+/// Mixes what the device would have consumed until the voice reaches its end, for a backend with no device.
+fn playOut(state: *State, v: *Voice) void {
+    var scratch: [playout_frames * max_channels]f32 = undefined;
+    while (ma.ma_sound_is_playing(&v.sound) == ma.MA_TRUE) {
+        var read: u64 = 0;
+        const frames: u64 = @min(playout_frames, scratch.len / ma.ma_engine_get_channels(&state.engine));
+        if (ma.ma_engine_read_pcm_frames(&state.engine, &scratch, frames, &read) != ma.MA_SUCCESS or read == 0) return;
+    }
+}
+
+const playout_frames = 1024;
+const max_channels = 32;
 
 /// Stops and frees the voice and gives its reference on the sound back to the cache. A null
 /// backend, the invalid id or an unknown id is ignored.
@@ -242,11 +269,13 @@ fn audioSetMasterVolume(self: ?*abi_audio.c.ke_audio, volume: f32) callconv(.c) 
 /// engine, cache or state behind and the handle zeroed. Fails with invalid argument for a null io,
 /// out of memory on the state or the struct, general when the engine cannot start, and whatever the
 /// cache creation returns.
-export fn ke_audio_miniaudio_create(io_in: ?*abi_io.c.ke_io, out_audio: ?*abi_audio.c.ke_audio_handle) callconv(.c) abi_result.c.ke_result {
+export fn ke_audio_miniaudio_create(io_in: ?*abi_io.c.ke_io, settings: ?*abi_settings.c.ke_settings, out_audio: ?*abi_audio.c.ke_audio_handle) callconv(.c) abi_result.c.ke_result {
     const out = out_audio orelse return R.code(error.InvalidArgument);
     out.* = .{ .ref = null, .destroy = null };
     const io = io_in orelse return R.code(error.InvalidArgument);
-    out.* = create(io) catch |err| {
+    const given = settings orelse return R.code(error.InvalidArgument);
+    const cfg = settings_schema.read(Settings, given) catch |err| return R.code(err);
+    out.* = create(io, cfg) catch |err| {
         log.warn("creating the audio backend failed: {t}", .{err});
         return R.code(err);
     };
@@ -254,7 +283,7 @@ export fn ke_audio_miniaudio_create(io_in: ?*abi_io.c.ke_io, out_audio: ?*abi_au
     return R.ok;
 }
 
-fn create(io: *abi_io.c.ke_io) R.Error!abi_audio.c.ke_audio_handle {
+fn create(io: *abi_io.c.ke_io, cfg: Settings) R.Error!abi_audio.c.ke_audio_handle {
     const state = gpa.create(State) catch return error.OutOfMemory;
     errdefer gpa.destroy(state);
     state.* = .{
@@ -262,6 +291,7 @@ fn create(io: *abi_io.c.ke_io) R.Error!abi_audio.c.ke_audio_handle {
         .reads = .{ .gpa = gpa },
         .engine = undefined,
         .engine_ready = false,
+        .deviceless = cfg.device == .none,
         .sounds = std.AutoHashMap(abi_audio.c.ke_audio_sound, *LoadedSound).init(gpa),
         .next_id = 1,
         .voices = std.AutoHashMap(abi_audio.c.ke_audio_voice, *Voice).init(gpa),
@@ -272,8 +302,13 @@ fn create(io: *abi_io.c.ke_io) R.Error!abi_audio.c.ke_audio_handle {
     errdefer state.sounds.deinit();
     errdefer state.voices.deinit();
 
-    var cfg = ma.ma_engine_config_init();
-    const r = ma.ma_engine_init(&cfg, &state.engine);
+    var engine_config = ma.ma_engine_config_init();
+    if (state.deviceless) {
+        engine_config.noDevice = ma.MA_TRUE;
+        engine_config.channels = cfg.channels;
+        engine_config.sampleRate = cfg.sample_rate;
+    }
+    const r = ma.ma_engine_init(&engine_config, &state.engine);
     if (r != ma.MA_SUCCESS) {
         log.warn("the engine did not start: {s}", .{ma.ma_result_description(r)});
         return error.General;
@@ -356,10 +391,12 @@ fn serving(bytes: ?[]const u8) !*abi_io.c.ke_io {
     return served_io.api();
 }
 
+var none_settings = settings_schema.Fixed.init(&.{.{ .key = "device", .value = .{ .string = "none" } }});
+
 fn createAudio() abi_audio.c.ke_audio_handle {
     var h: abi_audio.c.ke_audio_handle = undefined;
     const io = serving(null) catch return .{ .ref = null, .destroy = null };
-    R.check(ke_audio_miniaudio_create(io, &h)) catch return .{ .ref = null, .destroy = null };
+    R.check(ke_audio_miniaudio_create(io, &none_settings.api, &h)) catch return .{ .ref = null, .destroy = null };
     return h;
 }
 
@@ -372,7 +409,7 @@ const silent_wav = [_]u8{
 
 test "creating without an io is refused and leaves the handle zeroed" {
     var h: abi_audio.c.ke_audio_handle = undefined;
-    try testing.expectError(error.InvalidArgument, R.check(ke_audio_miniaudio_create(null, &h)));
+    try testing.expectError(error.InvalidArgument, R.check(ke_audio_miniaudio_create(null, &none_settings.api, &h)));
     try testing.expect(h.ref == null and h.destroy == null);
 }
 
@@ -498,6 +535,35 @@ test "two voices of one sound play at once and each stops on its own" {
     try testing.expect(!h.ref.?.voice_playing.?(h.ref, a));
     try testing.expect(h.ref.?.voice_playing.?(h.ref, b));
     h.ref.?.voice_stop.?(h.ref, b);
+}
+
+test "with no device a voice that does not loop has ended the first time it is asked and a looping one plays until stopped" {
+    const h = createAudio();
+    if (h.ref == null) return error.SkipZigTest;
+    defer h.destroy.?(h.ref);
+
+    _ = try serving(&silent_wav);
+    defer served = null;
+    var id: abi_audio.c.ke_audio_sound = abi_audio.c.KE_AUDIO_SOUND_INVALID;
+    try R.check(h.ref.?.load_sound.?(h.ref, "beep.wav", &id));
+    var once: abi_audio.c.ke_audio_voice = abi_audio.c.KE_AUDIO_VOICE_INVALID;
+    var again: abi_audio.c.ke_audio_voice = abi_audio.c.KE_AUDIO_VOICE_INVALID;
+    try R.check(h.ref.?.voice_start.?(h.ref, id, 1.0, 1.0, false, &once));
+    try R.check(h.ref.?.voice_start.?(h.ref, id, 1.0, 1.0, true, &again));
+    try testing.expect(!h.ref.?.voice_playing.?(h.ref, once));
+    try testing.expect(h.ref.?.voice_playing.?(h.ref, again));
+    h.ref.?.voice_stop.?(h.ref, once);
+    h.ref.?.voice_stop.?(h.ref, again);
+    h.ref.?.unload_sound.?(h.ref, id);
+}
+
+test "a device that names neither the machine's nor none, and a null settings, are refused" {
+    var bad = settings_schema.Fixed.init(&.{.{ .key = "device", .value = .{ .string = "speakers" } }});
+    var h: abi_audio.c.ke_audio_handle = undefined;
+    const io = try serving(null);
+    try testing.expectError(error.InvalidArgument, R.check(ke_audio_miniaudio_create(io, &bad.api, &h)));
+    try testing.expect(h.ref == null and h.destroy == null);
+    try testing.expectError(error.InvalidArgument, R.check(ke_audio_miniaudio_create(io, null, &h)));
 }
 
 test "the master volume accepts the full unit range" {

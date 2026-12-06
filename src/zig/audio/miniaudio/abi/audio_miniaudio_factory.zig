@@ -5,6 +5,7 @@ const abi_io = @import("io");
 const abi_logger = @import("logger");
 const abi_part = @import("part");
 const abi_result = @import("result");
+const abi_settings = @import("settings");
 
 /// The ABI as the headers declare it.
 pub const c = @import("audio_miniaudio_factory_c.zig");
@@ -21,9 +22,9 @@ pub fn audioMiniaudioSetLogCallback(callback: c.ke_log_callback, ctx: ?*anyopaqu
 
 /// Creates a ke_audio backend for the audio output device, reading each sound file through io
 /// and decoding it from memory.
-pub fn audioMiniaudioCreate(io: ?*abi_io.c.ke_io) Error!abi_audio.c.ke_audio_handle {
+pub fn audioMiniaudioCreate(io: ?*abi_io.c.ke_io, settings: ?*abi_settings.c.ke_settings) Error!abi_audio.c.ke_audio_handle {
     var written: abi_audio.c.ke_audio_handle = undefined;
-    try checkResult(c.ke_audio_miniaudio_create(io, &written));
+    try checkResult(c.ke_audio_miniaudio_create(io, settings, &written));
     return written;
 }
 
