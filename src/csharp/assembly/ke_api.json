@@ -218,7 +218,7 @@
         {
           "name": "KE_ASSEMBLY_FAILURE_AMBIGUOUS",
           "value": 4,
-          "doc": "A slot that takes one instance has more than one candidate and the composition chose none."
+          "doc": "A slot that takes one instance is bound to more than one."
         },
         {
           "name": "KE_ASSEMBLY_FAILURE_WRONG_CONTRACT",
@@ -731,7 +731,7 @@
           "name": "resolve",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Resolves the whole composition, creating nothing. A slot that takes one instance, or none, takes the one bound to it, else the default of its contract, else the only instance that provides it; a slot that takes many takes exactly the instances bound to it, none when nothing is. Every reason it cannot be assembled is reported.",
+          "doc": "Resolves the whole composition, creating nothing. A slot that takes one instance, or none, takes the one bound to it, else the default of its contract, else the instance that provides it and was added last; a slot that takes many takes exactly the instances bound to it, none when nothing is. An instance that was a candidate for slots, lost every one and is taken by no instance that stays is not created. Every reason it cannot be assembled is reported.",
           "return_doc": "KE_OK; KE_RESULT_ASSEMBLY_UNRESOLVED when any reason was found; KE_RESULT_NOT_SUPPORTED when already resolved.",
           "params": [
             {

@@ -151,9 +151,10 @@ pub const Assembly = struct {
     }
 
     /// Resolves the whole composition, creating nothing. A slot that takes one instance, or none,
-    /// takes the one bound to it, else the default of its contract, else the only instance that
-    /// provides it; a slot that takes many takes exactly the instances bound to it, none when
-    /// nothing is. Every reason it cannot be assembled is reported.
+    /// takes the one bound to it, else the default of its contract, else the instance that provides
+    /// it and was added last; a slot that takes many takes exactly the instances bound to it, none
+    /// when nothing is. An instance that was a candidate for slots, lost every one and is taken by
+    /// no instance that stays is not created. Every reason it cannot be assembled is reported.
     pub fn resolve(self: Assembly, report: c.ke_assembly_report_fn, ctx: ?*anyopaque) Error!void {
         try checkResult(self.ptr.resolve.?(self.ptr, report, ctx));
     }

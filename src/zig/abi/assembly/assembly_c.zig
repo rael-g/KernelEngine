@@ -17,7 +17,7 @@ pub const KE_ASSEMBLY_FAILURE_UNKNOWN_PART: ke_assembly_failure = 1;
 pub const KE_ASSEMBLY_FAILURE_UNKNOWN_NAME: ke_assembly_failure = 2;
 /// A slot that takes one instance has no candidate.
 pub const KE_ASSEMBLY_FAILURE_UNSATISFIED: ke_assembly_failure = 3;
-/// A slot that takes one instance has more than one candidate and the composition chose none.
+/// A slot that takes one instance is bound to more than one.
 pub const KE_ASSEMBLY_FAILURE_AMBIGUOUS: ke_assembly_failure = 4;
 /// A bound instance does not provide the slot's contract.
 pub const KE_ASSEMBLY_FAILURE_WRONG_CONTRACT: ke_assembly_failure = 5;
@@ -70,9 +70,10 @@ pub const ke_assembly = extern struct {
     /// Names the instance every slot of contract the composition binds nothing to takes.
     set_default: ?*const fn (?*ke_assembly, ?[*:0]const u8, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,
     /// Resolves the whole composition, creating nothing. A slot that takes one instance, or none,
-    /// takes the one bound to it, else the default of its contract, else the only instance that
-    /// provides it; a slot that takes many takes exactly the instances bound to it, none when
-    /// nothing is. Every reason it cannot be assembled is reported.
+    /// takes the one bound to it, else the default of its contract, else the instance that provides
+    /// it and was added last; a slot that takes many takes exactly the instances bound to it, none
+    /// when nothing is. An instance that was a candidate for slots, lost every one and is taken by
+    /// no instance that stays is not created. Every reason it cannot be assembled is reported.
     resolve: ?*const fn (?*ke_assembly, ke_assembly_report_fn, ?*anyopaque) callconv(.c) abi_result.c.ke_result = null,
     /// Creates the instances whose slots are ready, each after every instance it is bound to became
     /// usable, pumping the instances already made while one is not.
