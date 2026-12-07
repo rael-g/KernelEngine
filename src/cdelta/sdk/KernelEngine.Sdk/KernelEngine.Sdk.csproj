@@ -1,6 +1,4 @@
-<Project>
-
-  <Import Project="../../../../external/c-delta/sdk/CDelta.Sdk/Sdk/Sdk.props" />
+<Project Sdk="CDelta.Sdk/0.1.0-rc.1">
 
   <PropertyGroup>
     <OutputType>None</OutputType>
@@ -64,7 +62,5 @@
     <CIncludeDir Include="../../../../src/zig/scheduling/runner_headless/include" />
     <CIncludeDir Include="../../../../src/zig/window/glfw/include" />
   </ItemGroup>
-
-  <Import Project="../../../../external/c-delta/sdk/CDelta.Sdk/Sdk/Sdk.targets" />
 
 </Project>

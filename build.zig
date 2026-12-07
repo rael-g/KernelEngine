@@ -135,6 +135,7 @@ pub fn build(b: *std.Build) void {
         .exe_suffix = if (target.result.os.tag == .windows) ".exe" else "",
         .slangc = slangc,
         .plugins_step = b.step("plugins", "Build every native plugin into the shared prefix"),
+        .cdelta_tool = cdeltaTool(b, root),
         .libraries_step = libraries_step,
         .test_step = b.step("test", "Run every plugin's own Zig tests"),
         .docs_step = b.step("docs", "Write the documentation of the native sources"),
@@ -1138,6 +1139,7 @@ const Ctx = struct {
     vcpkg_step: *std.Build.Step,
     slangc: std.Build.LazyPath,
     plugins_step: *std.Build.Step,
+    cdelta_tool: *std.Build.Step,
     libraries_step: *std.Build.Step,
     test_step: *std.Build.Step,
     docs_step: *std.Build.Step,
@@ -1374,26 +1376,28 @@ const Ctx = struct {
 
     fn cdelta(ctx: *Ctx, name: []const u8, project: []const u8) *std.Build.Step.Run {
         const b = ctx.b;
+        const installed = b.getInstallPath(.bin, b.fmt("{s}{s}", .{ name, ctx.exe_suffix }));
+        const output = if (std.fs.path.isAbsolute(installed)) installed else b.pathJoin(&.{ ctx.root, installed });
         const run = b.addSystemCommand(&.{
             "dotnet",
+            "tool",
             "run",
-            "-p:UseSharedCompilation=false",
-            "--project",
-            b.pathJoin(&.{ ctx.root, "external/c-delta/src/CDelta.Cli" }),
-            "--",
+            "cdc",
             "build",
             b.pathJoin(&.{ ctx.root, project }),
             "--toolchain",
             "zig",
             "-o",
-            b.getInstallPath(.bin, b.fmt("{s}{s}", .{ name, ctx.exe_suffix })),
+            output,
         });
+        run.setCwd(.{ .cwd_relative = b.pathJoin(&.{ ctx.root, "src/cdelta" }) });
         run.setEnvironmentVariable("CDELTA_ZIG", b.graph.zig_exe);
         run.setEnvironmentVariable("ZIG_LOCAL_CACHE_DIR", b.pathJoin(&.{ ctx.root, "build", "zig-cache" }));
         run.setEnvironmentVariable("ZIG_GLOBAL_CACHE_DIR", b.pathJoin(&.{ ctx.root, "build", "zig-global" }));
         run.setEnvironmentVariable("NUGET_HTTP_CACHE_PATH", b.pathJoin(&.{ ctx.root, "build", "nuget", "http-cache" }));
         run.setEnvironmentVariable("MSBUILDDISABLENODEREUSE", "1");
         run.expectExitCode(0);
+        run.step.dependOn(ctx.cdelta_tool);
         run.step.dependOn(ctx.plugins_step);
         run.step.dependOn(ctx.vcpkg_step);
         return run;
@@ -1462,6 +1466,28 @@ fn portsCurrent(b: *std.Build, stamp_path: []const u8, digest: [64]u8, lib_dir: 
     if (!std.mem.eql(u8, recorded, &digest)) return false;
     cwd.access(io, lib_dir, .{}) catch return false;
     return true;
+}
+
+const cdelta_release = "v0.1.0-rc.1";
+const cdelta_packages = [_]struct { name: []const u8, sha256: []const u8 }{
+    .{ .name = "CDelta.Cli.0.1.0-rc.1.nupkg", .sha256 = "0e2ab22385ab743d4add2f52cbc5396f2dab5473e3390cfdfe6822044c875e9d" },
+    .{ .name = "CDelta.Sdk.0.1.0-rc.1.nupkg", .sha256 = "ddb1237ad495a28930cf0f2e48d9cebbfc13069333f29291832bf9d8ec4f248a" },
+};
+
+/// Fetches the pinned packages of the CΔ release into the local feed `build/cdelta-feed`, which the
+/// `nuget.config` files of the CΔ trees name, then restores the local tool `cdc` of `src/cdelta` from it.
+fn cdeltaTool(b: *std.Build, root: []const u8) *std.Build.Step {
+    const feed = b.addUpdateSourceFiles();
+    for (cdelta_packages) |package| {
+        const url = b.fmt("https://github.com/rael-g/c-delta/releases/download/{s}/{s}", .{ cdelta_release, package.name });
+        feed.addCopyFileToSource(fetchFile(b, url, package.sha256, package.name), b.fmt("build/cdelta-feed/{s}", .{package.name}));
+    }
+    const restore = b.addSystemCommand(&.{ "dotnet", "tool", "restore" });
+    restore.setCwd(.{ .cwd_relative = b.pathJoin(&.{ root, "src/cdelta" }) });
+    restore.setEnvironmentVariable("NUGET_HTTP_CACHE_PATH", b.pathJoin(&.{ root, "build", "nuget", "http-cache" }));
+    restore.expectExitCode(0);
+    restore.step.dependOn(&feed.step);
+    return &restore.step;
 }
 
 /// The file at `url`, downloaded by `scripts/fetch_file.zig` built for the host and kept only when
