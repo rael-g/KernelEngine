@@ -1016,8 +1016,16 @@ pub fn build(b: *std.Build) void {
 
     const cdelta_step = b.step("cdelta", "Build the CΔ programs with cdc, from the c-delta submodule");
     if (target.query.isNative()) {
+        const cdelta_pong_dir = b.pathJoin(&.{ root, "examples/cdelta/games/pong" });
         const cdelta_pong = ctx.cdelta("cdelta_pong", "examples/cdelta/games/pong/Pong.csproj");
         cdelta_step.dependOn(&cdelta_pong.step);
+        const cdelta_pong_files = [_]*std.Build.Step{
+            &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ cdelta_pong_dir, "Project" }) }, "bin/cdelta_pong_project/Project").step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ cdelta_pong_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "cdelta_pong_project/scenes" }).step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ root, "examples/assets/sounds" }) }, .install_dir = .bin, .install_subdir = "cdelta_pong_project/assets/sounds" }).step,
+            &b.addInstallFile(b.dependency("liberation_fonts", .{}).path("LiberationSans-Regular.ttf"), "bin/cdelta_pong_project/assets/fonts/LiberationSans-Regular.ttf").step,
+        };
+        for (cdelta_pong_files) |f| b.getInstallStep().dependOn(f);
     }
     b.getInstallStep().dependOn(cdelta_step);
     const all_examples = [_]*std.Build.Step.InstallArtifact{

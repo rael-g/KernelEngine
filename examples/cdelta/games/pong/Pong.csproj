@@ -68,6 +68,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <CAnnotations Include="../../../../src/cdelta/annotations/**/*.ann" />
+  </ItemGroup>
+
+  <ItemGroup>
     <NativeLibraryDir Include="../../../../build/native/lib" />
     <NativeLibrary Include="ke_window_glfw" Linkage="Dynamic" />
     <NativeLibrary Include="ke_input_default" Linkage="Dynamic" />
