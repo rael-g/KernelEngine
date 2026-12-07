@@ -262,9 +262,15 @@ internal static unsafe class Pong
         Ke.ke_component_desc goalScored = new Ke.ke_component_desc { name = "pong.goal_scored", size = (nuint)sizeof(GoalScored), alignment = Ke.AlignOf<GoalScored>() };
         Ke.ke_component_desc serveRequested = new Ke.ke_component_desc { name = "pong.serve_requested", size = (nuint)sizeof(ServeRequested), alignment = Ke.AlignOf<ServeRequested>() };
         Ke.ke_component_desc scoreChanged = new Ke.ke_component_desc { name = "pong.score_changed", size = (nuint)sizeof(ScoreChanged), alignment = Ke.AlignOf<ScoreChanged>() };
-        Ke.ke_result made = types->register_event(types, &goalScored, (uint*)Unsafe.AsPointer(ref s_game.GoalScored));
-        if (made == Ke.ke_result.KE_OK) made = types->register_event(types, &serveRequested, (uint*)Unsafe.AsPointer(ref s_game.ServeRequested));
-        if (made == Ke.ke_result.KE_OK) made = types->register_event(types, &scoreChanged, (uint*)Unsafe.AsPointer(ref s_game.ScoreChanged));
+        uint goalId = 0;
+        uint serveId = 0;
+        uint scoreId = 0;
+        Ke.ke_result made = types->register_event(types, &goalScored, &goalId);
+        if (made == Ke.ke_result.KE_OK) made = types->register_event(types, &serveRequested, &serveId);
+        if (made == Ke.ke_result.KE_OK) made = types->register_event(types, &scoreChanged, &scoreId);
+        s_game.GoalScored = goalId;
+        s_game.ServeRequested = serveId;
+        s_game.ScoreChanged = scoreId;
         if (made != Ke.ke_result.KE_OK) return made;
 
         s_matchFields[0] = Field("score_sound", Ke.ke_variant_type.KE_VARIANT_STRING, Ke.OffsetOf<Match>("ScoreSound"), Ke.KE_SOUND_MAX_PATH);
