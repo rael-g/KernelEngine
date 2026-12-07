@@ -1,0 +1,6 @@
+ke_async_ctx ann.table(self: self)
+ke_async_ctx.handle ann.hidden
+ke_async_ctx.dep_results ann.sequence(count: dep_count)
+ke_async ann.table(self: self)
+ke_async.handle ann.hidden
+ke_async_handle ann.owner(value: ref, release: destroy)

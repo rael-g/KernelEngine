@@ -1,0 +1,2 @@
+ke_component_field.name ann.text
+ke_component_field.enum_names ann.text ann.sequence(count: enum_count)

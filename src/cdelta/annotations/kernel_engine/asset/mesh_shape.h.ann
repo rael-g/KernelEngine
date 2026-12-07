@@ -1,0 +1,2 @@
+ke_mesh_shape_data.vertices ann.sequence(count: vertex_count)
+ke_mesh_shape_data.indices ann.sequence(count: index_count)

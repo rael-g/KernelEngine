@@ -1,0 +1,3 @@
+ke_image_loader ann.table(self: self)
+ke_image_loader.handle ann.hidden
+ke_image_loader_handle ann.owner(value: ref, release: destroy)

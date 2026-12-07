@@ -1,0 +1,11 @@
+ke_node_component.data ann.sequence(count: size)
+ke_node_with.initial ann.sequence(count: initial_size)
+ke_action_ref.name ann.text
+ke_node_type_desc.name ann.text
+ke_node_type_desc.fields_size ann.default(value: 0)
+ke_node_type_desc.fields_alignment ann.default(value: 0)
+ke_node_type_desc.fields ann.sequence(count: field_count)
+ke_node_type_desc.initial ann.sequence(count: initial_size)
+ke_node_type_desc.with ann.sequence(count: with_count)
+ke_node_type_desc.events ann.sequence(count: event_count)
+ke_node_types_handle ann.owner(value: ref, release: destroy)

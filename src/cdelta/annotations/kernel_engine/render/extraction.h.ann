@@ -1,0 +1,4 @@
+ke_extraction_interpolate_fn.4 ann.out
+ke_extraction ann.table(self: self)
+ke_extraction.handle ann.hidden
+ke_extraction_handle ann.owner(value: ref, release: destroy)

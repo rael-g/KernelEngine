@@ -1,0 +1,4 @@
+ke_job_ctx.dep_results ann.sequence(count: dep_count)
+ke_job_system ann.table(self: self)
+ke_job_system.handle ann.hidden
+ke_job_system_handle ann.owner(value: ref, release: destroy)

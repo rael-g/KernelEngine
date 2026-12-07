@@ -1,3 +1,6 @@
 [submodule "external/kabic"]
 	path = external/kabic
 	url = https://github.com/rael-g/kabic.git
+[submodule "external/c-delta"]
+	path = external/c-delta
+	url = https://github.com/rael-g/c-delta.git

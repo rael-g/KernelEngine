@@ -1014,6 +1014,37 @@ pub fn build(b: *std.Build) void {
         b.getInstallStep().dependOn(&b.addInstallFile(b.dependency("liberation_fonts", .{}).path("LiberationSans-Regular.ttf"), b.fmt("bin/golden_scenes/{s}/assets/fonts/LiberationSans-Regular.ttf", .{name})).step);
     }
 
+    const cdelta_step = b.step("cdelta", "Build the CΔ programs with cdc, from the c-delta submodule");
+    if (target.query.isNative()) {
+        const cdelta_pong_dir = b.pathJoin(&.{ root, "examples/cdelta/games/pong" });
+        const cdelta_pong = ctx.cdelta("cdelta_pong", "examples/cdelta/games/pong/Pong.csproj");
+        cdelta_step.dependOn(&cdelta_pong.step);
+        const cdelta_pong_files = [_]*std.Build.Step{
+            &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ cdelta_pong_dir, "Project" }) }, "bin/cdelta_pong_project/Project").step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ cdelta_pong_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "cdelta_pong_project/scenes" }).step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ root, "examples/assets/sounds" }) }, .install_dir = .bin, .install_subdir = "cdelta_pong_project/assets/sounds" }).step,
+            &b.addInstallFile(b.dependency("liberation_fonts", .{}).path("LiberationSans-Regular.ttf"), "bin/cdelta_pong_project/assets/fonts/LiberationSans-Regular.ttf").step,
+        };
+        for (cdelta_pong_files) |f| b.getInstallStep().dependOn(f);
+
+        const cdelta_headless_dir = b.pathJoin(&.{ root, "tests/integration/cdelta/pong_headless" });
+        const cdelta_headless = ctx.cdelta("cdelta_pong_headless", "tests/integration/cdelta/pong_headless/PongHeadless.csproj");
+        cdelta_step.dependOn(&cdelta_headless.step);
+        const cdelta_headless_files = [_]*std.Build.Step{
+            &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ cdelta_headless_dir, "Project" }) }, "bin/cdelta_pong_headless_project/Project").step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ cdelta_pong_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "cdelta_pong_headless_project/scenes" }).step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ root, "examples/assets/sounds" }) }, .install_dir = .bin, .install_subdir = "cdelta_pong_headless_project/assets/sounds" }).step,
+        };
+        const cdelta_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("cdelta_pong_headless{s}", .{ctx.exe_suffix}))});
+        cdelta_headless_run.expectExitCode(0);
+        cdelta_headless_run.step.dependOn(&cdelta_headless.step);
+        for (cdelta_headless_files) |f| {
+            b.getInstallStep().dependOn(f);
+            cdelta_headless_run.step.dependOn(f);
+        }
+        ctx.test_step.dependOn(&cdelta_headless_run.step);
+    }
+    b.getInstallStep().dependOn(cdelta_step);
     const all_examples = [_]*std.Build.Step.InstallArtifact{
         demo15, demo16, pong, pong_headless, engine_headless, golden_capture,
     };
@@ -1339,6 +1370,33 @@ const Ctx = struct {
             step.dependOn(vcpkg_step);
             for (deps) |d| step.dependOn(d);
         }
+    }
+
+    fn cdelta(ctx: *Ctx, name: []const u8, project: []const u8) *std.Build.Step.Run {
+        const b = ctx.b;
+        const run = b.addSystemCommand(&.{
+            "dotnet",
+            "run",
+            "-p:UseSharedCompilation=false",
+            "--project",
+            b.pathJoin(&.{ ctx.root, "external/c-delta/src/CDelta.Cli" }),
+            "--",
+            "build",
+            b.pathJoin(&.{ ctx.root, project }),
+            "--toolchain",
+            "zig",
+            "-o",
+            b.getInstallPath(.bin, b.fmt("{s}{s}", .{ name, ctx.exe_suffix })),
+        });
+        run.setEnvironmentVariable("CDELTA_ZIG", b.graph.zig_exe);
+        run.setEnvironmentVariable("ZIG_LOCAL_CACHE_DIR", b.pathJoin(&.{ ctx.root, "build", "zig-cache" }));
+        run.setEnvironmentVariable("ZIG_GLOBAL_CACHE_DIR", b.pathJoin(&.{ ctx.root, "build", "zig-global" }));
+        run.setEnvironmentVariable("NUGET_HTTP_CACHE_PATH", b.pathJoin(&.{ ctx.root, "build", "nuget", "http-cache" }));
+        run.setEnvironmentVariable("MSBUILDDISABLENODEREUSE", "1");
+        run.expectExitCode(0);
+        run.step.dependOn(ctx.plugins_step);
+        run.step.dependOn(ctx.vcpkg_step);
+        return run;
     }
 
     fn example(ctx: *Ctx, demo_name: []const u8, args: anytype, deps: []const *std.Build.Step) *std.Build.Step.InstallArtifact {

@@ -1,0 +1,115 @@
+<Project>
+
+  <Import Project="../../../../external/c-delta/sdk/CDelta.Sdk/Sdk/Sdk.props" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <CToolchain>zig</CToolchain>
+    <CDeltaTarget>native</CDeltaTarget>
+    <LinkerArgs>--allow-shlib-undefined -rpath $ORIGIN/../lib</LinkerArgs>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CIncludeDir Include="../../../../src/sdk/c" />
+    <CIncludeDir Include="../../../../src/c/assembly" />
+    <CIncludeDir Include="../../../../src/c/asset" />
+    <CIncludeDir Include="../../../../src/c/audio" />
+    <CIncludeDir Include="../../../../src/c/configuration" />
+    <CIncludeDir Include="../../../../src/c/ecs" />
+    <CIncludeDir Include="../../../../src/c/framework" />
+    <CIncludeDir Include="../../../../src/c/input" />
+    <CIncludeDir Include="../../../../src/c/io" />
+    <CIncludeDir Include="../../../../src/c/logger" />
+    <CIncludeDir Include="../../../../src/c/math" />
+    <CIncludeDir Include="../../../../src/c/physics" />
+    <CIncludeDir Include="../../../../src/c/render" />
+    <CIncludeDir Include="../../../../src/c/resource_cache" />
+    <CIncludeDir Include="../../../../src/c/result" />
+    <CIncludeDir Include="../../../../src/c/scheduling" />
+    <CIncludeDir Include="../../../../src/c/tasks" />
+    <CIncludeDir Include="../../../../src/c/window" />
+    <CIncludeDir Include="../../../../src/zig/assembly/default/include" />
+    <CIncludeDir Include="../../../../src/zig/assembly/templates/include" />
+    <CIncludeDir Include="../../../../src/zig/assembly/toml/include" />
+    <CIncludeDir Include="../../../../src/zig/asset/text_stb_truetype/include" />
+    <CIncludeDir Include="../../../../src/zig/audio/miniaudio/include" />
+    <CIncludeDir Include="../../../../src/zig/audio/module/include" />
+    <CIncludeDir Include="../../../../src/zig/common/include" />
+    <CIncludeDir Include="../../../../src/zig/configuration/include" />
+    <CIncludeDir Include="../../../../src/zig/configuration/toml/include" />
+    <CIncludeDir Include="../../../../src/zig/ecs/flecs/include" />
+    <CIncludeDir Include="../../../../src/zig/framework/include" />
+    <CIncludeDir Include="../../../../src/zig/input/default/include" />
+    <CIncludeDir Include="../../../../src/zig/io/file_system_std/include" />
+    <CIncludeDir Include="../../../../src/zig/io/std/include" />
+    <CIncludeDir Include="../../../../src/zig/physics/body2d/include" />
+    <CIncludeDir Include="../../../../src/zig/physics/box2d/include" />
+    <CIncludeDir Include="../../../../src/zig/render/binder_grouped/include" />
+    <CIncludeDir Include="../../../../src/zig/render/camera/include" />
+    <CIncludeDir Include="../../../../src/zig/render/deferred_lighting/include" />
+    <CIncludeDir Include="../../../../src/zig/render/extraction_default/include" />
+    <CIncludeDir Include="../../../../src/zig/render/forward/include" />
+    <CIncludeDir Include="../../../../src/zig/render/frame/include" />
+    <CIncludeDir Include="../../../../src/zig/render/gbuffer/include" />
+    <CIncludeDir Include="../../../../src/zig/render/graph_simple/include" />
+    <CIncludeDir Include="../../../../src/zig/render/scene/include" />
+    <CIncludeDir Include="../../../../src/zig/render/service/include" />
+    <CIncludeDir Include="../../../../src/zig/render/tonemap/include" />
+    <CIncludeDir Include="../../../../src/zig/render/ui/include" />
+    <CIncludeDir Include="../../../../src/zig/render/view_space/include" />
+    <CIncludeDir Include="../../../../src/zig/render/webgpu/include" />
+    <CIncludeDir Include="../../../../src/zig/scheduling/runner_window/include" />
+    <CIncludeDir Include="../../../../src/zig/scheduling/schedule/include" />
+    <CIncludeDir Include="../../../../src/zig/scheduling/scheduler/include" />
+    <CIncludeDir Include="../../../../src/zig/tasks/async_enki/include" />
+    <CIncludeDir Include="../../../../src/zig/tasks/job_enki/include" />
+    <CIncludeDir Include="../../../../src/zig/scheduling/runner_headless/include" />
+    <CIncludeDir Include="../../../../src/zig/window/glfw/include" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <CAnnotations Include="../../../../src/cdelta/annotations/**/*.ann" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <NativeLibraryDir Include="../../../../build/native/lib" />
+    <NativeLibrary Include="ke_window_glfw" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_input_default" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_io_std" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_file_system_std" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_job_system_enki" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_async_enki" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_ecs_flecs" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_scheduler" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_schedule" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_framework" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_configuration" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_configuration_toml" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_audio_miniaudio" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_audio_module" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_text_stb_truetype" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_physics_2d_box2d" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_physics_body2d" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_extraction_default" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_render_graph_simple" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_gpu_device_webgpu" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_render_service" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_render_binder_grouped" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_view_space" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_render_camera" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_render_scene" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_render_frame" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_render_gbuffer" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_render_deferred_lighting" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_render_forward" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_render_tonemap" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_render_ui" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_assembly_default" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_assembly_toml" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_composition_templates" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_runner_window" Linkage="Dynamic" />
+  </ItemGroup>
+
+  <Import Project="../../../../external/c-delta/sdk/CDelta.Sdk/Sdk/Sdk.targets" />
+
+</Project>

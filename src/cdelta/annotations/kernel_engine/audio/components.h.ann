@@ -1,0 +1,2 @@
+ke_sound_component.volume ann.default(value: 1)
+ke_sound_component.pitch ann.default(value: 1)

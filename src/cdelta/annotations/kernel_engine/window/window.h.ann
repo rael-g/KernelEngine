@@ -1,0 +1,3 @@
+ke_window ann.table(self: self)
+ke_window.handle ann.hidden
+ke_window_handle ann.owner(value: ref, release: destroy)

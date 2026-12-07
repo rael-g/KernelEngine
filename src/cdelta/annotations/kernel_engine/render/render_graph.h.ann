@@ -1,0 +1,15 @@
+ke_render_graph_resource ann.id
+ke_render_graph_pass ann.id
+ke_render_graph_export ann.id
+ke_render_graph_texture_desc.name ann.text
+ke_render_graph_buffer_desc.name ann.text
+ke_render_graph_readback_fn.2 ann.sequence(count: size)
+ke_render_graph_pass_desc.name ann.text
+ke_render_graph_pass_desc.uses ann.sequence(count: use_count)
+ke_render_graph_pass_desc.condition ann.optional
+ke_render_graph_pass_desc.readback ann.optional
+ke_render_graph_ctx ann.table(self: self)
+ke_render_graph_ctx.handle ann.hidden
+ke_render_graph ann.table(self: self)
+ke_render_graph.handle ann.hidden
+ke_render_graph_handle ann.owner(value: ref, release: destroy)
