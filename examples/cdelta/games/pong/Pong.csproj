@@ -1,6 +1,4 @@
-<Project>
-
-  <Import Project="../../../../external/c-delta/sdk/CDelta.Sdk/Sdk/Sdk.props" />
+<Project Sdk="CDelta.Sdk/0.1.0-rc.1">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -113,7 +111,5 @@
     <NativeLibrary Include="ke_composition_templates" Linkage="Dynamic" />
     <NativeLibrary Include="ke_runner_window" Linkage="Dynamic" />
   </ItemGroup>
-
-  <Import Project="../../../../external/c-delta/sdk/CDelta.Sdk/Sdk/Sdk.targets" />
 
 </Project>
