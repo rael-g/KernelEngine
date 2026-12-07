@@ -1,4 +1,6 @@
-<Project Sdk="CDelta.Sdk/0.1.0-rc.1">
+<Project>
+
+  <Import Project="../../../../external/c-delta/sdk/CDelta.Sdk/Sdk/Sdk.props" />
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -97,5 +99,7 @@
     <NativeLibrary Include="ke_schedule" Linkage="Dynamic" />
     <NativeLibrary Include="ke_scheduler" Linkage="Dynamic" />
   </ItemGroup>
+
+  <Import Project="../../../../external/c-delta/sdk/CDelta.Sdk/Sdk/Sdk.targets" />
 
 </Project>

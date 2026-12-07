@@ -15,13 +15,6 @@
         "reportgenerator"
       ],
       "rollForward": false
-    },
-    "cdelta.cli": {
-      "version": "0.1.0-rc.1",
-      "commands": [
-        "cdc"
-      ],
-      "rollForward": false
     }
   }
 }
