@@ -1026,6 +1026,23 @@ pub fn build(b: *std.Build) void {
             &b.addInstallFile(b.dependency("liberation_fonts", .{}).path("LiberationSans-Regular.ttf"), "bin/cdelta_pong_project/assets/fonts/LiberationSans-Regular.ttf").step,
         };
         for (cdelta_pong_files) |f| b.getInstallStep().dependOn(f);
+
+        const cdelta_headless_dir = b.pathJoin(&.{ root, "tests/integration/cdelta/pong_headless" });
+        const cdelta_headless = ctx.cdelta("cdelta_pong_headless", "tests/integration/cdelta/pong_headless/PongHeadless.csproj");
+        cdelta_step.dependOn(&cdelta_headless.step);
+        const cdelta_headless_files = [_]*std.Build.Step{
+            &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ cdelta_headless_dir, "Project" }) }, "bin/cdelta_pong_headless_project/Project").step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ cdelta_pong_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "cdelta_pong_headless_project/scenes" }).step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ root, "examples/assets/sounds" }) }, .install_dir = .bin, .install_subdir = "cdelta_pong_headless_project/assets/sounds" }).step,
+        };
+        const cdelta_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("cdelta_pong_headless{s}", .{ctx.exe_suffix}))});
+        cdelta_headless_run.expectExitCode(0);
+        cdelta_headless_run.step.dependOn(&cdelta_headless.step);
+        for (cdelta_headless_files) |f| {
+            b.getInstallStep().dependOn(f);
+            cdelta_headless_run.step.dependOn(f);
+        }
+        ctx.test_step.dependOn(&cdelta_headless_run.step);
     }
     b.getInstallStep().dependOn(cdelta_step);
     const all_examples = [_]*std.Build.Step.InstallArtifact{
