@@ -68,6 +68,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../../../src/cdelta/sdk/KernelEngine.Sdk/KernelEngine.Sdk.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <CAnnotations Include="../../../../src/cdelta/annotations/**/*.ann" />
   </ItemGroup>
 

@@ -25,24 +25,31 @@ internal static unsafe class Program
         return made;
     }
 
-    static int Main()
+    static uint Compose(void* assembly)
     {
-        Ke.ke_sdk_host host = default;
-        Ke.ke_result made = Ke.ke_sdk_host_open("cdelta_pong_project", &host);
-        Ke.ke_assembly* a = host.assembly.@ref;
-        if (made == Ke.ke_result.KE_OK) made = Ke.ke_sdk_default_parts(a);
-        if (made == Ke.ke_result.KE_OK) made = AddTemplate(a, &Ke.ke_composition_template_desktop_create);
+        var a = (Ke.ke_assembly*)assembly;
+        Ke.ke_result made = AddTemplate(a, &Ke.ke_composition_template_desktop_create);
         if (made == Ke.ke_result.KE_OK) made = AddTemplate(a, &Ke.ke_composition_template_physics2d_create);
         s_slot = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slot), slot_count = 1, create = &PongCreate };
         if (made == Ke.ke_result.KE_OK) made = a->add_part(a, (Ke.ke_part*)Unsafe.AsPointer(ref s_part));
         if (made == Ke.ke_result.KE_OK) made = a->add_instance(a, "pong_nodes", "pong_nodes", null);
-        if (made == Ke.ke_result.KE_OK) made = Ke.ke_sdk_project_compose(&host);
-        if (made == Ke.ke_result.KE_OK) made = Ke.ke_sdk_host_run(&host);
-        Ke.ke_sdk_host_close(&host);
-        if (made != Ke.ke_result.KE_OK)
+        return (uint)made;
+    }
+
+    static int Main()
+    {
+        var host = new KernelEngine.Sdk.KernelEngineHost();
+        uint made = host.Open("cdelta_pong_project");
+        if (made == 0)
         {
-            C.fprintf(C.stderr, "pong failed with result code 0x%08x\n", __arglist((uint)made));
+            host.Add(&Compose);
+            made = host.Run();
+        }
+        host.Stop();
+        if (made != 0)
+        {
+            C.fprintf(C.stderr, "pong failed with result code 0x%08x\n", __arglist(made));
             return 1;
         }
         return 0;
