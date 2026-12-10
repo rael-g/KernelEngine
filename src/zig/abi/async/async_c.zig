@@ -11,14 +11,11 @@ pub const KE_ASYNC_SETTING_WORKER_COUNT = "worker_count";
 
 /// The body of an operation, run once on a worker: CPU work that may span frames. It does not
 /// block in a system call; reading or writing a file is `ke_io`'s.
-pub const ke_async_fn = ?*const fn (?*anyopaque, ?*ke_async_ctx) callconv(.c) abi_result.c.ke_result;
+pub const ke_async_fn = ?*const fn (?*anyopaque, ?*ke_async_ctx, ?[*]const abi_result.c.ke_result, u32) callconv(.c) abi_result.c.ke_result;
 
 /// What an operation sees while it runs.
 pub const ke_async_ctx = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
-    /// What each dependency finished with, in the order they were given.
-    dep_results: ?[*]const abi_result.c.ke_result = std.mem.zeroes(?[*]const abi_result.c.ke_result),
-    dep_count: u32 = std.mem.zeroes(u32),
     /// Whether the operation was cancelled; the body returns early when it sees true.
     cancelled: ?*const fn (?*ke_async_ctx) callconv(.c) bool = null,
 };

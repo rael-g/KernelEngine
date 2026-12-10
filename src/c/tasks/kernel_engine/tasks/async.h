@@ -16,10 +16,6 @@ typedef struct ke_async_ctx ke_async_ctx;
 /// [interface] What an operation sees while it runs.
 typedef struct ke_async_ctx {
     void *handle;
-    /// [array_of:dep_count] What each dependency finished with, in the order they were given.
-    const ke_result *dep_results;
-    uint32_t         dep_count;
-
     /// Whether the operation was cancelled; the body returns early when it sees true.
     bool (*cancelled)(ke_async_ctx *self);
 } ke_async_ctx;
@@ -27,9 +23,11 @@ typedef struct ke_async_ctx {
 /// The body of an operation, run once on a worker: CPU work that may span frames. It does not block
 /// in a system call; reading or writing a file is `ke_io`'s.
 /// @param data [context] Forwarded from submit.
-/// @param ctx  The dependencies and the cancellation.
+/// @param ctx  The cancellation.
+/// @param dep_results [array_of:dep_count] What each dependency finished with, in the order they were given.
+/// @param dep_count How many dependencies the operation was given.
 /// @return KE_OK, or the code the operation failed with, which its completion carries.
-typedef ke_result (*ke_async_fn)(void *data, ke_async_ctx *ctx);
+typedef ke_result (*ke_async_fn)(void *data, ke_async_ctx *ctx, const ke_result *dep_results, uint32_t dep_count);
 
 /// [interface] Runs CPU work that tolerates latency and may span frames, beside the frame.
 typedef struct ke_async {

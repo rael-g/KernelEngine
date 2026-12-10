@@ -114,8 +114,8 @@ fn execute(_: u32, _: u32, _: u32, args: ?*anyopaque) callconv(.c) void {
     current = self;
     defer current = previous;
     const p = &node.payload;
-    p.ctx = .{ .handle = node, .dep_results = node.dep_results.ptr, .dep_count = @intCast(node.dep_results.len), .cancelled = cancelled };
-    self.graph.finish(node, p.body.?(p.data, &p.ctx));
+    p.ctx = .{ .handle = node, .cancelled = cancelled };
+    self.graph.finish(node, p.body.?(p.data, &p.ctx, node.dep_results.ptr, @intCast(node.dep_results.len)));
 }
 
 /// Slot `cancelled` of the context an operation sees.

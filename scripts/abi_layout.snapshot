@@ -1334,11 +1334,9 @@ ke_job_system_handle size=16 align=8
   destroy 8
 
 [async]
-ke_async_ctx size=32 align=8
+ke_async_ctx size=16 align=8
   handle 0
-  dep_results 8
-  dep_count 16
-  cancelled 24
+  cancelled 8
 ke_async size=32 align=8
   handle 0
   submit 8

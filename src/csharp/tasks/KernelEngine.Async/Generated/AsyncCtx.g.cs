@@ -111,8 +111,6 @@ public unsafe partial class AsyncCtx : IDisposable, INativeAsyncCtx, IAsyncCtx
         _owner = null;
     }
 
-    public uint DepCount => Handle->dep_count;
-
     /// <summary>Whether the operation was cancelled; the body returns early when it sees true.</summary>
     public bool Cancelled()
     {

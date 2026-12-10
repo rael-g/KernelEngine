@@ -11,8 +11,10 @@ using KernelEngine.Completion.Native;
 namespace KernelEngine.Async;
 
 /// <summary>The body of an operation, run once on a worker: CPU work that may span frames. It does not block in a system call; reading or writing a file is `ke_io`'s.</summary>
-/// <param name="ctx">The dependencies and the cancellation.</param>
-public delegate void AsyncCallback(IAsyncCtx ctx);
+/// <param name="ctx">The cancellation.</param>
+/// <param name="depResults">What each dependency finished with, in the order they were given.</param>
+/// <param name="depCount">How many dependencies the operation was given.</param>
+public delegate void AsyncCallback(IAsyncCtx ctx, nint depResults, uint depCount);
 
 /// <summary>The async contract game code depends on, so a caller names a capability rather than the <see cref="Async"/> that carries it.</summary>
 public interface IAsync : IDisposable

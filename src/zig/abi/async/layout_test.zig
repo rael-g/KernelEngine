@@ -34,15 +34,13 @@ test "every constant is the header's value" {
     try std.testing.expectEqualStrings(c.KE_ASYNC_SETTING_WORKER_COUNT, abi.c.KE_ASYNC_SETTING_WORKER_COUNT);
 }
 
-extern const layout_values: [14]c_ulonglong;
+extern const layout_values: [12]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
         @sizeOf(abi.c.ke_async_ctx),
         @offsetOf(abi.c.ke_async_ctx, "handle"),
-        @offsetOf(abi.c.ke_async_ctx, "dep_results"),
-        @offsetOf(abi.c.ke_async_ctx, "dep_count"),
         @offsetOf(abi.c.ke_async_ctx, "cancelled"),
         @sizeOf(abi.c.ke_async),
         @offsetOf(abi.c.ke_async, "handle"),

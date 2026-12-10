@@ -13,7 +13,6 @@ namespace KernelEngine.Async;
 /// <summary>The asyncctx contract game code depends on, so a caller names a capability rather than the <see cref="AsyncCtx"/> that carries it.</summary>
 public interface IAsyncCtx : IDisposable
 {
-    uint DepCount { get; }
     /// <summary>Whether the operation was cancelled; the body returns early when it sees true.</summary>
     bool Cancelled();
 }

@@ -677,7 +677,21 @@
           "name": "ctx",
           "type": "ke_async_ctx *",
           "tags": [],
-          "doc": "The dependencies and the cancellation."
+          "doc": "The cancellation."
+        },
+        {
+          "name": "dep_results",
+          "type": "const ke_result *",
+          "tags": [
+            "array_of:dep_count"
+          ],
+          "doc": "What each dependency finished with, in the order they were given."
+        },
+        {
+          "name": "dep_count",
+          "type": "uint32_t",
+          "tags": [],
+          "doc": "How many dependencies the operation was given."
         }
       ]
     },
@@ -741,7 +755,7 @@
   "type_aliases": {
     "ke_scheduler_run_fn": "ke_result (*)(void *, float, ke_completion **)",
     "ke_settings_key_func": "void (*)(const char *, void *)",
-    "ke_async_fn": "ke_result (*)(void *, ke_async_ctx *)",
+    "ke_async_fn": "ke_result (*)(void *, ke_async_ctx *, const ke_result *, uint32_t)",
     "ke_job_fn": "ke_result (*)(void *, const ke_job_ctx *)",
     "ke_job_range_fn": "ke_result (*)(void *, uint32_t, uint32_t, uint32_t)"
   },
