@@ -20,15 +20,35 @@ public interface IPhysics2D : IDisposable
     Body2d CreateBody(BodyType2D type, System.Numerics.Vector2 position);
     /// <summary>Destroys the body and all its fixtures. Safe on KE_BODY_2D_INVALID.</summary>
     void DestroyBody(Body2d body);
-    /// <summary>Attaches a box fixture, sized by its half-extents and placed at the given offset from the body origin.</summary>
-    /// <param name="offsetAngle">Radians, CCW positive, about the offset center.</param>
-    /// <param name="filter">Layers the fixture occupies and tests against. NULL leaves it colliding with everything.</param>
+    /// <summary>Creates an immutable shape set under a name, with one reference held by the caller.</summary>
+    /// <param name="name">The set's name, unique among live sets.</param>
+    /// <param name="shapes">The shapes of the set, copied.</param>
+    /// <returns>Receives the set; KE_SHAPE_SET_2D_INVALID on failure.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    void AddBoxFixture(Body2d body, System.Numerics.Vector2 halfExtents, System.Numerics.Vector2 offset, float offsetAngle, float density, float friction, float restitution, CollisionFilter2d? filter);
-    /// <summary>Attaches a circle fixture at the given offset from the body origin.</summary>
-    /// <param name="filter">Layers the fixture occupies and tests against. NULL leaves it colliding with everything.</param>
+    ShapeSet2d CreateShapeSet(string name, ReadOnlySpan<ShapeDesc2d> shapes);
+    /// <summary>Finds a live shape set by name, without taking a reference.</summary>
+    /// <param name="name">The set's name.</param>
+    /// <returns>Receives the set; KE_SHAPE_SET_2D_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    void AddCircleFixture(Body2d body, float radius, System.Numerics.Vector2 offset, float density, float friction, float restitution, CollisionFilter2d? filter);
+    ShapeSet2d FindShapeSet(string name);
+    /// <summary>Takes one more reference to the set.</summary>
+    /// <exception cref="Exception">The native call failed.</exception>
+    void RetainShapeSet(ShapeSet2d set);
+    /// <summary>Gives up one reference to the set; the last one destroys it and frees its name. A body that was given the set keeps its fixtures.</summary>
+    /// <exception cref="Exception">The native call failed.</exception>
+    void ReleaseShapeSet(ShapeSet2d set);
+    /// <summary>Attaches every shape of the set to the body, each placed at its own offset.</summary>
+    /// <param name="filter">Layers the fixtures occupy and test against.</param>
+    /// <param name="contactEvents">Whether contacts of these fixtures are reported by `contacts`; a contact is reported when either of its two sides opted in.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    void AddShapeSet(Body2d body, ShapeSet2d set, CollisionFilter2d filter, bool contactEvents);
+    /// <summary>Turns continuous collision detection on or off for the body, so it does not tunnel through thin shapes at speed. Bodies start with it off.</summary>
+    void SetBodyContinuous(Body2d body, bool continuous);
+    /// <summary>Reads the contacts the last step produced, begin, end and impact, in the order they were found. They stay valid until the next step; reading does not consume them.</summary>
+    /// <param name="outEvents">Receives the contacts; may be NULL when capacity is zero.</param>
+    /// <returns>Receives the number written, or the number needed when capacity is short.</returns>
+    /// <exception cref="Exception">The native call failed.</exception>
+    uint Contacts(Span<ContactEvent2d> outEvents);
     /// <summary>Reads the body's current pose and motion.</summary>
     BodyState2d GetBodyState(Body2d body);
     /// <summary>Teleports the body and skips collision response.</summary>

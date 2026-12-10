@@ -252,10 +252,17 @@ fn colliderSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt: 
             const off = tcs[i].position;
             const angle = tcs[i].rotation;
             const filter = abi_physics.c.ke_collision_filter_2d{ .layer = col.layer, .mask = col.mask };
-            const ok = R.ok == switch (col.kind) {
-                abi_physics_components.c.KE_SHAPE_KIND_2D_CIRCLE => p.add_circle_fixture.?(p, body, col.radius, .{ .x = off.x, .y = off.y }, col.density, col.friction, col.restitution, &filter),
-                else => p.add_box_fixture.?(p, body, .{ .x = col.half_extents.x, .y = col.half_extents.y }, .{ .x = off.x, .y = off.y }, angle, col.density, col.friction, col.restitution, &filter),
+            const shape = abi_physics.c.ke_shape_desc_2d{
+                .kind = col.kind,
+                .half_extents = .{ .x = col.half_extents.x, .y = col.half_extents.y },
+                .radius = col.radius,
+                .offset = .{ .x = off.x, .y = off.y },
+                .angle = angle,
+                .friction = col.friction,
+                .bounciness = col.restitution,
+                .density = col.density,
             };
+            const ok = attachShape(p, body, segs.?[s].entities.?[i], shape, filter);
             col.attached = ok;
             const shape_fmt = "shape on entity {d}: kind={d} half=({d:.3},{d:.3}) r={d:.3} off=({d:.3},{d:.3}) angle={d:.4} density={d:.3} friction={d:.3} restitution={d:.3} attached={}";
             const shape_args = .{ segs.?[s].entities.?[i], col.kind, col.half_extents.x, col.half_extents.y, col.radius, off.x, off.y, angle, col.density, col.friction, col.restitution, ok };
@@ -264,6 +271,17 @@ fn colliderSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt: 
     }
     m.attempt = attempt;
     return R.ok;
+}
+
+/// Gives the body a set of the one shape, named after the entity, and drops the module's reference
+/// to it: the fixtures stay with the body.
+fn attachShape(p: *abi_physics.c.ke_physics_2d, body: abi_physics.c.ke_body_2d, entity: abi_ecs.c.ke_entity, shape: abi_physics.c.ke_shape_desc_2d, filter: abi_physics.c.ke_collision_filter_2d) bool {
+    var name: [32]u8 = undefined;
+    const text = std.fmt.bufPrintZ(&name, "collider.{d}", .{entity}) catch return false;
+    var set: abi_physics.c.ke_shape_set_2d = undefined;
+    if (p.create_shape_set.?(p, text.ptr, @ptrCast(&shape), 1, &set) != R.ok) return false;
+    defer _ = p.release_shape_set.?(p, set);
+    return p.add_shape_set.?(p, body, set, filter, false) == R.ok;
 }
 
 /// Walks the parent links above `start`, the shape's own entity, and returns the first body found

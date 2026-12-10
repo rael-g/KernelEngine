@@ -29,12 +29,6 @@ test "every record is laid out as the header lays it out" {
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
 }
 
-test "every enum value is the header's value" {
-    @setEvalBranchQuota(100_000_000);
-    try std.testing.expectEqual(@as(i64, c.KE_SHAPE_KIND_2D_BOX), @as(i64, abi.c.KE_SHAPE_KIND_2D_BOX));
-    try std.testing.expectEqual(@as(i64, c.KE_SHAPE_KIND_2D_CIRCLE), @as(i64, abi.c.KE_SHAPE_KIND_2D_CIRCLE));
-}
-
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_BODY2D, abi.c.KE_COMPONENT_NAME_BODY2D);

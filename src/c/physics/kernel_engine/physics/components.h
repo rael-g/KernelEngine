@@ -40,12 +40,6 @@ extern "C"
         ke_body_2d      body;
     } ke_body2d_component;
 
-    typedef enum ke_shape_kind_2d
-    {
-        KE_SHAPE_KIND_2D_BOX    = 0, /**< Axis-aligned box, sized by half_extents. */
-        KE_SHAPE_KIND_2D_CIRCLE = 1, /**< Circle centered on the node, sized by radius. */
-    } ke_shape_kind_2d;
-
     /// [table]
     /// [node:Collider2D,base:Node2D]
     /// One collision fixture, attached to the nearest ancestor that carries a

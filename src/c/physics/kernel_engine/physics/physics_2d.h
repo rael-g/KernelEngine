@@ -33,6 +33,60 @@ extern "C"
         uint32_t mask;
     } ke_collision_filter_2d;
 
+    /** The shapes a set holds. */
+    typedef enum ke_shape_kind_2d
+    {
+        KE_SHAPE_KIND_2D_BOX    = 0, /**< Box, sized by half_extents. */
+        KE_SHAPE_KIND_2D_CIRCLE = 1, /**< Circle, sized by radius. */
+    } ke_shape_kind_2d;
+
+    /** Opaque handle to an immutable shape set owned by a ke_physics_2d instance. 0 is reserved as "invalid". */
+    typedef struct ke_shape_set_2d { uint32_t bits; } ke_shape_set_2d;
+#define KE_SHAPE_SET_2D_INVALID ((ke_shape_set_2d){ 0 })
+
+    /**
+     * One shape of a set: its kind and size, where it sits against the body origin, and its
+     * surface and mass.
+     */
+    typedef struct ke_shape_desc_2d
+    {
+        ke_shape_kind_2d kind;
+        /** Half-width and half-height. Read for a box. */
+        ke_vec2          half_extents;
+        /** Read for a circle. */
+        float            radius;
+        /** Where the shape's center sits from the body origin. */
+        ke_vec2          offset;
+        /** Radians, CCW positive, about the offset center. */
+        float            angle;
+        /** Coulomb friction against other shapes. 0 is frictionless. */
+        float            friction;
+        /** Bounciness. 0 absorbs the impact, 1 returns all of it. */
+        float            bounciness;
+        /** Mass per unit area. Drives the body's mass and inertia. */
+        float            density;
+    } ke_shape_desc_2d;
+
+    typedef enum ke_contact_kind_2d
+    {
+        KE_CONTACT_KIND_2D_BEGIN  = 0, /**< Two shapes started touching. */
+        KE_CONTACT_KIND_2D_END    = 1, /**< Two shapes stopped touching. */
+        KE_CONTACT_KIND_2D_IMPACT = 2, /**< Two bodies began touching while closing at a speed worth reporting. */
+    } ke_contact_kind_2d;
+
+    /**
+     * One contact of a step between two bodies. The normal points from body_a to body_b.
+     */
+    typedef struct ke_contact_event_2d
+    {
+        ke_contact_kind_2d kind;
+        ke_body_2d         body_a;
+        ke_body_2d         body_b;
+        ke_vec2            normal;
+        /** Meters per second, the speed the bodies approached along the normal. Meaningful on an impact, zero otherwise. */
+        float              approach_speed;
+    } ke_contact_event_2d;
+
     /**
      * Snapshot of a body's pose + motion at a point in time. Position is the body's local
      * origin in world space; angle is in radians.
@@ -77,30 +131,62 @@ extern "C"
         void (*destroy_body)(struct ke_physics_2d *self, ke_body_2d body);
 
         /**
-         * Attaches a box fixture, sized by its half-extents and placed at the given offset
-         * from the body origin.
-         * @param offset_angle Radians, CCW positive, about the offset center.
-         * @param filter [optional] Layers the fixture occupies and tests against. NULL
-         *               leaves it colliding with everything.
-         * @return KE_OK, or KE_RESULT_NOT_FOUND for a body that does not exist.
+         * Creates an immutable shape set under a name, with one reference held by the caller.
+         * @param name [utf8] The set's name, unique among live sets.
+         * @param shapes [array_of:count] The shapes of the set, copied.
+         * @param out_set [out] Receives the set; KE_SHAPE_SET_2D_INVALID on failure.
+         * @return KE_OK, KE_RESULT_INVALID_ARGUMENT for a null name, shapes or out_set, no shape, or a
+         *         shape with a size that is not finite and positive, KE_RESULT_ALREADY_EXISTS for a name a
+         *         live set holds, or KE_RESULT_OUT_OF_MEMORY.
          */
-        ke_result (*add_box_fixture)(struct ke_physics_2d *self, ke_body_2d body,
-                                     ke_vec2 half_extents,
-                                     ke_vec2 offset, float offset_angle,
-                                     float density, float friction, float restitution,
-                                     const ke_collision_filter_2d *filter);
+        ke_result (*create_shape_set)(struct ke_physics_2d *self, const char *name, const ke_shape_desc_2d *shapes, uint32_t count, ke_shape_set_2d *out_set);
 
         /**
-         * Attaches a circle fixture at the given offset from the body origin.
-         * @param filter [optional] Layers the fixture occupies and tests against. NULL
-         *               leaves it colliding with everything.
-         * @return KE_OK, or KE_RESULT_NOT_FOUND for a body that does not exist.
+         * Finds a live shape set by name, without taking a reference.
+         * @param name [utf8] The set's name.
+         * @param out_set [out] Receives the set; KE_SHAPE_SET_2D_INVALID when none has the name.
+         * @return KE_OK, KE_RESULT_INVALID_ARGUMENT for a null name or out_set, or KE_RESULT_NOT_FOUND.
          */
-        ke_result (*add_circle_fixture)(struct ke_physics_2d *self, ke_body_2d body,
-                                        float radius,
-                                        ke_vec2 offset,
-                                        float density, float friction, float restitution,
-                                        const ke_collision_filter_2d *filter);
+        ke_result (*find_shape_set)(struct ke_physics_2d *self, const char *name, ke_shape_set_2d *out_set);
+
+        /**
+         * Takes one more reference to the set.
+         * @return KE_OK, or KE_RESULT_NOT_FOUND for a set that does not exist.
+         */
+        ke_result (*retain_shape_set)(struct ke_physics_2d *self, ke_shape_set_2d set);
+
+        /**
+         * Gives up one reference to the set; the last one destroys it and frees its name. A body
+         * that was given the set keeps its fixtures.
+         * @return KE_OK, or KE_RESULT_NOT_FOUND for a set that does not exist.
+         */
+        ke_result (*release_shape_set)(struct ke_physics_2d *self, ke_shape_set_2d set);
+
+        /**
+         * Attaches every shape of the set to the body, each placed at its own offset.
+         * @param filter Layers the fixtures occupy and test against.
+         * @param contact_events Whether contacts of these fixtures are reported by `contacts`; a
+         *        contact is reported when either of its two sides opted in.
+         * @return KE_OK, or KE_RESULT_NOT_FOUND for a body or a set that does not exist.
+         */
+        ke_result (*add_shape_set)(struct ke_physics_2d *self, ke_body_2d body, ke_shape_set_2d set, ke_collision_filter_2d filter, bool contact_events);
+
+        /**
+         * Turns continuous collision detection on or off for the body, so it does not tunnel through
+         * thin shapes at speed. Bodies start with it off.
+         */
+        void (*set_body_continuous)(struct ke_physics_2d *self, ke_body_2d body, bool continuous);
+
+        /**
+         * Reads the contacts the last step produced, begin, end and impact, in the order they were
+         * found. They stay valid until the next step; reading does not consume them.
+         * @param out_events [out,array_of:capacity] Receives the contacts; may be NULL when @p capacity is zero.
+         * @param capacity Maximum number of contacts to write.
+         * @param out_count [out] Receives the number written, or the number needed when @p capacity is short.
+         * @return KE_OK, KE_RESULT_INVALID_ARGUMENT for a null out_count, or KE_RESULT_OUT_OF_MEMORY
+         *         when @p capacity is short, nothing written.
+         */
+        ke_result (*contacts)(struct ke_physics_2d *self, ke_contact_event_2d *out_events, uint32_t capacity, uint32_t *out_count);
 
         /**
          * Reads the body's current pose and motion.

@@ -48,14 +48,7 @@ public class Physics2DTests
     }
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
-    private static unsafe global::KernelEngine.Result.Native.Result MockAddBoxFixture(ke_physics_2d* self, Body2d id, System.Numerics.Vector2 h, System.Numerics.Vector2 o, float oa, float d, float f, float r, CollisionFilter2d* filter)
-    {
-        LastBodyId = id.Bits;
-        return global::KernelEngine.Result.Native.Result.Ok;
-    }
-
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
-    private static unsafe global::KernelEngine.Result.Native.Result MockAddCircleFixture(ke_physics_2d* self, Body2d id, float rad, System.Numerics.Vector2 o, float d, float f, float r, CollisionFilter2d* filter)
+    private static unsafe global::KernelEngine.Result.Native.Result MockAddShapeSet(ke_physics_2d* self, Body2d id, ShapeSet2d set, CollisionFilter2d filter, bool contactEvents)
     {
         LastBodyId = id.Bits;
         return global::KernelEngine.Result.Native.Result.Ok;
@@ -108,8 +101,7 @@ public class Physics2DTests
         ptr->step = &MockStep;
         ptr->create_body = &MockCreateBody;
         ptr->destroy_body = &MockDestroyBody;
-        ptr->add_box_fixture = &MockAddBoxFixture;
-        ptr->add_circle_fixture = &MockAddCircleFixture;
+        ptr->add_shape_set = &MockAddShapeSet;
         ptr->get_body_state = &MockGetBodyState;
         ptr->set_body_position = &MockSetBodyPosition;
         ptr->set_body_velocity = &MockSetBodyVelocity;
@@ -206,21 +198,11 @@ public class Physics2DTests
     }
 
     [Fact]
-    public unsafe void AddBoxFixture_CallsNative()
+    public unsafe void AddShapeSet_CallsNative()
     {
         var h = CreateMockHandle();
         IPhysics2D physics = new Physics2D(h);
-        physics.AddBoxFixture(new Body2d { Bits = 123 }, new System.Numerics.Vector2(1, 1), new System.Numerics.Vector2(0, 0), 0, 1f, 0.3f, 0f, default);
-        Assert.Equal(123u, LastBodyId);
-        NativeMemory.Free(h.@ref);
-    }
-
-    [Fact]
-    public unsafe void AddCircleFixture_CallsNative()
-    {
-        var h = CreateMockHandle();
-        IPhysics2D physics = new Physics2D(h);
-        physics.AddCircleFixture(new Body2d { Bits = 123 }, 1f, new System.Numerics.Vector2(0, 0), 1f, 0.3f, 0f, default);
+        physics.AddShapeSet(new Body2d { Bits = 123 }, new ShapeSet2d { Bits = 1 }, new CollisionFilter2d { Layer = 1, Mask = 1 }, false);
         Assert.Equal(123u, LastBodyId);
         NativeMemory.Free(h.@ref);
     }

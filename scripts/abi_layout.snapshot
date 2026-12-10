@@ -604,6 +604,23 @@ ke_body_2d size=4 align=4
 ke_collision_filter_2d size=8 align=4
   layer 0
   mask 4
+ke_shape_set_2d size=4 align=4
+  bits 0
+ke_shape_desc_2d size=40 align=4
+  kind 0
+  half_extents 4
+  radius 12
+  offset 16
+  angle 24
+  friction 28
+  bounciness 32
+  density 36
+ke_contact_event_2d size=24 align=4
+  kind 0
+  body_a 4
+  body_b 8
+  normal 12
+  approach_speed 20
 ke_body_state_2d size=24 align=4
   x 0
   y 4
@@ -611,20 +628,25 @@ ke_body_state_2d size=24 align=4
   velocity_x 12
   velocity_y 16
   angular_velocity 20
-ke_physics_2d size=104 align=8
+ke_physics_2d size=144 align=8
   handle 0
   set_gravity 8
   step 16
   create_body 24
   destroy_body 32
-  add_box_fixture 40
-  add_circle_fixture 48
-  get_body_state 56
-  set_body_position 64
-  set_body_velocity 72
-  apply_impulse 80
-  set_body_fixed_rotation 88
-  set_body_gravity_scale 96
+  create_shape_set 40
+  find_shape_set 48
+  retain_shape_set 56
+  release_shape_set 64
+  add_shape_set 72
+  set_body_continuous 80
+  contacts 88
+  get_body_state 96
+  set_body_position 104
+  set_body_velocity 112
+  apply_impulse 120
+  set_body_fixed_rotation 128
+  set_body_gravity_scale 136
 ke_physics_2d_handle size=16 align=8
   ref 0
   destroy 8

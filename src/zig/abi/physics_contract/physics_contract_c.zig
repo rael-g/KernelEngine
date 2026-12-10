@@ -15,12 +15,6 @@ pub const KE_COMPONENT_NAME_BODY2D = "body2d";
 /// The name the `collider2d` component is registered under.
 pub const KE_COMPONENT_NAME_COLLIDER2D = "collider2d";
 
-pub const ke_shape_kind_2d = c_uint;
-/// Axis-aligned box, sized by half_extents.
-pub const KE_SHAPE_KIND_2D_BOX: ke_shape_kind_2d = 0;
-/// Circle centered on the node, sized by radius.
-pub const KE_SHAPE_KIND_2D_CIRCLE: ke_shape_kind_2d = 1;
-
 /// A 2D rigid body. Holds the motion of its entity; its pose is the entity's
 /// ke_transform2d_component, which the body is created at, which moves it when written, and
 /// which the simulation writes each tick. The entity is the identity of the body: a caller never
@@ -49,7 +43,7 @@ pub const ke_body2d_component = extern struct {
 /// The fixture is attached by reconciling this component against the hierarchy. A caller never
 /// names a body.
 pub const ke_collider2d_component = extern struct {
-    kind: ke_shape_kind_2d = std.mem.zeroes(ke_shape_kind_2d),
+    kind: abi_physics.c.ke_shape_kind_2d = std.mem.zeroes(abi_physics.c.ke_shape_kind_2d),
     /// Half-width and half-height from the node's origin. Read for a box shape.
     half_extents: abi_math.c.ke_vec2 = @bitCast([_]std.meta.fields(abi_math.c.ke_vec2)[0].type{ 0.5, 0.5 }),
     /// Read for a circle shape.

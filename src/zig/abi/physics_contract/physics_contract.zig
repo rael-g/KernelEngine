@@ -14,11 +14,5 @@ pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
-pub const ShapeKind2d = enum(c.ke_shape_kind_2d) {
-    box = 0,
-    circle = 1,
-    _,
-};
-
 pub const Body2dComponent = c.ke_body2d_component;
 pub const Collider2dComponent = c.ke_collider2d_component;
