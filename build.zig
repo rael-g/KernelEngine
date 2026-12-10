@@ -1030,6 +1030,7 @@ pub fn build(b: *std.Build) void {
 
         const cdelta_headless_dir = b.pathJoin(&.{ root, "tests/integration/cdelta/pong_headless" });
         const cdelta_headless = ctx.cdelta("cdelta_pong_headless", "tests/integration/cdelta/pong_headless/PongHeadless.csproj");
+        cdelta_headless.step.dependOn(&cdelta_pong.step);
         cdelta_step.dependOn(&cdelta_headless.step);
         const cdelta_headless_files = [_]*std.Build.Step{
             &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ cdelta_headless_dir, "Project" }) }, "bin/cdelta_pong_headless_project/Project").step,
