@@ -71,7 +71,7 @@ extern "C"
     {
         KE_CONTACT_KIND_2D_BEGIN  = 0, /**< Two shapes started touching. */
         KE_CONTACT_KIND_2D_END    = 1, /**< Two shapes stopped touching. */
-        KE_CONTACT_KIND_2D_IMPACT = 2, /**< Two bodies began touching while closing at a speed worth reporting. */
+        KE_CONTACT_KIND_2D_IMPACT = 2, /**< Reported once for a contact that begins, when the bodies were closing along the normal, before the step, faster than the world's hit threshold. */
     } ke_contact_kind_2d;
 
     /**
@@ -83,7 +83,7 @@ extern "C"
         ke_body_2d         body_a;
         ke_body_2d         body_b;
         ke_vec2            normal;
-        /** Meters per second, the speed the bodies approached along the normal. Meaningful on an impact, zero otherwise. */
+        /** Meters per second, the speed the bodies approached along the normal before the step. Meaningful on an impact, zero otherwise. */
         float              approach_speed;
     } ke_contact_event_2d;
 

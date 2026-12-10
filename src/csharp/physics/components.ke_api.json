@@ -215,7 +215,7 @@
         {
           "name": "KE_CONTACT_KIND_2D_IMPACT",
           "value": 2,
-          "doc": "Two bodies began touching while closing at a speed worth reporting."
+          "doc": "Reported once for a contact that begins, when the bodies were closing along the normal, before the step, faster than the world\u0027s hit threshold."
         }
       ],
       "external": true
@@ -599,7 +599,7 @@
           "name": "approach_speed",
           "type": "float",
           "tags": [],
-          "doc": "Meters per second, the speed the bodies approached along the normal. Meaningful on an impact, zero otherwise."
+          "doc": "Meters per second, the speed the bodies approached along the normal before the step. Meaningful on an impact, zero otherwise."
         }
       ],
       "external": true

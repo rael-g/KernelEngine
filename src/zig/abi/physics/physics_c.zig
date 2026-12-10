@@ -33,7 +33,8 @@ pub const ke_contact_kind_2d = c_uint;
 pub const KE_CONTACT_KIND_2D_BEGIN: ke_contact_kind_2d = 0;
 /// Two shapes stopped touching.
 pub const KE_CONTACT_KIND_2D_END: ke_contact_kind_2d = 1;
-/// Two bodies began touching while closing at a speed worth reporting.
+/// Reported once for a contact that begins, when the bodies were closing along the normal,
+/// before the step, faster than the world's hit threshold.
 pub const KE_CONTACT_KIND_2D_IMPACT: ke_contact_kind_2d = 2;
 
 /// Opaque rigid-body handle owned by a ke_physics_2d instance. 0 is reserved as "invalid".
@@ -81,8 +82,8 @@ pub const ke_contact_event_2d = extern struct {
     body_a: ke_body_2d = std.mem.zeroes(ke_body_2d),
     body_b: ke_body_2d = std.mem.zeroes(ke_body_2d),
     normal: abi_math.c.ke_vec2 = std.mem.zeroes(abi_math.c.ke_vec2),
-    /// Meters per second, the speed the bodies approached along the normal. Meaningful on an impact,
-    /// zero otherwise.
+    /// Meters per second, the speed the bodies approached along the normal before the step.
+    /// Meaningful on an impact, zero otherwise.
     approach_speed: f32 = std.mem.zeroes(f32),
 };
 
