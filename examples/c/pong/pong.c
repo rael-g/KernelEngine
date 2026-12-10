@@ -21,15 +21,6 @@
 #define PONG_MAIN_SCENE "res://scenes/Main.scene.toml"
 #define PONG_LAUNCH_HINT "Press Space to launch"
 
-#define PONG_MATCH(S, F, FA, P, PA) \
-    FA(S, char, score_sound, KE_SOUND_MAX_PATH) \
-    F(S, float, score_volume) \
-    P(S, int32_t, left) \
-    P(S, int32_t, right) \
-    P(S, bool, serving)
-
-KE_STRUCT(pong_match, PONG_MATCH);
-
 static const pong_match pong_match_initial = { .score_volume = 1.0f, .serving = true };
 
 KE_FIELD_TABLE(pong_match, PONG_MATCH);
