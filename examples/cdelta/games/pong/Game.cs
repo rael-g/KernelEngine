@@ -49,6 +49,12 @@ internal struct ComponentFields3
 }
 
 [InlineArray(2)]
+internal struct PartSlots2
+{
+    public Ke.ke_part_slot Element;
+}
+
+[InlineArray(2)]
 internal struct ComponentFields2
 {
     public Ke.ke_component_field Element;
@@ -174,13 +180,13 @@ internal static unsafe class Pong
         while (ctx->next(ctx, &cursor))
         {
             var paddle = (Paddle*)cursor.fields;
-            var body = (Ke.ke_body2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_BODY2D);
+            var body = (Ke.ke_kinematic_body2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_KINEMATIC_BODY2D);
             var pose = (Ke.ke_transform2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
             float vy = ctx->axis(ctx, &paddle->MoveAction) * paddle->Speed;
             float maxY = FieldHalfHeight - WallHalfThickness - paddle->HalfHeight;
             if (vy > 0 && pose->position.y >= maxY) vy = 0;
             if (vy < 0 && pose->position.y <= -maxY) vy = 0;
-            body->velocity = new Ke.ke_vec2 { x = 0.0f, y = vy };
+            body->linear_velocity = new Ke.ke_vec2 { x = 0.0f, y = vy };
         }
         return Ke.ke_result.KE_OK;
     }
@@ -191,13 +197,13 @@ internal static unsafe class Pong
         while (ctx->next(ctx, &cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_body2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_BODY2D);
+            var body = (Ke.ke_rigidbody2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_RIGIDBODY2D);
             float dirX = ball->Serves % 2 == 0 ? 1.0f : -1.0f;
             ball->Serves++;
             float dirY = ((float)C.rand() / (float)C.RAND_MAX - 0.5f) * ServeSpread;
             float length = C.sqrtf(dirX * dirX + dirY * dirY);
-            body->velocity = new Ke.ke_vec2 { x = dirX / length * ball->InitialSpeed, y = dirY / length * ball->InitialSpeed };
-            ball->LastVelocity = body->velocity;
+            body->linear_velocity = new Ke.ke_vec2 { x = dirX / length * ball->InitialSpeed, y = dirY / length * ball->InitialSpeed };
+            ball->LastVelocity = body->linear_velocity;
         }
         return Ke.ke_result.KE_OK;
     }
@@ -209,10 +215,10 @@ internal static unsafe class Pong
         while (ctx->next(ctx, &cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_body2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_BODY2D);
+            var body = (Ke.ke_rigidbody2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_RIGIDBODY2D);
             var pose = (Ke.ke_transform2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
-            bool bounced = ball->LastVelocity.x != 0 && (body->velocity.x > 0) != (ball->LastVelocity.x > 0);
-            ball->LastVelocity = body->velocity;
+            bool bounced = ball->LastVelocity.x != 0 && (body->linear_velocity.x > 0) != (ball->LastVelocity.x > 0);
+            ball->LastVelocity = body->linear_velocity;
             if (bounced)
             {
                 Ke.ke_result played = Play(ctx, cursor.self, ball->HitSound, ball->HitVolume);
@@ -222,7 +228,7 @@ internal static unsafe class Pong
             bool leftScored = pose->position.x > FieldHalfWidth + GoalLineMargin;
             if (!leftScored && pose->position.x >= -FieldHalfWidth - GoalLineMargin) continue;
             pose->position = new Ke.ke_vec2 { x = 0.0f, y = 0.0f };
-            body->velocity = new Ke.ke_vec2 { x = 0.0f, y = 0.0f };
+            body->linear_velocity = new Ke.ke_vec2 { x = 0.0f, y = 0.0f };
             ball->LastVelocity = new Ke.ke_vec2 { x = 0.0f, y = 0.0f };
             var goal = new GoalScored { LeftScored = leftScored };
             Ke.ke_result raised = ctx->raise(ctx, game->GoalScored, &goal, (nuint)sizeof(GoalScored));
@@ -264,8 +270,23 @@ internal static unsafe class Pong
         return Ke.ke_result.KE_OK;
     }
 
-    public static Ke.ke_result Register(Ke.ke_node_types* types)
+    static Ke.ke_result MakeShape(Ke.ke_physics_2d* physics, byte* name, float halfWidth, float halfHeight, float friction)
     {
+        var shape = new Ke.ke_shape_desc_2d
+        {
+            kind = Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_BOX, half_extents = new Ke.ke_vec2 { x = halfWidth, y = halfHeight },
+            friction = friction, bounciness = 1.0f, density = 1.0f,
+        };
+        Ke.ke_shape_set_2d set = default;
+        return physics->create_shape_set(physics, name, &shape, 1, &set);
+    }
+
+    public static Ke.ke_result Register(Ke.ke_node_types* types, Ke.ke_physics_2d* physics)
+    {
+        Ke.ke_result shaped = MakeShape(physics, "pong.ball", 0.18f, 0.18f, 0.0f);
+        if (shaped == Ke.ke_result.KE_OK) shaped = MakeShape(physics, "pong.paddle", 0.15f, 0.9f, 0.3f);
+        if (shaped == Ke.ke_result.KE_OK) shaped = MakeShape(physics, "pong.wall", FieldHalfWidth, WallHalfThickness, 0.3f);
+        if (shaped != Ke.ke_result.KE_OK) return shaped;
         s_game.Types = types;
         Ke.ke_component_desc goalScored = new Ke.ke_component_desc { name = "pong.goal_scored", size = (nuint)sizeof(GoalScored), alignment = Ke.AlignOf<GoalScored>() };
         Ke.ke_component_desc serveRequested = new Ke.ke_component_desc { name = "pong.serve_requested", size = (nuint)sizeof(ServeRequested), alignment = Ke.AlignOf<ServeRequested>() };
@@ -310,14 +331,14 @@ internal static unsafe class Pong
             name = "pong.paddle", fields_size = (nuint)sizeof(Paddle), fields_alignment = Ke.AlignOf<Paddle>(),
             fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_paddleFields), field_count = 3,
             initial = Unsafe.AsPointer(ref s_paddleInitial), initial_size = (nuint)sizeof(Paddle),
-            with = Ke.Body2dNodeWith(), with_count = Ke.Body2dNodeWithCount(), fixed_update = &PaddleFixedUpdate, user_data = user,
+            with = Ke.KinematicBody2dNodeWith(), with_count = Ke.KinematicBody2dNodeWithCount(), fixed_update = &PaddleFixedUpdate, user_data = user,
         };
         descs[2] = new Ke.ke_node_type_desc
         {
             name = "pong.ball", fields_size = (nuint)sizeof(Ball), fields_alignment = Ke.AlignOf<Ball>(),
             fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_ballFields), field_count = 3,
             initial = Unsafe.AsPointer(ref s_ballInitial), initial_size = (nuint)sizeof(Ball),
-            with = Ke.Body2dNodeWith(), with_count = Ke.Body2dNodeWithCount(), fixed_update = &BallFixedUpdate,
+            with = Ke.Rigidbody2dNodeWith(), with_count = Ke.Rigidbody2dNodeWithCount(), fixed_update = &BallFixedUpdate,
             events = ballEvents, event_count = 1, on = &BallOn, user_data = user,
         };
         descs[3] = new Ke.ke_node_type_desc { name = "pong.scoreboard", events = boardEvents, event_count = 2, on = &ScoreboardOn, user_data = user };

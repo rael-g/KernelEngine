@@ -42,7 +42,7 @@ internal static unsafe class Program
     public static int s_rightNow;
     public static int s_scoresSeen;
     public static int s_failures;
-    public static Ke.ke_part_slot s_slot;
+    public static PartSlots2 s_slots;
     public static Ke.ke_part s_part;
 
     static void Die(byte* what, Ke.ke_result result)
@@ -72,7 +72,7 @@ internal static unsafe class Program
 
     static Ke.ke_result PongCreate(void* userData, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
     {
-        Ke.ke_result made = Pong.Register((Ke.ke_node_types*)slots[0].instances[0]);
+        Ke.ke_result made = Pong.Register((Ke.ke_node_types*)slots[0].instances[0], (Ke.ke_physics_2d*)slots[1].instances[0]);
         if (made == Ke.ke_result.KE_OK) *output = new Ke.ke_owner { @ref = Pong.State(), destroy = &PongRelease };
         return made;
     }
@@ -174,8 +174,9 @@ internal static unsafe class Program
         AddParts(a, Ke.ke_audio_miniaudio_parts(&count), count);
         count = 0;
         AddParts(a, Ke.ke_runner_headless_parts(&count), count);
-        s_slot = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
-        s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slot), slot_count = 1, create = &PongCreate };
+        s_slots[0] = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
+        s_slots[1] = new Ke.ke_part_slot { name = "physics", contract = "ke_physics_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
+        s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots), slot_count = 2, create = &PongCreate };
         Ke.ke_assembly* raw = AssemblyBridge.RawTable(a);
         Check("add_part", raw->add_part(raw, (Ke.ke_part*)Unsafe.AsPointer(ref s_part)));
 
