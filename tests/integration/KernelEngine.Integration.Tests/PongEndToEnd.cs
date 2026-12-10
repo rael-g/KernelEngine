@@ -2,6 +2,7 @@ using KernelEngine.Assembly.Templates;
 using KernelEngine.Ecs;
 using KernelEngine.Framework;
 using KernelEngine.Framework.Nodes;
+using KernelEngine.Physics;
 using KernelEngine.Schedule.Native;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -82,6 +83,7 @@ public class PongEndToEnd
         }).BuildServiceProvider();
         var host = services.GetRequiredService<KernelEngineHost>();
         host.Start();
+        Shapes.Create(services.GetRequiredKeyedService<IPhysics2D>("physics"));
         var nodes = services.GetRequiredService<NodeWorld>();
         nodes.RegisterEvent<GoalScored>();
         nodes.RegisterEvent<ServeRequested>();

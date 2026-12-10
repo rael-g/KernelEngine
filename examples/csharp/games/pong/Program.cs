@@ -1,6 +1,7 @@
 using KernelEngine;
 using KernelEngine.Assembly.Templates;
 using KernelEngine.Framework.Nodes;
+using KernelEngine.Physics;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,6 +14,8 @@ using var services = new ServiceCollection().AddDefaultKernelEngine(AppContext.B
 }).BuildServiceProvider();
 var host = services.GetRequiredService<KernelEngineHost>();
 host.Start();
+
+Shapes.Create(services.GetRequiredKeyedService<IPhysics2D>("physics"));
 
 var nodes = services.GetRequiredService<NodeWorld>();
 nodes.RegisterEvent<GoalScored>();

@@ -7,7 +7,7 @@ namespace Pong;
 
 /// <summary>A paddle: moves up and down along its action's axis, kept inside the walls.</summary>
 [NodeType("pong.paddle")]
-partial class Paddle : Body2D
+partial class Paddle : KinematicBody
 {
     const float FieldHalfHeight = 4.5f;
     const float WallHalfThickness = 0.25f;
@@ -33,6 +33,6 @@ partial class Paddle : Body2D
         var maxY = FieldHalfHeight - WallHalfThickness - HalfHeight;
         if (vy > 0 && Transform2D.Position.Y >= maxY) vy = 0;
         if (vy < 0 && Transform2D.Position.Y <= -maxY) vy = 0;
-        Body.Velocity = new Vector2(0.0f, vy);
+        Body.LinearVelocity = new Vector2(0.0f, vy);
     }
 }

@@ -8,7 +8,7 @@ namespace Pong;
 
 /// <summary>The ball: served when the match asks, bounces with a sound, and reports a goal past a goal line.</summary>
 [NodeType("pong.ball")]
-partial class Ball : Body2D
+partial class Ball : RigidBody
 {
     const float FieldHalfWidth = 8.0f;
     const float GoalLineMargin = 0.5f;
@@ -43,20 +43,20 @@ partial class Ball : Body2D
         var dirX = Serves % 2 == 0 ? 1.0f : -1.0f;
         var dirY = (new Random(SpreadSeed + Serves).NextSingle() - 0.5f) * ServeSpread;
         Serves++;
-        Body.Velocity = Vector2.Normalize(new Vector2(dirX, dirY)) * InitialSpeed;
-        LastVelocity = Body.Velocity;
+        Body.LinearVelocity = Vector2.Normalize(new Vector2(dirX, dirY)) * InitialSpeed;
+        LastVelocity = Body.LinearVelocity;
     }
 
     void FixedUpdate()
     {
-        var bounced = LastVelocity.X != 0 && (Body.Velocity.X > 0) != (LastVelocity.X > 0);
-        LastVelocity = Body.Velocity;
+        var bounced = LastVelocity.X != 0 && (Body.LinearVelocity.X > 0) != (LastVelocity.X > 0);
+        LastVelocity = Body.LinearVelocity;
         if (bounced) Spawn(AudioComponentsConstants.ComponentNameSound, "Sound", Sounds.Once(HitSound, HitVolume));
 
         var leftScored = Transform2D.Position.X > FieldHalfWidth + GoalLineMargin;
         if (!leftScored && Transform2D.Position.X >= -FieldHalfWidth - GoalLineMargin) return;
         Transform2D.Position = Vector2.Zero;
-        Body.Velocity = Vector2.Zero;
+        Body.LinearVelocity = Vector2.Zero;
         LastVelocity = Vector2.Zero;
         Raise(new GoalScored { LeftScored = leftScored });
     }

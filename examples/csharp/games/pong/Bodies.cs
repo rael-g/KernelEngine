@@ -4,22 +4,28 @@ using KernelEngine.Physics;
 
 namespace Pong;
 
-/// <summary>A node carrying <c>transform2d</c>.</summary>
-abstract class Node2D : Node
+/// <summary>A rigidbody node: <c>rigidbody2d</c> and the <c>transform2d</c> it moves.</summary>
+abstract class RigidBody : Node
 {
     /// <summary>The <c>transform2d</c> of the node a behaviour is visiting.</summary>
     protected ref Transform2DComponent Transform2D => ref Component<Transform2DComponent>(SpatialConstants.ComponentNameTransform2D);
 
+    /// <summary>The <c>rigidbody2d</c> of the node a behaviour is visiting.</summary>
+    protected ref Rigidbody2DComponent Body => ref Component<Rigidbody2DComponent>(PhysicsComponentsConstants.ComponentNameRigidbody2D);
+
     /// <inheritdoc/>
-    protected override IEnumerable<NodeWith> With => [.. base.With, NodeWith.Of(Spatial.Transform2DComponentDesc, SpatialNodeTypes.Transform2DNodeInitial)];
+    protected override IEnumerable<NodeWith> With => [.. base.With, .. PhysicsNodeTypes.Rigidbody2DNodeWith];
 }
 
-/// <summary>A node carrying <c>transform2d</c> and <c>body2d</c>.</summary>
-abstract class Body2D : Node2D
+/// <summary>A kinematic body node: <c>kinematic_body2d</c> and the <c>transform2d</c> it moves.</summary>
+abstract class KinematicBody : Node
 {
-    /// <summary>The <c>body2d</c> of the node a behaviour is visiting.</summary>
-    protected ref Body2DComponent Body => ref Component<Body2DComponent>(PhysicsComponentsConstants.ComponentNameBody2D);
+    /// <summary>The <c>transform2d</c> of the node a behaviour is visiting.</summary>
+    protected ref Transform2DComponent Transform2D => ref Component<Transform2DComponent>(SpatialConstants.ComponentNameTransform2D);
+
+    /// <summary>The <c>kinematic_body2d</c> of the node a behaviour is visiting.</summary>
+    protected ref KinematicBody2DComponent Body => ref Component<KinematicBody2DComponent>(PhysicsComponentsConstants.ComponentNameKinematicBody2D);
 
     /// <inheritdoc/>
-    protected override IEnumerable<NodeWith> With => [.. base.With, NodeWith.Of(PhysicsComponents.Body2DComponentDesc, PhysicsNodeTypes.Body2DNodeInitial)];
+    protected override IEnumerable<NodeWith> With => [.. base.With, .. PhysicsNodeTypes.KinematicBody2DNodeWith];
 }

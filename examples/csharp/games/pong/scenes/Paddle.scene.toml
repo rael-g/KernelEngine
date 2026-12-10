@@ -4,16 +4,8 @@ version = 2
 [[entity]]
 name = "Root"
 type = "pong.paddle"
-[entity.body2d]
-type = "kinematic"
-
-[[entity]]
-name   = "Shape"
-parent = "Root"
-type   = "collider2d"
-[entity.collider2d]
-half_extents = [0.15, 0.9]
-restitution  = 1.0
+[entity.kinematic_body2d]
+shapes = "pong.paddle"
 
 [[entity]]
 name   = "Visual"
