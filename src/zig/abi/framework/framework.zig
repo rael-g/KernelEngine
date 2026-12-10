@@ -146,6 +146,13 @@ pub const NodeCtx = struct {
                     return abi_result.c.KE_OK;
                 }
             }.call,
+            .raise_to = &struct {
+                fn call(self: ?*c.ke_node_ctx, a0: c.ke_component_id, a1: c.ke_entity, a2: ?*const anyopaque, a3: usize) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.raiseTo(state, a0, a1, a2, a3) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
         };
     }
 
@@ -262,6 +269,12 @@ pub const NodeCtx = struct {
         return written;
     }
 
+    /// Records data as an event of type event addressed to node: only that node is paired with it by
+    /// an `on` behaviour. Delivered and gone as `raise` says.
+    pub fn raiseTo(self: NodeCtx, event: c.ke_component_id, node: c.ke_entity, data: ?*const anyopaque, size: usize) Error!void {
+        try checkResult(self.ptr.raise_to.?(self.ptr, event, node, data, size));
+    }
+
 };
 
 pub const NodeTypes = struct {
@@ -327,6 +340,13 @@ pub const NodeTypes = struct {
                     return T.carries(state, a0, a1);
                 }
             }.call,
+            .raise = &struct {
+                fn call(self: ?*c.ke_node_types, a0: ?*abi_ecs.c.ke_ecs_commands, a1: c.ke_component_id, a2: c.ke_entity, a3: ?*const anyopaque, a4: usize) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.raise(state, a0, a1, a2, a3, a4) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
         };
     }
 
@@ -378,6 +398,12 @@ pub const NodeTypes = struct {
     /// Whether a node of type carries component: its fields or one its type names in `with`.
     pub fn carries(self: NodeTypes, @"type": c.ke_component_id, component: c.ke_component_id) bool {
         return self.ptr.carries.?(self.ptr, @"type", component);
+    }
+
+    /// Records data as an event of type event into commands, for a system that is not a behaviour;
+    /// delivered as `ke_node_ctx.raise_to` says.
+    pub fn raise(self: NodeTypes, commands: ?*abi_ecs.c.ke_ecs_commands, event: c.ke_component_id, target: c.ke_entity, data: ?*const anyopaque, size: usize) Error!void {
+        try checkResult(self.ptr.raise.?(self.ptr, commands, event, target, data, size));
     }
 
 };

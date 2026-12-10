@@ -335,6 +335,18 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         }
     }
 
+    /// <summary>Records data as an event of type event addressed to node: only that node is paired with it by an `on` behaviour. Delivered and gone as `raise` says.</summary>
+    /// <param name="node">The addressee; KE_ENTITY_INVALID addresses every node, as `raise` does.</param>
+    /// <param name="data">Copied.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    public void RaiseTo<TData>(ComponentId @event, Entity node, in TData data) where TData : unmanaged
+    {
+        fixed (TData* dataPtr = &data)
+        {
+            NativeResult.ThrowIfFailed(Handle->raise_to(Handle, @event, node, (void*)dataPtr, (nuint)sizeof(TData)), "raise_to");
+        }
+    }
+
     /// <summary>Releases the native nodectx.</summary>
     public void Dispose()
     {

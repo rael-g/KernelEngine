@@ -781,6 +781,20 @@
         }
       ],
       "external": true
+    },
+    {
+      "name": "ke_event_target_component",
+      "doc": "The node an event is addressed to, beside the event\u0027s own component on the event\u0027s entity. An event with no node here is delivered to every node of the types that handle it.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "node",
+          "type": "ke_entity",
+          "tags": [],
+          "doc": "KE_ENTITY_INVALID addresses every node."
+        }
+      ],
+      "external": true
     }
   ],
   "vtables": [

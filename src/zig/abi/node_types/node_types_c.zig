@@ -158,6 +158,9 @@ pub const ke_node_ctx = extern struct {
     find_type: ?*const fn (?*ke_node_ctx, ?[*:0]const u8, ?*ke_component_id) callconv(.c) abi_result.c.ke_result = null,
     /// The id of the component registered under name, as the node types' find_component answers it.
     find_component: ?*const fn (?*ke_node_ctx, ?[*:0]const u8, ?*ke_component_id) callconv(.c) abi_result.c.ke_result = null,
+    /// Records data as an event of type event addressed to node: only that node is paired with it by
+    /// an `on` behaviour. Delivered and gone as `raise` says.
+    raise_to: ?*const fn (?*ke_node_ctx, ke_component_id, ke_entity, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
 };
 
 /// Node types and the events between them: each behaviour of a registered type runs as a system
@@ -184,6 +187,9 @@ pub const ke_node_types = extern struct {
     initial: ?*const fn (?*ke_node_types, ke_component_id, ke_component_id) callconv(.c) ?*const anyopaque = null,
     /// Whether a node of type carries component: its fields or one its type names in `with`.
     carries: ?*const fn (?*ke_node_types, ke_component_id, ke_component_id) callconv(.c) bool = null,
+    /// Records data as an event of type event into commands, for a system that is not a behaviour;
+    /// delivered as `ke_node_ctx.raise_to` says.
+    raise: ?*const fn (?*ke_node_types, ?*abi_ecs.c.ke_ecs_commands, ke_component_id, ke_entity, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
 };
 
 pub const ke_node_types_handle = extern struct {

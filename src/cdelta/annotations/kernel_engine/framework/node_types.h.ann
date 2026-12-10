@@ -19,6 +19,7 @@ ke_node_ctx.find_type.name ann.text
 ke_node_ctx.find_type.out_type ann.out
 ke_node_ctx.find_component.name ann.text
 ke_node_ctx.find_component.out_component ann.out
+ke_node_ctx.raise_to.data ann.sequence(count: size)
 ke_node_type_desc.name ann.text
 ke_node_type_desc.fields_size ann.default(value: 0)
 ke_node_type_desc.fields_alignment ann.default(value: 0)
@@ -38,4 +39,5 @@ ke_node_types.find_type.out_type ann.out
 ke_node_types.find_component.name ann.text
 ke_node_types.find_component.out_component ann.out
 ke_node_types.initial ann.borrowed(scope: owner)
+ke_node_types.raise.data ann.sequence(count: size)
 ke_node_types_handle ann.owner(value: ref, release: destroy)

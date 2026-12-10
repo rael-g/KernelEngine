@@ -39,4 +39,7 @@ public unsafe partial struct ke_node_types
 
     [NativeTypeName("bool (*)(struct ke_node_types *, ke_component_id, ke_component_id)")]
     public delegate* unmanaged[Cdecl]<ke_node_types*, global::KernelEngine.Ecs.ComponentId, global::KernelEngine.Ecs.ComponentId, bool> carries;
+
+    [NativeTypeName("ke_result (*)(struct ke_node_types *, ke_ecs_commands *, ke_component_id, ke_entity, const void *, size_t)")]
+    public delegate* unmanaged[Cdecl]<ke_node_types*, KernelEngine.Ecs.Native.ke_ecs_commands*, global::KernelEngine.Ecs.ComponentId, global::KernelEngine.Ecs.Entity, void*, nuint, KernelEngine.Result.Native.Result> raise;
 }

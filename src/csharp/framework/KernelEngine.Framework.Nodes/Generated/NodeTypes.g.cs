@@ -551,6 +551,19 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
         return Handle->carries(Handle, type, component);
     }
 
+    /// <summary>Records data as an event of type event into commands, for a system that is not a behaviour; delivered as `ke_node_ctx.raise_to` says.</summary>
+    /// <param name="commands">The queue the event is recorded into.</param>
+    /// <param name="target">The addressee; KE_ENTITY_INVALID addresses every node.</param>
+    /// <param name="data">Copied.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    public void Raise<TData>(IEcsCommands commands, ComponentId @event, Entity target, in TData data) where TData : unmanaged
+    {
+        fixed (TData* dataPtr = &data)
+        {
+            NativeResult.ThrowIfFailed(DrainRaised(Handle->raise(Handle, ((INativeEcsCommands)commands).Native, @event, target, (void*)dataPtr, (nuint)sizeof(TData))), "raise");
+        }
+    }
+
     /// <summary>Releases the native nodetypes.</summary>
     public void Dispose()
     {

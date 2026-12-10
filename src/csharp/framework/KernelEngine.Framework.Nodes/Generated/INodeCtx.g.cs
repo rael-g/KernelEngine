@@ -71,4 +71,9 @@ public interface INodeCtx : IDisposable
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     ComponentId FindComponent(string name);
+    /// <summary>Records data as an event of type event addressed to node: only that node is paired with it by an `on` behaviour. Delivered and gone as `raise` says.</summary>
+    /// <param name="node">The addressee; KE_ENTITY_INVALID addresses every node, as `raise` does.</param>
+    /// <param name="data">Copied.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    void RaiseTo<TData>(ComponentId @event, Entity node, in TData data) where TData : unmanaged;
 }

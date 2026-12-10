@@ -183,6 +183,13 @@ extern "C"
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p name; KE_RESULT_NOT_FOUND for a
         ///         name no component was registered under.
         ke_result (*find_component)(ke_node_ctx *self, const char *name, ke_component_id *out_component);
+
+        /// Records @p data as an event of type @p event addressed to @p node: only that node is
+        /// paired with it by an `on` behaviour. Delivered and gone as `raise` says.
+        /// @param node The addressee; KE_ENTITY_INVALID addresses every node, as `raise` does.
+        /// @param data [bytes_of:size] Copied.
+        /// @return As `raise`.
+        ke_result (*raise_to)(ke_node_ctx *self, ke_component_id event, ke_entity node, const void *data, size_t size);
     };
 
     /// [bag] A node type: its name, its own fields, the components its nodes also carry, and its
@@ -304,6 +311,15 @@ extern "C"
         /// `with`.
         /// @return false for a type never registered.
         bool (*carries)(struct ke_node_types *self, ke_component_id type, ke_component_id component);
+
+        /// Records @p data as an event of type @p event into @p commands, for a system that is not
+        /// a behaviour; delivered as `ke_node_ctx.raise_to` says.
+        /// @param commands The queue the event is recorded into.
+        /// @param target The addressee; KE_ENTITY_INVALID addresses every node.
+        /// @param data [bytes_of:size] Copied.
+        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for null commands or a size that is not the
+        ///         event's; KE_RESULT_NOT_FOUND for an event never registered; or the queue's code.
+        ke_result (*raise)(struct ke_node_types *self, ke_ecs_commands *commands, ke_component_id event, ke_entity target, const void *data, size_t size);
     } ke_node_types;
 
     /// [owner]

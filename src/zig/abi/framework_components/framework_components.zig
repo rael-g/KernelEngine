@@ -13,3 +13,4 @@ const resultOf = abi_result.resultOf;
 
 pub const HierarchyComponent = c.ke_hierarchy_component;
 pub const NameComponent = c.ke_name_component;
+pub const EventTargetComponent = c.ke_event_target_component;

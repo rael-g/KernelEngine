@@ -2476,6 +2476,42 @@
             }
           ],
           "receiver": "ke_node_ctx *"
+        },
+        {
+          "name": "raise_to",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Records data as an event of type event addressed to node: only that node is paired with it by an \u0060on\u0060 behaviour. Delivered and gone as \u0060raise\u0060 says.",
+          "return_doc": "As \u0060raise\u0060.",
+          "params": [
+            {
+              "name": "event",
+              "type": "ke_component_id",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "node",
+              "type": "ke_entity",
+              "tags": [],
+              "doc": "The addressee; KE_ENTITY_INVALID addresses every node, as \u0060raise\u0060 does."
+            },
+            {
+              "name": "data",
+              "type": "const void *",
+              "tags": [
+                "bytes_of:size"
+              ],
+              "doc": "Copied."
+            },
+            {
+              "name": "size",
+              "type": "size_t",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "ke_node_ctx *"
         }
       ],
       "external": true
@@ -2697,6 +2733,48 @@
             {
               "name": "component",
               "type": "ke_component_id",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_node_types *"
+        },
+        {
+          "name": "raise",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Records data as an event of type event into commands, for a system that is not a behaviour; delivered as \u0060ke_node_ctx.raise_to\u0060 says.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for null commands or a size that is not the event\u0027s; KE_RESULT_NOT_FOUND for an event never registered; or the queue\u0027s code.",
+          "params": [
+            {
+              "name": "commands",
+              "type": "ke_ecs_commands *",
+              "tags": [],
+              "doc": "The queue the event is recorded into."
+            },
+            {
+              "name": "event",
+              "type": "ke_component_id",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "target",
+              "type": "ke_entity",
+              "tags": [],
+              "doc": "The addressee; KE_ENTITY_INVALID addresses every node."
+            },
+            {
+              "name": "data",
+              "type": "const void *",
+              "tags": [
+                "bytes_of:size"
+              ],
+              "doc": "Copied."
+            },
+            {
+              "name": "size",
+              "type": "size_t",
               "tags": [],
               "doc": null
             }

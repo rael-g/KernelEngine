@@ -1074,7 +1074,7 @@ ke_node_type_desc size=136 align=8
   event_count 112
   on 120
   user_data 128
-ke_node_ctx size=168 align=8
+ke_node_ctx size=176 align=8
   handle 0
   commands 8
   next 16
@@ -1096,7 +1096,8 @@ ke_node_ctx size=168 align=8
   axis_named 144
   find_type 152
   find_component 160
-ke_node_types size=64 align=8
+  raise_to 168
+ke_node_types size=72 align=8
   handle 0
   register_type 8
   register_event 16
@@ -1105,6 +1106,7 @@ ke_node_types size=64 align=8
   find_component 40
   initial 48
   carries 56
+  raise 64
 ke_node_types_handle size=16 align=8
   ref 0
   destroy 8
