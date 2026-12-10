@@ -356,7 +356,7 @@ static int verify_physics(void)
     bool falls = frames_seen > FALL_CHECK_FRAME;
     if (falls)
     {
-        float t = (float)(samples[FALL_CHECK_FRAME].steps - 1) * FIXED_DT;
+        float t = (float)samples[FALL_CHECK_FRAME].steps * FIXED_DT;
         float expected = FREE_START_Y - 0.5f * GRAVITY * t * t;
         falls = fabsf(samples[FALL_CHECK_FRAME].free_y - expected) < 0.5f && fabsf(samples[FALL_CHECK_FRAME].free_vy + GRAVITY * t) < TOLERANCE;
     }
