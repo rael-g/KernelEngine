@@ -1,1 +1,29 @@
+ke_render_service ann.table(self: self)
+ke_render_service.handle ann.hidden
+ke_render_service.begin_frame.out_view ann.out
+ke_render_service.upload_mesh.key ann.text
+ke_render_service.upload_mesh.vertices ann.sequence(count: vertex_count)
+ke_render_service.upload_mesh.indices ann.sequence(count: index_count)
+ke_render_service.upload_mesh.out_mesh ann.out
+ke_render_service.mesh_buffers.out_vbo ann.out
+ke_render_service.mesh_buffers.out_ibo ann.out
+ke_render_service.mesh_buffers.out_index_count ann.out
+ke_render_service.upload_texture.key ann.text
+ke_render_service.upload_texture.rgba ann.sequence(count: rgba_size)
+ke_render_service.upload_texture.out_texture ann.out
+ke_render_service.create_material.key ann.text
+ke_render_service.create_material.shader ann.text ann.optional
+ke_render_service.create_material.out_material ann.out
+ke_render_service.upload_cubemap.key ann.text
+ke_render_service.upload_cubemap.faces ann.sequence(count: faces_size)
+ke_render_service.upload_cubemap.out_cubemap ann.out
+ke_render_service.backbuffer_size.out_w ann.out
+ke_render_service.backbuffer_size.out_h ann.out
+ke_render_service.try_get_mesh.key ann.text
+ke_render_service.try_get_mesh.out ann.out
+ke_render_service.try_get_texture.key ann.text
+ke_render_service.try_get_texture.out ann.out
+ke_render_service.try_get_material.key ann.text
+ke_render_service.try_get_material.out ann.out
+ke_render_service.load_shader.out_module ann.out
 ke_render_service_handle ann.owner(value: ref, release: destroy)

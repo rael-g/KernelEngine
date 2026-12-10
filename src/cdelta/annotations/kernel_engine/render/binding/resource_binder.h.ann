@@ -1,2 +1,13 @@
 ke_render_shader_layout_desc.hints ann.sequence(count: hint_count)
+ke_render_resource_binder ann.table(self: self)
+ke_render_resource_binder.handle ann.hidden
+ke_render_resource_binder.create_shader_layout.out_layout ann.out
+ke_render_resource_binder.pipeline_layouts.out_layouts ann.out ann.sequence(count: capacity)
+ke_render_resource_binder.pipeline_layouts.out_count ann.out
+ke_render_resource_binder.create_set.block ann.text ann.optional
+ke_render_resource_binder.create_set.label ann.text ann.optional
+ke_render_resource_binder.create_set.bindings ann.sequence(count: binding_count)
+ke_render_resource_binder.create_set.out_set ann.out
+ke_render_resource_binder.bind_render_set.dynamic_offsets ann.sequence(count: dynamic_offset_count)
+ke_render_resource_binder.create_material.out_material ann.out
 ke_render_resource_binder_handle ann.owner(value: ref, release: destroy)

@@ -1,1 +1,9 @@
+ke_scene_tree ann.table(self: self)
+ke_scene_tree.handle ann.hidden
+ke_scene_tree.create_node.name ann.text
+ke_scene_tree.create_node.out_node ann.out
+ke_scene_tree.create_node_deferred.name ann.text
+ke_scene_tree.create_node_deferred.out_node ann.out
+ke_scene_tree.find_node.name_or_path ann.text
+ke_scene_tree.children_first.out_nodes ann.out ann.sequence(count: capacity)
 ke_scene_tree_handle ann.owner(value: ref, release: destroy)

@@ -1,1 +1,2 @@
+ke_job_system_enki_parts ann.borrowed(scope: owner, param: out_count)
 ke_job_system_enki_parts.out_count ann.out

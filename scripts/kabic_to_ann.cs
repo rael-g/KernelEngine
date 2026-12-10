@@ -28,6 +28,8 @@ if (outDir is null || includes.Count == 0 || headers.Count == 0)
 }
 
 var skipped = new SortedDictionary<string, int>(StringComparer.Ordinal);
+var tablesOfThread = new ThreadLocal<HashSet<string>>(() => []);
+var contextAt = new System.Collections.Concurrent.ConcurrentDictionary<string, int>();
 var written = 0;
 Parallel.ForEach(headers, new ParallelOptions { MaxDegreeOfParallelism = 4 }, header =>
 {
@@ -60,7 +62,22 @@ List<string> Convert(string header)
     var bytes = File.ReadAllText(header);
     var lines = new List<string>();
     string? file = null;
-    var callbacks = new Dictionary<string, List<string>>();
+    string? seen = null;
+    tablesOfThread.Value = ast["inner"]!.AsArray().OfType<JsonObject>()
+        .Where(n => n["kind"]?.GetValue<string>() == "RecordDecl" && n["name"] is not null && n["completeDefinition"]?.GetValue<bool>() == true && IsTable(n))
+        .Select(n => n["name"]!.GetValue<string>()).ToHashSet();
+    foreach (var typedef in ast["inner"]!.AsArray().OfType<JsonObject>())
+    {
+        seen = FileOf(typedef) ?? seen;
+        if (typedef["kind"]?.GetValue<string>() != "TypedefDecl" || seen is null) continue;
+        var typedefName = typedef["name"]!.GetValue<string>();
+        var typedefTarget = typedef["type"]?["qualType"]?.GetValue<string>() ?? "";
+        if (!typedefTarget.Contains("(*)", StringComparison.Ordinal) || contextAt.ContainsKey(typedefName)) continue;
+        var (_, _, typedefDocs, _, _) = Doc(typedef);
+        var typedefNames = ParameterNames(typedef, File.ReadAllText(seen), typedefName, SplitParameters(typedefTarget).Count);
+        var at = typedefNames.FindIndex(n => typedefDocs.TryGetValue(n, out var t) && t.Contains("context"));
+        if (at >= 0) contextAt[typedefName] = at;
+    }
     foreach (var node in ast["inner"]!.AsArray().OfType<JsonObject>())
     {
         file = FileOf(node) ?? file;
@@ -100,15 +117,58 @@ void Function(List<string> lines, JsonObject node, string name)
     var (summaryTags, _, paramDocs, returnTags, _) = Doc(node);
     var parameters = (node["inner"] as JsonArray ?? []).OfType<JsonObject>().Where(c => c["kind"]?.GetValue<string>() == "ParmVarDecl").ToList();
     var names = parameters.Select((p, i) => p["name"]?.GetValue<string>() ?? i.ToString()).ToList();
-    var found = Annotations(returnTags.Concat(summaryTags).ToList(), names, names, "return");
+    var types = parameters.Select(p => p["type"]?["qualType"]?.GetValue<string>() ?? "").ToList();
+    var found = Annotations(returnTags.Concat(summaryTags).ToList(), names, names, "return", "", names.FirstOrDefault());
     if (found.Count > 0) lines.Add($"{name} {string.Join(' ', found)}");
-    foreach (var (parameter, index) in names.Select((p, i) => (p, i)))
-    {
-        var tags = paramDocs.TryGetValue(parameter, out var d) ? d : [];
-        var parameterNote = Annotations(tags, names, names, "param");
-        if (parameterNote.Count > 0) lines.Add($"{name}.{parameter} {string.Join(' ', parameterNote)}");
-    }
+    ParameterLines(lines, name, names, types, paramDocs, false, names.FirstOrDefault());
 }
+
+void ParameterLines(List<string> lines, string key, List<string> names, List<string> types, Dictionary<string, List<string>> docs, bool callback, string? self)
+{
+    List<string> TagsOf(int i) => docs.TryGetValue(names[i], out var d) ? d : [];
+    var contexts = new Dictionary<int, (int Callback, int Index, string Scope)>();
+    for (var i = 0; i < names.Count; i++)
+    {
+        var tags = TagsOf(i);
+        var closure = tags.FirstOrDefault(t => t.StartsWith("closure:", StringComparison.Ordinal));
+        int target = -1;
+        var scope = "call";
+        if (closure is not null) target = names.IndexOf(closure["closure:".Length..].Trim());
+        else if (tags.Contains("callback") && self is null)
+        {
+            target = Enumerable.Range(i + 1, names.Count - i - 1).FirstOrDefault(j => TagsOf(j).Contains("context"), -1);
+            scope = "owner";
+        }
+        if (target < 0) continue;
+        var typeName = Regex.Replace(types[i], @"\bconst\b|\s", "");
+        if (contextAt.TryGetValue(typeName, out var at)) contexts[target] = (i, at, scope);
+        else Skip("closure-without-callback-type");
+    }
+    var all = new List<List<string>>();
+    for (var i = 0; i < names.Count; i++)
+    {
+        var found = Annotations(TagsOf(i), names, names, "param", types[i], self, callback);
+        if (contexts.TryGetValue(i, out var c)) found.Add($"ann.context(callback: {Name(names, c.Callback)}, index: {c.Index}, scope: {c.Scope})");
+        all.Add(found);
+    }
+    var trailing = true;
+    for (var i = names.Count - 1; i >= 0; i--)
+    {
+        var hasDefault = all[i].Any(a => a.StartsWith("ann.default", StringComparison.Ordinal));
+        if (!hasDefault) trailing = false;
+        else if (!trailing && !callback)
+        {
+            all[i].RemoveAll(a => a.StartsWith("ann.default", StringComparison.Ordinal));
+            Skip("default-before-required");
+        }
+    }
+    for (var i = 0; i < names.Count; i++)
+        if (all[i].Count > 0) lines.Add($"{key}.{(callback || IsPositional(names[i]) ? i.ToString() : names[i])} {string.Join(' ', all[i])}");
+}
+
+string Name(List<string> names, int i) => IsPositional(names[i]) ? i.ToString() : names[i];
+
+bool IsPositional(string name) => Regex.IsMatch(name, @"^\d+$");
 
 void Typedef(List<string> lines, JsonObject node, string name, string text)
 {
@@ -119,16 +179,11 @@ void Typedef(List<string> lines, JsonObject node, string name, string text)
         lines.Add($"{name} ann.id");
         summaryTags = summaryTags.Where(t => t != "id").ToList();
     }
-    foreach (var tag in summaryTags) Skip(tag);
+    foreach (var tag in summaryTags.Where(t => t is not ("interface" or "owner"))) Skip(tag);
     if (!target.Contains("(*)", StringComparison.Ordinal)) return;
     var types = SplitParameters(target);
     var names = ParameterNames(node, text, name, types.Count);
-    foreach (var (parameter, index) in names.Select((p, i) => (p, i)))
-    {
-        var tags = paramDocs.TryGetValue(parameter, out var d) ? d : [];
-        var found = Annotations(tags, names, names, "param");
-        if (found.Count > 0) lines.Add($"{name}.{index} {string.Join(' ', found)}");
-    }
+    ParameterLines(lines, name, names, types, paramDocs, true, null);
 }
 
 void Record(List<string> lines, JsonObject node, string name, string text)
@@ -136,55 +191,57 @@ void Record(List<string> lines, JsonObject node, string name, string text)
     var (structTags, _, _, _, _) = Doc(node);
     var fields = (node["inner"] as JsonArray ?? []).OfType<JsonObject>().Where(c => c["kind"]?.GetValue<string>() == "FieldDecl").ToList();
     var fieldNames = fields.Select(f => f["name"]?.GetValue<string>() ?? "").ToList();
-    foreach (var tag in structTags)
+    var isSlot = fields.Select(f => (f["type"]?["qualType"]?.GetValue<string>() ?? "").Contains("(*)", StringComparison.Ordinal)).ToList();
+    var table = IsTable(node);
+    var owner = fieldNames.Contains("ref") && fieldNames.Contains("destroy") && fieldNames.Count == 2;
+    if (owner && (structTags.Contains("owner") || name.EndsWith("_handle", StringComparison.Ordinal) || name == "ke_owner")) lines.Add($"{name} ann.owner(value: ref, release: destroy)");
+    if (!table && isSlot.Contains(true))
+        Console.Error.WriteLine($"not a table: {name} has data fields {string.Join(", ", fields.Where((f, i) => !isSlot[i]).Select(f => f["name"]?.GetValue<string>()))}");
+    var self = table ? SelfOf(fields, text) ?? "self" : null;
+    foreach (var tag in structTags.Where(t => t is not ("owner" or "interface"))) Skip(tag);
+    if (table)
     {
-        switch (tag)
-        {
-            case "owner" when fieldNames.Contains("ref") && fieldNames.Contains("destroy"):
-                lines.Add($"{name} ann.owner(value: ref, release: destroy)");
-                break;
-            case "interface":
-                var self = SelfOf(fields, text) ?? "self";
-                lines.Add($"{name} ann.table(self: {self})");
-                if (fieldNames.Contains("handle")) lines.Add($"{name}.handle ann.hidden");
-                break;
-            default:
-                Skip(tag);
-                break;
-        }
+        lines.Add($"{name} ann.table(self: {self})");
+        if (fieldNames.Contains("handle")) lines.Add($"{name}.handle ann.hidden");
     }
-    foreach (var field in fields)
+    foreach (var (field, index) in fields.Select((f, i) => (f, i)))
     {
         var fieldName = field["name"]?.GetValue<string>() ?? "";
         var qual = field["type"]?["qualType"]?.GetValue<string>() ?? "";
         var (tags, _, paramDocs, returnTags, _) = Doc(field);
-        var isSlot = qual.Contains("(*)", StringComparison.Ordinal);
         List<string> parameters = [];
-        if (isSlot)
+        List<string> types = [];
+        if (isSlot[index])
         {
-            var types = SplitParameters(qual);
+            types = SplitParameters(qual);
             parameters = ParameterNames(field, text, fieldName, types.Count);
         }
-        var found = Annotations(isSlot ? returnTags.Concat(tags).ToList() : tags, fieldNames.Concat(parameters).ToList(), parameters, isSlot ? "return" : "field");
+        var found = Annotations(isSlot[index] ? returnTags.Concat(tags).ToList() : tags, fieldNames.Concat(parameters).ToList(), parameters, isSlot[index] ? "return" : "field", isSlot[index] ? "" : qual, null);
         if (found.Count > 0) lines.Add($"{name}.{fieldName} {string.Join(' ', found)}");
-        foreach (var (parameter, index) in parameters.Select((p, i) => (p, i)))
-        {
-            var ptags = paramDocs.TryGetValue(parameter, out var d) ? d : [];
-            foreach (var _ in Annotations(ptags, parameters, parameters, "param")) Skip("slot-parameter");
-        }
+        if (isSlot[index]) ParameterLines(lines, $"{name}.{fieldName}", parameters, types, paramDocs, false, table ? null : parameters.FirstOrDefault());
     }
 }
 
-List<string> Annotations(List<string> tags, List<string> siblings, List<string> parameters, string place)
+bool IsTable(JsonObject record)
+{
+    var fields = (record["inner"] as JsonArray ?? []).OfType<JsonObject>().Where(c => c["kind"]?.GetValue<string>() == "FieldDecl").ToList();
+    var slots = fields.Where(f => (f["type"]?["qualType"]?.GetValue<string>() ?? "").Contains("(*)", StringComparison.Ordinal)).ToList();
+    return slots.Count > 0 && fields.Except(slots).All(f => f["name"]?.GetValue<string>() == "handle");
+}
+
+List<string> Annotations(List<string> tags, List<string> siblings, List<string> parameters, string place, string type, string? self, bool callback = false)
 {
     var found = new List<string>();
+    var pointer = type.Contains('*');
+    var outParameter = tags.Any(t => t == "out");
     foreach (var tag in tags)
     {
         var colon = tag.IndexOf(':');
         var word = colon < 0 ? tag : tag[..colon];
-        var value = colon < 0 ? null : tag[(colon + 1)..];
+        var value = colon < 0 ? null : tag[(colon + 1)..].Trim();
         switch (word)
         {
+            case "out" when place == "param" && PointsToTable(type): Skip("out-of-a-table"); break;
             case "out" when place == "param": found.Add("ann.out"); break;
             case "inout" when place == "param": found.Add("ann.inout"); break;
             case "optional" or "nullable": found.Add("ann.optional"); break;
@@ -194,11 +251,24 @@ List<string> Annotations(List<string> tags, List<string> siblings, List<string> 
             case "bool": found.Add("ann.bool"); break;
             case "enum" when value is not null: found.Add($"ann.enum(type: {value})"); break;
             case "default" when value is not null && Regex.IsMatch(value, @"^-?\d+$"): found.Add($"ann.default(value: {value})"); break;
+            case "default" when value is not null && place == "field" && Regex.IsMatch(value, @"^-?\d+\.\d+$"): found.Add($"ann.default(value: {value})"); break;
+            case "default" when value == "none" && pointer: found.Add("ann.default(value: null)"); break;
+            case "default" when value is not null && Regex.IsMatch(value, @"^[A-Z][A-Z0-9_]+$"): found.Add($"ann.default(value: {value})"); break;
+            case "borrowed" when place == "param" && callback: found.Add("ann.borrowed(scope: call)"); break;
+            case "borrowed" when place == "param" && outParameter: found.Add(self is null ? "ann.borrowed(scope: owner)" : $"ann.borrowed(scope: owner, param: {self})"); break;
+            case "borrowed" when place == "return": found.Add(self is null ? "ann.borrowed(scope: owner)" : $"ann.borrowed(scope: owner, param: {self})"); break;
             case "borrowed" when place == "param": break;
+            case "context" or "closure" or "callback": break;
             default: Skip(tag); break;
         }
     }
     return found.Distinct().ToList();
+}
+
+bool PointsToTable(string type)
+{
+    var m = Regex.Match(type, @"^(?:const\s+)?(?:struct\s+)?(\w+)\s*\*\s*\*$");
+    return m.Success && tablesOfThread.Value!.Contains(m.Groups[1].Value);
 }
 
 void Skip(string tag)

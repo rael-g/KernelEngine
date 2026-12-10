@@ -1,1 +1,15 @@
+ke_io ann.table(self: self)
+ke_io.handle ann.hidden
+ke_io.read_file.out_request ann.out
+ke_io.open.out_request ann.out
+ke_io.read_at.out_request ann.out
+ke_io.stat.out_request ann.out
+ke_io.file_exists.out_request ann.out
+ke_io.dir_exists.out_request ann.out
+ke_io.list_dir.out_request ann.out
+ke_io.write_file.out_request ann.out
+ke_io.make_dir.out_request ann.out
+ke_io.remove.out_request ann.out
+ke_io.rename.out_request ann.out
+ke_io.wait.out_result ann.out ann.optional
 ke_io_handle ann.owner(value: ref, release: destroy)

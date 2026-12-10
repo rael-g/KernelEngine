@@ -1,1 +1,4 @@
+ke_composition_source ann.table(self: self)
+ke_composition_source.handle ann.hidden
+ke_composition_source.load.path ann.text
 ke_composition_source_handle ann.owner(value: ref, release: destroy)

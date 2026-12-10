@@ -1,3 +1,8 @@
 ke_view_space ann.table(self: self)
 ke_view_space.handle ann.hidden
+ke_view_space.look_to.out_view ann.out
+ke_view_space.look_at.out_view ann.out
+ke_view_space.view_from_transform.out_view ann.out
+ke_view_space.perspective.out_proj ann.out
+ke_view_space.orthographic.out_proj ann.out
 ke_view_space_handle ann.owner(value: ref, release: destroy)

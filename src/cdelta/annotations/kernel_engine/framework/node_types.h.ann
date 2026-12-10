@@ -1,6 +1,20 @@
 ke_node_component.data ann.sequence(count: size)
 ke_node_with.initial ann.sequence(count: initial_size)
 ke_action_ref.name ann.text
+ke_node_ctx.child.name ann.text
+ke_node_ctx.axis.action ann.inout
+ke_node_ctx.pressed.action ann.inout
+ke_node_ctx.spawn.name ann.text
+ke_node_ctx.spawn.components ann.sequence(count: component_count)
+ke_node_ctx.spawn.out_node ann.out
+ke_node_ctx.change_scene.path ann.text
+ke_node_ctx.raise.data ann.sequence(count: size)
+ke_node_ctx.pressed_named.name ann.text
+ke_node_ctx.axis_named.name ann.text
+ke_node_ctx.find_type.name ann.text
+ke_node_ctx.find_type.out_type ann.out
+ke_node_ctx.find_component.name ann.text
+ke_node_ctx.find_component.out_component ann.out
 ke_node_type_desc.name ann.text
 ke_node_type_desc.fields_size ann.default(value: 0)
 ke_node_type_desc.fields_alignment ann.default(value: 0)
@@ -8,4 +22,16 @@ ke_node_type_desc.fields ann.sequence(count: field_count)
 ke_node_type_desc.initial ann.sequence(count: initial_size)
 ke_node_type_desc.with ann.sequence(count: with_count)
 ke_node_type_desc.events ann.sequence(count: event_count)
+ke_node_types ann.table(self: self)
+ke_node_types.handle ann.hidden
+ke_node_types.register_type.out_type ann.out
+ke_node_types.register_event.out_event ann.out
+ke_node_types.spawn.name ann.text
+ke_node_types.spawn.components ann.sequence(count: component_count)
+ke_node_types.spawn.out_node ann.out
+ke_node_types.find_type.name ann.text
+ke_node_types.find_type.out_type ann.out
+ke_node_types.find_component.name ann.text
+ke_node_types.find_component.out_component ann.out
+ke_node_types.initial ann.borrowed(scope: owner)
 ke_node_types_handle ann.owner(value: ref, release: destroy)

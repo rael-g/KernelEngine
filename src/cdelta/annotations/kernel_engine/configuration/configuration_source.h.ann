@@ -1,1 +1,4 @@
+ke_configuration_source ann.table(self: self)
+ke_configuration_source.handle ann.hidden
+ke_configuration_source.load.path ann.text
 ke_configuration_source_handle ann.owner(value: ref, release: destroy)

@@ -1,1 +1,2 @@
+ke_audio_module_parts ann.borrowed(scope: owner, param: out_count)
 ke_audio_module_parts.out_count ann.out

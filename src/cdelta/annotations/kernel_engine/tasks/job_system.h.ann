@@ -1,4 +1,10 @@
 ke_job_ctx.dep_results ann.sequence(count: dep_count)
 ke_job_system ann.table(self: self)
 ke_job_system.handle ann.hidden
+ke_job_system.dispatch.label ann.text ann.optional
+ke_job_system.dispatch.data ann.context(callback: fn, index: 0, scope: call)
+ke_job_system.dispatch.deps ann.sequence(count: dep_count)
+ke_job_system.parallel_for.label ann.text ann.optional
+ke_job_system.parallel_for.data ann.context(callback: fn, index: 0, scope: call)
+ke_job_system.parallel_for.deps ann.sequence(count: dep_count)
 ke_job_system_handle ann.owner(value: ref, release: destroy)

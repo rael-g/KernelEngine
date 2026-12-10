@@ -1,1 +1,13 @@
+ke_asset_resolver ann.table(self: self)
+ke_asset_resolver.handle ann.hidden
+ke_asset_resolver.resolve_texture.path ann.text
+ke_asset_resolver.resolve_texture.out ann.out
+ke_asset_resolver.resolve_mesh.path ann.text
+ke_asset_resolver.resolve_mesh.out ann.out
+ke_asset_resolver.resolve_material.path ann.text
+ke_asset_resolver.resolve_material.out ann.out
+ke_asset_resolver.resolve_font.path ann.text
+ke_asset_resolver.resolve_font.out ann.out
+ke_asset_resolver.resolve_path.path ann.text
+ke_asset_resolver.resolve_path.out ann.out ann.sequence(count: capacity)
 ke_asset_resolver_handle ann.owner(value: ref, release: destroy)

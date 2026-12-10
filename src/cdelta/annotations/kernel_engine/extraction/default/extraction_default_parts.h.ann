@@ -1,1 +1,2 @@
+ke_extraction_default_parts ann.borrowed(scope: owner, param: out_count)
 ke_extraction_default_parts.out_count ann.out

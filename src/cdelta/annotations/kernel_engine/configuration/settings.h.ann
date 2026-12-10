@@ -1,1 +1,14 @@
-ke_settings_key_func.0 ann.text
+ke_settings_key_func.0 ann.borrowed(scope: call) ann.text
+ke_settings ann.table(self: self)
+ke_settings.handle ann.hidden
+ke_settings.get_bool.key ann.text
+ke_settings.get_bool.out_value ann.out
+ke_settings.get_int.key ann.text
+ke_settings.get_int.out_value ann.out
+ke_settings.get_double.key ann.text
+ke_settings.get_double.out_value ann.out
+ke_settings.get_string.key ann.text
+ke_settings.get_string.out_value ann.out ann.text
+ke_settings.for_each_key.ctx ann.context(callback: each, index: 1, scope: call)
+ke_settings.child.name ann.text
+ke_settings.for_each_child.ctx ann.context(callback: each, index: 1, scope: call)

@@ -1,1 +1,2 @@
+ke_render_forward_parts ann.borrowed(scope: owner, param: out_count)
 ke_render_forward_parts.out_count ann.out

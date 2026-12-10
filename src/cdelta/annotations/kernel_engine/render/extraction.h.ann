@@ -1,4 +1,12 @@
+ke_extraction_interpolate_fn.1 ann.borrowed(scope: call)
+ke_extraction_interpolate_fn.2 ann.borrowed(scope: call)
 ke_extraction_interpolate_fn.4 ann.out
+ke_extraction_custom_fn.2 ann.borrowed(scope: call)
+ke_extraction_custom_fn.3 ann.borrowed(scope: call)
 ke_extraction ann.table(self: self)
 ke_extraction.handle ann.hidden
+ke_extraction.extract_interpolate.user ann.context(callback: blend, index: 0, scope: call)
+ke_extraction.extract_custom.user ann.context(callback: extract, index: 0, scope: call)
+ke_extraction.render_entity.out_entity ann.out
+ke_extraction.main_entity.out_entity ann.out
 ke_extraction_handle ann.owner(value: ref, release: destroy)

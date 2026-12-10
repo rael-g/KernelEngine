@@ -1,1 +1,7 @@
+ke_file_system ann.table(self: self)
+ke_file_system.handle ann.hidden
+ke_file_system.open.out_file ann.out
+ke_file_system.size.out_size ann.out
+ke_file_system.read_at.out_read ann.out
+ke_file_system.stat.out_stat ann.out
 ke_file_system_handle ann.owner(value: ref, release: destroy)

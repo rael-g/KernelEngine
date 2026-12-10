@@ -1,1 +1,6 @@
+ke_gpu_render_target ann.table(self: self)
+ke_gpu_render_target.handle ann.hidden
+ke_gpu_render_target.acquire.out_view ann.out
+ke_gpu_render_target.read.out_pixels ann.out ann.sequence(count: capacity)
+ke_gpu_render_target.read.out_size ann.out
 ke_gpu_render_target_handle ann.owner(value: ref, release: destroy)
