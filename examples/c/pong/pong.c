@@ -133,13 +133,13 @@ static ke_result paddle_fixed_update(ke_node_ctx *ctx, void *user_data, float dt
     (void)user_data;
     KE_FOR_EACH_NODE(ctx, node, pong_paddle, paddle)
     {
-        ke_body2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_BODY2D);
+        ke_kinematic_body2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_KINEMATIC_BODY2D);
         const ke_transform2d_component *pose = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_TRANSFORM2D);
         float vy = ctx->axis(ctx, &paddle->move_action) * paddle->speed;
         float max_y = PONG_FIELD_HALF_HEIGHT - PONG_WALL_HALF_THICKNESS - paddle->half_height;
         if (vy > 0 && pose->position.y >= max_y) vy = 0;
         if (vy < 0 && pose->position.y <= -max_y) vy = 0;
-        body->velocity = (ke_vec2){ 0.0f, vy };
+        body->linear_velocity = (ke_vec2){ 0.0f, vy };
     }
     return KE_OK;
 }
@@ -151,13 +151,13 @@ static ke_result ball_on(ke_node_ctx *ctx, void *user_data, float dt)
     (void)user_data;
     KE_FOR_EACH_NODE(ctx, node, pong_ball, ball)
     {
-        ke_body2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_BODY2D);
+        ke_rigidbody2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_RIGIDBODY2D);
         float dir_x = ball->serves % 2 == 0 ? 1.0f : -1.0f;
         ball->serves++;
         float dir_y = ((float)rand() / (float)RAND_MAX - 0.5f) * PONG_SERVE_SPREAD;
         float length = sqrtf(dir_x * dir_x + dir_y * dir_y);
-        body->velocity = (ke_vec2){ dir_x / length * ball->initial_speed, dir_y / length * ball->initial_speed };
-        ball->last_velocity = body->velocity;
+        body->linear_velocity = (ke_vec2){ dir_x / length * ball->initial_speed, dir_y / length * ball->initial_speed };
+        ball->last_velocity = body->linear_velocity;
     }
     return KE_OK;
 }
@@ -169,10 +169,10 @@ static ke_result ball_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
     pong_game *game = user_data;
     KE_FOR_EACH_NODE(ctx, node, pong_ball, ball)
     {
-        ke_body2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_BODY2D);
+        ke_rigidbody2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_RIGIDBODY2D);
         ke_transform2d_component *pose = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_TRANSFORM2D);
-        bool bounced = ball->last_velocity.x != 0 && (body->velocity.x > 0) != (ball->last_velocity.x > 0);
-        ball->last_velocity = body->velocity;
+        bool bounced = ball->last_velocity.x != 0 && (body->linear_velocity.x > 0) != (ball->last_velocity.x > 0);
+        ball->last_velocity = body->linear_velocity;
         if (bounced)
         {
             ke_result played = play(ctx, node.self, ball->hit_sound, ball->hit_volume);
@@ -182,7 +182,7 @@ static ke_result ball_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
         bool left_scored = pose->position.x > PONG_FIELD_HALF_WIDTH + PONG_GOAL_LINE_MARGIN;
         if (!left_scored && pose->position.x >= -PONG_FIELD_HALF_WIDTH - PONG_GOAL_LINE_MARGIN) continue;
         pose->position = (ke_vec2){ 0.0f, 0.0f };
-        body->velocity = (ke_vec2){ 0.0f, 0.0f };
+        body->linear_velocity = (ke_vec2){ 0.0f, 0.0f };
         ball->last_velocity = (ke_vec2){ 0.0f, 0.0f };
         const pong_goal_scored goal = { .left_scored = left_scored };
         ke_result raised = ctx->raise(ctx, game->goal_scored, &goal, sizeof goal);
@@ -227,8 +227,32 @@ static ke_result menu_update(ke_node_ctx *ctx, void *user_data, float dt)
     return KE_OK;
 }
 
+static ke_result make_shapes(ke_physics_2d *physics)
+{
+    const struct
+    {
+        const char *name;
+        ke_vec2 half_extents;
+        float friction;
+    } shapes[] = {
+        { "pong.ball", { 0.18f, 0.18f }, 0.0f },
+        { "pong.paddle", { 0.15f, 0.9f }, 0.3f },
+        { "pong.wall", { PONG_FIELD_HALF_WIDTH, PONG_WALL_HALF_THICKNESS }, 0.3f },
+    };
+    for (size_t i = 0; i < sizeof shapes / sizeof shapes[0]; ++i)
+    {
+        const ke_shape_desc_2d shape = { .kind = KE_SHAPE_KIND_2D_BOX, .half_extents = shapes[i].half_extents, .friction = shapes[i].friction, .bounciness = 1.0f, .density = 1.0f };
+        ke_shape_set_2d set;
+        ke_result made = physics->create_shape_set(physics, shapes[i].name, &shape, 1, &set);
+        if (made != KE_OK) return made;
+    }
+    return KE_OK;
+}
+
 ke_result pong_register(pong_game *game)
 {
+    ke_result shaped = make_shapes(game->physics);
+    if (shaped != KE_OK) return shaped;
     ke_node_types *types = game->types;
     ke_result made = types->register_event(types, &pong_goal_scored_params, &game->goal_scored);
     if (made == KE_OK) made = types->register_event(types, &pong_serve_requested_params, &game->serve_requested);
@@ -240,8 +264,8 @@ ke_result pong_register(pong_game *game)
     const ke_component_id board_events[] = { game->score_changed, game->serve_requested };
     const ke_node_type_desc descs[] = {
         { .name = "pong.match", KE_NODE_FIELDS(pong_match, pong_match_fields), .initial = &pong_match_initial, .initial_size = sizeof pong_match_initial, .update = match_update, KE_NODE_EVENTS(match_events), .on = match_on, .user_data = game },
-        { .name = "pong.paddle", KE_NODE_FIELDS(pong_paddle, pong_paddle_fields), .initial = &pong_paddle_initial, .initial_size = sizeof pong_paddle_initial, KE_NODE_WITH(ke_body2d_node_with), .fixed_update = paddle_fixed_update, .user_data = game },
-        { .name = "pong.ball", KE_NODE_FIELDS(pong_ball, pong_ball_fields), .initial = &pong_ball_initial, .initial_size = sizeof pong_ball_initial, KE_NODE_WITH(ke_body2d_node_with), .fixed_update = ball_fixed_update, KE_NODE_EVENTS(ball_events), .on = ball_on, .user_data = game },
+        { .name = "pong.paddle", KE_NODE_FIELDS(pong_paddle, pong_paddle_fields), .initial = &pong_paddle_initial, .initial_size = sizeof pong_paddle_initial, KE_NODE_WITH(ke_kinematic_body2d_node_with), .fixed_update = paddle_fixed_update, .user_data = game },
+        { .name = "pong.ball", KE_NODE_FIELDS(pong_ball, pong_ball_fields), .initial = &pong_ball_initial, .initial_size = sizeof pong_ball_initial, KE_NODE_WITH(ke_rigidbody2d_node_with), .fixed_update = ball_fixed_update, KE_NODE_EVENTS(ball_events), .on = ball_on, .user_data = game },
         { .name = "pong.scoreboard", KE_NODE_EVENTS(board_events), .on = scoreboard_on, .user_data = game },
         { .name = "pong.menu_controller", .update = menu_update, .user_data = game },
     };
