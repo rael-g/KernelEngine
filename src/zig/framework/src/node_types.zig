@@ -130,6 +130,8 @@ fn findEvent(s: *State, cid: Cid) ?*Event {
 /// handler the segments of the event query, which the walk takes as the outer loop.
 const Walk = struct {
     api: abi_framework.c.ke_node_ctx,
+    sys: ?*abi_schedule.c.ke_schedule_ctx,
+    self: Entity = invalid,
     behaviour: *Behaviour,
     segs: []const abi_ecs.c.ke_ecs_segment,
     seg: usize = 0,
@@ -179,8 +181,10 @@ fn eventAt(w: *Walk) ?*const anyopaque {
 /// behaviour skips the nodes already readied and marks each one it moves to, an exit behaviour
 /// moves only to the nodes leaving and marks each; an on handler moves through every node for one
 /// event, then to the next event.
-fn next(ctx: ?*abi_framework.c.ke_node_ctx) callconv(.c) bool {
+fn next(ctx: ?*abi_framework.c.ke_node_ctx, out_cursor: ?*abi_framework.c.ke_node_cursor) callconv(.c) bool {
     const w = walkOf(ctx) orelse return false;
+    const out = out_cursor orelse return false;
+    out.* = .{ .self = invalid, .fields = null, .event = null, .event_type = abi_ecs.c.KE_COMPONENT_INVALID };
     while (true) {
         if (w.behaviour.kind == .on) {
             if (w.ev_seg >= w.events.len) return false;
@@ -191,10 +195,10 @@ fn next(ctx: ?*abi_framework.c.ke_node_ctx) callconv(.c) bool {
                 w.started = false;
                 continue;
             }
-            w.api.event = eventAt(w);
+            out.event = eventAt(w);
+            out.event_type = w.behaviour.event.?.cid;
         } else if (!advanceNode(w)) {
-            w.api.self = invalid;
-            w.api.fields = null;
+            w.self = invalid;
             return false;
         }
         const status: *NodeStatus = @ptrCast(column(w, w.behaviour.owner.columns.len + 1, @sizeOf(NodeStatus)) orelse continue);
@@ -209,17 +213,25 @@ fn next(ctx: ?*abi_framework.c.ke_node_ctx) callconv(.c) bool {
             },
             else => if (status.exiting != 0) continue,
         }
-        w.api.self = w.segs[w.seg].entities.?[w.row];
+        w.self = w.segs[w.seg].entities.?[w.row];
+        out.self = w.self;
         const t = w.behaviour.owner;
-        w.api.fields = if (t.has_fields) column(w, 1, t.sizes[0]) else null;
+        out.fields = if (t.has_fields) column(w, 1, t.sizes[0]) else null;
         return true;
     }
+}
+
+/// Slot `commands`. The queue of the system the behaviour runs in.
+fn commandsOf(ctx: ?*abi_framework.c.ke_node_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+    const w = walkOf(ctx) orelse return null;
+    const sys = w.sys orelse return null;
+    return sys.commands.?(sys);
 }
 
 /// Slot `get`. The current node's component `cid`, found among the columns of the type.
 fn get(ctx: ?*abi_framework.c.ke_node_ctx, cid: Cid) callconv(.c) ?*anyopaque {
     const w = walkOf(ctx) orelse return null;
-    if (w.api.self == invalid) return null;
+    if (w.self == invalid) return null;
     for (w.behaviour.owner.columns, w.behaviour.owner.sizes, 0..) |c, size, i| if (c == cid) return column(w, i + 1, size);
     return null;
 }
@@ -360,7 +372,7 @@ fn changeScene(ctx: ?*abi_framework.c.ke_node_ctx, path_in: ?[*:0]const u8) call
         log.warn("node types: changing scene with no scene slot registered", .{});
         return R.code(error.NotFound);
     };
-    const holder = ancestor(ctx, w.api.self, meta.cid);
+    const holder = ancestor(ctx, w.self, meta.cid);
     if (holder == invalid) {
         log.warn("node types: changing scene from a node no scene slot holds", .{});
         return R.code(error.NotFound);
@@ -386,7 +398,7 @@ fn slotPathCapacity(meta: abi_ecs.c.ke_component_meta) usize {
 fn spawn(ctx: ?*abi_framework.c.ke_node_ctx, type_cid: Cid, name: ?[*:0]const u8, under: Entity, components: ?[*]const abi_framework.c.ke_node_component, count: u32, out_node: ?*Entity) callconv(.c) abi_result.c.ke_result {
     const w = walkOf(ctx) orelse return R.code(error.InvalidArgument);
     const out = out_node orelse return R.code(error.InvalidArgument);
-    const commands = w.api.commands orelse return R.code(error.InvalidArgument);
+    const commands = commandsOf(ctx) orelse return R.code(error.InvalidArgument);
     return spawnNode(w.behaviour.owner.state, commands, type_cid, name, under, components, count, out);
 }
 
@@ -394,7 +406,7 @@ fn spawn(ctx: ?*abi_framework.c.ke_node_ctx, type_cid: Cid, name: ?[*:0]const u8
 fn destroy(ctx: ?*abi_framework.c.ke_node_ctx, node: Entity) callconv(.c) abi_result.c.ke_result {
     const w = walkOf(ctx) orelse return R.code(error.InvalidArgument);
     const s = w.behaviour.owner.state;
-    if (statusOf(s, node) == null) return s.tree.destroy_node_deferred.?(s.tree, node, w.api.commands);
+    if (statusOf(s, node) == null) return s.tree.destroy_node_deferred.?(s.tree, node, commandsOf(ctx));
     markLeaving(s, node);
     return R.ok;
 }
@@ -429,7 +441,7 @@ fn reapLeaving(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
             const up = s.tree.parent.?(s.tree, node);
             if (up != invalid) if (statusOf(s, up)) |above| if (above.exiting != 0) continue;
             if (!leavingDone(s, node)) continue;
-            const rc = s.tree.destroy_node_deferred.?(s.tree, node, sys.?.commands);
+            const rc = s.tree.destroy_node_deferred.?(s.tree, node, sys.?.commands.?(sys));
             if (rc != R.ok) return rc;
         }
     }
@@ -494,7 +506,7 @@ fn raise(ctx: ?*abi_framework.c.ke_node_ctx, event_cid: Cid, data: ?*const anyop
         log.warn("node types: event {s} is {d} bytes, raised with {d}", .{ e.name, e.size, size });
         return R.code(error.InvalidArgument);
     }
-    const commands = w.api.commands;
+    const commands = commandsOf(ctx);
     var entity: Entity = invalid;
     var rc = commands.?.spawn.?(commands, &entity);
     if (rc != R.ok) return rc;
@@ -516,9 +528,7 @@ fn behaviourSystem(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt:
     const b: *Behaviour = @ptrCast(@alignCast(user orelse return R.ok));
     var w: Walk = .{
         .api = .{
-            .self = invalid,
-            .dt = dt,
-            .commands = sys.?.commands,
+            .commands = &commandsOf,
             .next = &next,
             .get = &get,
             .component = &component,
@@ -539,12 +549,12 @@ fn behaviourSystem(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt:
             .pressed_named = &pressedNamed,
             .axis_named = &axisNamed,
         },
+        .sys = sys,
         .behaviour = b,
         .segs = &.{},
     };
     w.api.handle = &w;
     if (b.kind == .on) {
-        w.api.event_type = b.event.?.cid;
         w.events = viewOf(sys, 0);
         w.segs = viewOf(sys, 1);
         while (w.ev_seg < w.events.len and w.events[w.ev_seg].count == 0) w.ev_seg += 1;
@@ -552,7 +562,7 @@ fn behaviourSystem(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt:
     } else {
         w.segs = viewOf(sys, 0);
     }
-    return b.run.?(&w.api, b.owner.user_data);
+    return b.run.?(&w.api, b.owner.user_data, dt);
 }
 
 /// The PreUpdate system of an event type: records the destruction of every event of the type.
@@ -560,7 +570,7 @@ fn behaviourSystem(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt:
 /// reading the type has seen.
 fn clearEvents(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     const e: *Event = @ptrCast(@alignCast(user orelse return R.ok));
-    const commands = sys.?.commands;
+    const commands = sys.?.commands.?(sys);
     for (viewOf(sys, 0)) |seg| {
         const stamps: [*]const EventStamp = @ptrCast(@alignCast(seg.columns.?[1].?));
         for (seg.entities.?[0..seg.count], stamps[0..seg.count]) |entity, stamp| {
@@ -1167,6 +1177,7 @@ const Rows = struct {
     goal_segs: [1]abi_ecs.c.ke_ecs_segment = undefined,
     sys: abi_schedule.c.ke_schedule_ctx = undefined,
     with_events: bool = false,
+    commands: ?*abi_ecs.c.ke_ecs_commands = null,
 
     fn build(r: *Rows) void {
         r.columns = .{ null, &r.paddles, &r.transforms, &r.status };
@@ -1176,10 +1187,15 @@ const Rows = struct {
             .{ .entities = r.entities[2..].ptr, .count = 1, .columns = undefined, .column_count = 4 },
         };
         r.goal_segs = .{.{ .entities = &r.goal_entities, .count = 2, .columns = &r.goal_columns, .column_count = 1 }};
-        r.sys = .{ .handle = r, .view = &view };
+        r.sys = .{ .handle = r, .commands = &queueOf, .view = &view };
     }
 
     var second_columns: [4]?*anyopaque = undefined;
+
+    fn queueOf(sys: ?*abi_schedule.c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+        const r: *Rows = @ptrCast(@alignCast(sys.?.handle));
+        return r.commands;
+    }
 
     fn view(sys: ?*abi_schedule.c.ke_schedule_ctx, query: u32, out_count: ?*usize) callconv(.c) ?[*]const abi_ecs.c.ke_ecs_segment {
         const r: *Rows = @ptrCast(@alignCast(sys.?.handle));
@@ -1198,12 +1214,13 @@ fn runSystem(params: abi_schedule.c.ke_schedule_system_desc, rows: *Rows) !void 
     try R.check(params.execute.?(&rows.sys, params.user_data, 0.5));
 }
 
-fn countVisits(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
-    KE_FOR_EACH_NODE: while (ctx.?.next.?(ctx)) {
-        const p: *Paddle = @ptrCast(@alignCast(ctx.?.fields.?));
+fn countVisits(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, dt: f32) callconv(.c) abi_result.c.ke_result {
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    KE_FOR_EACH_NODE: while (ctx.?.next.?(ctx, &cursor)) {
+        const p: *Paddle = @ptrCast(@alignCast(cursor.fields.?));
         const t: *[2]f32 = @ptrCast(@alignCast(ctx.?.get.?(ctx, transform2d_cid).?));
         p.visits += 1;
-        t[1] = p.speed * ctx.?.dt;
+        t[1] = p.speed * dt;
         continue :KE_FOR_EACH_NODE;
     }
     return R.ok;
@@ -1285,11 +1302,12 @@ fn labelOf(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_get)) ?*anyopaque {
     return if (args[1] == label_node and args[2] == label_cid) &label_text else null;
 }
 
-fn writeLabel(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
-    while (ctx.?.next.?(ctx)) {
+fn writeLabel(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    while (ctx.?.next.?(ctx, &cursor)) {
         const text: *[8]u8 = @ptrCast(ctx.?.component.?(ctx, label_node, label_cid) orelse return R.code(error.NotFound));
         text[0] += 1;
-        if (ctx.?.component.?(ctx, ctx.?.self, label_cid) != null) return R.code(error.InvalidArgument);
+        if (ctx.?.component.?(ctx, cursor.self, label_cid) != null) return R.code(error.InvalidArgument);
     }
     return R.ok;
 }
@@ -1301,8 +1319,9 @@ fn actionIdOf(args: zsub.For(abi_input_actions.c.ke_input_actions).Args(.get_act
     return if (std.mem.eql(u8, std.mem.span(args[1].?), "Launch")) 0 else -1;
 }
 
-fn readLaunch(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
-    while (ctx.?.next.?(ctx)) {
+fn readLaunch(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    while (ctx.?.next.?(ctx, &cursor)) {
         if (ctx.?.pressed.?(ctx, &launch_ref)) launch_presses += 1;
     }
     return R.ok;
@@ -1339,8 +1358,9 @@ test "an action reference is resolved by name on its first read, action 0 among 
 
 var named_presses: u32 = 0;
 
-fn readLaunchByName(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
-    while (ctx.?.next.?(ctx)) {
+fn readLaunchByName(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    while (ctx.?.next.?(ctx, &cursor)) {
         if (ctx.?.pressed_named.?(ctx, "Launch")) named_presses += 1;
     }
     return R.ok;
@@ -1410,6 +1430,10 @@ fn leavingStatusOf(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_get)) ?*anyo
     return if (args[1] == 12) &leaving_status[0] else null;
 }
 
+fn noCommands(_: ?*abi_schedule.c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+    return null;
+}
+
 test "the reap removes a node leaving the tree only once its exit ran" {
     var f: Fixture = .{};
     try f.init();
@@ -1418,7 +1442,7 @@ test "the reap removes a node leaving the tree only once its exit ran" {
     _ = f.tree.when(.parent).returns(invalid);
     _ = f.tree.when(.first_child).returns(invalid);
     _ = f.tree.when(.destroy_node_deferred).returns(R.ok);
-    var sys: abi_schedule.c.ke_schedule_ctx = .{ .view = &leavingView };
+    var sys: abi_schedule.c.ke_schedule_ctx = .{ .commands = &noCommands, .view = &leavingView };
     leaving_status[0].exited = 0;
     try R.check(reap_params.execute.?(&sys, reap_params.user_data, 0));
     try f.tree.received(.destroy_node_deferred).times(0);
@@ -1427,7 +1451,7 @@ test "the reap removes a node leaving the tree only once its exit ran" {
     try f.tree.received(.destroy_node_deferred).times(1);
 }
 
-fn askExit(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
+fn askExit(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     ctx.?.exit.?(ctx);
     return R.ok;
 }
@@ -1483,10 +1507,11 @@ test "ready visits only the nodes not yet readied and marks them" {
 var lefts: u32 = 0;
 var pairs: u32 = 0;
 
-fn countGoals(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
-    while (ctx.?.next.?(ctx)) {
-        const g: *const Goal = @ptrCast(ctx.?.event.?);
-        if (ctx.?.event_type == 0) return R.code(error.General);
+fn countGoals(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    while (ctx.?.next.?(ctx, &cursor)) {
+        const g: *const Goal = @ptrCast(cursor.event.?);
+        if (cursor.event_type == 0) return R.code(error.General);
         pairs += 1;
         lefts += g.left;
     }
@@ -1518,7 +1543,7 @@ test "an on handler visits each pair of a node and an event raised this tick" {
     try testing.expectEqual(@as(u32, 3), lefts);
 }
 
-fn raiseGoal(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
+fn raiseGoal(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     const cid: *const Cid = @ptrCast(@alignCast(user.?));
     const g: Goal = .{ .left = 1 };
     if (ctx.?.raise.?(ctx, cid.*, &g, @sizeOf(Goal) + 1) != abi_result.c.KE_RESULT_INVALID_ARGUMENT) return R.code(error.General);
@@ -1543,7 +1568,7 @@ test "raise records an entity carrying the event and refuses a size that is not 
     _ = commands.when(.spawn).writes(1, 30);
     var rows: Rows = .{};
     rows.build();
-    rows.sys.commands = commands.api();
+    rows.commands = commands.api();
     try runSystem(registered[1], &rows);
     try commands.received(.spawn).times(1);
     try commands.received(.attach).where(zsub.argIs(1, @as(Entity, 30))).times(2);
@@ -1561,11 +1586,17 @@ const EventRows = struct {
     columns: [2]?*anyopaque = undefined,
     segs: [1]abi_ecs.c.ke_ecs_segment = undefined,
     sys: abi_schedule.c.ke_schedule_ctx = undefined,
+    commands: ?*abi_ecs.c.ke_ecs_commands = null,
+
+    fn queueOf(sys: ?*abi_schedule.c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+        const r: *EventRows = @ptrCast(@alignCast(sys.?.handle));
+        return r.commands;
+    }
 
     fn build(r: *EventRows) void {
         r.columns = .{ &r.goals, &r.stamps };
         r.segs = .{.{ .entities = &r.entities, .count = 2, .columns = &r.columns, .column_count = 2 }};
-        r.sys = .{ .handle = r, .view = &view };
+        r.sys = .{ .handle = r, .commands = &queueOf, .view = &view };
     }
 
     fn view(sys: ?*abi_schedule.c.ke_schedule_ctx, _: u32, out_count: ?*usize) callconv(.c) ?[*]const abi_ecs.c.ke_ecs_segment {
@@ -1591,13 +1622,13 @@ test "clearing despawns only the events every reading schedule has seen" {
     defer commands.deinit();
     var rows: EventRows = .{};
     rows.build();
-    rows.sys.commands = commands.api();
+    rows.commands = commands.api();
     try R.check(clear.execute.?(&rows.sys, clear.user_data, 0));
     try commands.received(.despawn).times(1);
     try commands.received(.despawn).where(zsub.argIs(1, @as(Entity, 40))).times(1);
 }
 
-fn spawnPaddle(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
+fn spawnPaddle(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     const cid: *const Cid = @ptrCast(@alignCast(user.?));
     var node: Entity = invalid;
     return ctx.?.spawn.?(ctx, cid.*, "Paddle", invalid, null, 0, &node);
@@ -1619,8 +1650,9 @@ fn holdsAt40(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_get)) ?*anyopaque 
     return if (args[1] == 40 and args[2] == held_cid) &held_bytes else null;
 }
 
-fn findHolder(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
-    if (ctx.?.next.?(ctx)) found_ancestor = ctx.?.ancestor.?(ctx, ctx.?.self, held_cid);
+fn findHolder(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    if (ctx.?.next.?(ctx, &cursor)) found_ancestor = ctx.?.ancestor.?(ctx, cursor.self, held_cid);
     return R.ok;
 }
 
@@ -1655,7 +1687,7 @@ test "spawn records a node through the scene tree with each component of its typ
     defer commands.deinit();
     var rows: Rows = .{};
     rows.build();
-    rows.sys.commands = commands.api();
+    rows.commands = commands.api();
     try runSystem(registered[0], &rows);
     try f.tree.received(.create_node_deferred).times(1);
     try commands.received(.attach).where(zsub.argIs(1, @as(Entity, 31))).times(4);
@@ -1679,10 +1711,11 @@ test "spawn outside a behaviour records into the given commands and refuses a ty
     try testing.expectEqual(R.code(error.NotFound), f.types.ref.?.spawn.?(f.types.ref, commands.api(), cid + 99, "X", invalid, null, 0, &node));
 }
 
-fn countBare(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
+fn countBare(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     const seen: *u32 = @ptrCast(@alignCast(user.?));
-    while (ctx.?.next.?(ctx)) {
-        if (ctx.?.fields != null or ctx.?.get.?(ctx, transform2d_cid) == null) return R.code(error.InvalidArgument);
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    while (ctx.?.next.?(ctx, &cursor)) {
+        if (cursor.fields != null or ctx.?.get.?(ctx, transform2d_cid) == null) return R.code(error.InvalidArgument);
         seen.* += 1;
     }
     return R.ok;
@@ -1906,8 +1939,9 @@ fn slotAt40(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_get)) ?*anyopaque {
 
 var change_result: abi_result.c.ke_result = R.ok;
 
-fn changeToMenu(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
-    if (ctx.?.next.?(ctx)) change_result = ctx.?.change_scene.?(ctx, "res://menu");
+fn changeToMenu(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    if (ctx.?.next.?(ctx, &cursor)) change_result = ctx.?.change_scene.?(ctx, "res://menu");
     return R.ok;
 }
 

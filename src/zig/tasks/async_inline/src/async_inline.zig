@@ -95,8 +95,8 @@ const State = struct {
             self.graph.finish(node, R.code(error.Cancelled));
             return true;
         }
-        p.ctx = .{ .handle = node, .dep_results = node.dep_results.ptr, .dep_count = @intCast(node.dep_results.len), .cancelled = cancelled };
-        self.graph.finish(node, p.body.?(p.data, &p.ctx));
+        p.ctx = .{ .handle = node, .cancelled = cancelled };
+        self.graph.finish(node, p.body.?(p.data, &p.ctx, node.dep_results.ptr, @intCast(node.dep_results.len)));
         return true;
     }
 };

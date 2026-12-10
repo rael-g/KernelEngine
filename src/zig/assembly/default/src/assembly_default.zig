@@ -575,7 +575,7 @@ fn make(s: *State, at: usize) R.Error!void {
     var settings: ?*abi_settings.c.ke_settings = &empty_settings;
     if (self.section) |section| try R.check(s.configuration.section.?(s.configuration, section.ptr, &settings));
     var made: P.ke_owner = undefined;
-    R.check(part.create.?(part, if (bound.len > 0) &bound[0] else null, settings, &made)) catch |err| {
+    R.check(part.create.?(part.user_data, if (bound.len > 0) &bound[0] else null, settings, &made)) catch |err| {
         log.warn("creating {s}, an instance of {s}, failed: {t}", .{ self.name, self.part_name.?, err });
         return err;
     };
@@ -737,8 +737,8 @@ const Probe = struct {
 const Thing = struct { name: []const u8, first: ?*anyopaque = null };
 var things: [8]Thing = undefined;
 
-fn thingCreate(self: ?*const P.ke_part, bound: ?*const P.ke_part_bound, settings: ?*abi_settings.c.ke_settings, out: ?*P.ke_owner) callconv(.c) abi_result.c.ke_result {
-    const part = self.?;
+fn thingCreate(user_data: ?*anyopaque, bound: ?*const P.ke_part_bound, settings: ?*abi_settings.c.ke_settings, out: ?*P.ke_owner) callconv(.c) abi_result.c.ke_result {
+    const part: *const P.ke_part = @ptrCast(@alignCast(user_data.?));
     const name = std.mem.span(part.name.?);
     if (Probe.fail_on) |f| if (std.mem.eql(u8, f, name)) return R.code(error.Io);
     if (bound) |b| {
@@ -793,19 +793,19 @@ const front_and_back = [_]P.ke_part_slot{
     .{ .name = "front", .contract = "ke_gear", .cardinality = P.KE_PART_CARDINALITY_MANY },
     .{ .name = "back", .contract = "ke_gear", .cardinality = P.KE_PART_CARDINALITY_MANY },
 };
-const gearbox = P.ke_part{ .name = "gearbox", .slots = &front_and_back[0], .slot_count = 2, .create = thingCreate };
+const gearbox: P.ke_part = .{ .name = "gearbox", .slots = &front_and_back[0], .slot_count = 2, .user_data = @constCast(&gearbox), .create = thingCreate };
 const one_gear = [_]P.ke_part_slot{.{ .name = "gear", .contract = "ke_gear", .cardinality = P.KE_PART_CARDINALITY_ONE }};
 const many_gears = [_]P.ke_part_slot{.{ .name = "gears", .contract = "ke_gear", .cardinality = P.KE_PART_CARDINALITY_MANY }};
 
 const gear_contract = [_]?[*:0]const u8{"ke_gear"};
 const wheel_contract = [_]?[*:0]const u8{"ke_wheel"};
 const axle_contract = [_]?[*:0]const u8{"ke_axle"};
-const gear_a = P.ke_part{ .name = "gear_a", .provides = &gear_contract[0], .provides_count = 1, .create = thingCreate, .set_log = countLog };
-const gear_b = P.ke_part{ .name = "gear_b", .provides = &gear_contract[0], .provides_count = 1, .create = thingCreate, .set_log = countLog };
-const gear_slow = P.ke_part{ .name = "gear_slow", .provides = &gear_contract[0], .provides_count = 1, .create = thingCreate, .ready = readyProbe, .pump = pumpProbe };
-const wheel = P.ke_part{ .name = "wheel", .provides = &wheel_contract[0], .provides_count = 1, .slots = &one_gear[0], .slot_count = 1, .create = thingCreate };
-const axle = P.ke_part{ .name = "axle", .provides = &axle_contract[0], .provides_count = 1, .slots = &many_gears[0], .slot_count = 1, .create = thingCreate };
-const loop_wheel = P.ke_part{ .name = "loop_wheel", .provides = &gear_contract[0], .provides_count = 1, .slots = &one_gear[0], .slot_count = 1, .create = thingCreate };
+const gear_a: P.ke_part = .{ .name = "gear_a", .provides = &gear_contract[0], .provides_count = 1, .user_data = @constCast(&gear_a), .create = thingCreate, .set_log = countLog };
+const gear_b: P.ke_part = .{ .name = "gear_b", .provides = &gear_contract[0], .provides_count = 1, .user_data = @constCast(&gear_b), .create = thingCreate, .set_log = countLog };
+const gear_slow: P.ke_part = .{ .name = "gear_slow", .provides = &gear_contract[0], .provides_count = 1, .user_data = @constCast(&gear_slow), .create = thingCreate, .ready = readyProbe, .pump = pumpProbe };
+const wheel: P.ke_part = .{ .name = "wheel", .provides = &wheel_contract[0], .provides_count = 1, .slots = &one_gear[0], .slot_count = 1, .user_data = @constCast(&wheel), .create = thingCreate };
+const axle: P.ke_part = .{ .name = "axle", .provides = &axle_contract[0], .provides_count = 1, .slots = &many_gears[0], .slot_count = 1, .user_data = @constCast(&axle), .create = thingCreate };
+const loop_wheel: P.ke_part = .{ .name = "loop_wheel", .provides = &gear_contract[0], .provides_count = 1, .slots = &one_gear[0], .slot_count = 1, .user_data = @constCast(&loop_wheel), .create = thingCreate };
 
 const Rig = struct {
     cfg: zsub.For(abi_configuration.c.ke_configuration),
@@ -1211,7 +1211,7 @@ test "an instance declared with no section is created with empty settings, and p
 const Pair = struct { gear: Thing = .{ .name = "pair-gear" }, wheel: Thing = .{ .name = "pair-wheel" } };
 var pair: Pair = .{};
 
-fn pairCreate(_: ?*const P.ke_part, _: ?*const P.ke_part_bound, _: ?*abi_settings.c.ke_settings, out: ?*P.ke_owner) callconv(.c) abi_result.c.ke_result {
+fn pairCreate(_: ?*anyopaque, _: ?*const P.ke_part_bound, _: ?*abi_settings.c.ke_settings, out: ?*P.ke_owner) callconv(.c) abi_result.c.ke_result {
     out.?.* = .{ .ref = &pair, .destroy = null };
     return R.ok;
 }

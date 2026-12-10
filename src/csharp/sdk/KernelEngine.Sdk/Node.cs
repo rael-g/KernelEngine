@@ -10,9 +10,11 @@ namespace KernelEngine.Framework.Nodes;
 /// constructor runs once, when the instance is made for registration, and what it writes is the type's
 /// initial value; nothing runs when a node is born.
 /// </summary>
-public abstract class Node
+public abstract unsafe class Node
 {
     INodeCtx? _ctx;
+    NodeCursor _cursor;
+    float _dt;
 
     /// <summary>The world the type is registered in; set by <see cref="NodeWorld.Register"/>.</summary>
     public NodeWorld World { get; internal set; } = null!;
@@ -30,10 +32,19 @@ public abstract class Node
     protected INodeCtx Ctx => _ctx ?? throw new InvalidOperationException("a node is reached only while one of its behaviours runs");
 
     /// <summary>The node the running behaviour is visiting.</summary>
-    public Entity Self => Ctx.Self;
+    public Entity Self => _ctx is null ? throw new InvalidOperationException("a node is reached only while one of its behaviours runs") : _cursor.Self;
 
     /// <summary>Seconds since the previous tick, or the fixed step in a fixed update.</summary>
-    protected float Dt => Ctx.Dt;
+    protected float Dt => _ctx is null ? throw new InvalidOperationException("a node is reached only while one of its behaviours runs") : _dt;
+
+    /// <summary>The fields of the node the running behaviour is visiting, as the struct its type was registered with.</summary>
+    protected internal ref T CurrentFields<T>() where T : unmanaged => ref *(T*)(_cursor.Fields == null ? throw new InvalidOperationException("the node has no fields") : _cursor.Fields);
+
+    /// <summary>The event an on handler is delivering.</summary>
+    protected internal ref readonly T CurrentEvent<T>() where T : unmanaged => ref *(T*)(_cursor.Event == null ? throw new InvalidOperationException("no event is being delivered") : _cursor.Event);
+
+    /// <summary>The type of the event an on handler is delivering.</summary>
+    protected internal ComponentId CurrentEventType => _cursor.EventType;
 
     /// <summary>The components every node of the type carries beside its fields, and how each is born.</summary>
     protected internal virtual IEnumerable<NodeWith> With => [];
@@ -42,12 +53,13 @@ public abstract class Node
     protected internal abstract ComponentId RegisterInto(NodeWorld world);
 
     /// <summary>Runs <paramref name="visit"/> once per node of the type, bound to it.</summary>
-    protected void Visit(INodeCtx ctx, Action visit)
+    protected void Visit(INodeCtx ctx, float dt, Action visit)
     {
         _ctx = ctx;
+        _dt = dt;
         try
         {
-            while (ctx.Next()) visit();
+            while (ctx.TryNext(out _cursor)) visit();
         }
         finally
         {

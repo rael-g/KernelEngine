@@ -247,13 +247,13 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
                                     desc.initial_size = (nuint)initial.Length;
                                     desc.with = withPtr;
                                     desc.with_count = (uint)with.Length;
-                                    desc.ready = ready is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, KernelEngine.Result.Native.Result>)&RegisterTypeReadyTrampoline;
-                                    desc.update = update is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, KernelEngine.Result.Native.Result>)&RegisterTypeUpdateTrampoline;
-                                    desc.fixed_update = fixedUpdate is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, KernelEngine.Result.Native.Result>)&RegisterTypeFixedUpdateTrampoline;
-                                    desc.exit_tree = exitTree is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, KernelEngine.Result.Native.Result>)&RegisterTypeExitTreeTrampoline;
+                                    desc.ready = ready is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeReadyTrampoline;
+                                    desc.update = update is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeUpdateTrampoline;
+                                    desc.fixed_update = fixedUpdate is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeFixedUpdateTrampoline;
+                                    desc.exit_tree = exitTree is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeExitTreeTrampoline;
                                     desc.events = eventsPtr;
                                     desc.event_count = (uint)events.Length;
-                                    desc.on = on is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, KernelEngine.Result.Native.Result>)&RegisterTypeOnTrampoline;
+                                    desc.on = on is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeOnTrampoline;
                                     desc.user_data = (void*)GCHandle.ToIntPtr(userDataHandle);
                                     s_parkedCallbackException = null;
                                     ComponentId resultOut = default;
@@ -310,13 +310,13 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static KernelEngine.Result.Native.Result RegisterTypeReadyTrampoline(ke_node_ctx* arg0, void* ctx)
+    private static KernelEngine.Result.Native.Result RegisterTypeReadyTrampoline(ke_node_ctx* arg0, void* ctx, float arg2)
     {
         try
         {
             if (GCHandle.FromIntPtr((nint)ctx).Target is RegisterTypeClosures state && state.Ready is { } handler)
             {
-                handler(NodeCtx.Borrow(arg0));
+                handler(NodeCtx.Borrow(arg0), arg2);
                 return KernelEngine.Result.Native.Result.Ok;
             }
             return NativeResult.ToCode(new InvalidOperationException("ke_node_behaviour_fn: no handler is registered"));
@@ -329,13 +329,13 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static KernelEngine.Result.Native.Result RegisterTypeUpdateTrampoline(ke_node_ctx* arg0, void* ctx)
+    private static KernelEngine.Result.Native.Result RegisterTypeUpdateTrampoline(ke_node_ctx* arg0, void* ctx, float arg2)
     {
         try
         {
             if (GCHandle.FromIntPtr((nint)ctx).Target is RegisterTypeClosures state && state.Update is { } handler)
             {
-                handler(NodeCtx.Borrow(arg0));
+                handler(NodeCtx.Borrow(arg0), arg2);
                 return KernelEngine.Result.Native.Result.Ok;
             }
             return NativeResult.ToCode(new InvalidOperationException("ke_node_behaviour_fn: no handler is registered"));
@@ -348,13 +348,13 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static KernelEngine.Result.Native.Result RegisterTypeFixedUpdateTrampoline(ke_node_ctx* arg0, void* ctx)
+    private static KernelEngine.Result.Native.Result RegisterTypeFixedUpdateTrampoline(ke_node_ctx* arg0, void* ctx, float arg2)
     {
         try
         {
             if (GCHandle.FromIntPtr((nint)ctx).Target is RegisterTypeClosures state && state.FixedUpdate is { } handler)
             {
-                handler(NodeCtx.Borrow(arg0));
+                handler(NodeCtx.Borrow(arg0), arg2);
                 return KernelEngine.Result.Native.Result.Ok;
             }
             return NativeResult.ToCode(new InvalidOperationException("ke_node_behaviour_fn: no handler is registered"));
@@ -367,13 +367,13 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static KernelEngine.Result.Native.Result RegisterTypeExitTreeTrampoline(ke_node_ctx* arg0, void* ctx)
+    private static KernelEngine.Result.Native.Result RegisterTypeExitTreeTrampoline(ke_node_ctx* arg0, void* ctx, float arg2)
     {
         try
         {
             if (GCHandle.FromIntPtr((nint)ctx).Target is RegisterTypeClosures state && state.ExitTree is { } handler)
             {
-                handler(NodeCtx.Borrow(arg0));
+                handler(NodeCtx.Borrow(arg0), arg2);
                 return KernelEngine.Result.Native.Result.Ok;
             }
             return NativeResult.ToCode(new InvalidOperationException("ke_node_behaviour_fn: no handler is registered"));
@@ -386,13 +386,13 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static KernelEngine.Result.Native.Result RegisterTypeOnTrampoline(ke_node_ctx* arg0, void* ctx)
+    private static KernelEngine.Result.Native.Result RegisterTypeOnTrampoline(ke_node_ctx* arg0, void* ctx, float arg2)
     {
         try
         {
             if (GCHandle.FromIntPtr((nint)ctx).Target is RegisterTypeClosures state && state.On is { } handler)
             {
-                handler(NodeCtx.Borrow(arg0));
+                handler(NodeCtx.Borrow(arg0), arg2);
                 return KernelEngine.Result.Native.Result.Ok;
             }
             return NativeResult.ToCode(new InvalidOperationException("ke_node_behaviour_fn: no handler is registered"));

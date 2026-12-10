@@ -169,10 +169,12 @@ static bool never_pressed(bool (*pressed)(const frame_sample *))
     return true;
 }
 
-static ke_result input_probe_update(ke_node_ctx *ctx, void *user_data)
+static ke_result input_probe_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor cursor;
     (void)user_data;
-    while (ctx->next(ctx))
+    while (ctx->next(ctx, &cursor))
     {
         frame_sample *sample = next_sample();
         if (!sample) return KE_OK;
@@ -235,23 +237,27 @@ typedef struct faller
 
 static const ke_component_field faller_fields[] = { KE_FIELD(faller, steps) };
 
-static ke_result faller_fixed_update(ke_node_ctx *ctx, void *user_data)
+static ke_result faller_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor cursor;
     (void)user_data;
-    KE_FOR_EACH_NODE(ctx, faller, node) node->steps++;
+    KE_FOR_EACH_NODE(ctx, cursor, faller, node) node->steps++;
     return KE_OK;
 }
 
 static ke_component_id faller_component;
 
-static ke_result physics_probe_update(ke_node_ctx *ctx, void *user_data)
+static ke_result physics_probe_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor cursor;
     (void)user_data;
-    while (ctx->next(ctx))
+    while (ctx->next(ctx, &cursor))
     {
         frame_sample *sample = next_sample();
         if (!sample) return KE_OK;
-        ke_entity root = ctx->parent(ctx, ctx->self);
+        ke_entity root = ctx->parent(ctx, cursor.self);
         ke_entity free_body = find_node(ctx, root, "Free");
         ke_entity lander = find_node(ctx, root, "Lander");
         const faller *counted = ctx->component(ctx, free_body, faller_component);
@@ -315,7 +321,7 @@ static int run_physics(ke_assembly *a)
     ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
     ke_ecs_commands *commands = pre_update->commands(pre_update);
 
-    const ke_node_type_desc faller_desc = { .name = "test.faller", KE_NODE_FIELDS(faller, faller_fields), KE_NODE_EXTENDS(ke_body2d_node_with), .fixed_update = faller_fixed_update };
+    const ke_node_type_desc faller_desc = { .name = "test.faller", KE_NODE_FIELDS(faller, faller_fields), KE_NODE_WITH(ke_body2d_node_with), .fixed_update = faller_fixed_update };
     ke_component_id faller_type = register_node(types, &faller_desc);
     check("faller component", types->find_component(types, "test.faller", &faller_component));
     ke_component_id body_type = KE_COMPONENT_INVALID;
@@ -372,10 +378,12 @@ typedef struct switcher
 static ke_component_id marker_component;
 static const char     *SECOND_SCENE = "res://scenes/B.scene.toml";
 
-static ke_result switcher_update(ke_node_ctx *ctx, void *user_data)
+static ke_result switcher_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor cursor;
     (void)user_data;
-    while (ctx->next(ctx))
+    while (ctx->next(ctx, &cursor))
         if (ctx->pressed_named(ctx, "Switch")) return ctx->change_scene(ctx, SECOND_SCENE);
     return KE_OK;
 }
@@ -387,14 +395,16 @@ static int32_t tag_of(ke_node_ctx *ctx, ke_entity node)
     return found ? found->tag : -2;
 }
 
-static ke_result scenes_probe_update(ke_node_ctx *ctx, void *user_data)
+static ke_result scenes_probe_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor cursor;
     (void)user_data;
-    while (ctx->next(ctx))
+    while (ctx->next(ctx, &cursor))
     {
         frame_sample *sample = next_sample();
         if (!sample) return KE_OK;
-        ke_entity top = ctx->parent(ctx, ctx->self);
+        ke_entity top = ctx->parent(ctx, cursor.self);
         ke_entity root = find_node(ctx, top, "Root");
         ke_entity inner = find_node(ctx, top, "Nested");
         sample->root_tag = tag_of(ctx, root);

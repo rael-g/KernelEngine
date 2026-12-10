@@ -141,7 +141,8 @@ struct ke_schedule_ctx {
 
     /// The queue the body records structural changes into, applied before any system ordered after
     /// it starts.
-    ke_ecs_commands *commands;
+    /// @return [borrowed] The queue, valid for the call.
+    ke_ecs_commands *(*commands)(ke_schedule_ctx *self);
 
     /// The resolved segments of the query at @p query_index, valid for the call.
     /// @param out_count [out]

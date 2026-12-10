@@ -67,8 +67,10 @@ pub const ke_part = extern struct {
     /// slot_count slots, in the order create receives them.
     slots: ?*const ke_part_slot = std.mem.zeroes(?*const ke_part_slot),
     slot_count: usize = std.mem.zeroes(usize),
+    /// Handed to create unchanged.
+    user_data: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     /// Creates an instance.
-    create: ?*const fn (?*const ke_part, ?*const ke_part_bound, ?*abi_settings.c.ke_settings, ?*ke_owner) callconv(.c) abi_result.c.ke_result = null,
+    create: ?*const fn (?*anyopaque, ?*const ke_part_bound, ?*abi_settings.c.ke_settings, ?*ke_owner) callconv(.c) abi_result.c.ke_result = null,
     /// Gives the instance of the contract at index of provides; NULL for a part that provides one
     /// contract, whose instance is the owner's ref.
     provided: ?*const fn (?*anyopaque, usize) callconv(.c) ?*anyopaque = null,

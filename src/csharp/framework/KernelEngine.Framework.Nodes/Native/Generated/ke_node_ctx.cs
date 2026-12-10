@@ -19,24 +19,11 @@ public unsafe partial struct ke_node_ctx
 {
     public void* handle;
 
-    [NativeTypeName("ke_entity")]
-    public global::KernelEngine.Ecs.Entity self;
+    [NativeTypeName("ke_ecs_commands *(*)(ke_node_ctx *)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, KernelEngine.Ecs.Native.ke_ecs_commands*> commands;
 
-    public void* fields;
-
-    [NativeTypeName("const void *")]
-    public void* @event;
-
-    [NativeTypeName("ke_component_id")]
-    public global::KernelEngine.Ecs.ComponentId event_type;
-
-    public float dt;
-
-    [NativeTypeName("ke_ecs_commands *")]
-    public KernelEngine.Ecs.Native.ke_ecs_commands* commands;
-
-    [NativeTypeName("bool (*)(ke_node_ctx *)")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, bool> next;
+    [NativeTypeName("bool (*)(ke_node_ctx *, ke_node_cursor *)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, NodeCursor*, bool> next;
 
     [NativeTypeName("void *(*)(ke_node_ctx *, ke_component_id)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::KernelEngine.Ecs.ComponentId, void*> get;

@@ -46,20 +46,18 @@ extern "C"
     } ke_action_ref;
 
     /// One call of a behaviour over the nodes of its type. The body walks them with
-    /// next, which points self and fields at each node in turn; an on handler walks every
-    /// pair of a node and an event, with event pointing at the event.
+    /// next, which fills a cursor with each node in turn; an on handler walks every
+    /// pair of a node and an event, with the cursor's event pointing at the event.
     /// @param ctx       What the body works with for the duration of the call.
     /// @param user_data [context] The desc's user_data.
+    /// @param dt        Seconds since the previous tick, or the fixed timestep in fixed_update.
     /// @return KE_OK, or the code of the work it could not finish; the tick fails with it.
-    typedef ke_result (*ke_node_behaviour_fn)(ke_node_ctx *ctx, void *user_data);
+    typedef ke_result (*ke_node_behaviour_fn)(ke_node_ctx *ctx, void *user_data, float dt);
 
-    /// What a behaviour is given. Behaviours run one at a time, never two at once, so a body
-    /// may read any node; it changes structure (a node, a component, an event) only through
-    /// the calls that record into `commands`, applied after the body returns.
-    struct ke_node_ctx
+    /// Where a walk stands: the node it moved to and, for an on handler, the event it is
+    /// delivering. The caller owns it and `next` fills it.
+    typedef struct ke_node_cursor
     {
-        void *handle;
-
         /// The node next moved to; KE_ENTITY_INVALID before the first call of next.
         ke_entity self;
 
@@ -72,16 +70,24 @@ extern "C"
 
         /// The type of `event`; KE_COMPONENT_INVALID in every other behaviour.
         ke_component_id event_type;
+    } ke_node_cursor;
 
-        /// Seconds since the previous tick, or the fixed timestep in fixed_update.
-        float dt;
+    /// What a behaviour is given. Behaviours run one at a time, never two at once, so a body
+    /// may read any node; it changes structure (a node, a component, an event) only through
+    /// the calls that record into `commands`, applied after the body returns.
+    struct ke_node_ctx
+    {
+        void *handle;
 
         /// The queue structural changes are recorded into.
-        ke_ecs_commands *commands;
+        /// @return [borrowed] The queue, valid for the call.
+        ke_ecs_commands *(*commands)(ke_node_ctx *self);
 
         /// Moves to the next node, or the next pair of a node and an event.
+        /// @param out_cursor [out] Receives where the walk stands; its node is KE_ENTITY_INVALID
+        ///                   once there is none left.
         /// @return false when there is none left.
-        bool (*next)(ke_node_ctx *self);
+        bool (*next)(ke_node_ctx *self, ke_node_cursor *out_cursor);
 
         /// One of the node's components: its fields or one its type names in `with`.
         /// @return [typed] The component's memory for the current node, NULL for a component the type
@@ -307,9 +313,9 @@ extern "C"
         void (*destroy)(ke_node_types *self);
     } ke_node_types_handle;
 
-/** Moves @p ctx to each node in turn, with @p var pointing at the node's fields as @p type. */
-#define KE_FOR_EACH_NODE(ctx, type, var) \
-    for (type *var = NULL; (ctx)->next(ctx) && ((var = (type *)(ctx)->fields), 1);)
+/** Moves @p ctx to each node in turn, filling the ke_node_cursor @p cursor, with @p var pointing at the node's fields as @p type. */
+#define KE_FOR_EACH_NODE(ctx, cursor, type, var) \
+    for (type *var = NULL; (ctx)->next(ctx, &(cursor)) && ((var = (type *)(cursor).fields), 1);)
 
 #ifdef __cplusplus
 }

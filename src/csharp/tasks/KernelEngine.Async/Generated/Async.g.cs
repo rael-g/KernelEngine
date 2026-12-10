@@ -154,7 +154,7 @@ public unsafe partial class Async : IDisposable, INativeAsync, IAsync
                 bool ok;
                 try
                 {
-                    ok = (rc = Handle->submit(Handle, (sbyte*)labelPtr, fn is null ? null : (delegate* unmanaged[Cdecl]<void*, ke_async_ctx*, KernelEngine.Result.Native.Result>)&SubmitFnTrampoline, (void*)GCHandle.ToIntPtr(fnHandle), (ke_completion**)depsPtr, (uint)deps.Length, (ke_completion**)&resultOut)) == KernelEngine.Result.Native.Result.Ok;
+                    ok = (rc = Handle->submit(Handle, (sbyte*)labelPtr, fn is null ? null : (delegate* unmanaged[Cdecl]<void*, ke_async_ctx*, KernelEngine.Result.Native.Result*, uint, KernelEngine.Result.Native.Result>)&SubmitFnTrampoline, (void*)GCHandle.ToIntPtr(fnHandle), (ke_completion**)depsPtr, (uint)deps.Length, (ke_completion**)&resultOut)) == KernelEngine.Result.Native.Result.Ok;
                 }
                 finally
                 {
@@ -172,13 +172,13 @@ public unsafe partial class Async : IDisposable, INativeAsync, IAsync
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static KernelEngine.Result.Native.Result SubmitFnTrampoline(void* ctx, ke_async_ctx* arg1)
+    private static KernelEngine.Result.Native.Result SubmitFnTrampoline(void* ctx, ke_async_ctx* arg1, KernelEngine.Result.Native.Result* arg2, uint arg3)
     {
         try
         {
             if (GCHandle.FromIntPtr((nint)ctx).Target is AsyncCallback handler)
             {
-                handler(AsyncCtx.Borrow(arg1));
+                handler(AsyncCtx.Borrow(arg1), (nint)arg2, arg3);
                 return KernelEngine.Result.Native.Result.Ok;
             }
             return NativeResult.ToCode(new InvalidOperationException("ke_async_fn: no handler is registered"));

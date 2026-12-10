@@ -55,15 +55,16 @@ const Probe = struct {
     dep_count: u32 = 0,
 };
 
-fn body(data: ?*anyopaque, ctx: ?*c.ke_async_ctx) callconv(.c) Result {
+fn body(data: ?*anyopaque, ctx: ?*c.ke_async_ctx, dep_results: ?[*]const Result, dep_count: u32) callconv(.c) Result {
+    _ = ctx;
     const p: *Probe = @ptrCast(@alignCast(data.?));
     _ = p.ran.fetchAdd(1, .acq_rel);
-    p.dep_count = ctx.?.dep_count;
-    for (0..ctx.?.dep_count) |i| p.deps[i] = ctx.?.dep_results.?[i];
+    p.dep_count = dep_count;
+    for (0..dep_count) |i| p.deps[i] = dep_results.?[i];
     return p.code;
 }
 
-fn untilCancelled(data: ?*anyopaque, ctx: ?*c.ke_async_ctx) callconv(.c) Result {
+fn untilCancelled(data: ?*anyopaque, ctx: ?*c.ke_async_ctx, _: ?[*]const Result, _: u32) callconv(.c) Result {
     const p: *Probe = @ptrCast(@alignCast(data.?));
     p.started.store(true, .release);
     while (!ctx.?.cancelled.?(ctx)) std.Thread.yield() catch {};

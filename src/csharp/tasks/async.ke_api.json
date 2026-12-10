@@ -174,20 +174,6 @@
           "type": "void *",
           "tags": [],
           "doc": null
-        },
-        {
-          "name": "dep_results",
-          "type": "const ke_result *",
-          "tags": [
-            "array_of:dep_count"
-          ],
-          "doc": "What each dependency finished with, in the order they were given."
-        },
-        {
-          "name": "dep_count",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": null
         }
       ],
       "slots": [
@@ -348,7 +334,21 @@
           "name": "ctx",
           "type": "ke_async_ctx *",
           "tags": [],
-          "doc": "The dependencies and the cancellation."
+          "doc": "The cancellation."
+        },
+        {
+          "name": "dep_results",
+          "type": "const ke_result *",
+          "tags": [
+            "array_of:dep_count"
+          ],
+          "doc": "What each dependency finished with, in the order they were given."
+        },
+        {
+          "name": "dep_count",
+          "type": "uint32_t",
+          "tags": [],
+          "doc": "How many dependencies the operation was given."
         }
       ]
     }
@@ -356,7 +356,7 @@
   "id_types": [],
   "foreign_id_types": [],
   "type_aliases": {
-    "ke_async_fn": "ke_result (*)(void *, ke_async_ctx *)"
+    "ke_async_fn": "ke_result (*)(void *, ke_async_ctx *, const ke_result *, uint32_t)"
   },
   "constants": [
     {

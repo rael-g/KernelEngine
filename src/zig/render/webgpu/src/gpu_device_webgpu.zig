@@ -1085,7 +1085,7 @@ fn debugSleepMs(ms: u64) void {
 
 /// Runs on a task pool worker as the task body. It calls `on_ready` once, then frees the job and
 /// its copies.
-fn runAsyncCompileJob(data: ?*anyopaque, _: ?*abi_async.c.ke_async_ctx) callconv(.c) abi_result.c.ke_result {
+fn runAsyncCompileJob(data: ?*anyopaque, _: ?*abi_async.c.ke_async_ctx, _: ?[*]const abi_result.c.ke_result, _: u32) callconv(.c) abi_result.c.ke_result {
     const job: *AsyncCompileJob = @ptrCast(@alignCast(data.?));
     debugSleepMs(debugAsyncDelayMs(&job.build));
     const pipeline = wgpu.wgpuDeviceCreateRenderPipeline(job.device, &job.build.desc);

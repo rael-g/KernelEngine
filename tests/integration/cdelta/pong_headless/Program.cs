@@ -70,7 +70,7 @@ internal static unsafe class Program
     {
     }
 
-    static Ke.ke_result PongCreate(Ke.ke_part* self, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
+    static Ke.ke_result PongCreate(void* userData, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
     {
         Ke.ke_result made = Pong.Register((Ke.ke_node_types*)slots[0].instances[0]);
         if (made == Ke.ke_result.KE_OK) *output = new Ke.ke_owner { @ref = Pong.State(), destroy = &PongRelease };
@@ -85,11 +85,12 @@ internal static unsafe class Program
         return found;
     }
 
-    static Ke.ke_result ProbeOn(Ke.ke_node_ctx* ctx, void* userData)
+    static Ke.ke_result ProbeOn(Ke.ke_node_ctx* ctx, void* userData, float dt)
     {
-        while (ctx->next(ctx))
+        Ke.ke_node_cursor cursor = default;
+        while (ctx->next(ctx, &cursor))
         {
-            var score = (ScoreChanged*)ctx->@event;
+            var score = (ScoreChanged*)cursor.@event;
             s_leftNow = score->Left;
             s_rightNow = score->Right;
             s_scoresSeen++;
@@ -97,13 +98,14 @@ internal static unsafe class Program
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result ProbeUpdate(Ke.ke_node_ctx* ctx, void* userData)
+    static Ke.ke_result ProbeUpdate(Ke.ke_node_ctx* ctx, void* userData, float dt)
     {
-        while (ctx->next(ctx))
+        Ke.ke_node_cursor cursor = default;
+        while (ctx->next(ctx, &cursor))
         {
             if (s_framesSeen >= 4096) return Ke.ke_result.KE_OK;
             FrameSample* sample = (FrameSample*)Unsafe.AsPointer(ref s_samples[(int)s_framesSeen++]);
-            ulong root = ctx->parent(ctx, ctx->self);
+            ulong root = ctx->parent(ctx, cursor.self);
             sample->Menu = FindNode(ctx, root, "Controller") != 0;
             ulong match = FindNode(ctx, root, "Match");
             sample->Match = match != 0;

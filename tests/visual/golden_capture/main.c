@@ -82,9 +82,9 @@ static void pong_release(void *ref)
     (void)ref;
 }
 
-static ke_result pong_create(const ke_part *self, const ke_part_bound *slots, ke_settings *settings, ke_owner *out)
+static ke_result pong_create(void *user_data, const ke_part_bound *slots, ke_settings *settings, ke_owner *out)
 {
-    (void)self;
+    (void)user_data;
     (void)settings;
     game.types = slots[0].instances[0];
     ke_result made = pong_register(&game);
@@ -96,10 +96,12 @@ static const ke_part_slot pong_slots[] = { { .name = "node_types", .contract = "
 
 static const ke_part pong_part = { .name = "pong_nodes", .slots = pong_slots, .slot_count = 1, .create = pong_create };
 
-static ke_result capture_update(ke_node_ctx *ctx, void *user_data)
+static ke_result capture_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor cursor;
     (void)user_data;
-    while (ctx->next(ctx))
+    while (ctx->next(ctx, &cursor))
     {
         if (frames_run == capture_frame)
         {

@@ -10,9 +10,10 @@ using KernelEngine.Framework.Nodes.Native;
 
 namespace KernelEngine.Framework.Nodes;
 
-/// <summary>One call of a behaviour over the nodes of its type. The body walks them with next, which points self and fields at each node in turn; an on handler walks every pair of a node and an event, with event pointing at the event.</summary>
+/// <summary>One call of a behaviour over the nodes of its type. The body walks them with next, which fills a cursor with each node in turn; an on handler walks every pair of a node and an event, with the cursor's event pointing at the event.</summary>
 /// <param name="ctx">What the body works with for the duration of the call.</param>
-public delegate void NodeBehaviour(INodeCtx ctx);
+/// <param name="dt">Seconds since the previous tick, or the fixed timestep in fixed_update.</param>
+public delegate void NodeBehaviour(INodeCtx ctx, float dt);
 
 /// <summary>The nodetypes contract game code depends on, so a caller names a capability rather than the <see cref="NodeTypes"/> that carries it.</summary>
 public interface INodeTypes : IDisposable

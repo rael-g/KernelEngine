@@ -181,7 +181,7 @@ public sealed class NodeTypeGenerator : IIncrementalGenerator
             o.Append("        global::System.MemoryExtensions.AsSpan(encoded, 0, global::System.Math.Min(encoded.Length, bytes.Length - 1)).CopyTo(bytes);\n    }\n\n");
         }
         o.Append("    NodeFields _born;\n\n");
-        o.Append("    ref NodeFields Fields => ref Bound ? ref Ctx.Fields<NodeFields>() : ref _born;\n\n");
+        o.Append("    ref NodeFields Fields => ref Bound ? ref CurrentFields<NodeFields>() : ref _born;\n\n");
         o.Append("    struct NodeProbe\n    {\n        public byte Head;\n        public NodeFields Value;\n    }\n\n");
         o.Append("    static int AlignOf()\n    {\n        var probe = new NodeProbe { Head = 1 };\n");
         o.Append("        return (int)global::System.Runtime.CompilerServices.Unsafe.ByteOffset(ref probe.Head, ref global::System.Runtime.CompilerServices.Unsafe.As<NodeFields, byte>(ref probe.Value));\n    }\n\n");
@@ -217,16 +217,16 @@ public sealed class NodeTypeGenerator : IIncrementalGenerator
         };
         if (sized) args.Add("initial: global::System.Runtime.InteropServices.MemoryMarshal.AsBytes(new[] { _born }.AsSpan()).ToArray()");
         args.Add("with: [.. With]");
-        if (Has("Ready")) args.Add("ready: ctx => Visit(ctx, Ready)");
-        if (Has("Update")) args.Add("update: ctx => Visit(ctx, Update)");
-        if (Has("FixedUpdate")) args.Add("fixedUpdate: ctx => Visit(ctx, FixedUpdate)");
-        if (Has("ExitTree")) args.Add("exitTree: ctx => Visit(ctx, ExitTree)");
+        if (Has("Ready")) args.Add("ready: (ctx, dt) => Visit(ctx, dt, Ready)");
+        if (Has("Update")) args.Add("update: (ctx, dt) => Visit(ctx, dt, Update)");
+        if (Has("FixedUpdate")) args.Add("fixedUpdate: (ctx, dt) => Visit(ctx, dt, FixedUpdate)");
+        if (Has("ExitTree")) args.Add("exitTree: (ctx, dt) => Visit(ctx, dt, ExitTree)");
         if (handlers.Count > 0)
         {
             args.Add($"events: [{string.Join(", ", handlers.Select(h => $"world.EventId<{h.Event!.ToDisplayString()}>()"))}]");
             var dispatch = string.Join(" ", handlers.Select(h =>
-                $"if (Ctx.EventType == World.EventId<{h.Event!.ToDisplayString()}>()) {h.Method.Name}(Ctx.Event<{h.Event.ToDisplayString()}>());"));
-            args.Add($"on: ctx => Visit(ctx, () => {{ {dispatch} }})");
+                $"if (CurrentEventType == World.EventId<{h.Event!.ToDisplayString()}>()) {h.Method.Name}(CurrentEvent<{h.Event.ToDisplayString()}>());"));
+            args.Add($"on: (ctx, dt) => Visit(ctx, dt, () => {{ {dispatch} }})");
         }
         o.Append($"        return world.Types.RegisterType({string.Join(", ", args)});\n");
         o.Append("    }\n}\n");

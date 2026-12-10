@@ -5,7 +5,7 @@ using Std;
 
 internal static unsafe class Program
 {
-    static Ke.ke_result PongCreate(Ke.ke_part* self, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
+    static Ke.ke_result PongCreate(void* userData, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
     {
         Ke.ke_result made = Pong.Register((Ke.ke_node_types*)slots[0].instances[0]);
         if (made == Ke.ke_result.KE_OK) *output = new Ke.ke_owner { @ref = Pong.State(), destroy = &PongRelease };

@@ -268,10 +268,9 @@ fn destroyPart(ref: ?*anyopaque) callconv(.c) void {
 }
 
 /// Slot `create` of the scheduler's part: the scheduler over the job and async systems bound to it.
-fn createScheduler(self: ?*const P.ke_part, bound_in: ?*const P.ke_part_bound, settings: ?*abi_settings.c.ke_settings, out_instance: ?*P.ke_owner) callconv(.c) abi_result.c.ke_result {
+fn createScheduler(_: ?*anyopaque, bound_in: ?*const P.ke_part_bound, settings: ?*abi_settings.c.ke_settings, out_instance: ?*P.ke_owner) callconv(.c) abi_result.c.ke_result {
     const out = out_instance orelse return R.code(error.InvalidArgument);
     out.* = .{};
-    if (self == null) return R.code(error.InvalidArgument);
     const bound: [*]const P.ke_part_bound = @ptrCast(bound_in orelse return R.code(error.InvalidArgument));
     var handle: c.ke_scheduler_handle = .{};
     const made = ke_scheduler_create(@ptrCast(@alignCast(first(bound[0]))), @ptrCast(@alignCast(first(bound[1]))), settings, &handle);
@@ -293,11 +292,10 @@ fn shutdownLayout(ref: ?*anyopaque) callconv(.c) void {
 
 /// Slot `create` of the layout's part: adds every executable of the cadence slots to the scheduler bound to it, in
 /// the order of their positions, each with its slot's cadence, the one order a tick runs them in.
-fn createLayout(self: ?*const P.ke_part, bound_in: ?*const P.ke_part_bound, settings: ?*abi_settings.c.ke_settings, out_instance: ?*P.ke_owner) callconv(.c) abi_result.c.ke_result {
+fn createLayout(_: ?*anyopaque, bound_in: ?*const P.ke_part_bound, settings: ?*abi_settings.c.ke_settings, out_instance: ?*P.ke_owner) callconv(.c) abi_result.c.ke_result {
     _ = settings;
     const out = out_instance orelse return R.code(error.InvalidArgument);
     out.* = .{};
-    if (self == null) return R.code(error.InvalidArgument);
     const bound: [*]const P.ke_part_bound = @ptrCast(bound_in orelse return R.code(error.InvalidArgument));
     const sched: *c.ke_scheduler = @ptrCast(@alignCast(first(bound[0]) orelse return R.code(error.InvalidArgument)));
     var placed: std.ArrayList(Placed) = .empty;
@@ -648,7 +646,7 @@ test "the layout's part adds every executable of its cadence slots in the order 
     try testing.expectEqual(@as(usize, 2), all[0].slot_count);
     try testing.expectEqual(@as(usize, 5), all[1].slot_count);
     var made: P.ke_owner = undefined;
-    try R.check(all[0].create.?(&all[0], &made_bound[0], &test_settings.api, &made));
+    try R.check(all[0].create.?(null, &made_bound[0], &test_settings.api, &made));
     const sched: *c.ke_scheduler = @ptrCast(@alignCast(made.ref.?));
     const scheduler_one = [_]?*anyopaque{sched};
     const startups = [_]?*anyopaque{start.bind()};
@@ -667,7 +665,7 @@ test "the layout's part adds every executable of its cadence slots in the order 
         .{ .instances = @ptrCast(&shutdowns), .positions = &end_at[0], .count = 1 },
     };
     var layout: P.ke_owner = undefined;
-    try R.check(all[1].create.?(&all[1], &layout_bound[0], null, &layout));
+    try R.check(all[1].create.?(null, &layout_bound[0], null, &layout));
     try R.check(sched.tick.?(sched, 0.25));
     try testing.expect(sched.completed_since.?(sched, &update, 1));
     try testing.expect(!sched.completed_since.?(sched, &update, sched.sequence.?(sched) + 1));

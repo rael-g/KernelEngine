@@ -64,9 +64,9 @@ static void pong_release(void *ref)
     (void)ref;
 }
 
-static ke_result pong_create(const ke_part *self, const ke_part_bound *slots, ke_settings *settings, ke_owner *out)
+static ke_result pong_create(void *user_data, const ke_part_bound *slots, ke_settings *settings, ke_owner *out)
 {
-    (void)self;
+    (void)user_data;
     (void)settings;
     game.types = slots[0].instances[0];
     ke_result made = pong_register(&game);
@@ -103,12 +103,14 @@ static ke_entity find_node(ke_node_ctx *ctx, ke_entity parent, const char *name)
     return found;
 }
 
-static ke_result probe_on(ke_node_ctx *ctx, void *user_data)
+static ke_result probe_on(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor cursor;
     (void)user_data;
-    while (ctx->next(ctx))
+    while (ctx->next(ctx, &cursor))
     {
-        const pong_score_changed *score = ctx->event;
+        const pong_score_changed *score = cursor.event;
         left_now = score->left;
         right_now = score->right;
         ++scores_seen;
@@ -116,14 +118,16 @@ static ke_result probe_on(ke_node_ctx *ctx, void *user_data)
     return KE_OK;
 }
 
-static ke_result probe_update(ke_node_ctx *ctx, void *user_data)
+static ke_result probe_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor cursor;
     (void)user_data;
-    while (ctx->next(ctx))
+    while (ctx->next(ctx, &cursor))
     {
         if (frames_seen >= FRAME_CAPACITY) return KE_OK;
         frame_sample *sample = &samples[frames_seen++];
-        ke_entity root = ctx->parent(ctx, ctx->self);
+        ke_entity root = ctx->parent(ctx, cursor.self);
         sample->menu = find_node(ctx, root, "Controller") != KE_ENTITY_INVALID;
         ke_entity match = find_node(ctx, root, "Match");
         sample->match = match != KE_ENTITY_INVALID;

@@ -11,6 +11,9 @@ namespace KernelEngine.Schedule;
 /// <summary>The schedulectx contract game code depends on, so a caller names a capability rather than the <see cref="ScheduleCtx"/> that carries it.</summary>
 public interface IScheduleCtx : IDisposable
 {
+    /// <summary>The queue the body records structural changes into, applied before any system ordered after it starts.</summary>
+    /// <returns>The queue, valid for the call.</returns>
+    IEcsCommands Commands();
     /// <summary>How many elements <see cref="ViewAt"/> reads.</summary>
     int ViewCount(uint queryIndex);
     /// <summary>One element of the sequence.</summary>

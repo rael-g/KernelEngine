@@ -1912,15 +1912,21 @@
           "type": "void *",
           "tags": [],
           "doc": null
-        },
-        {
-          "name": "commands",
-          "type": "ke_ecs_commands *",
-          "tags": [],
-          "doc": "The queue the body records structural changes into, applied before any system ordered after it starts."
         }
       ],
       "slots": [
+        {
+          "name": "commands",
+          "returns": "ke_ecs_commands *",
+          "tags": [],
+          "doc": "The queue the body records structural changes into, applied before any system ordered after it starts.",
+          "return_doc": "The queue, valid for the call.",
+          "params": [],
+          "return_tags": [
+            "borrowed"
+          ],
+          "receiver": "ke_schedule_ctx *"
+        },
         {
           "name": "view",
           "returns": "const ke_ecs_segment *",

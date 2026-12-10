@@ -12,7 +12,7 @@ pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callco
 
 /// The body of an operation, run once on a worker: CPU work that may span frames. It does not
 /// block in a system call; reading or writing a file is `ke_io`'s.
-pub const ke_async_fn = ?*const fn (?*anyopaque, ?*abi_async.c.ke_async_ctx) callconv(.c) abi_result.c.ke_result;
+pub const ke_async_fn = ?*const fn (?*anyopaque, ?*abi_async.c.ke_async_ctx, ?[*]const abi_result.c.ke_result, u32) callconv(.c) abi_result.c.ke_result;
 
 /// Receives one line a plugin library logged. Each plugin library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library

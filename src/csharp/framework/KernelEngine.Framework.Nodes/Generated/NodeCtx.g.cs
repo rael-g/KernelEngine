@@ -111,38 +111,22 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         _owner = null;
     }
 
-    /// <summary>The node next moved to; KE_ENTITY_INVALID before the first call of next.</summary>
-    public Entity Self => Handle->self;
-
-    /// <summary>The node's own fields, the struct its type was registered with; NULL for a type without fields.</summary>
-    /// <exception cref="InvalidOperationException">The field holds no memory.</exception>
-    public ref T Fields<T>() where T : unmanaged
+    /// <summary>The queue structural changes are recorded into.</summary>
+    /// <returns>The queue, valid for the call.</returns>
+    public IEcsCommands Commands()
     {
-        var at = Handle->fields;
-        if (at == null) throw new InvalidOperationException("fields holds no memory");
-        return ref *(T*)at;
+        return EcsCommands.Borrow(Handle->commands(Handle));
     }
-
-    /// <summary>The event an on handler is delivering; NULL in every other behaviour.</summary>
-    /// <exception cref="InvalidOperationException">The field holds no memory.</exception>
-    public ref readonly T Event<T>() where T : unmanaged
-    {
-        var at = Handle->@event;
-        if (at == null) throw new InvalidOperationException("event holds no memory");
-        return ref *(T*)at;
-    }
-
-    /// <summary>The type of `event`; KE_COMPONENT_INVALID in every other behaviour.</summary>
-    public ComponentId EventType => Handle->event_type;
-
-    /// <summary>Seconds since the previous tick, or the fixed timestep in fixed_update.</summary>
-    public float Dt => Handle->dt;
 
     /// <summary>Moves to the next node, or the next pair of a node and an event.</summary>
+    /// <param name="outCursor">Receives where the walk stands; its node is KE_ENTITY_INVALID once there is none left.</param>
     /// <returns>false when there is none left.</returns>
-    public bool Next()
+    public bool TryNext(out NodeCursor outCursor)
     {
-        return Handle->next(Handle);
+        NodeCursor outCursorLocal;
+        var found = Handle->next(Handle, &outCursorLocal);
+        outCursor = outCursorLocal;
+        return found;
     }
 
     /// <summary>One of the node's components: its fields or one its type names in `with`.</summary>

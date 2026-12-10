@@ -1,6 +1,10 @@
 ke_node_component.data ann.sequence(count: size)
 ke_node_with.initial ann.sequence(count: initial_size)
 ke_action_ref.name ann.text
+ke_node_ctx ann.table(self: self)
+ke_node_ctx.handle ann.hidden
+ke_node_ctx.commands ann.borrowed(scope: owner)
+ke_node_ctx.next.out_cursor ann.out
 ke_node_ctx.child.name ann.text
 ke_node_ctx.axis.action ann.inout
 ke_node_ctx.pressed.action ann.inout

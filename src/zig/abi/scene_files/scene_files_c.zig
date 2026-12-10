@@ -21,9 +21,9 @@ pub const KE_COMPONENT_NAME_SCENE_SLOT = "scene_slot";
 pub const ke_defer_fn = ?*const fn (?*abi_ecs.c.ke_ecs, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// One call of a behaviour over the nodes of its type. The body walks them with next, which
-/// points self and fields at each node in turn; an on handler walks every pair of a node and an
-/// event, with event pointing at the event.
-pub const ke_node_behaviour_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+/// fills a cursor with each node in turn; an on handler walks every pair of a node and an event,
+/// with the cursor's event pointing at the event.
+pub const ke_node_behaviour_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
 
 /// A node whose children are the scene file it names. Writing path replaces them: on the first
 /// update once its files are read, the slot's children are destroyed and the file at path is
