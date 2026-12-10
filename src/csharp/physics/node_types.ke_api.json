@@ -277,7 +277,7 @@
         {
           "name": "KE_CONTACT_KIND_2D_IMPACT",
           "value": 2,
-          "doc": "Two bodies began touching while closing at a speed worth reporting."
+          "doc": "Reported once for a contact that begins, when the bodies were closing along the normal, before the step, faster than the world\u0027s hit threshold."
         }
       ],
       "external": true
@@ -899,7 +899,7 @@
           "name": "approach_speed",
           "type": "float",
           "tags": [],
-          "doc": "Meters per second, the speed the bodies approached along the normal. Meaningful on an impact, zero otherwise."
+          "doc": "Meters per second, the speed the bodies approached along the normal before the step. Meaningful on an impact, zero otherwise."
         }
       ],
       "external": true
@@ -3316,7 +3316,7 @@
           "name": "raise",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Records data as an event of type event, delivered to the on handlers of the PostUpdate of this tick that run after it is applied, and gone at the next PreUpdate.",
+          "doc": "Records data as an event of type event. Every \u0060on\u0060 handler of a type listing it receives it exactly once, in the first PostUpdate after the run that raised it, whichever behaviour raised it and whatever the order of the handlers inside a run; an event raised by an \u0060on\u0060 handler reaches every \u0060on\u0060 in the next PostUpdate. It is gone once every handler has read it.",
           "return_doc": "KE_OK; KE_RESULT_NOT_FOUND for an event never registered, KE_RESULT_INVALID_ARGUMENT for a size that is not the event\u0027s, or the queue\u0027s code.",
           "params": [
             {

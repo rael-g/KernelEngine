@@ -158,8 +158,10 @@ pub const ke_node_ctx = extern struct {
     /// Points the scene slot nearest above the current node at the scene file path; the slot
     /// replaces its children on its next update.
     change_scene: ?*const fn (?*ke_node_ctx, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,
-    /// Records data as an event of type event, delivered to the on handlers of the PostUpdate of
-    /// this tick that run after it is applied, and gone at the next PreUpdate.
+    /// Records data as an event of type event. Every `on` handler of a type listing it receives it
+    /// exactly once, in the first PostUpdate after the run that raised it, whichever behaviour
+    /// raised it and whatever the order of the handlers inside a run; an event raised by an `on`
+    /// handler reaches every `on` in the next PostUpdate. It is gone once every handler has read it.
     raise: ?*const fn (?*ke_node_ctx, ke_component_id, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
     /// Asks the runtime for the program to end; the host stops once it reads the request.
     exit: ?*const fn (?*ke_node_ctx) callconv(.c) void = null,

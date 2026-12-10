@@ -232,8 +232,10 @@ pub const NodeCtx = struct {
         try checkResult(self.ptr.change_scene.?(self.ptr, path.ptr));
     }
 
-    /// Records data as an event of type event, delivered to the on handlers of the PostUpdate of
-    /// this tick that run after it is applied, and gone at the next PreUpdate.
+    /// Records data as an event of type event. Every `on` handler of a type listing it receives it
+    /// exactly once, in the first PostUpdate after the run that raised it, whichever behaviour
+    /// raised it and whatever the order of the handlers inside a run; an event raised by an `on`
+    /// handler reaches every `on` in the next PostUpdate. It is gone once every handler has read it.
     pub fn raise(self: NodeCtx, event: c.ke_component_id, data: ?*const anyopaque, size: usize) Error!void {
         try checkResult(self.ptr.raise.?(self.ptr, event, data, size));
     }
