@@ -624,7 +624,6 @@ test "null settings or a null job system are refused" {
     try testing.expectEqual(R.code(error.InvalidArgument), ke_physics_2d_box2d_create(null, &no_settings.api, &h));
 }
 
-
 const everything = abi_physics.c.ke_collision_filter_2d{ .layer = 1, .mask = 0xFFFFFFFF };
 
 var set_counter: u32 = 0;
@@ -925,7 +924,6 @@ test "the library's part is physics_2d_box2d, built from its factory" {
     try std.testing.expectEqual(@as(usize, 1), p.provides_count);
     try std.testing.expectEqual(@as(usize, 1), p.slot_count);
 }
-
 
 fn sampleShape(half: f32) abi_physics.c.ke_shape_desc_2d {
     return .{ .kind = abi_physics.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = half, .y = half }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 1.0, .density = 1.0 };
