@@ -63,4 +63,8 @@
     <CIncludeDir Include="../../../../src/zig/window/glfw/include" />
   </ItemGroup>
 
+  <ItemGroup>
+    <CAnnotations Include="../../annotations/**/*.ann" />
+  </ItemGroup>
+
 </Project>

@@ -1,3 +1,6 @@
+using CDelta;
+using KernelEngine;
+using KernelEngine.Sdk;
 using Std;
 
 internal struct FrameSample
@@ -111,20 +114,32 @@ internal static unsafe class Program
         return Ke.ke_result.KE_OK;
     }
 
-    static void AddParts(Ke.ke_assembly* assembly, Ke.ke_part* all, nuint count)
+    static void Check(byte* what, Result<Void, ResultError> result)
     {
-        for (nuint i = 0; i < count; i++) Check("add_part", assembly->add_part(assembly, &all[i]));
+        if (!result.TryGet(out _, out ResultError error)) Die(what, (Ke.ke_result)error);
     }
 
-    static void AddTemplate(Ke.ke_assembly* a, delegate*<Ke.ke_composition_handle*, Ke.ke_result> create)
+    static void Check<T>(byte* what, Result<T, ResultError> result, T* output) where T : unmanaged
+    {
+        if (!result.TryGet(out T value, out ResultError error)) Die(what, (Ke.ke_result)error);
+        *output = value;
+    }
+
+    static void AddParts(IAssembly assembly, Ke.ke_part* all, nuint count)
+    {
+        Ke.ke_assembly* raw = AssemblyBridge.RawTable(assembly);
+        for (nuint i = 0; i < count; i++) Check("add_part", raw->add_part(raw, &all[i]));
+    }
+
+    static void AddTemplate(IAssembly a, delegate*<Ke.ke_composition_handle*, Ke.ke_result> create)
     {
         Ke.ke_composition_handle handle = default;
         Check("template", create(&handle));
-        Check("compose", handle.@ref->compose(handle.@ref, a));
-        handle.destroy(handle.@ref);
+        Check("compose", handle.Ref().Compose(a));
+        handle.Dispose();
     }
 
-    static void Compose(Ke.ke_assembly* a)
+    static void Compose(IAssembly a)
     {
         nuint count = 0;
         count = 0;
@@ -159,33 +174,36 @@ internal static unsafe class Program
         AddParts(a, Ke.ke_runner_headless_parts(&count), count);
         s_slot = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slot), slot_count = 1, create = &PongCreate };
-        Check("add_part", a->add_part(a, (Ke.ke_part*)Unsafe.AsPointer(ref s_part)));
+        Ke.ke_assembly* raw = AssemblyBridge.RawTable(a);
+        Check("add_part", raw->add_part(raw, (Ke.ke_part*)Unsafe.AsPointer(ref s_part)));
 
         AddTemplate(a, &Ke.ke_composition_template_runtime_create);
         AddTemplate(a, &Ke.ke_composition_template_audio_create);
         AddTemplate(a, &Ke.ke_composition_template_physics2d_create);
-        Check("add_instance", a->add_instance(a, "pong_nodes", "pong_nodes", null));
-        Check("add_instance", a->add_instance(a, "runner", "runner_headless", "runner"));
+        Check("add_instance", a.AddInstance("pong_nodes", "pong_nodes", null));
+        Check("add_instance", a.AddInstance("runner", "runner_headless", "runner"));
     }
 
-    static void* InstanceOf(Ke.ke_assembly* a, byte* name, byte* contract)
+    static void* InstanceOf(IAssembly assembly, byte* name, byte* contract)
     {
+        Ke.ke_assembly* a = AssemblyBridge.RawTable(assembly);
         void* instance = null;
         Check(name, a->get(a, name, contract, &instance));
         return instance;
     }
 
-    static void SpawnProbe(Ke.ke_assembly* a)
+    static void SpawnProbe(IAssembly a)
     {
-        var types = (Ke.ke_node_types*)InstanceOf(a, "node_types", "ke_node_types");
-        var preUpdate = (Ke.ke_schedule*)InstanceOf(a, "pre_update", "ke_schedule");
+        INodeTypes nodes = NodeTypesBridge.FromRaw(InstanceOf(a, "node_types", "ke_node_types"));
+        Ke.ke_node_types* types = NodeTypesBridge.RawTable(nodes);
+        ISchedule preUpdate = ScheduleBridge.FromRaw(InstanceOf(a, "pre_update", "ke_schedule"));
         uint scoreChanged = Pong.State()->ScoreChanged;
         uint* events = stackalloc uint[1] { scoreChanged };
         var probe = new Ke.ke_node_type_desc { name = "test.probe", events = events, event_count = 1, update = &ProbeUpdate, on = &ProbeOn };
         uint type = (uint)KernelEngine.Api.ComponentInvalid;
         Check("register the probe", types->register_type(types, &probe, &type));
         ulong node = default;
-        Check("spawn the probe", types->spawn(types, preUpdate->commands(preUpdate), type, "Probe", default, null, 0, &node));
+        Check("spawn the probe", nodes.Spawn(preUpdate.Commands(), type, "Probe", default, default).TryGet(out node, out ResultError spawnError) ? Ke.ke_result.KE_OK : (Ke.ke_result)spawnError);
     }
 
     static void Expect(bool ok, byte* what, uint first, uint last)
@@ -250,33 +268,34 @@ internal static unsafe class Program
         C.snprintf(projectFile, PathCapacity + 16, "%s/Project", __arglist(projectDir));
 
         Ke.ke_file_system_handle files = default;
-        Check("file system", Ke.ke_file_system_std_create(projectDir, &files));
+        Check("file system", Api.FileSystemStdCreate(new CString { Pointer = projectDir }), &files);
         Ke.ke_configuration_handle configuration = default;
         Check("configuration", Ke.ke_configuration_create(&configuration));
         Ke.ke_configuration_source_handle source = default;
-        Check("configuration source", Ke.ke_configuration_toml_create(files.@ref, &source));
-        Check("loading the project", source.@ref->load(source.@ref, configuration.@ref, projectFile));
+        Check("configuration source", Api.ConfigurationTomlCreate(files.Ref()), &source);
+        Check("loading the project", source.Ref().Load(configuration.Ref(), new CString { Pointer = projectFile }));
 
         Ke.ke_assembly_handle assembly = default;
-        Check("assembly", Ke.ke_assembly_default_create(configuration.@ref, &assembly));
-        Ke.ke_assembly* a = assembly.@ref;
-        Check("route_log", a->route_log(a, &PrintLog, null));
-        Check("add_external", a->add_external(a, "file_system", "ke_file_system", files.@ref));
+        Check("assembly", Api.AssemblyDefaultCreate(configuration.Ref()), &assembly);
+        IAssembly a = assembly.Ref();
+        Ke.ke_assembly* raw = assembly.@ref;
+        Check("route_log", raw->route_log(raw, &PrintLog, null));
+        Check("add_external", raw->add_external(raw, "file_system", "ke_file_system", files.@ref));
         Compose(a);
-        Check("resolve", a->resolve(a, &PrintFailure, null));
-        Ke.ke_result made = Ke.ke_result.KE_RESULT_PENDING;
-        while (made == Ke.ke_result.KE_RESULT_PENDING) made = a->advance(a);
-        Check("advance", made);
+        Check("resolve", raw->resolve(raw, &PrintFailure, null));
+        Result<Void, ResultError> advanced = a.Advance();
+        while (!advanced.TryGet(out _, out ResultError pending) && pending == ResultError.Pending) advanced = a.Advance();
+        Check("advance", advanced);
 
         SpawnProbe(a);
-        long frameBudget = configuration.@ref->get_int(configuration.@ref, "runner", "frames", 0);
-        var runner = (Ke.ke_runner*)InstanceOf(a, "runner", "ke_runner");
-        Ke.ke_result ran = runner->run(runner);
+        long frameBudget = configuration.Ref().GetInt("runner", "frames", 0);
+        IRunner runner = RunnerBridge.FromRaw(InstanceOf(a, "runner", "ke_runner"));
+        Result<Void, ResultError> ran = runner.Run();
 
-        assembly.destroy(assembly.@ref);
-        source.destroy(source.@ref);
-        configuration.destroy(configuration.@ref);
-        files.destroy(files.@ref);
+        assembly.Dispose();
+        source.Dispose();
+        configuration.Dispose();
+        files.Dispose();
 
         Check("run", ran);
         return Verify(frameBudget);

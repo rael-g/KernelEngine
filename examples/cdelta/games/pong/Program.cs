@@ -1,3 +1,6 @@
+using CDelta;
+using KernelEngine;
+using KernelEngine.Sdk;
 using Std;
 
 internal static unsafe class Program
@@ -16,30 +19,34 @@ internal static unsafe class Program
     public static Ke.ke_part_slot s_slot;
     public static Ke.ke_part s_part;
 
-    static Ke.ke_result AddTemplate(Ke.ke_assembly* a, delegate*<Ke.ke_composition_handle*, Ke.ke_result> create)
+    static uint AddTemplate(IAssembly assembly, delegate*<Ke.ke_composition_handle*, Ke.ke_result> create)
     {
         Ke.ke_composition_handle handle = default;
         Ke.ke_result made = create(&handle);
-        if (made == Ke.ke_result.KE_OK) made = handle.@ref->compose(handle.@ref, a);
-        if (handle.destroy != null) handle.destroy(handle.@ref);
-        return made;
+        if (made != Ke.ke_result.KE_OK) return (uint)made;
+        Result<Void, ResultError> composed = handle.Ref().Compose(assembly);
+        handle.Dispose();
+        return composed.TryGet(out _, out ResultError error) ? 0 : (uint)error;
     }
 
-    static uint Compose(void* assembly)
+    static uint Compose(IAssembly assembly)
     {
-        var a = (Ke.ke_assembly*)assembly;
-        Ke.ke_result made = AddTemplate(a, &Ke.ke_composition_template_desktop_create);
-        if (made == Ke.ke_result.KE_OK) made = AddTemplate(a, &Ke.ke_composition_template_physics2d_create);
+        uint made = AddTemplate(assembly, &Ke.ke_composition_template_desktop_create);
+        if (made == 0) made = AddTemplate(assembly, &Ke.ke_composition_template_physics2d_create);
         s_slot = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slot), slot_count = 1, create = &PongCreate };
-        if (made == Ke.ke_result.KE_OK) made = a->add_part(a, (Ke.ke_part*)Unsafe.AsPointer(ref s_part));
-        if (made == Ke.ke_result.KE_OK) made = a->add_instance(a, "pong_nodes", "pong_nodes", null);
-        return (uint)made;
+        if (made == 0)
+        {
+            Ke.ke_assembly* raw = AssemblyBridge.RawTable(assembly);
+            made = (uint)raw->add_part(raw, (Ke.ke_part*)Unsafe.AsPointer(ref s_part));
+        }
+        if (made == 0 && assembly.AddInstance("pong_nodes", "pong_nodes", null).TryGet(out _, out ResultError error) is false) made = (uint)error;
+        return made;
     }
 
     static int Main()
     {
-        var host = new KernelEngine.Sdk.KernelEngineHost();
+        var host = new KernelEngineHost();
         uint made = host.Open("cdelta_pong_project");
         if (made == 0)
         {
