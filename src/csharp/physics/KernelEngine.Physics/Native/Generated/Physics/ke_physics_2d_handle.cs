@@ -1,5 +1,6 @@
 using System.Numerics;
 
+using global::KernelEngine.Ecs;
 using global::KernelEngine.Physics;
 
 using KernelEngine.Common.Native;

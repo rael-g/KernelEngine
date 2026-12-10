@@ -340,6 +340,12 @@ pub const NodeTypes = struct {
                     return T.carries(state, a0, a1);
                 }
             }.call,
+            .handles = &struct {
+                fn call(self: ?*c.ke_node_types, a0: c.ke_entity, a1: c.ke_component_id) callconv(.c) bool {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(bool)));
+                    return T.handles(state, a0, a1);
+                }
+            }.call,
             .raise = &struct {
                 fn call(self: ?*c.ke_node_types, a0: ?*abi_ecs.c.ke_ecs_commands, a1: c.ke_component_id, a2: c.ke_entity, a3: ?*const anyopaque, a4: usize) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
@@ -398,6 +404,11 @@ pub const NodeTypes = struct {
     /// Whether a node of type carries component: its fields or one its type names in `with`.
     pub fn carries(self: NodeTypes, @"type": c.ke_component_id, component: c.ke_component_id) bool {
         return self.ptr.carries.?(self.ptr, @"type", component);
+    }
+
+    /// Whether the type of node lists event among the events its `on` handles.
+    pub fn handles(self: NodeTypes, node: c.ke_entity, event: c.ke_component_id) bool {
+        return self.ptr.handles.?(self.ptr, node, event);
     }
 
     /// Records data as an event of type event into commands, for a system that is not a behaviour;

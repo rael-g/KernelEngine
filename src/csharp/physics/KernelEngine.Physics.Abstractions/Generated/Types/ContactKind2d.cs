@@ -1,5 +1,7 @@
 using System.Numerics;
 
+using global::KernelEngine.Ecs;
+
 namespace KernelEngine.Physics;
 
 public enum ContactKind2d : uint

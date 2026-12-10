@@ -187,6 +187,8 @@ pub const ke_node_types = extern struct {
     initial: ?*const fn (?*ke_node_types, ke_component_id, ke_component_id) callconv(.c) ?*const anyopaque = null,
     /// Whether a node of type carries component: its fields or one its type names in `with`.
     carries: ?*const fn (?*ke_node_types, ke_component_id, ke_component_id) callconv(.c) bool = null,
+    /// Whether the type of node lists event among the events its `on` handles.
+    handles: ?*const fn (?*ke_node_types, ke_entity, ke_component_id) callconv(.c) bool = null,
     /// Records data as an event of type event into commands, for a system that is not a behaviour;
     /// delivered as `ke_node_ctx.raise_to` says.
     raise: ?*const fn (?*ke_node_types, ?*abi_ecs.c.ke_ecs_commands, ke_component_id, ke_entity, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,

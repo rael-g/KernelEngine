@@ -54,13 +54,15 @@ public sealed unsafe partial class PhysicsBody2D : IDisposable
     /// <param name="ecs">Resolves the component ids; borrowed.</param>
     /// <param name="physics">The world to drive; borrowed, must outlive the module.</param>
     /// <param name="sceneTree">Tells when a collider's ancestors may have changed; borrowed, must outlive the module.</param>
+    /// <param name="types">Tells which nodes handle the collision events and receives them; borrowed, must outlive the module.</param>
     /// <param name="fixedPostUpdate">Borrowed, must outlive the module.</param>
     /// <param name="fixedPostUpdateSet">The set of fixed_post_update the two systems join.</param>
-    public PhysicsBody2D(KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Physics.INativePhysics2d physics, KernelEngine.Framework.INativeSceneTree sceneTree, KernelEngine.Schedule.INativeSchedule fixedPostUpdate, uint fixedPostUpdateSet) : this(Create(ecs, physics, sceneTree, fixedPostUpdate, fixedPostUpdateSet))
+    public PhysicsBody2D(KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Physics.INativePhysics2d physics, KernelEngine.Framework.INativeSceneTree sceneTree, KernelEngine.Framework.Nodes.INativeNodeTypes types, KernelEngine.Schedule.INativeSchedule fixedPostUpdate, uint fixedPostUpdateSet) : this(Create(ecs, physics, sceneTree, types, fixedPostUpdate, fixedPostUpdateSet))
     {
         Hold(ecs.Owner);
         Hold(physics.Owner);
         Hold(sceneTree.Owner);
+        Hold(types.Owner);
         Hold(fixedPostUpdate.Owner);
     }
 
@@ -88,14 +90,15 @@ public sealed unsafe partial class PhysicsBody2D : IDisposable
         _held.Clear();
     }
 
-    private static KernelEngine.Part.Native.ke_owner Create(KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Physics.INativePhysics2d physics, KernelEngine.Framework.INativeSceneTree sceneTree, KernelEngine.Schedule.INativeSchedule fixedPostUpdate, uint fixedPostUpdateSet)
+    private static KernelEngine.Part.Native.ke_owner Create(KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Physics.INativePhysics2d physics, KernelEngine.Framework.INativeSceneTree sceneTree, KernelEngine.Framework.Nodes.INativeNodeTypes types, KernelEngine.Schedule.INativeSchedule fixedPostUpdate, uint fixedPostUpdateSet)
     {
         ArgumentNullException.ThrowIfNull(ecs);
         ArgumentNullException.ThrowIfNull(physics);
         ArgumentNullException.ThrowIfNull(sceneTree);
+        ArgumentNullException.ThrowIfNull(types);
         ArgumentNullException.ThrowIfNull(fixedPostUpdate);
         KernelEngine.Part.Native.ke_owner handle;
-        NativeResult.ThrowIfFailed(KernelEngine.Physics.Native.NativeMethods.physics_body2d_create(ecs.Native, physics.Native, sceneTree.Native, fixedPostUpdate.Native, fixedPostUpdateSet, &handle), "ke_physics_body2d_create");
+        NativeResult.ThrowIfFailed(KernelEngine.Physics.Native.NativeMethods.physics_body2d_create(ecs.Native, physics.Native, sceneTree.Native, types.Native, fixedPostUpdate.Native, fixedPostUpdateSet, &handle), "ke_physics_body2d_create");
         return handle;
     }
 }

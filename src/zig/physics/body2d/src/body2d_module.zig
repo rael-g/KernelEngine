@@ -6,6 +6,7 @@ const abi_physics_contract = @import("abi_physics_contract");
 const abi_spatial_contract = @import("abi_spatial_contract");
 const abi_physics_components = @import("abi_physics_components");
 const abi_scene_tree = @import("abi_scene_tree");
+const abi_framework = @import("abi_framework");
 const std = @import("std");
 
 pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @import("log").Destination("ke_physics_body2d").logFn };
@@ -38,6 +39,11 @@ const Tracked = struct {
 /// `update` counts the body system's runs, so a body whose entity no longer holds it is found.
 const Module = struct {
     physics: *abi_physics.c.ke_physics_2d,
+    types: *abi_framework.c.ke_node_types,
+    enter_event: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID,
+    exit_event: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID,
+    by_body: std.AutoHashMapUnmanaged(u32, abi_ecs.c.ke_entity) = .empty,
+    contact_buffer: []abi_physics.c.ke_contact_event_2d = &.{},
     scheduler: *abi_schedule.c.ke_schedule,
     tree: *abi_scene_tree.c.ke_scene_tree,
     body_generation: u64 = 0,
@@ -128,6 +134,7 @@ fn bodySystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt: f32)
     p.step.?(p, dt);
     publish(.rigid, m, ctx);
     publish(.kinematic, m, ctx);
+    raiseContacts(m, ctx);
 
     s = 0;
     while (s < segc) : (s += 1) {
@@ -222,6 +229,11 @@ fn spawnBody(comptime kind: BodyKind, m: *Module, entity: abi_ecs.c.ke_entity, b
         p.destroy_body.?(p, created);
         return false;
     };
+    m.by_body.put(gpa, created.bits, entity) catch {
+        _ = m.tracked.remove(entity);
+        p.destroy_body.?(p, created);
+        return false;
+    };
     m.body_generation +%= 1;
     runtime.body = created;
     p.set_body_position.?(p, created, .{ .x = pose.position.x, .y = pose.position.y }, pose.rotation);
@@ -238,6 +250,67 @@ fn spawnBody(comptime kind: BodyKind, m: *Module, entity: abi_ecs.c.ke_entity, b
     }
     log.info("{t} body on entity {d}: pos=({d:.3},{d:.3}) angle={d:.4}", .{ kind, entity, pose.position.x, pose.position.y, pose.rotation });
     return true;
+}
+
+/// Looks up the two collision events once the node types hold them.
+fn ensureEvents(m: *Module) void {
+    if (m.enter_event == abi_ecs.c.KE_COMPONENT_INVALID) _ = m.types.find_component.?(m.types, abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_ENTER, &m.enter_event);
+    if (m.exit_event == abi_ecs.c.KE_COMPONENT_INVALID) _ = m.types.find_component.?(m.types, abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_EXIT, &m.exit_event);
+}
+
+/// Whether the node's type lists either collision event, which is what turns its contacts on.
+fn listensToContacts(m: *Module, entity: abi_ecs.c.ke_entity) bool {
+    ensureEvents(m);
+    return (m.enter_event != abi_ecs.c.KE_COMPONENT_INVALID and m.types.handles.?(m.types, entity, m.enter_event)) or
+        (m.exit_event != abi_ecs.c.KE_COMPONENT_INVALID and m.types.handles.?(m.types, entity, m.exit_event));
+}
+
+/// After the step, reads the contacts of the step and raises, to each of the two bodies of a begin or
+/// an end whose node's type lists the event, a collision naming the other node.
+fn raiseContacts(m: *Module, ctx: ?*abi_schedule.c.ke_schedule_ctx) void {
+    const p = m.physics;
+    ensureEvents(m);
+    if (m.enter_event == abi_ecs.c.KE_COMPONENT_INVALID and m.exit_event == abi_ecs.c.KE_COMPONENT_INVALID) return;
+    var count: u32 = 0;
+    var rc = p.contacts.?(p, m.contact_buffer.ptr, @intCast(m.contact_buffer.len), &count);
+    if (rc != R.ok) {
+        const grown = gpa.realloc(m.contact_buffer, count) catch {
+            log.warn("the contacts of the step were dropped: no memory for {d} of them", .{count});
+            return;
+        };
+        m.contact_buffer = grown;
+        rc = p.contacts.?(p, m.contact_buffer.ptr, @intCast(m.contact_buffer.len), &count);
+        if (rc != R.ok) return;
+    }
+    const commands = ctx.?.commands.?(ctx);
+    for (m.contact_buffer[0..count]) |contact| {
+        const event = switch (contact.kind) {
+            abi_physics.c.KE_CONTACT_KIND_2D_BEGIN => m.enter_event,
+            abi_physics.c.KE_CONTACT_KIND_2D_END => m.exit_event,
+            else => continue,
+        };
+        if (event == abi_ecs.c.KE_COMPONENT_INVALID) continue;
+        const a = m.by_body.get(contact.body_a.bits) orelse continue;
+        const b = m.by_body.get(contact.body_b.bits) orelse continue;
+        tell(m, commands, event, a, b, contact.body_a, contact.body_b, -1.0, contact.normal);
+        tell(m, commands, event, b, a, contact.body_b, contact.body_a, 1.0, contact.normal);
+    }
+}
+
+fn tell(m: *Module, commands: ?*abi_ecs.c.ke_ecs_commands, event: abi_ecs.c.ke_component_id, node: abi_ecs.c.ke_entity, other: abi_ecs.c.ke_entity, node_body: abi_physics.c.ke_body_2d, other_body: abi_physics.c.ke_body_2d, side: f32, normal: abi_math.c.ke_vec2) void {
+    if (!m.types.handles.?(m.types, node, event)) return;
+    const p = m.physics;
+    var mine: abi_physics.c.ke_body_state_2d = undefined;
+    var theirs: abi_physics.c.ke_body_state_2d = undefined;
+    p.get_body_state.?(p, node_body, &mine);
+    p.get_body_state.?(p, other_body, &theirs);
+    const collision: abi_physics_components.c.ke_collision2d = .{
+        .other = other,
+        .normal = .{ .x = normal.x * side, .y = normal.y * side },
+        .relative_velocity = .{ .x = mine.velocity_x - theirs.velocity_x, .y = mine.velocity_y - theirs.velocity_y },
+    };
+    const rc = m.types.raise.?(m.types, commands, event, node, &collision, @sizeOf(abi_physics_components.c.ke_collision2d));
+    if (rc != R.ok) log.warn("a collision on entity {d} could not be raised", .{node});
 }
 
 /// Gives the body the shape set its node names. A node naming none has nothing to attach; a name no
@@ -258,7 +331,7 @@ fn attachShapes(m: *Module, entity: abi_ecs.c.ke_entity, body: anytype, runtime:
     }
     if (p.retain_shape_set.?(p, set) != R.ok) return;
     const filter = abi_physics.c.ke_collision_filter_2d{ .layer = body.collision_layer, .mask = body.collision_mask };
-    if (p.add_shape_set.?(p, runtime.body, set, filter, false) != R.ok) {
+    if (p.add_shape_set.?(p, runtime.body, set, filter, listensToContacts(m, entity)) != R.ok) {
         log.warn("body on entity {d}: the world refused the shape set '{s}'", .{ entity, std.mem.span(name) });
         _ = p.release_shape_set.?(p, set);
         return;
@@ -309,6 +382,7 @@ fn destroyUnseen(m: *Module) void {
         if (entry.value_ptr.seen == m.update) continue;
         m.physics.destroy_body.?(m.physics, entry.value_ptr.body);
         releaseSet(m, entry.value_ptr.set);
+        _ = m.by_body.remove(entry.value_ptr.body.bits);
         m.tracked.removeByPtr(entry.key_ptr);
         m.body_generation +%= 1;
         it = m.tracked.iterator();
@@ -492,6 +566,8 @@ fn destroyHandle(ref: ?*anyopaque) callconv(.c) void {
         releaseSet(m, t.set);
     }
     m.tracked.deinit(gpa);
+    m.by_body.deinit(gpa);
+    gpa.free(m.contact_buffer);
     gpa.destroy(m);
 }
 
@@ -503,28 +579,30 @@ export fn ke_physics_body2d_create(
     ecs: ?*abi_ecs.c.ke_ecs,
     physics: ?*abi_physics.c.ke_physics_2d,
     scene_tree: ?*abi_scene_tree.c.ke_scene_tree,
+    types: ?*abi_framework.c.ke_node_types,
     fixed_post_update: ?*abi_schedule.c.ke_schedule,
     fixed_post_update_set: abi_schedule.c.ke_schedule_set_id,
     out_module: ?*abi_part.c.ke_owner,
 ) callconv(.c) abi_result.c.ke_result {
     const out = out_module orelse return R.code(error.InvalidArgument);
     out.* = .{ .ref = null, .destroy = null };
-    out.* = create(ecs, physics, scene_tree, fixed_post_update, fixed_post_update_set) catch |err| {
+    out.* = create(ecs, physics, scene_tree, types, fixed_post_update, fixed_post_update_set) catch |err| {
         log.warn("creating the body2d module failed: {t}", .{err});
         return R.code(err);
     };
     return R.ok;
 }
 
-fn create(ecs_in: ?*abi_ecs.c.ke_ecs, physics_in: ?*abi_physics.c.ke_physics_2d, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, schedule_in: ?*abi_schedule.c.ke_schedule, set: abi_schedule.c.ke_schedule_set_id) R.Error!abi_part.c.ke_owner {
+fn create(ecs_in: ?*abi_ecs.c.ke_ecs, physics_in: ?*abi_physics.c.ke_physics_2d, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, types_in: ?*abi_framework.c.ke_node_types, schedule_in: ?*abi_schedule.c.ke_schedule, set: abi_schedule.c.ke_schedule_set_id) R.Error!abi_part.c.ke_owner {
     const ecs = ecs_in orelse return error.InvalidArgument;
     const physics = physics_in orelse return error.InvalidArgument;
     const tree = scene_tree orelse return error.InvalidArgument;
+    const types = types_in orelse return error.InvalidArgument;
     const schedule = schedule_in orelse return error.InvalidArgument;
 
     const m = gpa.create(Module) catch return error.OutOfMemory;
     errdefer gpa.destroy(m);
-    m.* = .{ .physics = physics, .scheduler = schedule, .tree = tree, .set = .{set} };
+    m.* = .{ .physics = physics, .types = types, .scheduler = schedule, .tree = tree, .set = .{set} };
     var body_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
     try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_body2d_component_desc, &body_cid));
     var transform_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
@@ -576,7 +654,7 @@ comptime {
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_physics_body2d_create, .{ .name = "physics_body2d", .slots = &.{ "ecs", "physics", "scene_tree" }, .hooks = &.{"fixed_post_update"}, .set_log = @ptrCast(&@import("log").Destination("ke_physics_body2d").setLogCallback) }),
+    part.of(ke_physics_body2d_create, .{ .name = "physics_body2d", .slots = &.{ "ecs", "physics", "scene_tree", "types" }, .hooks = &.{"fixed_post_update"}, .set_log = @ptrCast(&@import("log").Destination("ke_physics_body2d").setLogCallback) }),
     part.of(@import("physics_nodes.zig").ke_physics_nodes_create, .{ .name = "physics_nodes", .slots = &.{"types"}, .set_log = @ptrCast(&@import("log").Destination("ke_physics_body2d").setLogCallback) }),
 };
 
@@ -593,17 +671,32 @@ const Deps = struct {
     ecs: ?*abi_ecs.c.ke_ecs = null,
     physics: ?*abi_physics.c.ke_physics_2d = null,
     scene_tree: ?*abi_scene_tree.c.ke_scene_tree = null,
+    types: ?*abi_framework.c.ke_node_types = null,
 };
 
 fn made(deps: *const Deps) !abi_part.c.ke_owner {
     var h: abi_part.c.ke_owner = undefined;
-    try R.check(ke_physics_body2d_create(deps.ecs, deps.physics, deps.scene_tree, deps.scheduler, 0, &h));
+    try R.check(ke_physics_body2d_create(deps.ecs, deps.physics, deps.scene_tree, deps.types, deps.scheduler, 0, &h));
     return h;
 }
 
 const zsub = @import("zsub");
 
 const EcsSub = zsub.For(abi_ecs.c.ke_ecs);
+const TypesSub = zsub.For(abi_framework.c.ke_node_types);
+
+var shared_types: TypesSub = undefined;
+var shared_types_ready = false;
+
+fn typesForTests() !*abi_framework.c.ke_node_types {
+    if (!shared_types_ready) {
+        try shared_types.init();
+        _ = shared_types.when(.find_component).returns(R.code(error.NotFound));
+        _ = shared_types.when(.handles).returns(false);
+        shared_types_ready = true;
+    }
+    return shared_types.api();
+}
 const RuntimeSub = zsub.For(abi_schedule.c.ke_schedule);
 
 fn substituteEcs(ecs: *EcsSub) !void {
@@ -659,6 +752,7 @@ test "creating and destroying the body2d module leaves no block allocated and no
     var tree: Tree = undefined;
     tree.init();
     params.scene_tree = tree.api();
+    params.types = try typesForTests();
 
     const h = try made(&params);
     try rt.received(.register_system).times(2);
@@ -667,7 +761,7 @@ test "creating and destroying the body2d module leaves no block allocated and no
     try heap.expectNoLeaks();
 }
 
-test "a body2d module missing its ecs, physics, scene tree or schedule is refused" {
+test "a body2d module missing its ecs, physics, scene tree, node types or schedule is refused" {
     var ecs: EcsSub = undefined;
     try substituteEcs(&ecs);
     defer ecs.deinit();
@@ -685,6 +779,8 @@ test "a body2d module missing its ecs, physics, scene tree or schedule is refuse
     var tree: Tree = undefined;
     tree.init();
     params.scene_tree = tree.api();
+    try testing.expect(std.meta.isError(made(&params)));
+    params.types = try typesForTests();
     try testing.expect(std.meta.isError(made(&params)));
     params.scheduler = rt.api();
     const h = try made(&params);
@@ -710,6 +806,7 @@ test "a body2d module the schedule refuses a system of fails to create and leave
         var tree: Tree = undefined;
         tree.init();
         params.scene_tree = tree.api();
+        params.types = try typesForTests();
 
         try testing.expect(std.meta.isError(made(&params)));
         try rt.received(.unregister_system).times(@intCast(answers.len - 1));
@@ -734,6 +831,9 @@ const FakeWorld = struct {
     var last_type: abi_physics.c.ke_body_type_2d = 0;
     var continuous: bool = false;
     var velocities_set: usize = 0;
+    var canned: [2]abi_physics.c.ke_contact_event_2d = undefined;
+    var canned_count: u32 = 0;
+    var last_contact_events: bool = false;
 
     fn reset() void {
         next_body = .{ .bits = 1 };
@@ -747,6 +847,14 @@ const FakeWorld = struct {
         added = 0;
         continuous = false;
         velocities_set = 0;
+        canned_count = 0;
+    }
+
+    fn contacts(_: [*c]abi_physics.c.ke_physics_2d, out: [*c]abi_physics.c.ke_contact_event_2d, capacity: u32, count: [*c]u32) callconv(.c) abi_result.c.ke_result {
+        count.* = canned_count;
+        if (canned_count > capacity) return R.code(error.OutOfMemory);
+        for (canned[0..canned_count], 0..) |c, i| out[i] = c;
+        return R.ok;
     }
 
     fn findShapeSet(_: [*c]abi_physics.c.ke_physics_2d, name: [*c]const u8, out: [*c]abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
@@ -766,7 +874,8 @@ const FakeWorld = struct {
         return R.ok;
     }
 
-    fn addShapeSet(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: abi_physics.c.ke_shape_set_2d, filter: abi_physics.c.ke_collision_filter_2d, _: bool) callconv(.c) abi_result.c.ke_result {
+    fn addShapeSet(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: abi_physics.c.ke_shape_set_2d, filter: abi_physics.c.ke_collision_filter_2d, contact_events: bool) callconv(.c) abi_result.c.ke_result {
+        last_contact_events = contact_events;
         added += 1;
         last_filter = filter;
         return R.ok;
@@ -824,6 +933,7 @@ const FakeWorld = struct {
         p.add_shape_set = addShapeSet;
         p.set_body_continuous = setBodyContinuous;
         p.set_body_damping = setBodyDamping;
+        p.contacts = contacts;
         return p;
     }
 };
@@ -860,7 +970,7 @@ test "a body whose entity no longer holds it is destroyed on the next update" {
     const m = try gpa.create(Module);
     var tree: Tree = undefined;
     tree.init();
-    m.* = .{ .physics = &physics, .scheduler = rt.api(), .tree = tree.api() };
+    m.* = .{ .physics = &physics, .types = try typesForTests(), .scheduler = rt.api(), .tree = tree.api() };
     var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
     ctx.view = BodyView.view;
 
@@ -892,7 +1002,7 @@ test "a pending impulse is applied once before the step and cleared" {
     const m = try gpa.create(Module);
     var tree: Tree = undefined;
     tree.init();
-    m.* = .{ .physics = &physics, .scheduler = rt.api(), .tree = tree.api() };
+    m.* = .{ .physics = &physics, .types = try typesForTests(), .scheduler = rt.api(), .tree = tree.api() };
     var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
     ctx.view = BodyView.view;
 
@@ -956,7 +1066,7 @@ const NodeView = struct {
 
 fn nodeModule(physics: *abi_physics.c.ke_physics_2d, rt: *RuntimeSub, tree: *Tree) !*Module {
     const m = try gpa.create(Module);
-    m.* = .{ .physics = physics, .scheduler = rt.api(), .tree = tree.api() };
+    m.* = .{ .physics = physics, .types = try typesForTests(), .scheduler = rt.api(), .tree = tree.api() };
     return m;
 }
 
@@ -1113,6 +1223,112 @@ test "a kinematic body is moved by the velocity its node holds" {
     try heap.expectNoLeaks();
 }
 
+const Raised = struct {
+    var count: usize = 0;
+    var targets: [4]abi_ecs.c.ke_entity = undefined;
+    var events: [4]abi_ecs.c.ke_component_id = undefined;
+    var collisions: [4]abi_physics_components.c.ke_collision2d = undefined;
+
+    fn find(args: zsub.For(abi_framework.c.ke_node_types).Args(.find_component)) abi_result.c.ke_result {
+        const name = std.mem.span(args[1].?);
+        args[2].?.* = if (std.mem.eql(u8, name, abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_ENTER)) 71 else 72;
+        return R.ok;
+    }
+
+    fn raise(args: zsub.For(abi_framework.c.ke_node_types).Args(.raise)) abi_result.c.ke_result {
+        targets[count] = args[3];
+        events[count] = args[2];
+        collisions[count] = @as(*const abi_physics_components.c.ke_collision2d, @ptrCast(@alignCast(args[4].?))).*;
+        count += 1;
+        return R.ok;
+    }
+
+    fn commandsOf(_: ?*abi_schedule.c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+        return null;
+    }
+};
+
+test "a contact that begins is raised to both bodies whose type lists the event, naming the other node" {
+    FakeWorld.reset();
+    NodeView.reset();
+    Raised.count = 0;
+    var types: TypesSub = undefined;
+    try types.init();
+    defer types.deinit();
+    _ = types.when(.find_component).does(&Raised.find);
+    _ = types.when(.handles).returns(true);
+    _ = types.when(.raise).does(&Raised.raise);
+    var physics = FakeWorld.api();
+    var rt: RuntimeSub = undefined;
+    try substituteRuntime(&rt);
+    defer rt.deinit();
+    var tree: Tree = undefined;
+    tree.init();
+    const m = try gpa.create(Module);
+    m.* = .{ .physics = &physics, .types = types.api(), .scheduler = rt.api(), .tree = tree.api() };
+    var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
+    ctx.view = NodeView.view;
+    ctx.commands = Raised.commandsOf;
+
+    setName(&NodeView.statics[0].shapes, "brick");
+    NodeView.live[1] = 1;
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expect(FakeWorld.last_contact_events);
+    try m.by_body.put(gpa, 90, 12);
+    const own = NodeView.runtimes[0].body;
+    FakeWorld.canned[0] = .{ .kind = abi_physics.c.KE_CONTACT_KIND_2D_BEGIN, .body_a = own, .body_b = .{ .bits = 90 }, .normal = .{ .x = 1.0, .y = 0.0 }, .approach_speed = 0.0 };
+    FakeWorld.canned_count = 1;
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+
+    try testing.expectEqual(@as(usize, 2), Raised.count);
+    try testing.expectEqual(@as(abi_ecs.c.ke_entity, 11), Raised.targets[0]);
+    try testing.expectEqual(@as(abi_ecs.c.ke_entity, 12), Raised.collisions[0].other);
+    try testing.expectEqual(@as(f32, -1.0), Raised.collisions[0].normal.x);
+    try testing.expectEqual(@as(abi_ecs.c.ke_entity, 12), Raised.targets[1]);
+    try testing.expectEqual(@as(abi_ecs.c.ke_entity, 11), Raised.collisions[1].other);
+    try testing.expectEqual(@as(f32, 1.0), Raised.collisions[1].normal.x);
+    try testing.expectEqual(@as(abi_ecs.c.ke_component_id, 71), Raised.events[0]);
+
+    destroyHandle(m);
+    try heap.expectNoLeaks();
+}
+
+test "a contact whose bodies' types list no collision event raises nothing" {
+    FakeWorld.reset();
+    NodeView.reset();
+    Raised.count = 0;
+    var types: TypesSub = undefined;
+    try types.init();
+    defer types.deinit();
+    _ = types.when(.find_component).does(&Raised.find);
+    _ = types.when(.handles).returns(false);
+    _ = types.when(.raise).does(&Raised.raise);
+    var physics = FakeWorld.api();
+    var rt: RuntimeSub = undefined;
+    try substituteRuntime(&rt);
+    defer rt.deinit();
+    var tree: Tree = undefined;
+    tree.init();
+    const m = try gpa.create(Module);
+    m.* = .{ .physics = &physics, .types = types.api(), .scheduler = rt.api(), .tree = tree.api() };
+    var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
+    ctx.view = NodeView.view;
+    ctx.commands = Raised.commandsOf;
+
+    setName(&NodeView.statics[0].shapes, "brick");
+    NodeView.live[1] = 1;
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expect(!FakeWorld.last_contact_events);
+    try m.by_body.put(gpa, 90, 12);
+    FakeWorld.canned[0] = .{ .kind = abi_physics.c.KE_CONTACT_KIND_2D_BEGIN, .body_a = NodeView.runtimes[0].body, .body_b = .{ .bits = 90 }, .normal = .{ .x = 1.0, .y = 0.0 }, .approach_speed = 0.0 };
+    FakeWorld.canned_count = 1;
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expectEqual(@as(usize, 0), Raised.count);
+
+    destroyHandle(m);
+    try heap.expectNoLeaks();
+}
+
 const OrphanView = struct {
     var colliders: [1]abi_physics_components.c.ke_collider2d_component = undefined;
     var transforms: [1]abi_spatial.c.ke_transform2d_component = undefined;
@@ -1148,7 +1364,7 @@ test "a collider with no body above it is retried only once the hierarchy has mo
     var tree: Tree = undefined;
     tree.init();
     const m = try gpa.create(Module);
-    m.* = .{ .physics = &physics, .scheduler = rt.api(), .tree = tree.api() };
+    m.* = .{ .physics = &physics, .types = try typesForTests(), .scheduler = rt.api(), .tree = tree.api() };
     var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
     ctx.view = OrphanView.view;
 
@@ -1175,8 +1391,8 @@ test "the library's part is physics_body2d, built from its factory" {
     try std.testing.expectEqual(@as(usize, 2), count);
     try std.testing.expectEqualStrings("physics_body2d", std.mem.span(p.name.?));
     try std.testing.expectEqual(@as(usize, 0), p.provides_count);
-    try std.testing.expectEqual(@as(usize, 4), p.slot_count);
-    const hook = @as([*]const abi_part.c.ke_part_slot, @ptrCast(p.slots.?))[3];
+    try std.testing.expectEqual(@as(usize, 5), p.slot_count);
+    const hook = @as([*]const abi_part.c.ke_part_slot, @ptrCast(p.slots.?))[4];
     try std.testing.expectEqualStrings("fixed_post_update", std.mem.span(hook.name.?));
     try std.testing.expectEqualStrings("ke_schedule_set", std.mem.span(hook.contract.?));
 }
@@ -1190,7 +1406,7 @@ test "destroying the module destroys the bodies it created" {
     const m = try gpa.create(Module);
     var tree: Tree = undefined;
     tree.init();
-    m.* = .{ .physics = &physics, .scheduler = rt.api(), .tree = tree.api() };
+    m.* = .{ .physics = &physics, .types = try typesForTests(), .scheduler = rt.api(), .tree = tree.api() };
     var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
     ctx.view = BodyView.view;
 

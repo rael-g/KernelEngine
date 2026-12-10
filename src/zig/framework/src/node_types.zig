@@ -895,6 +895,17 @@ fn vtCarries(self: ?*abi_framework.c.ke_node_types, type_cid: Cid, cid: Cid) cal
     return std.mem.indexOfScalar(Cid, t.columns, cid) != null;
 }
 
+/// Slot `handles`. Finds the type the node carries the tag of, then an `on` behaviour of it for the event.
+fn vtHandles(self: ?*abi_framework.c.ke_node_types, node: Entity, event_cid: Cid) callconv(.c) bool {
+    const s = stateOf(self) orelse return false;
+    for (s.types.items) |t| {
+        if (s.ecs.component_get.?(s.ecs, node, t.tag) == null) continue;
+        for (t.behaviours.items) |b| if (b.kind == .on and b.event != null and b.event.?.cid == event_cid) return true;
+        return false;
+    }
+    return false;
+}
+
 fn vtDestroy(self_in: ?*abi_framework.c.ke_node_types) callconv(.c) void {
     const s = stateOf(self_in) orelse return;
     detachFrom(s);
@@ -1031,7 +1042,7 @@ fn create(loop: *abi_scheduler.c.ke_scheduler, ecs: *abi_ecs.c.ke_ecs, tree: *ab
 
     const s = heap.gpa.create(State) catch return error.OutOfMemory;
     s.* = .{
-        .api = .{ .register_type = &vtRegisterType, .register_event = &vtRegisterEvent, .spawn = &vtSpawn, .carries = &vtCarries, .find_type = &vtFindType, .find_component = &vtFindComponent, .initial = &vtInitial, .raise = &vtRaise },
+        .api = .{ .register_type = &vtRegisterType, .register_event = &vtRegisterEvent, .spawn = &vtSpawn, .carries = &vtCarries, .find_type = &vtFindType, .find_component = &vtFindComponent, .initial = &vtInitial, .raise = &vtRaise, .handles = &vtHandles },
         .loop = loop,
         .ecs = ecs,
         .tree = tree,

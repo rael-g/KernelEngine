@@ -15,6 +15,10 @@ pub const KE_PHYSICS_SHAPE_SET_NAME_MAX = 64;
 pub const KE_COMPONENT_NAME_BODY2D = "body2d";
 /// The name the `collider2d` component is registered under.
 pub const KE_COMPONENT_NAME_COLLIDER2D = "collider2d";
+/// The name of the event raised to a body when a contact with another body begins.
+pub const KE_PHYSICS_EVENT_COLLISION_ENTER = "physics2d.collision_enter";
+/// The name of the event raised to a body when a contact with another body ends.
+pub const KE_PHYSICS_EVENT_COLLISION_EXIT = "physics2d.collision_exit";
 /// The name the `static_body2d` component is registered under.
 pub const KE_COMPONENT_NAME_STATIC_BODY2D = "static_body2d";
 /// The name the `rigidbody2d` component is registered under.
@@ -136,6 +140,14 @@ pub const ke_kinematic_body2d_component = extern struct {
     angular_velocity: f32 = std.mem.zeroes(f32),
 };
 
+/// What a body is told of a contact: the other body's node, the normal pointing from the other
+/// body to this one, and this body's velocity relative to the other's after the step.
+pub const ke_collision2d = extern struct {
+    other: ke_entity = std.mem.zeroes(ke_entity),
+    normal: abi_math.c.ke_vec2 = std.mem.zeroes(abi_math.c.ke_vec2),
+    relative_velocity: abi_math.c.ke_vec2 = std.mem.zeroes(abi_math.c.ke_vec2),
+};
+
 /// What the three kinds of body share at run time, born zeroed and written by the simulation
 /// alone. Callers do not write it.
 pub const ke_body2d_runtime_component = extern struct {
@@ -168,3 +180,7 @@ pub const ke_rigidbody2d_component_desc: abi_ecs.c.ke_component_desc = .{ .name 
 pub const ke_kinematic_body2d_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "kinematic_body2d", .size = @sizeOf(ke_kinematic_body2d_component), .alignment = @alignOf(ke_kinematic_body2d_component), .fields = @ptrCast(&ke_kinematic_body2d_component_fields), .field_count = ke_kinematic_body2d_component_fields.len };
 
 pub const ke_body2d_runtime_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "body2d_runtime", .size = @sizeOf(ke_body2d_runtime_component), .alignment = @alignOf(ke_body2d_runtime_component), .field_count = 0 };
+
+pub const ke_collision_enter2d_event_desc: abi_ecs.c.ke_component_desc = .{ .name = "physics2d.collision_enter", .size = @sizeOf(ke_collision2d), .alignment = @alignOf(ke_collision2d), .field_count = 0 };
+
+pub const ke_collision_exit2d_event_desc: abi_ecs.c.ke_component_desc = .{ .name = "physics2d.collision_exit", .size = @sizeOf(ke_collision2d), .alignment = @alignOf(ke_collision2d), .field_count = 0 };

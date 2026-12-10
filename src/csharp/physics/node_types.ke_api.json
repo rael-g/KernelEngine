@@ -1346,6 +1346,32 @@
       "external": true
     },
     {
+      "name": "ke_collision2d",
+      "doc": "What a body is told of a contact: the other body\u0027s node, the normal pointing from the other body to this one, and this body\u0027s velocity relative to the other\u0027s after the step.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "other",
+          "type": "ke_entity",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "normal",
+          "type": "ke_vec2",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "relative_velocity",
+          "type": "ke_vec2",
+          "tags": [],
+          "doc": null
+        }
+      ],
+      "external": true
+    },
+    {
       "name": "ke_body2d_runtime_component",
       "doc": "What the three kinds of body share at run time, born zeroed and written by the simulation alone. Callers do not write it.",
       "tags": [],
@@ -3806,6 +3832,28 @@
             },
             {
               "name": "component",
+              "type": "ke_component_id",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_node_types *"
+        },
+        {
+          "name": "handles",
+          "returns": "bool",
+          "tags": [],
+          "doc": "Whether the type of node lists event among the events its \u0060on\u0060 handles.",
+          "return_doc": "false for a node that is not of a registered type or an event never registered.",
+          "params": [
+            {
+              "name": "node",
+              "type": "ke_entity",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "event",
               "type": "ke_component_id",
               "tags": [],
               "doc": null

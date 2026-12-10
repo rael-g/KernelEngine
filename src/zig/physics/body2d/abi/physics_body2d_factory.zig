@@ -19,9 +19,9 @@ const resultOf = abi_result.resultOf;
 /// Creates the module that creates, steps and syncs 2D bodies: it registers its two systems in
 /// fixed_post_update_set of fixed_post_update. Destroying the module unregisters them and
 /// destroys the bodies it created.
-pub fn physicsBody2dCreate(ecs: ?*abi_ecs.c.ke_ecs, physics: ?*abi_physics.c.ke_physics_2d, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, fixed_post_update: ?*abi_schedule.c.ke_schedule, fixed_post_update_set: c.ke_schedule_set_id) Error!abi_part.c.ke_owner {
+pub fn physicsBody2dCreate(ecs: ?*abi_ecs.c.ke_ecs, physics: ?*abi_physics.c.ke_physics_2d, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, types: ?*abi_framework.c.ke_node_types, fixed_post_update: ?*abi_schedule.c.ke_schedule, fixed_post_update_set: c.ke_schedule_set_id) Error!abi_part.c.ke_owner {
     var written: abi_part.c.ke_owner = undefined;
-    try checkResult(c.ke_physics_body2d_create(ecs, physics, scene_tree, fixed_post_update, fixed_post_update_set, &written));
+    try checkResult(c.ke_physics_body2d_create(ecs, physics, scene_tree, types, fixed_post_update, fixed_post_update_set, &written));
     return written;
 }
 
@@ -32,8 +32,8 @@ pub fn physicsBody2dSetLogCallback(callback: c.ke_log_callback, ctx: ?*anyopaque
 }
 
 /// Gives the parts ke_physics_body2d contains: `physics_body2d`, providing nothing, with the
-/// slots `ecs`, `physics`, `scene_tree` and `fixed_post_update`, the ke_schedule_set its systems
-/// join.
+/// slots `ecs`, `physics`, `scene_tree`, `types` and `fixed_post_update`, the ke_schedule_set
+/// its systems join.
 pub fn physicsBody2dParts(out_count: ?*usize) ?*const abi_part.c.ke_part {
     return c.ke_physics_body2d_parts(out_count);
 }

@@ -49,7 +49,7 @@ test "every constant is the header's value" {
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_SCENE_SLOT, abi.c.KE_COMPONENT_NAME_SCENE_SLOT);
 }
 
-extern const layout_values: [82]c_ulonglong;
+extern const layout_values: [83]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -124,6 +124,7 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node_types, "find_component"),
         @offsetOf(abi.c.ke_node_types, "initial"),
         @offsetOf(abi.c.ke_node_types, "carries"),
+        @offsetOf(abi.c.ke_node_types, "handles"),
         @offsetOf(abi.c.ke_node_types, "raise"),
         @sizeOf(abi.c.ke_node_types_handle),
         @offsetOf(abi.c.ke_node_types_handle, "ref"),

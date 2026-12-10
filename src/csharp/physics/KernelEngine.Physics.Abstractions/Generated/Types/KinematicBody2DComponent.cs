@@ -1,6 +1,8 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
+using global::KernelEngine.Ecs;
+
 namespace KernelEngine.Physics;
 
 public partial struct KinematicBody2DComponent

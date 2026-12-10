@@ -15,6 +15,12 @@ public static class PhysicsComponentsConstants
     /// <summary>The name the `collider2d` component is registered under.</summary>
     public const string ComponentNameCollider2D = "collider2d";
 
+    /// <summary>The name of the event raised to a body when a contact with another body begins.</summary>
+    public const string PhysicsEventCollisionEnter = "physics2d.collision_enter";
+
+    /// <summary>The name of the event raised to a body when a contact with another body ends.</summary>
+    public const string PhysicsEventCollisionExit = "physics2d.collision_exit";
+
     /// <summary>The name the `static_body2d` component is registered under.</summary>
     public const string ComponentNameStaticBody2D = "static_body2d";
 

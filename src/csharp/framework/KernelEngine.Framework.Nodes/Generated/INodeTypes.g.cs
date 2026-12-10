@@ -64,6 +64,9 @@ public interface INodeTypes : IDisposable
     /// <summary>Whether a node of type carries component: its fields or one its type names in `with`.</summary>
     /// <returns>false for a type never registered.</returns>
     bool Carries(ComponentId type, ComponentId component);
+    /// <summary>Whether the type of node lists event among the events its `on` handles.</summary>
+    /// <returns>false for a node that is not of a registered type or an event never registered.</returns>
+    bool Handles(Entity node, ComponentId @event);
     /// <summary>Records data as an event of type event into commands, for a system that is not a behaviour; delivered as `ke_node_ctx.raise_to` says.</summary>
     /// <param name="commands">The queue the event is recorded into.</param>
     /// <param name="target">The addressee; KE_ENTITY_INVALID addresses every node.</param>

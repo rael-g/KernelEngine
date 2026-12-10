@@ -693,6 +693,10 @@ ke_kinematic_body2d_component size=84 align=4
   collision_mask 68
   linear_velocity 72
   angular_velocity 80
+ke_collision2d size=24 align=8
+  other 0
+  normal 8
+  relative_velocity 16
 ke_body2d_runtime_component size=12 align=4
   body 0
   set 4
@@ -1097,7 +1101,7 @@ ke_node_ctx size=176 align=8
   find_type 152
   find_component 160
   raise_to 168
-ke_node_types size=72 align=8
+ke_node_types size=80 align=8
   handle 0
   register_type 8
   register_event 16
@@ -1106,7 +1110,8 @@ ke_node_types size=72 align=8
   find_component 40
   initial 48
   carries 56
-  raise 64
+  handles 64
+  raise 72
 ke_node_types_handle size=16 align=8
   ref 0
   destroy 8

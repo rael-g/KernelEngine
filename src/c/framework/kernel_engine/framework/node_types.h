@@ -312,6 +312,10 @@ extern "C"
         /// @return false for a type never registered.
         bool (*carries)(struct ke_node_types *self, ke_component_id type, ke_component_id component);
 
+        /// Whether the type of @p node lists @p event among the events its `on` handles.
+        /// @return false for a node that is not of a registered type or an event never registered.
+        bool (*handles)(struct ke_node_types *self, ke_entity node, ke_component_id event);
+
         /// Records @p data as an event of type @p event into @p commands, for a system that is not
         /// a behaviour; delivered as `ke_node_ctx.raise_to` says.
         /// @param commands The queue the event is recorded into.

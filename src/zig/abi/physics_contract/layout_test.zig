@@ -28,6 +28,7 @@ test "every record is laid out as the header lays it out" {
     try expectSameLayout(abi.c.ke_static_body2d_component, translated("ke_static_body2d_component"));
     try expectSameLayout(abi.c.ke_rigidbody2d_component, translated("ke_rigidbody2d_component"));
     try expectSameLayout(abi.c.ke_kinematic_body2d_component, translated("ke_kinematic_body2d_component"));
+    try expectSameLayout(abi.c.ke_collision2d, translated("ke_collision2d"));
     try expectSameLayout(abi.c.ke_body2d_runtime_component, translated("ke_body2d_runtime_component"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
@@ -44,13 +45,15 @@ test "every constant is the header's value" {
     try std.testing.expectEqual(@as(i128, c.KE_PHYSICS_SHAPE_SET_NAME_MAX), @as(i128, abi.c.KE_PHYSICS_SHAPE_SET_NAME_MAX));
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_BODY2D, abi.c.KE_COMPONENT_NAME_BODY2D);
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_COLLIDER2D, abi.c.KE_COMPONENT_NAME_COLLIDER2D);
+    try std.testing.expectEqualStrings(c.KE_PHYSICS_EVENT_COLLISION_ENTER, abi.c.KE_PHYSICS_EVENT_COLLISION_ENTER);
+    try std.testing.expectEqualStrings(c.KE_PHYSICS_EVENT_COLLISION_EXIT, abi.c.KE_PHYSICS_EVENT_COLLISION_EXIT);
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_STATIC_BODY2D, abi.c.KE_COMPONENT_NAME_STATIC_BODY2D);
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_RIGIDBODY2D, abi.c.KE_COMPONENT_NAME_RIGIDBODY2D);
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_KINEMATIC_BODY2D, abi.c.KE_COMPONENT_NAME_KINEMATIC_BODY2D);
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_BODY2D_RUNTIME, abi.c.KE_COMPONENT_NAME_BODY2D_RUNTIME);
 }
 
-extern const layout_values: [45]c_ulonglong;
+extern const layout_values: [49]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -95,6 +98,10 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_kinematic_body2d_component, "collision_mask"),
         @offsetOf(abi.c.ke_kinematic_body2d_component, "linear_velocity"),
         @offsetOf(abi.c.ke_kinematic_body2d_component, "angular_velocity"),
+        @sizeOf(abi.c.ke_collision2d),
+        @offsetOf(abi.c.ke_collision2d, "other"),
+        @offsetOf(abi.c.ke_collision2d, "normal"),
+        @offsetOf(abi.c.ke_collision2d, "relative_velocity"),
         @sizeOf(abi.c.ke_body2d_runtime_component),
         @offsetOf(abi.c.ke_body2d_runtime_component, "body"),
         @offsetOf(abi.c.ke_body2d_runtime_component, "set"),

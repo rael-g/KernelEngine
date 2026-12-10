@@ -3035,6 +3035,28 @@
           "receiver": "struct ke_node_types *"
         },
         {
+          "name": "handles",
+          "returns": "bool",
+          "tags": [],
+          "doc": "Whether the type of node lists event among the events its \u0060on\u0060 handles.",
+          "return_doc": "false for a node that is not of a registered type or an event never registered.",
+          "params": [
+            {
+              "name": "node",
+              "type": "ke_entity",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "event",
+              "type": "ke_component_id",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_node_types *"
+        },
+        {
           "name": "raise",
           "returns": "ke_result",
           "tags": [],

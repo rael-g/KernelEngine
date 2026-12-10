@@ -3,6 +3,7 @@
 
 #include <kernel_engine/math/math.h>
 #include <kernel_engine/physics/physics_2d.h>
+#include <kernel_engine/ecs/ecs.h>
 #include <kernel_engine/ecs/transform.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -143,6 +144,15 @@ extern "C"
         float    angular_velocity;
     } ke_kinematic_body2d_component;
 
+    /// What a body is told of a contact: the other body's node, the normal pointing from the other
+    /// body to this one, and this body's velocity relative to the other's after the step.
+    typedef struct ke_collision2d
+    {
+        ke_entity other;
+        ke_vec2   normal;
+        ke_vec2   relative_velocity;
+    } ke_collision2d;
+
     /// What the three kinds of body share at run time, born zeroed and written by the simulation
     /// alone. Callers do not write it.
     typedef struct ke_body2d_runtime_component
@@ -163,6 +173,10 @@ extern "C"
 #define KE_COMPONENT_NAME_BODY2D "body2d"
 /// The name the `collider2d` component is registered under.
 #define KE_COMPONENT_NAME_COLLIDER2D "collider2d"
+/// The name of the event raised to a body when a contact with another body begins.
+#define KE_PHYSICS_EVENT_COLLISION_ENTER "physics2d.collision_enter"
+/// The name of the event raised to a body when a contact with another body ends.
+#define KE_PHYSICS_EVENT_COLLISION_EXIT "physics2d.collision_exit"
 /// The name the `static_body2d` component is registered under.
 #define KE_COMPONENT_NAME_STATIC_BODY2D "static_body2d"
 /// The name the `rigidbody2d` component is registered under.

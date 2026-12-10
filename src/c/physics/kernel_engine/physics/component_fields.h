@@ -85,4 +85,9 @@ static const ke_component_desc ke_kinematic_body2d_component_desc = { KE_COMPONE
 /// How `ke_body2d_runtime_component` is registered: its name, size, alignment, and no field table.
 static const ke_component_desc ke_body2d_runtime_component_desc = { KE_COMPONENT_NAME_BODY2D_RUNTIME, sizeof(ke_body2d_runtime_component), alignof(ke_body2d_runtime_component), NULL, 0 };
 
+/// How the event raised to a body when a contact begins is registered: its name, size, alignment, and no field table.
+static const ke_component_desc ke_collision_enter2d_event_desc = { KE_PHYSICS_EVENT_COLLISION_ENTER, sizeof(ke_collision2d), alignof(ke_collision2d), NULL, 0 };
+/// How the event raised to a body when a contact ends is registered: its name, size, alignment, and no field table.
+static const ke_component_desc ke_collision_exit2d_event_desc = { KE_PHYSICS_EVENT_COLLISION_EXIT, sizeof(ke_collision2d), alignof(ke_collision2d), NULL, 0 };
+
 #endif

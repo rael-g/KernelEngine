@@ -152,6 +152,32 @@ public static class PhysicsComponents
         }
     }
 
+    /// <summary>The value of <c>ke_collision_enter2d_event_desc</c>.</summary>
+    public static ComponentDesc CollisionEnter2DEventDesc
+    {
+        get
+        {
+            var value = new ComponentDesc();
+            value.Name = "physics2d.collision_enter";
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Collision2D>();
+            value.Alignment = (nuint)AlignOf<Collision2D>();
+            return value;
+        }
+    }
+
+    /// <summary>The value of <c>ke_collision_exit2d_event_desc</c>.</summary>
+    public static ComponentDesc CollisionExit2DEventDesc
+    {
+        get
+        {
+            var value = new ComponentDesc();
+            value.Name = "physics2d.collision_exit";
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Collision2D>();
+            value.Alignment = (nuint)AlignOf<Collision2D>();
+            return value;
+        }
+    }
+
     static Variant VariantValue0()
     {
         var value = new Variant();
