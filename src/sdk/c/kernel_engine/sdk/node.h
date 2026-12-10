@@ -17,10 +17,10 @@
 #define KE_NODE_EVENTS(event_ids) .events = (event_ids), .event_count = (uint32_t)(sizeof(event_ids) / sizeof((event_ids)[0]))
 
 /**
- * Declares, inside a `ke_node_type_desc`, that the type extends the engine node whose `with` array is
+ * Declares, inside a `ke_node_type_desc`, that the type is composed with the engine node whose `with` array is
  * @p base_with (`ke_body2d_node_with`): its nodes carry what that node carries, born as it is born.
  */
-#define KE_NODE_EXTENDS(base_with) .with = (base_with), .with_count = (uint32_t)(sizeof(base_with) / sizeof((base_with)[0]))
+#define KE_NODE_WITH(base_with) .with = (base_with), .with_count = (uint32_t)(sizeof(base_with) / sizeof((base_with)[0]))
 
 /**
  * The component registered under @p component of @p node.

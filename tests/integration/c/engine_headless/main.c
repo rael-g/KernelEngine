@@ -315,7 +315,7 @@ static int run_physics(ke_assembly *a)
     ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
     ke_ecs_commands *commands = pre_update->commands(pre_update);
 
-    const ke_node_type_desc faller_desc = { .name = "test.faller", KE_NODE_FIELDS(faller, faller_fields), KE_NODE_EXTENDS(ke_body2d_node_with), .fixed_update = faller_fixed_update };
+    const ke_node_type_desc faller_desc = { .name = "test.faller", KE_NODE_FIELDS(faller, faller_fields), KE_NODE_WITH(ke_body2d_node_with), .fixed_update = faller_fixed_update };
     ke_component_id faller_type = register_node(types, &faller_desc);
     check("faller component", types->find_component(types, "test.faller", &faller_component));
     ke_component_id body_type = KE_COMPONENT_INVALID;
