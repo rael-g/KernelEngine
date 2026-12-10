@@ -1,10 +1,10 @@
-<Project Sdk="CDelta.Sdk/0.1.0-rc.1">
+<Project Sdk="CDelta.Sdk/0.1.0-rc.3">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <CToolchain>zig</CToolchain>
     <CDeltaTarget>native</CDeltaTarget>
-    <LinkerArgs>--allow-shlib-undefined -rpath $ORIGIN/../lib</LinkerArgs>
+    <LinkerArgs>-rpath $ORIGIN/../lib</LinkerArgs>
   </PropertyGroup>
 
   <ItemGroup>
@@ -67,10 +67,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../../src/cdelta/sdk/KernelEngine.Sdk/KernelEngine.Sdk.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <CAnnotations Include="../../../../src/cdelta/annotations/**/*.ann" />
   </ItemGroup>
 
   <ItemGroup>

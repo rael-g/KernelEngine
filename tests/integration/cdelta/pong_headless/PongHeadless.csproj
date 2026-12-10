@@ -1,15 +1,16 @@
-<Project Sdk="CDelta.Sdk/0.1.0-rc.1">
+<Project Sdk="CDelta.Sdk/0.1.0-rc.3">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsTestProject>false</IsTestProject>
     <CToolchain>zig</CToolchain>
     <CDeltaTarget>native</CDeltaTarget>
-    <LinkerArgs>--allow-shlib-undefined -rpath $ORIGIN/../lib</LinkerArgs>
+    <LinkerArgs>-rpath $ORIGIN/../lib</LinkerArgs>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="../../../../examples/cdelta/games/pong/Contracts.cs;../../../../examples/cdelta/games/pong/Game.cs" />
+    <ProjectReference Include="../../../../src/cdelta/sdk/KernelEngine.Sdk/KernelEngine.Sdk.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -68,10 +69,6 @@
     <CIncludeDir Include="../../../../src/zig/tasks/job_enki/include" />
     <CIncludeDir Include="../../../../src/zig/window/glfw/include" />
     <CIncludeDir Include="../../../../src/zig/scheduling/runner_headless/include" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <CAnnotations Include="../../../../src/cdelta/annotations/**/*.ann" />
   </ItemGroup>
 
   <ItemGroup>

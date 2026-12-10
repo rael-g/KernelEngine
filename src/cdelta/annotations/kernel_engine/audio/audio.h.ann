@@ -1,3 +1,6 @@
 ke_audio ann.table(self: self)
 ke_audio.handle ann.hidden
+ke_audio.load_sound.path ann.text
+ke_audio.load_sound.out_sound ann.out
+ke_audio.voice_start.out_voice ann.out
 ke_audio_handle ann.owner(value: ref, release: destroy)

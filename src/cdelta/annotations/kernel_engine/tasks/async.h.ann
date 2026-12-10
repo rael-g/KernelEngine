@@ -1,6 +1,7 @@
-ke_async_ctx ann.table(self: self)
-ke_async_ctx.handle ann.hidden
 ke_async_ctx.dep_results ann.sequence(count: dep_count)
 ke_async ann.table(self: self)
 ke_async.handle ann.hidden
+ke_async.submit.label ann.text ann.optional
+ke_async.submit.data ann.context(callback: fn, index: 0, scope: call)
+ke_async.submit.deps ann.sequence(count: dep_count)
 ke_async_handle ann.owner(value: ref, release: destroy)

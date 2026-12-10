@@ -1,0 +1,5 @@
+ke_ecs_commands ann.table(self: self)
+ke_ecs_commands.handle ann.hidden
+ke_ecs_commands.spawn.out_entity ann.out
+ke_ecs_commands.attach.data ann.sequence(count: size)
+ke_ecs_commands.defer.user ann.sequence(count: user_size)

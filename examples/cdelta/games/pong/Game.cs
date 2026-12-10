@@ -1,3 +1,4 @@
+using KernelEngine.Sdk;
 using Std;
 
 internal struct GoalScored
@@ -115,7 +116,7 @@ internal static unsafe class Pong
 
     static Ke.ke_result Play(Ke.ke_node_ctx* ctx, byte* path, float volume)
     {
-        Ke.ke_sound_component sound = Ke.SoundNodeInitial();
+        Ke.ke_sound_component sound = Ke.ke_sound_node_initial;
         CopyText(sound.path, Ke.KE_SOUND_MAX_PATH, path);
         sound.volume = volume;
         sound.playing = true;

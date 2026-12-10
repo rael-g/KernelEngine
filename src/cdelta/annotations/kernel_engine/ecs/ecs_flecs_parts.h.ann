@@ -1,1 +1,2 @@
+ke_ecs_flecs_parts ann.borrowed(scope: owner, param: out_count)
 ke_ecs_flecs_parts.out_count ann.out

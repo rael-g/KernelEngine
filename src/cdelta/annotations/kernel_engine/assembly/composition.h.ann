@@ -1,1 +1,3 @@
+ke_composition ann.table(self: self)
+ke_composition.handle ann.hidden
 ke_composition_handle ann.owner(value: ref, release: destroy)

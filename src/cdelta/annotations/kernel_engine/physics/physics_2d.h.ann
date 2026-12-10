@@ -1,1 +1,7 @@
+ke_physics_2d ann.table(self: self)
+ke_physics_2d.handle ann.hidden
+ke_physics_2d.create_body.out_body ann.out
+ke_physics_2d.add_box_fixture.filter ann.optional
+ke_physics_2d.add_circle_fixture.filter ann.optional
+ke_physics_2d.get_body_state.out ann.out
 ke_physics_2d_handle ann.owner(value: ref, release: destroy)

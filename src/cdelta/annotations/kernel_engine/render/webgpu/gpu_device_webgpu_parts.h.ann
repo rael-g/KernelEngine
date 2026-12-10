@@ -1,1 +1,2 @@
+ke_gpu_device_webgpu_parts ann.borrowed(scope: owner, param: out_count)
 ke_gpu_device_webgpu_parts.out_count ann.out

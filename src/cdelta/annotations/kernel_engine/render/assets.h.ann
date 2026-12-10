@@ -1,1 +1,9 @@
+ke_render_assets ann.table(self: self)
+ke_render_assets.handle ann.hidden
+ke_render_assets.resolve_texture.path ann.text
+ke_render_assets.resolve_texture.out_texture ann.out
+ke_render_assets.resolve_mesh.path ann.text
+ke_render_assets.resolve_mesh.out_mesh ann.out
+ke_render_assets.resolve_material.path ann.text
+ke_render_assets.resolve_material.out_material ann.out
 ke_render_assets_handle ann.owner(value: ref, release: destroy)

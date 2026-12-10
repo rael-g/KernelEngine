@@ -1,1 +1,18 @@
+ke_input ann.table(self: self)
+ke_input.handle ann.hidden
+ke_input.is_key_pressed.key ann.enum(type: ke_key)
+ke_input.is_key_released.key ann.enum(type: ke_key)
+ke_input.is_key_down.key ann.enum(type: ke_key)
+ke_input.get_snapshot.out_snapshot ann.out
+ke_input.snapshot_is_key_down.key ann.enum(type: ke_key)
+ke_input.snapshot_is_key_pressed.key ann.enum(type: ke_key)
+ke_input.snapshot_is_key_released.key ann.enum(type: ke_key)
+ke_input.snapshot_is_mouse_button_down.button ann.enum(type: ke_mouse_button)
+ke_input.snapshot_is_mouse_button_pressed.button ann.enum(type: ke_mouse_button)
+ke_input.snapshot_is_mouse_button_released.button ann.enum(type: ke_mouse_button)
+ke_input.drain_events.out_buf ann.out ann.sequence(count: capacity)
+ke_input.on_key.key ann.enum(type: ke_key)
+ke_input.on_key.action ann.enum(type: ke_input_action)
+ke_input.on_mouse_button.button ann.enum(type: ke_mouse_button)
+ke_input.on_mouse_button.action ann.enum(type: ke_input_action)
 ke_input_handle ann.owner(value: ref, release: destroy)

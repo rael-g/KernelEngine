@@ -1,3 +1,5 @@
 ke_render_frame ann.table(self: self)
 ke_render_frame.handle ann.hidden
+ke_render_frame.publish.name ann.text
+ke_render_frame.find.name ann.text
 ke_render_frame_handle ann.owner(value: ref, release: destroy)

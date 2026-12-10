@@ -1,1 +1,8 @@
+ke_render_camera ann.table(self: self)
+ke_render_camera.handle ann.hidden
+ke_render_camera.view.out_view ann.out
+ke_render_camera.view_rotation.out_view ann.out
+ke_render_camera.projection.out_proj ann.out
+ke_render_camera.perspective_projection.out_proj ann.out
+ke_render_camera.perspective_frustum.out_frustum ann.out
 ke_render_camera_handle ann.owner(value: ref, release: destroy)

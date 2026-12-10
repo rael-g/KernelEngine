@@ -1,1 +1,2 @@
+ke_physics_body2d_parts ann.borrowed(scope: owner, param: out_count)
 ke_physics_body2d_parts.out_count ann.out

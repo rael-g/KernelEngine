@@ -1,4 +1,6 @@
 ke_render_ui ann.table(self: self)
 ke_render_ui.handle ann.hidden
-ke_render_ui_handle ann.table(self: self)
+ke_render_ui.load_font.key ann.text
+ke_render_ui.load_font.glyphs ann.sequence(count: glyph_count)
+ke_render_ui.load_font.out_font ann.out
 ke_render_ui_handle ann.owner(value: ref, release: destroy)

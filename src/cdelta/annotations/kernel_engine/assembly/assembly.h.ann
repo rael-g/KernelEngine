@@ -1,6 +1,26 @@
-ke_assembly_report_fn.2 ann.text ann.optional
-ke_assembly_report_fn.3 ann.text ann.optional
-ke_assembly_report_fn.4 ann.text
+ke_assembly_report_fn.2 ann.borrowed(scope: call) ann.text ann.optional
+ke_assembly_report_fn.3 ann.borrowed(scope: call) ann.text ann.optional
+ke_assembly_report_fn.4 ann.borrowed(scope: call) ann.text
 ke_assembly ann.table(self: self)
 ke_assembly.handle ann.hidden
+ke_assembly.route_log.log_ctx ann.context(callback: log, index: 0, scope: owner)
+ke_assembly.add_instance.name ann.text
+ke_assembly.add_instance.part ann.text
+ke_assembly.add_instance.section ann.text ann.optional
+ke_assembly.add_external.name ann.text
+ke_assembly.add_external.contract ann.text
+ke_assembly.bind.instance ann.text
+ke_assembly.bind.slot ann.text
+ke_assembly.bind.target ann.text
+ke_assembly.order.instance ann.text
+ke_assembly.order.slot ann.text ann.optional
+ke_assembly.order.first ann.text
+ke_assembly.order.then ann.text
+ke_assembly.set_default.contract ann.text
+ke_assembly.set_default.instance ann.text
+ke_assembly.resolve.report ann.optional
+ke_assembly.resolve.ctx ann.context(callback: report, index: 0, scope: call)
+ke_assembly.get.name ann.text
+ke_assembly.get.contract ann.text
+ke_assembly.get.out_instance ann.out
 ke_assembly_handle ann.owner(value: ref, release: destroy)

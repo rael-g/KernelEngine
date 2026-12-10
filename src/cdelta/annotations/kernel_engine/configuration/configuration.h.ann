@@ -1,4 +1,26 @@
-ke_configuration_child_func.0 ann.text
+ke_configuration_child_func.0 ann.borrowed(scope: call) ann.text
 ke_configuration ann.table(self: self)
 ke_configuration.handle ann.hidden
+ke_configuration.get_int.section ann.text
+ke_configuration.get_int.key ann.text
+ke_configuration.get_double.section ann.text
+ke_configuration.get_double.key ann.text
+ke_configuration.get_bool.section ann.text
+ke_configuration.get_bool.key ann.text
+ke_configuration.get_string.section ann.text
+ke_configuration.get_string.key ann.text
+ke_configuration.set_int.section ann.text
+ke_configuration.set_int.key ann.text
+ke_configuration.set_double.section ann.text
+ke_configuration.set_double.key ann.text
+ke_configuration.set_bool.section ann.text
+ke_configuration.set_bool.key ann.text
+ke_configuration.set_string.section ann.text
+ke_configuration.set_string.key ann.text
+ke_configuration.get_string ann.text
+ke_configuration.get_string.fallback ann.text ann.optional
+ke_configuration.set_string.value ann.text
+ke_configuration.section.section ann.text
+ke_configuration.for_each_child.section ann.text
+ke_configuration.for_each_child.ctx ann.context(callback: each, index: 1, scope: call)
 ke_configuration_handle ann.owner(value: ref, release: destroy)

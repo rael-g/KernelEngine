@@ -8,4 +8,18 @@ ke_gpu_render_pipeline_desc.bind_group_layouts ann.sequence(count: bind_group_la
 ke_gpu_render_pipeline_desc.color_target_formats ann.sequence(count: color_target_count)
 ke_gpu_compute_pipeline_desc.bind_group_layouts ann.sequence(count: bind_group_layout_count)
 ke_gpu_render_pass_desc.color_attachments ann.sequence(count: color_attachment_count)
+ke_gpu_device ann.table(self: self)
+ke_gpu_device.handle ann.hidden
+ke_gpu_device.queue_submit.cmds ann.sequence(count: cmd_count)
+ke_gpu_device.create_buffer.out_buffer ann.out
+ke_gpu_device.create_texture.out_texture ann.out
+ke_gpu_device.create_texture_view.out_view ann.out
+ke_gpu_device.create_sampler.out_sampler ann.out
+ke_gpu_device.create_shader_module.out_module ann.out
+ke_gpu_device.create_render_pipeline.out_pipeline ann.out
+ke_gpu_device.create_compute_pipeline.out_pipeline ann.out
+ke_gpu_device.create_bind_group_layout.out_layout ann.out
+ke_gpu_device.create_bind_group.out_group ann.out
+ke_gpu_device.create_command_encoder.label ann.optional ann.text
+ke_gpu_device.create_command_encoder.out_encoder ann.out
 ke_gpu_device_handle ann.owner(value: ref, release: destroy)

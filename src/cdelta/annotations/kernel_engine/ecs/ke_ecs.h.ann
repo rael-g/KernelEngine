@@ -5,4 +5,31 @@ ke_ecs_segment.entities ann.sequence(count: count)
 ke_ecs_segment.columns ann.sequence(count: column_count)
 ke_ecs_segment.matched ann.sequence(count: column_count)
 ke_removal_tracker ann.id
+ke_ecs ann.table(self: self)
+ke_ecs.handle ann.hidden
+ke_ecs.entity_create.out_entity ann.out
+ke_ecs.component_register.out_cid ann.out
+ke_ecs.component_lookup.name ann.text
+ke_ecs.component_lookup.out_meta ann.out
+ke_ecs.component_meta.out_meta ann.out
+ke_ecs.component_add.out_data ann.out
+ke_ecs.query_register.out_query ann.out
+ke_ecs.query_resolve.out_segments ann.out ann.sequence(count: max_segments)
+ke_ecs.query_resolve.out_columns ann.out
+ke_ecs.query_resolve.out_matched ann.out
+ke_ecs.query_resolve.out_count ann.out
+ke_ecs.entity_reserve.out_entity ann.out
+ke_ecs.singleton_add.out_data ann.out
+ke_ecs.pair.out_cid ann.out
+ke_ecs.pair_parts.out_relation ann.out
+ke_ecs.pair_parts.out_target ann.out
+ke_ecs.removal_track.out_tracker ann.out
+ke_ecs.removals.out_entities ann.out ann.sequence(count: capacity)
+ke_ecs.removals.out_count ann.out
+ke_ecs.entity_components.out_cids ann.out ann.sequence(count: capacity)
+ke_ecs.entity_components.out_count ann.out
+ke_ecs.components.out_cids ann.out ann.sequence(count: capacity)
+ke_ecs.components.out_count ann.out
+ke_ecs.snapshot.components ann.sequence(count: component_count)
+ke_ecs.snapshot.out_snapshot ann.out
 ke_ecs_handle ann.owner(value: ref, release: destroy)

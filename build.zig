@@ -1468,10 +1468,10 @@ fn portsCurrent(b: *std.Build, stamp_path: []const u8, digest: [64]u8, lib_dir: 
     return true;
 }
 
-const cdelta_release = "v0.1.0-rc.1";
+const cdelta_release = "v0.1.0-rc.3";
 const cdelta_packages = [_]struct { name: []const u8, sha256: []const u8 }{
-    .{ .name = "CDelta.Cli.0.1.0-rc.1.nupkg", .sha256 = "0e2ab22385ab743d4add2f52cbc5396f2dab5473e3390cfdfe6822044c875e9d" },
-    .{ .name = "CDelta.Sdk.0.1.0-rc.1.nupkg", .sha256 = "ddb1237ad495a28930cf0f2e48d9cebbfc13069333f29291832bf9d8ec4f248a" },
+    .{ .name = "CDelta.Cli.0.1.0-rc.3.nupkg", .sha256 = "1c5a7b1b40b5ab2e8f70f2b5b3a8ab443703de09633bd8b25e8d67bad8eb4320" },
+    .{ .name = "CDelta.Sdk.0.1.0-rc.3.nupkg", .sha256 = "2a41b0821c311e5620e8014b39b5e91b49c2ead38c4d0764b591ce4d180304c8" },
 };
 
 /// Fetches the pinned packages of the CΔ release into the local feed `build/cdelta-feed`, which the
