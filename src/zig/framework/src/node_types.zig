@@ -1623,6 +1623,68 @@ test "an event raised by the run executing is read by no handler, and by every h
     try testing.expectEqual(@as(u32, 3), pairs);
 }
 
+var chained_to: Cid = 0;
+
+fn answerWithChained(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    while (ctx.?.next.?(ctx, &cursor)) {
+        const reply: Goal = .{ .left = 1 };
+        const rc = ctx.?.raise.?(ctx, chained_to, &reply, @sizeOf(Goal));
+        if (rc != R.ok) return rc;
+    }
+    return R.ok;
+}
+
+test "an event raised by an on handler reaches a second on handler that has no order with the first" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    const first: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    const second: abi_ecs.c.ke_component_desc = .{ .name = "pong.reply", .size = @sizeOf(Goal), .alignment = 1 };
+    var goal_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &first, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &second, &chained_to));
+
+    const goal_events = [_]Cid{goal_cid};
+    var answering = paddleDesc();
+    answering.name = "answering";
+    answering.events = &goal_events;
+    answering.event_count = 1;
+    answering.on = answerWithChained;
+    var answering_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_type.?(f.types.ref, &answering, &answering_cid));
+    const answering_system = registered[2];
+
+    const reply_events = [_]Cid{chained_to};
+    var counting = paddleDesc();
+    counting.name = "counting";
+    counting.events = &reply_events;
+    counting.event_count = 1;
+    counting.on = countGoals;
+    var counting_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_type.?(f.types.ref, &counting, &counting_cid));
+    const counting_system = registered[3];
+
+    var commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined;
+    try commands.init();
+    defer commands.deinit();
+    _ = commands.when(.spawn).writes(1, 31);
+    var rows: Rows = .{ .with_events = true };
+    rows.goal_stamps = .{ .{ .sequence = 9 }, .{ .sequence = 9 } };
+    rows.commands = commands.api();
+    rows.build();
+    try runSystem(answering_system, &rows);
+    try commands.received(.attach).where(zsub.argIs(1, @as(Entity, 31))).times(6 * 3);
+
+    pairs = 0;
+    rows.goal_stamps = .{ .{ .sequence = 10 }, .{ .sequence = 10 } };
+    try runSystem(counting_system, &rows);
+    try testing.expectEqual(@as(u32, 0), pairs);
+    _ = f.loop.when(.sequence).returns(@as(u64, 11));
+    try runSystem(counting_system, &rows);
+    try testing.expectEqual(@as(u32, 6), pairs);
+}
+
 fn raiseGoal(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     const cid: *const Cid = @ptrCast(@alignCast(user.?));
     const g: Goal = .{ .left = 1 };
