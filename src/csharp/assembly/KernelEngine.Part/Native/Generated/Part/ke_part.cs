@@ -26,8 +26,10 @@ public unsafe partial struct ke_part
     [NativeTypeName("size_t")]
     public nuint slot_count;
 
-    [NativeTypeName("ke_result (*)(const struct ke_part *, const ke_part_bound *, ke_settings *, ke_owner *)")]
-    public delegate* unmanaged[Cdecl]<ke_part*, ke_part_bound*, KernelEngine.Settings.Native.ke_settings*, ke_owner*, KernelEngine.Result.Native.Result> create;
+    public void* user_data;
+
+    [NativeTypeName("ke_result (*)(void *, const ke_part_bound *, ke_settings *, ke_owner *)")]
+    public delegate* unmanaged[Cdecl]<void*, ke_part_bound*, KernelEngine.Settings.Native.ke_settings*, ke_owner*, KernelEngine.Result.Native.Result> create;
 
     [NativeTypeName("void *(*)(void *, size_t)")]
     public delegate* unmanaged[Cdecl]<void*, nuint, void*> provided;

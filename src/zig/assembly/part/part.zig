@@ -117,10 +117,10 @@ fn Of(comptime factory: anytype, comptime options: Options) type {
 
         /// Slot `create`. A slot bound to nothing passes null, and each hook the schedule and set of the set bound
         /// to it; the instance is left zeroed when the factory fails.
-        fn create(self: ?*const c.ke_part, bound: ?*const c.ke_part_bound, settings: ?*abi_settings.c.ke_settings, out_instance: ?*c.ke_owner) callconv(.c) abi_result.c.ke_result {
+        fn create(_: ?*anyopaque, bound: ?*const c.ke_part_bound, settings: ?*abi_settings.c.ke_settings, out_instance: ?*c.ke_owner) callconv(.c) abi_result.c.ke_result {
             const out = out_instance orelse return abi_result.c.KE_RESULT_INVALID_ARGUMENT;
             out.* = std.mem.zeroes(c.ke_owner);
-            if (self == null or (slots.len > 0 and bound == null)) return abi_result.c.KE_RESULT_INVALID_ARGUMENT;
+            if (slots.len > 0 and bound == null) return abi_result.c.KE_RESULT_INVALID_ARGUMENT;
             const each: [*]const c.ke_part_bound = if (bound) |b| @ptrCast(b) else undefined;
             var handle = std.mem.zeroes(@typeInfo(Handle).pointer.child);
             var args: std.meta.ArgsTuple(@TypeOf(factory)) = undefined;
@@ -242,7 +242,7 @@ test "creating through the part hands the factory the bound instances and the se
     var settings = std.mem.zeroes(abi_settings.c.ke_settings);
     settings.get_int = sizeIs;
     var instance: c.ke_owner = undefined;
-    try testing.expectEqual(abi_result.c.KE_OK, wheel_part.create.?(&wheel_part, &bound[0], &settings, &instance));
+    try testing.expectEqual(abi_result.c.KE_OK, wheel_part.create.?(null, &bound[0], &settings, &instance));
     const wheel: *ke_wheel = @ptrCast(@alignCast(instance.ref.?));
     try testing.expectEqual(&gear, wheel.gear.?);
     try testing.expect(wheel.spare == null);
@@ -281,14 +281,14 @@ test "a factory with no dependency and no settings is a part with no slot" {
     try testing.expectEqual(@as(usize, 0), gear_part.slot_count);
     try testing.expect(gear_part.slots == null);
     var instance: c.ke_owner = undefined;
-    try testing.expectEqual(abi_result.c.KE_OK, gear_part.create.?(&gear_part, null, null, &instance));
+    try testing.expectEqual(abi_result.c.KE_OK, gear_part.create.?(null, null, null, &instance));
     try testing.expectEqual(@as(?*anyopaque, &made_gear), instance.ref);
 }
 
 test "a factory that fails leaves the instance zeroed and returns its code" {
     const bound = [_]c.ke_part_bound{ .{ .instances = null, .count = 0 }, .{ .instances = null, .count = 0 } };
     var instance: c.ke_owner = undefined;
-    try testing.expectEqual(abi_result.c.KE_RESULT_INVALID_ARGUMENT, wheel_part.create.?(&wheel_part, &bound[0], null, &instance));
+    try testing.expectEqual(abi_result.c.KE_RESULT_INVALID_ARGUMENT, wheel_part.create.?(null, &bound[0], null, &instance));
     try testing.expect(instance.ref == null and instance.destroy == null);
 }
 
@@ -334,7 +334,7 @@ test "creating a module hands each hook the schedule and set of the set bound to
     const sets = [_]?*anyopaque{&set};
     const bound = [_]c.ke_part_bound{ .{ .instances = @ptrCast(&gears), .count = 1 }, .{ .instances = @ptrCast(&sets), .count = 1 } };
     var instance: c.ke_owner = undefined;
-    try testing.expectEqual(abi_result.c.KE_OK, module_part.create.?(&module_part, &bound[0], null, &instance));
+    try testing.expectEqual(abi_result.c.KE_OK, module_part.create.?(null, &bound[0], null, &instance));
     try testing.expectEqual(&gear, hooked_gear.?);
     try testing.expectEqual(&schedule, hooked_to.?);
     try testing.expectEqual(@as(u32, 4), hooked_set);
@@ -347,6 +347,6 @@ test "a part with hooks refuses to create without a set bound to each" {
     const gears = [_]?*anyopaque{&gear};
     const bound = [_]c.ke_part_bound{ .{ .instances = @ptrCast(&gears), .count = 1 }, .{ .instances = null, .count = 0 } };
     var instance: c.ke_owner = undefined;
-    try testing.expectEqual(abi_result.c.KE_RESULT_INVALID_ARGUMENT, module_part.create.?(&module_part, &bound[0], null, &instance));
+    try testing.expectEqual(abi_result.c.KE_RESULT_INVALID_ARGUMENT, module_part.create.?(null, &bound[0], null, &instance));
     try testing.expect(instance.ref == null);
 }

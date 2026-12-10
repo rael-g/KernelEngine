@@ -51,7 +51,7 @@ typedef struct ke_owner {
     void (*destroy)(void *ref);
 } ke_owner;
 
-/// [interface] The description of an implementation: what it provides and what it needs, and how it is created
+/// [bag] The description of an implementation: what it provides and what it needs, and how it is created
 /// from that. A part states facts about its implementation, never a choice of the host.
 typedef struct ke_part {
     /// [utf8] The implementation's name, unique among the parts given to one assembly.
@@ -64,13 +64,17 @@ typedef struct ke_part {
     const ke_part_slot *slots;
     size_t slot_count;
 
-    /// Creates an instance.
+    /// [context] Handed to @p create unchanged.
+    void *user_data;
+
+    /// [closure:user_data] Creates an instance.
+    /// @param user_data [context] The part's user_data.
     /// @param slots [borrowed] One per slot, in the part's order; valid during the call, the instances for the
     ///        instance's lifetime.
     /// @param settings [borrowed] The instance's section; read during the call.
     /// @param out_instance [out] Receives the owner of the instance; left zeroed on failure.
     /// @return KE_OK, or the code the implementation's factory failed with.
-    ke_result (*create)(const struct ke_part *self, const ke_part_bound *slots, ke_settings *settings,
+    ke_result (*create)(void *user_data, const ke_part_bound *slots, ke_settings *settings,
                         ke_owner *out_instance);
 
     /// [optional] Gives the instance of the contract at @p index of @p provides; NULL for a part that provides one

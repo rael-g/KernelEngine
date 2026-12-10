@@ -64,9 +64,9 @@ static void pong_release(void *ref)
     (void)ref;
 }
 
-static ke_result pong_create(const ke_part *self, const ke_part_bound *slots, ke_settings *settings, ke_owner *out)
+static ke_result pong_create(void *user_data, const ke_part_bound *slots, ke_settings *settings, ke_owner *out)
 {
-    (void)self;
+    (void)user_data;
     (void)settings;
     game.types = slots[0].instances[0];
     ke_result made = pong_register(&game);

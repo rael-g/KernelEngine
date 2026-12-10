@@ -38,7 +38,7 @@ test "every enum value is the header's value" {
     try std.testing.expectEqual(@as(i64, c.KE_PART_CARDINALITY_MANY), @as(i64, abi.c.KE_PART_CARDINALITY_MANY));
 }
 
-extern const layout_values: [23]c_ulonglong;
+extern const layout_values: [24]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -60,6 +60,7 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_part, "provides_count"),
         @offsetOf(abi.c.ke_part, "slots"),
         @offsetOf(abi.c.ke_part, "slot_count"),
+        @offsetOf(abi.c.ke_part, "user_data"),
         @offsetOf(abi.c.ke_part, "create"),
         @offsetOf(abi.c.ke_part, "provided"),
         @offsetOf(abi.c.ke_part, "ready"),

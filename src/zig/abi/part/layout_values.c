@@ -18,6 +18,7 @@ const unsigned long long layout_values[] = {
     offsetof(ke_part, provides_count),
     offsetof(ke_part, slots),
     offsetof(ke_part, slot_count),
+    offsetof(ke_part, user_data),
     offsetof(ke_part, create),
     offsetof(ke_part, provided),
     offsetof(ke_part, ready),

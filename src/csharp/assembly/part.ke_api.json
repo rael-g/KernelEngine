@@ -564,7 +564,7 @@
       "name": "ke_part",
       "doc": "The description of an implementation: what it provides and what it needs, and how it is created from that. A part states facts about its implementation, never a choice of the host.",
       "tags": [
-        "interface"
+        "bag"
       ],
       "fields": [
         {
@@ -602,13 +602,23 @@
           "type": "size_t",
           "tags": [],
           "doc": null
+        },
+        {
+          "name": "user_data",
+          "type": "void *",
+          "tags": [
+            "context"
+          ],
+          "doc": "Handed to create unchanged."
         }
       ],
       "slots": [
         {
           "name": "create",
           "returns": "ke_result",
-          "tags": [],
+          "tags": [
+            "closure:user_data"
+          ],
           "doc": "Creates an instance.",
           "return_doc": "KE_OK, or the code the implementation\u0027s factory failed with.",
           "params": [
@@ -637,7 +647,7 @@
               "doc": "Receives the owner of the instance; left zeroed on failure."
             }
           ],
-          "receiver": "const struct ke_part *"
+          "receiver": "void *"
         },
         {
           "name": "provided",
