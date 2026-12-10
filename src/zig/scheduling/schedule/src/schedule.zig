@@ -1260,7 +1260,7 @@ test "an unregistered system no longer runs, and an id never issued is not found
 }
 
 fn spawning(ctx: ?*c.ke_schedule_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
-    const commands_of = ctx.?.commands.?;
+    const commands_of = ctx.?.commands.?(ctx).?;
     var entity: c.ke_entity = 0;
     try_record: {
         R.check(commands_of.spawn.?(commands_of, &entity)) catch break :try_record;

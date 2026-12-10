@@ -115,6 +115,13 @@ public unsafe partial class ScheduleCtx : IDisposable, INativeScheduleCtx, ISche
         _owner = null;
     }
 
+    /// <summary>The queue the body records structural changes into, applied before any system ordered after it starts.</summary>
+    /// <returns>The queue, valid for the call.</returns>
+    public IEcsCommands Commands()
+    {
+        return EcsCommands.Borrow(Handle->commands(Handle));
+    }
+
     /// <summary>The resolved segments of the query at query_index, valid for the call.</summary>
     /// <returns>The segments; NULL for an index past the system's queries.</returns>
     private ReadOnlySpan<ke_ecs_segment> ViewNative(uint queryIndex)

@@ -12,6 +12,9 @@ ke_schedule.register_set.out_id ann.out
 ke_schedule.register_system.out_id ann.out
 ke_schedule.commands ann.borrowed(scope: owner)
 ke_schedule_handle ann.owner(value: ref, release: destroy)
+ke_schedule_ctx ann.table(self: self)
+ke_schedule_ctx.handle ann.hidden
+ke_schedule_ctx.commands ann.borrowed(scope: owner)
 ke_schedule_ctx.view.out_count ann.out
 ke_schedule_ctx.slice.out_index ann.out
 ke_schedule_ctx.slice.out_count ann.out

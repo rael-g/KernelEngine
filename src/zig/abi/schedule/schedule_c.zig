@@ -123,7 +123,7 @@ pub const ke_schedule_ctx = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     /// The queue the body records structural changes into, applied before any system ordered after
     /// it starts.
-    commands: ?*abi_ecs.c.ke_ecs_commands = std.mem.zeroes(?*abi_ecs.c.ke_ecs_commands),
+    commands: ?*const fn (?*ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands = null,
     /// The resolved segments of the query at query_index, valid for the call.
     view: ?*const fn (?*ke_schedule_ctx, u32, ?*usize) callconv(.c) ?[*]const abi_ecs.c.ke_ecs_segment = null,
     /// Which share of its entity set this call owns: *out_index in [0, *out_count). A system that is

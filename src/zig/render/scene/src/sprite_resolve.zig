@@ -173,7 +173,7 @@ pub fn system(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32) 
         while (i < segs.?[s].count) : (i += 1) {
             if (sprites[i].attached != 0) continue;
             sprites[i].attached = 1;
-            const commands = ctx.?.commands;
+            const commands = ctx.?.commands.?(ctx);
             const attached = commands.?.attach.?(commands, segs.?[s].entities.?[i], st.mesh_cid, null, 0);
             if (attached != R.ok) return attached;
         }

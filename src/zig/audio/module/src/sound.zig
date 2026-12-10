@@ -107,10 +107,15 @@ fn stopVoice(m: *Module, t: *Tracked, p: *Sound) void {
     p.voice = abi_audio.c.KE_AUDIO_VOICE_INVALID;
 }
 
+fn commandsFromHandle(ctx: ?*abi_schedule.c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+    return @ptrCast(@alignCast(ctx.?.handle));
+}
+
 fn end(ctx: *abi_schedule.c.ke_schedule_ctx, entity: abi_ecs.c.ke_entity, p: *Sound) void {
     p.playing = false;
     if (p.release != abi_audio_components.c.KE_SOUND_RELEASE_WHEN_DONE) return;
-    R.check(ctx.commands.?.despawn.?(ctx.commands, entity)) catch |err|
+    const commands = ctx.commands.?(ctx).?;
+    R.check(commands.despawn.?(commands, entity)) catch |err|
         log.warn("despawning the finished sound of entity {d} failed: {t}", .{ entity, err });
 }
 
@@ -309,7 +314,8 @@ const Harness = struct {
         try h.cmds.init();
         h.ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
         h.ctx.view = SoundView.view;
-        h.ctx.commands = h.cmds.api();
+        h.ctx.handle = h.cmds.api();
+        h.ctx.commands = commandsFromHandle;
         h.m = try gpa.create(Module);
         h.m.* = .{ .audio = &h.audio, .scheduler = h.rt.api() };
     }

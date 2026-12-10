@@ -131,6 +131,12 @@ pub const ScheduleCtx = struct {
     /// The vtable whose slots call the methods of T, which embeds it as the named field.
     pub fn implement(comptime T: type, comptime field: []const u8) c.ke_schedule_ctx {
         return .{
+            .commands = &struct {
+                fn call(self: ?*c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*abi_ecs.c.ke_ecs_commands)));
+                    return T.commands(state);
+                }
+            }.call,
             .view = &struct {
                 fn call(self: ?*c.ke_schedule_ctx, a0: u32, a1: ?*usize) callconv(.c) ?[*]const abi_ecs.c.ke_ecs_segment {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?[*]const abi_ecs.c.ke_ecs_segment)));
@@ -144,6 +150,12 @@ pub const ScheduleCtx = struct {
                 }
             }.call,
         };
+    }
+
+    /// The queue the body records structural changes into, applied before any system ordered after
+    /// it starts.
+    pub fn commands(self: ScheduleCtx) ?*abi_ecs.c.ke_ecs_commands {
+        return self.ptr.commands.?(self.ptr);
     }
 
     /// The resolved segments of the query at query_index, valid for the call.

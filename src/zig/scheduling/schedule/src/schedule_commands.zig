@@ -155,9 +155,15 @@ pub const Context = struct {
             .despawn = &despawn,
             .@"defer" = &deferCall,
         };
-        self.ctx = .{ .handle = self, .commands = &self.commands, .view = &view, .slice = &slice };
+        self.ctx = .{ .handle = self, .commands = &commandsOf, .view = &view, .slice = &slice };
     }
 };
+
+/// Slot `commands` of the context a body is given.
+fn commandsOf(ctx: ?*c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+    const state = contextOf(ctx) orelse return null;
+    return &state.commands;
+}
 
 fn contextOf(ctx: ?*c.ke_schedule_ctx) ?*Context {
     return @ptrCast(@alignCast((ctx orelse return null).handle));

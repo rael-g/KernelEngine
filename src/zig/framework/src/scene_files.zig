@@ -363,6 +363,10 @@ fn instantiate(self: ?*abi_framework.c.ke_scene_files, path_in: ?[*:0]const u8, 
     return R.ok;
 }
 
+fn commandsFromHandle(ctx: ?*abi_schedule.c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+    return @ptrCast(@alignCast(ctx.?.handle));
+}
+
 /// The system of the first scene hook: on its first run, opens the first scene into the run's
 /// commands; on every later run, nothing.
 fn openFirst(ctx: ?*abi_schedule.c.ke_schedule_ctx, user_data: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
@@ -370,7 +374,7 @@ fn openFirst(ctx: ?*abi_schedule.c.ke_schedule_ctx, user_data: ?*anyopaque, _: f
     if (s.opened) return R.ok;
     s.opened = true;
     const run = ctx orelse return R.code(error.InvalidArgument);
-    const opened = open(&s.api, run.commands, @ptrCast(&s.first_scene), null);
+    const opened = open(&s.api, run.commands.?(run), @ptrCast(&s.first_scene), null);
     if (opened != R.ok) log.warn("scene files: opening the first scene {s} failed", .{std.mem.sliceTo(&s.first_scene, 0)});
     return opened;
 }
@@ -896,7 +900,8 @@ test "with a first scene, a system in the hook's set opens it on its first run o
     try testing.expectEqual(@as(abi_schedule.c.ke_schedule_set_id, 7), first_desc.sets.?[0]);
     try testing.expect(first_desc.exclusive);
     var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
-    ctx.commands = f.commands.api();
+    ctx.handle = f.commands.api();
+    ctx.commands = commandsFromHandle;
     opened_path = std.mem.zeroes(@TypeOf(opened_path));
     try R.check(first_desc.execute.?(&ctx, first_desc.user_data, 0));
     try testing.expectEqualStrings("res://scenes/Menu.scene.toml", std.mem.sliceTo(&opened_path, 0));

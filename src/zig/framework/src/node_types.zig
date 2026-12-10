@@ -429,7 +429,7 @@ fn reapLeaving(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
             const up = s.tree.parent.?(s.tree, node);
             if (up != invalid) if (statusOf(s, up)) |above| if (above.exiting != 0) continue;
             if (!leavingDone(s, node)) continue;
-            const rc = s.tree.destroy_node_deferred.?(s.tree, node, sys.?.commands);
+            const rc = s.tree.destroy_node_deferred.?(s.tree, node, sys.?.commands.?(sys));
             if (rc != R.ok) return rc;
         }
     }
@@ -518,7 +518,7 @@ fn behaviourSystem(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt:
         .api = .{
             .self = invalid,
             .dt = dt,
-            .commands = sys.?.commands,
+            .commands = sys.?.commands.?(sys),
             .next = &next,
             .get = &get,
             .component = &component,
@@ -560,7 +560,7 @@ fn behaviourSystem(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt:
 /// reading the type has seen.
 fn clearEvents(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     const e: *Event = @ptrCast(@alignCast(user orelse return R.ok));
-    const commands = sys.?.commands;
+    const commands = sys.?.commands.?(sys);
     for (viewOf(sys, 0)) |seg| {
         const stamps: [*]const EventStamp = @ptrCast(@alignCast(seg.columns.?[1].?));
         for (seg.entities.?[0..seg.count], stamps[0..seg.count]) |entity, stamp| {
@@ -1167,6 +1167,7 @@ const Rows = struct {
     goal_segs: [1]abi_ecs.c.ke_ecs_segment = undefined,
     sys: abi_schedule.c.ke_schedule_ctx = undefined,
     with_events: bool = false,
+    commands: ?*abi_ecs.c.ke_ecs_commands = null,
 
     fn build(r: *Rows) void {
         r.columns = .{ null, &r.paddles, &r.transforms, &r.status };
@@ -1176,10 +1177,15 @@ const Rows = struct {
             .{ .entities = r.entities[2..].ptr, .count = 1, .columns = undefined, .column_count = 4 },
         };
         r.goal_segs = .{.{ .entities = &r.goal_entities, .count = 2, .columns = &r.goal_columns, .column_count = 1 }};
-        r.sys = .{ .handle = r, .view = &view };
+        r.sys = .{ .handle = r, .commands = &commandsOf, .view = &view };
     }
 
     var second_columns: [4]?*anyopaque = undefined;
+
+    fn commandsOf(sys: ?*abi_schedule.c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+        const r: *Rows = @ptrCast(@alignCast(sys.?.handle));
+        return r.commands;
+    }
 
     fn view(sys: ?*abi_schedule.c.ke_schedule_ctx, query: u32, out_count: ?*usize) callconv(.c) ?[*]const abi_ecs.c.ke_ecs_segment {
         const r: *Rows = @ptrCast(@alignCast(sys.?.handle));
@@ -1410,6 +1416,10 @@ fn leavingStatusOf(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_get)) ?*anyo
     return if (args[1] == 12) &leaving_status[0] else null;
 }
 
+fn noCommands(_: ?*abi_schedule.c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+    return null;
+}
+
 test "the reap removes a node leaving the tree only once its exit ran" {
     var f: Fixture = .{};
     try f.init();
@@ -1418,7 +1428,7 @@ test "the reap removes a node leaving the tree only once its exit ran" {
     _ = f.tree.when(.parent).returns(invalid);
     _ = f.tree.when(.first_child).returns(invalid);
     _ = f.tree.when(.destroy_node_deferred).returns(R.ok);
-    var sys: abi_schedule.c.ke_schedule_ctx = .{ .view = &leavingView };
+    var sys: abi_schedule.c.ke_schedule_ctx = .{ .commands = &noCommands, .view = &leavingView };
     leaving_status[0].exited = 0;
     try R.check(reap_params.execute.?(&sys, reap_params.user_data, 0));
     try f.tree.received(.destroy_node_deferred).times(0);
@@ -1543,7 +1553,7 @@ test "raise records an entity carrying the event and refuses a size that is not 
     _ = commands.when(.spawn).writes(1, 30);
     var rows: Rows = .{};
     rows.build();
-    rows.sys.commands = commands.api();
+    rows.commands = commands.api();
     try runSystem(registered[1], &rows);
     try commands.received(.spawn).times(1);
     try commands.received(.attach).where(zsub.argIs(1, @as(Entity, 30))).times(2);
@@ -1561,11 +1571,17 @@ const EventRows = struct {
     columns: [2]?*anyopaque = undefined,
     segs: [1]abi_ecs.c.ke_ecs_segment = undefined,
     sys: abi_schedule.c.ke_schedule_ctx = undefined,
+    commands: ?*abi_ecs.c.ke_ecs_commands = null,
+
+    fn commandsOf(sys: ?*abi_schedule.c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+        const r: *EventRows = @ptrCast(@alignCast(sys.?.handle));
+        return r.commands;
+    }
 
     fn build(r: *EventRows) void {
         r.columns = .{ &r.goals, &r.stamps };
         r.segs = .{.{ .entities = &r.entities, .count = 2, .columns = &r.columns, .column_count = 2 }};
-        r.sys = .{ .handle = r, .view = &view };
+        r.sys = .{ .handle = r, .commands = &commandsOf, .view = &view };
     }
 
     fn view(sys: ?*abi_schedule.c.ke_schedule_ctx, _: u32, out_count: ?*usize) callconv(.c) ?[*]const abi_ecs.c.ke_ecs_segment {
@@ -1591,7 +1607,7 @@ test "clearing despawns only the events every reading schedule has seen" {
     defer commands.deinit();
     var rows: EventRows = .{};
     rows.build();
-    rows.sys.commands = commands.api();
+    rows.commands = commands.api();
     try R.check(clear.execute.?(&rows.sys, clear.user_data, 0));
     try commands.received(.despawn).times(1);
     try commands.received(.despawn).where(zsub.argIs(1, @as(Entity, 40))).times(1);
@@ -1655,7 +1671,7 @@ test "spawn records a node through the scene tree with each component of its typ
     defer commands.deinit();
     var rows: Rows = .{};
     rows.build();
-    rows.sys.commands = commands.api();
+    rows.commands = commands.api();
     try runSystem(registered[0], &rows);
     try f.tree.received(.create_node_deferred).times(1);
     try commands.received(.attach).where(zsub.argIs(1, @as(Entity, 31))).times(4);
