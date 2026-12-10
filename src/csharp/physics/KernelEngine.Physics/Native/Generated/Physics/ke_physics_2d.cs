@@ -38,6 +38,9 @@ public unsafe partial struct ke_physics_2d
     [NativeTypeName("ke_result (*)(struct ke_physics_2d *, ke_body_2d, ke_shape_set_2d, ke_collision_filter_2d, bool)")]
     public delegate* unmanaged[Cdecl]<ke_physics_2d*, global::KernelEngine.Physics.Body2d, global::KernelEngine.Physics.ShapeSet2d, global::KernelEngine.Physics.CollisionFilter2d, bool, KernelEngine.Result.Native.Result> add_shape_set;
 
+    [NativeTypeName("void (*)(struct ke_physics_2d *, ke_body_2d, float, float)")]
+    public delegate* unmanaged[Cdecl]<ke_physics_2d*, global::KernelEngine.Physics.Body2d, float, float, void> set_body_damping;
+
     [NativeTypeName("void (*)(struct ke_physics_2d *, ke_body_2d, bool)")]
     public delegate* unmanaged[Cdecl]<ke_physics_2d*, global::KernelEngine.Physics.Body2d, bool, void> set_body_continuous;
 

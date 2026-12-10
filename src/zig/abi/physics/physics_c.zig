@@ -123,6 +123,9 @@ pub const ke_physics_2d = extern struct {
     release_shape_set: ?*const fn (?*ke_physics_2d, ke_shape_set_2d) callconv(.c) abi_result.c.ke_result = null,
     /// Attaches every shape of the set to the body, each placed at its own offset.
     add_shape_set: ?*const fn (?*ke_physics_2d, ke_body_2d, ke_shape_set_2d, ke_collision_filter_2d, bool) callconv(.c) abi_result.c.ke_result = null,
+    /// Sets how fast a body's motion dies out on its own, linear and angular, in 1/s. Bodies start
+    /// with none.
+    set_body_damping: ?*const fn (?*ke_physics_2d, ke_body_2d, f32, f32) callconv(.c) void = null,
     /// Turns continuous collision detection on or off for the body, so it does not tunnel through
     /// thin shapes at speed. Bodies start with it off.
     set_body_continuous: ?*const fn (?*ke_physics_2d, ke_body_2d, bool) callconv(.c) void = null,

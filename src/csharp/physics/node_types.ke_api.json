@@ -283,6 +283,23 @@
       "external": true
     },
     {
+      "name": "ke_collision_detection_2d",
+      "doc": "How a body is protected from tunnelling through thin shapes at speed.",
+      "values": [
+        {
+          "name": "KE_COLLISION_DETECTION_2D_DISCRETE",
+          "value": 0,
+          "doc": "Tested once per step."
+        },
+        {
+          "name": "KE_COLLISION_DETECTION_2D_CONTINUOUS",
+          "value": 1,
+          "doc": "Swept along its motion, so it does not pass through a thin shape."
+        }
+      ],
+      "external": true
+    },
+    {
       "name": "ke_ecs_access",
       "doc": "How a query term\u0027s column is used.",
       "values": [
@@ -1159,6 +1176,202 @@
       "external": true
     },
     {
+      "name": "ke_static_body2d_component",
+      "doc": "A body that never moves: floors, walls, bricks. It is destroyed with its node.",
+      "tags": [
+        "table",
+        "node:StaticBody2D",
+        "base:Node2D"
+      ],
+      "fields": [
+        {
+          "name": "shapes",
+          "type": "char[64]",
+          "tags": [
+            "utf8"
+          ],
+          "doc": "The name of the shape set its collision shapes come from."
+        },
+        {
+          "name": "collision_layer",
+          "type": "uint32_t",
+          "tags": [
+            "default:1"
+          ],
+          "doc": "Which of the 32 collision layers this body occupies."
+        },
+        {
+          "name": "collision_mask",
+          "type": "uint32_t",
+          "tags": [
+            "default:4294967295"
+          ],
+          "doc": "Which layers this body tests against. Two bodies touch only when each one\u0027s layer bit is set in the other\u0027s mask."
+        }
+      ],
+      "external": true
+    },
+    {
+      "name": "ke_rigidbody2d_component",
+      "doc": "A body driven by forces, collisions and gravity. Its pose is the node\u0027s transform, which the simulation writes each fixed step.",
+      "tags": [
+        "table",
+        "node:Rigidbody2D",
+        "base:Node2D"
+      ],
+      "fields": [
+        {
+          "name": "shapes",
+          "type": "char[64]",
+          "tags": [
+            "utf8"
+          ],
+          "doc": "The name of the shape set its collision shapes come from."
+        },
+        {
+          "name": "collision_layer",
+          "type": "uint32_t",
+          "tags": [
+            "default:1"
+          ],
+          "doc": "Which of the 32 collision layers this body occupies."
+        },
+        {
+          "name": "collision_mask",
+          "type": "uint32_t",
+          "tags": [
+            "default:4294967295"
+          ],
+          "doc": "Which layers this body tests against."
+        },
+        {
+          "name": "linear_velocity",
+          "type": "ke_vec2",
+          "tags": [],
+          "doc": "Meters per second. Written by the simulation each step."
+        },
+        {
+          "name": "angular_velocity",
+          "type": "float",
+          "tags": [],
+          "doc": "Radians per second, CCW positive. Written by the simulation each step."
+        },
+        {
+          "name": "impulse",
+          "type": "ke_vec2",
+          "tags": [],
+          "doc": "Added to the body\u0027s momentum before the next step, in newton-seconds, then cleared. Writes in between add up."
+        },
+        {
+          "name": "gravity_scale",
+          "type": "float",
+          "tags": [
+            "default:1"
+          ],
+          "doc": "Multiplies world gravity for this body alone. 1 = normal, 0 = weightless. Read when the body is created."
+        },
+        {
+          "name": "linear_damping",
+          "type": "float",
+          "tags": [],
+          "doc": "How fast the linear velocity dies out on its own, in 1/s. Read when the body is created."
+        },
+        {
+          "name": "angular_damping",
+          "type": "float",
+          "tags": [],
+          "doc": "How fast the angular velocity dies out on its own, in 1/s. Read when the body is created."
+        },
+        {
+          "name": "freeze_rotation",
+          "type": "bool",
+          "tags": [],
+          "doc": "Keeps the body\u0027s angle fixed against every torque, including contacts. Read when the body is created."
+        },
+        {
+          "name": "collision_detection",
+          "type": "ke_collision_detection_2d",
+          "tags": [],
+          "doc": "Read when the body is created."
+        }
+      ],
+      "external": true
+    },
+    {
+      "name": "ke_kinematic_body2d_component",
+      "doc": "A body moved by its velocity alone: forces and gravity do not act on it, and it pushes what it touches.",
+      "tags": [
+        "table",
+        "node:KinematicBody2D",
+        "base:Node2D"
+      ],
+      "fields": [
+        {
+          "name": "shapes",
+          "type": "char[64]",
+          "tags": [
+            "utf8"
+          ],
+          "doc": "The name of the shape set its collision shapes come from."
+        },
+        {
+          "name": "collision_layer",
+          "type": "uint32_t",
+          "tags": [
+            "default:1"
+          ],
+          "doc": "Which of the 32 collision layers this body occupies."
+        },
+        {
+          "name": "collision_mask",
+          "type": "uint32_t",
+          "tags": [
+            "default:4294967295"
+          ],
+          "doc": "Which layers this body tests against."
+        },
+        {
+          "name": "linear_velocity",
+          "type": "ke_vec2",
+          "tags": [],
+          "doc": "Meters per second."
+        },
+        {
+          "name": "angular_velocity",
+          "type": "float",
+          "tags": [],
+          "doc": "Radians per second, CCW positive. Written by the simulation each step."
+        }
+      ],
+      "external": true
+    },
+    {
+      "name": "ke_body2d_runtime_component",
+      "doc": "What the three kinds of body share at run time, born zeroed and written by the simulation alone. Callers do not write it.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "body",
+          "type": "ke_body_2d",
+          "tags": [],
+          "doc": "The body of the node, assigned when the node is first seen."
+        },
+        {
+          "name": "set",
+          "type": "ke_shape_set_2d",
+          "tags": [],
+          "doc": "The shape set the body took, assigned once the name resolved."
+        },
+        {
+          "name": "attached",
+          "type": "bool",
+          "tags": [],
+          "doc": "Whether the shapes have been attached to the body."
+        }
+      ],
+      "external": true
+    },
+    {
       "name": "ke_ecs_query_term",
       "doc": "One component a query matches and hands a column of, and how the column is used.",
       "tags": [
@@ -1791,6 +2004,34 @@
               "type": "bool",
               "tags": [],
               "doc": "Whether contacts of these fixtures are reported by \u0060contacts\u0060; a contact is reported when either of its two sides opted in."
+            }
+          ],
+          "receiver": "struct ke_physics_2d *"
+        },
+        {
+          "name": "set_body_damping",
+          "returns": "void",
+          "tags": [],
+          "doc": "Sets how fast a body\u0027s motion dies out on its own, linear and angular, in 1/s. Bodies start with none.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "body",
+              "type": "ke_body_2d",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "linear",
+              "type": "float",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "angular",
+              "type": "float",
+              "tags": [],
+              "doc": null
             }
           ],
           "receiver": "struct ke_physics_2d *"
@@ -3728,6 +3969,339 @@
       }
     },
     {
+      "name": "ke_static_body2d_node_initial",
+      "type": "ke_static_body2d_component",
+      "readonly": true,
+      "value": {
+        "kind": "List",
+        "text": "",
+        "items": [
+          {
+            "kind": "Number",
+            "text": ""
+          },
+          {
+            "kind": "Number",
+            "text": "1"
+          },
+          {
+            "kind": "Number",
+            "text": "4294967295"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ke_rigidbody2d_node_initial",
+      "type": "ke_rigidbody2d_component",
+      "readonly": true,
+      "value": {
+        "kind": "List",
+        "text": "",
+        "items": [
+          {
+            "kind": "Number",
+            "text": ""
+          },
+          {
+            "kind": "Number",
+            "text": "1"
+          },
+          {
+            "kind": "Number",
+            "text": "4294967295"
+          },
+          {
+            "kind": "Number",
+            "text": ""
+          },
+          {
+            "kind": "Number",
+            "text": ""
+          },
+          {
+            "kind": "Number",
+            "text": ""
+          },
+          {
+            "kind": "Number",
+            "text": "1.0"
+          },
+          {
+            "kind": "Number",
+            "text": ""
+          },
+          {
+            "kind": "Number",
+            "text": ""
+          },
+          {
+            "kind": "Number",
+            "text": ""
+          },
+          {
+            "kind": "Number",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "ke_kinematic_body2d_node_initial",
+      "type": "ke_kinematic_body2d_component",
+      "readonly": true,
+      "value": {
+        "kind": "List",
+        "text": "",
+        "items": [
+          {
+            "kind": "Number",
+            "text": ""
+          },
+          {
+            "kind": "Number",
+            "text": "1"
+          },
+          {
+            "kind": "Number",
+            "text": "4294967295"
+          },
+          {
+            "kind": "Number",
+            "text": ""
+          },
+          {
+            "kind": "Number",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "ke_body2d_runtime_node_initial",
+      "type": "ke_body2d_runtime_component",
+      "readonly": true,
+      "value": {
+        "kind": "List",
+        "text": "",
+        "items": [
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              }
+            ]
+          },
+          {
+            "kind": "Number",
+            "text": ""
+          },
+          {
+            "kind": "Number",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "ke_static_body2d_node_with",
+      "type": "ke_node_with[3]",
+      "readonly": true,
+      "value": {
+        "kind": "List",
+        "text": "",
+        "items": [
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Name",
+                "text": "ke_static_body2d_component_desc"
+              },
+              {
+                "kind": "Name",
+                "text": "ke_static_body2d_node_initial"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "const ke_static_body2d_component"
+              }
+            ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Name",
+                "text": "ke_body2d_runtime_component_desc"
+              },
+              {
+                "kind": "Name",
+                "text": "ke_body2d_runtime_node_initial"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "const ke_body2d_runtime_component"
+              }
+            ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Name",
+                "text": "ke_transform2d_component_desc"
+              },
+              {
+                "kind": "Name",
+                "text": "ke_transform2d_node_initial"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "const ke_transform2d_component"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ke_rigidbody2d_node_with",
+      "type": "ke_node_with[3]",
+      "readonly": true,
+      "value": {
+        "kind": "List",
+        "text": "",
+        "items": [
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Name",
+                "text": "ke_rigidbody2d_component_desc"
+              },
+              {
+                "kind": "Name",
+                "text": "ke_rigidbody2d_node_initial"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "const ke_rigidbody2d_component"
+              }
+            ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Name",
+                "text": "ke_body2d_runtime_component_desc"
+              },
+              {
+                "kind": "Name",
+                "text": "ke_body2d_runtime_node_initial"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "const ke_body2d_runtime_component"
+              }
+            ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Name",
+                "text": "ke_transform2d_component_desc"
+              },
+              {
+                "kind": "Name",
+                "text": "ke_transform2d_node_initial"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "const ke_transform2d_component"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ke_kinematic_body2d_node_with",
+      "type": "ke_node_with[3]",
+      "readonly": true,
+      "value": {
+        "kind": "List",
+        "text": "",
+        "items": [
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Name",
+                "text": "ke_kinematic_body2d_component_desc"
+              },
+              {
+                "kind": "Name",
+                "text": "ke_kinematic_body2d_node_initial"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "const ke_kinematic_body2d_component"
+              }
+            ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Name",
+                "text": "ke_body2d_runtime_component_desc"
+              },
+              {
+                "kind": "Name",
+                "text": "ke_body2d_runtime_node_initial"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "const ke_body2d_runtime_component"
+              }
+            ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Name",
+                "text": "ke_transform2d_component_desc"
+              },
+              {
+                "kind": "Name",
+                "text": "ke_transform2d_node_initial"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "const ke_transform2d_component"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "ke_body2d_node_with",
       "type": "ke_node_with[2]",
       "readonly": true,
@@ -3823,7 +4397,7 @@
     },
     {
       "name": "ke_physics_node_types",
-      "type": "ke_node_type_desc[2]",
+      "type": "ke_node_type_desc[5]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -3976,6 +4550,228 @@
                 "text": ""
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "String",
+                "text": "\u0022static_body2d\u0022"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Name",
+                "text": "ke_static_body2d_node_with"
+              },
+              {
+                "kind": "Number",
+                "text": "3"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "String",
+                "text": "\u0022rigidbody2d\u0022"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Name",
+                "text": "ke_rigidbody2d_node_with"
+              },
+              {
+                "kind": "Number",
+                "text": "3"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "String",
+                "text": "\u0022kinematic_body2d\u0022"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Name",
+                "text": "ke_kinematic_body2d_node_with"
+              },
+              {
+                "kind": "Number",
+                "text": "3"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
@@ -3985,7 +4781,7 @@
     {
       "name": "KE_PHYSICS_NODE_TYPE_COUNT",
       "type": "int",
-      "value": "2",
+      "value": "5",
       "doc": "The number of entries in \u0060ke_physics_node_types\u0060."
     }
   ]

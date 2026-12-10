@@ -172,6 +172,12 @@ extern "C"
         ke_result (*add_shape_set)(struct ke_physics_2d *self, ke_body_2d body, ke_shape_set_2d set, ke_collision_filter_2d filter, bool contact_events);
 
         /**
+         * Sets how fast a body's motion dies out on its own, linear and angular, in 1/s. Bodies
+         * start with none.
+         */
+        void (*set_body_damping)(struct ke_physics_2d *self, ke_body_2d body, float linear, float angular);
+
+        /**
          * Turns continuous collision detection on or off for the body, so it does not tunnel through
          * thin shapes at speed. Bodies start with it off.
          */

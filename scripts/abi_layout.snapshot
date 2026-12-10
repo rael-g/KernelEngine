@@ -628,7 +628,7 @@ ke_body_state_2d size=24 align=4
   velocity_x 12
   velocity_y 16
   angular_velocity 20
-ke_physics_2d size=144 align=8
+ke_physics_2d size=152 align=8
   handle 0
   set_gravity 8
   step 16
@@ -639,14 +639,15 @@ ke_physics_2d size=144 align=8
   retain_shape_set 56
   release_shape_set 64
   add_shape_set 72
-  set_body_continuous 80
-  contacts 88
-  get_body_state 96
-  set_body_position 104
-  set_body_velocity 112
-  apply_impulse 120
-  set_body_fixed_rotation 128
-  set_body_gravity_scale 136
+  set_body_damping 80
+  set_body_continuous 88
+  contacts 96
+  get_body_state 104
+  set_body_position 112
+  set_body_velocity 120
+  apply_impulse 128
+  set_body_fixed_rotation 136
+  set_body_gravity_scale 144
 ke_physics_2d_handle size=16 align=8
   ref 0
   destroy 8
@@ -670,6 +671,32 @@ ke_collider2d_component size=40 align=4
   layer 28
   mask 32
   attached 36
+ke_static_body2d_component size=72 align=4
+  shapes 0
+  collision_layer 64
+  collision_mask 68
+ke_rigidbody2d_component size=112 align=4
+  shapes 0
+  collision_layer 64
+  collision_mask 68
+  linear_velocity 72
+  angular_velocity 80
+  impulse 84
+  gravity_scale 92
+  linear_damping 96
+  angular_damping 100
+  freeze_rotation 104
+  collision_detection 108
+ke_kinematic_body2d_component size=84 align=4
+  shapes 0
+  collision_layer 64
+  collision_mask 68
+  linear_velocity 72
+  angular_velocity 80
+ke_body2d_runtime_component size=12 align=4
+  body 0
+  set 4
+  attached 8
 
 [audio_components]
 ke_sound_component size=280 align=4

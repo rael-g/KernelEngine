@@ -210,6 +210,12 @@ public unsafe partial class Physics2D : IDisposable, INativePhysics2d, IPhysics2
         NativeResult.ThrowIfFailed(Handle->add_shape_set(Handle, body, set, filter, contactEvents), "add_shape_set");
     }
 
+    /// <summary>Sets how fast a body's motion dies out on its own, linear and angular, in 1/s. Bodies start with none.</summary>
+    public void SetBodyDamping(Body2d body, float linear, float angular)
+    {
+        Handle->set_body_damping(Handle, body, linear, angular);
+    }
+
     /// <summary>Turns continuous collision detection on or off for the body, so it does not tunnel through thin shapes at speed. Bodies start with it off.</summary>
     public void SetBodyContinuous(Body2d body, bool continuous)
     {

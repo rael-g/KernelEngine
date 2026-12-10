@@ -105,6 +105,12 @@ pub const Physics2d = struct {
                     return abi_result.c.KE_OK;
                 }
             }.call,
+            .set_body_damping = &struct {
+                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: f32, a2: f32) callconv(.c) void {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
+                    return T.setBodyDamping(state, a0, a1, a2);
+                }
+            }.call,
             .set_body_continuous = &struct {
                 fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: bool) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
@@ -208,6 +214,12 @@ pub const Physics2d = struct {
     /// Attaches every shape of the set to the body, each placed at its own offset.
     pub fn addShapeSet(self: Physics2d, body: c.ke_body_2d, set: c.ke_shape_set_2d, filter: c.ke_collision_filter_2d, contact_events: bool) Error!void {
         try checkResult(self.ptr.add_shape_set.?(self.ptr, body, set, filter, contact_events));
+    }
+
+    /// Sets how fast a body's motion dies out on its own, linear and angular, in 1/s. Bodies start
+    /// with none.
+    pub fn setBodyDamping(self: Physics2d, body: c.ke_body_2d, linear: f32, angular: f32) void {
+        return self.ptr.set_body_damping.?(self.ptr, body, linear, angular);
     }
 
     /// Turns continuous collision detection on or off for the body, so it does not tunnel through

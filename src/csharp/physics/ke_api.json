@@ -787,6 +787,34 @@
           "receiver": "struct ke_physics_2d *"
         },
         {
+          "name": "set_body_damping",
+          "returns": "void",
+          "tags": [],
+          "doc": "Sets how fast a body\u0027s motion dies out on its own, linear and angular, in 1/s. Bodies start with none.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "body",
+              "type": "ke_body_2d",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "linear",
+              "type": "float",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "angular",
+              "type": "float",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_physics_2d *"
+        },
+        {
           "name": "set_body_continuous",
           "returns": "void",
           "tags": [],

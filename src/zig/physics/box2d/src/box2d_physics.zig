@@ -342,6 +342,15 @@ fn addShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body
     return R.ok;
 }
 
+/// Slot `set_body_damping`; an id that does not resolve does nothing.
+fn setBodyDamping(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d, linear: f32, angular: f32) callconv(.c) void {
+    const self = self_in orelse return;
+    if (self.handle == null) return;
+    const body = lookup(stateOf(self), id) orelse return;
+    b2.b2Body_SetLinearDamping(body, linear);
+    b2.b2Body_SetAngularDamping(body, angular);
+}
+
 /// Slot `set_body_continuous`; an id that does not resolve does nothing.
 fn setBodyContinuous(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d, continuous: bool) callconv(.c) void {
     const self = self_in orelse return;
@@ -534,6 +543,7 @@ fn create(jobs: *abi_job.c.ke_job_system, params: *const Config) R.Error!abi_phy
     s.api.retain_shape_set = retainShapeSet;
     s.api.release_shape_set = releaseShapeSet;
     s.api.add_shape_set = addShapeSet;
+    s.api.set_body_damping = setBodyDamping;
     s.api.set_body_continuous = setBodyContinuous;
     s.api.contacts = contacts;
     s.api.get_body_state = getBodyState;
@@ -1058,6 +1068,26 @@ test "a ball that stops touching the wall reports the end of the contact" {
     defer w.h.destroy.?(w.h.ref);
 
     _ = try stepUntilContact(w.h, abi_physics.c.KE_CONTACT_KIND_2D_END);
+}
+
+test "a damped body slows down on its own while an undamped one keeps its speed" {
+    const h = makeWorld(0.0, 0.0);
+    defer h.destroy.?(h.ref);
+    const free = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const damped = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 5.0);
+    try boxShape(h, free, 0.2, 0.2, 1.0, 0.0, 0.0, null);
+    try boxShape(h, damped, 0.2, 0.2, 1.0, 0.0, 0.0, null);
+    h.ref.?.set_body_damping.?(h.ref, damped, 2.0, 0.0);
+    h.ref.?.set_body_velocity.?(h.ref, free, .{ .x = 4.0, .y = 0.0 });
+    h.ref.?.set_body_velocity.?(h.ref, damped, .{ .x = 4.0, .y = 0.0 });
+
+    for (0..60) |_| h.ref.?.step.?(h.ref, 1.0 / 60.0);
+    var a = std.mem.zeroes(abi_physics.c.ke_body_state_2d);
+    var b = std.mem.zeroes(abi_physics.c.ke_body_state_2d);
+    h.ref.?.get_body_state.?(h.ref, free, &a);
+    h.ref.?.get_body_state.?(h.ref, damped, &b);
+    try testing.expectApproxEqAbs(@as(f32, 4.0), a.velocity_x, 1e-4);
+    try testing.expect(b.velocity_x < 2.0);
 }
 
 test "a continuous body does not tunnel through a thin wall at speed" {

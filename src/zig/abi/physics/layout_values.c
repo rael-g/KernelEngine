@@ -41,6 +41,7 @@ const unsigned long long layout_values[] = {
     offsetof(ke_physics_2d, retain_shape_set),
     offsetof(ke_physics_2d, release_shape_set),
     offsetof(ke_physics_2d, add_shape_set),
+    offsetof(ke_physics_2d, set_body_damping),
     offsetof(ke_physics_2d, set_body_continuous),
     offsetof(ke_physics_2d, contacts),
     offsetof(ke_physics_2d, get_body_state),

@@ -53,7 +53,7 @@ test "every constant is the header's value" {
     try std.testing.expectEqualStrings(c.KE_PHYSICS_2D_SETTING_GRAVITY_Y, abi.c.KE_PHYSICS_2D_SETTING_GRAVITY_Y);
 }
 
-extern const layout_values: [52]c_ulonglong;
+extern const layout_values: [53]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -98,6 +98,7 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_physics_2d, "retain_shape_set"),
         @offsetOf(abi.c.ke_physics_2d, "release_shape_set"),
         @offsetOf(abi.c.ke_physics_2d, "add_shape_set"),
+        @offsetOf(abi.c.ke_physics_2d, "set_body_damping"),
         @offsetOf(abi.c.ke_physics_2d, "set_body_continuous"),
         @offsetOf(abi.c.ke_physics_2d, "contacts"),
         @offsetOf(abi.c.ke_physics_2d, "get_body_state"),

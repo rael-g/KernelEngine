@@ -27,6 +27,8 @@ var gpa = heap.gpa;
 const Tracked = struct {
     body: abi_physics.c.ke_body_2d,
     seen: u64,
+    set: abi_physics.c.ke_shape_set_2d = .{ .bits = 0 },
+    warned: bool = false,
 };
 
 /// The state behind the owner `ke_physics_body2d_create` returns. The query declarations point into
@@ -45,8 +47,8 @@ const Module = struct {
     set: [1]abi_schedule.c.ke_schedule_set_id = .{0},
     tracked: std.AutoHashMapUnmanaged(abi_ecs.c.ke_entity, Tracked) = .empty,
     update: u64 = 0,
-    body_queries_terms: [2]abi_ecs.c.ke_ecs_query_term = undefined,
-    body_queries: [1]abi_ecs.c.ke_ecs_query_desc = undefined,
+    body_queries_terms: [11]abi_ecs.c.ke_ecs_query_term = undefined,
+    body_queries: [4]abi_ecs.c.ke_ecs_query_desc = undefined,
     collider_queries_terms: [4]abi_ecs.c.ke_ecs_query_term = undefined,
     collider_queries: [3]abi_ecs.c.ke_ecs_query_desc = undefined,
 };
@@ -119,8 +121,13 @@ fn bodySystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt: f32)
         }
     }
 
+    prepare(.static, m, ctx);
+    prepare(.rigid, m, ctx);
+    prepare(.kinematic, m, ctx);
     destroyUnseen(m);
     p.step.?(p, dt);
+    publish(.rigid, m, ctx);
+    publish(.kinematic, m, ctx);
 
     s = 0;
     while (s < segc) : (s += 1) {
@@ -144,10 +151,154 @@ fn bodySystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt: f32)
     return R.ok;
 }
 
+const BodyKind = enum { static, rigid, kinematic };
+
+fn Authored(comptime kind: BodyKind) type {
+    return switch (kind) {
+        .static => abi_physics_components.c.ke_static_body2d_component,
+        .rigid => abi_physics_components.c.ke_rigidbody2d_component,
+        .kinematic => abi_physics_components.c.ke_kinematic_body2d_component,
+    };
+}
+
+fn queryOf(comptime kind: BodyKind) u32 {
+    return switch (kind) {
+        .static => 1,
+        .rigid => 2,
+        .kinematic => 3,
+    };
+}
+
+/// Before the step, for the nodes of one kind of body: a node with no body gets one at its
+/// transform, with its properties and, once its shape set name resolves, its shapes; a node that has
+/// one pushes in the transform, the velocity and the impulse that differ from the world's.
+fn prepare(comptime kind: BodyKind, m: *Module, ctx: ?*abi_schedule.c.ke_schedule_ctx) void {
+    const p = m.physics;
+    var segc: usize = 0;
+    const segs = ctx.?.view.?(ctx, queryOf(kind), &segc);
+    var s: usize = 0;
+    while (s < segc) : (s += 1) {
+        const authored: [*c]Authored(kind) = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
+        const runtimes: [*c]abi_physics_components.c.ke_body2d_runtime_component = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
+        const poses: [*c]abi_spatial.c.ke_transform2d_component = @ptrCast(@alignCast(segs.?[s].columns.?[2]));
+        var i: usize = 0;
+        while (i < segs.?[s].count) : (i += 1) {
+            const entity = segs.?[s].entities.?[i];
+            const body: *Authored(kind) = @ptrCast(&authored[i]);
+            const runtime: *abi_physics_components.c.ke_body2d_runtime_component = @ptrCast(&runtimes[i]);
+            const pose = poses[i];
+            if (runtime.body.bits == 0) {
+                if (!spawnBody(kind, m, entity, body, runtime, pose)) continue;
+            } else {
+                if (m.tracked.getPtr(entity)) |t| t.seen = m.update;
+                var st: abi_physics.c.ke_body_state_2d = undefined;
+                p.get_body_state.?(p, runtime.body, &st);
+                if (pose.position.x != st.x or pose.position.y != st.y or pose.rotation != st.angle)
+                    p.set_body_position.?(p, runtime.body, .{ .x = pose.position.x, .y = pose.position.y }, pose.rotation);
+                if (kind != .static and (body.linear_velocity.x != st.velocity_x or body.linear_velocity.y != st.velocity_y))
+                    p.set_body_velocity.?(p, runtime.body, .{ .x = body.linear_velocity.x, .y = body.linear_velocity.y });
+                if (kind == .rigid and (body.impulse.x != 0 or body.impulse.y != 0)) {
+                    p.apply_impulse.?(p, runtime.body, .{ .x = body.impulse.x, .y = body.impulse.y });
+                    body.impulse = .{ .x = 0, .y = 0 };
+                }
+            }
+            if (!runtime.attached) attachShapes(m, entity, body, runtime);
+        }
+    }
+}
+
+/// Creates the world's body for one node and records it; false, leaving the node without a body to be
+/// retried on the next update, when the world refuses it or the module cannot record it.
+fn spawnBody(comptime kind: BodyKind, m: *Module, entity: abi_ecs.c.ke_entity, body: *Authored(kind), runtime: *abi_physics_components.c.ke_body2d_runtime_component, pose: abi_spatial.c.ke_transform2d_component) bool {
+    const p = m.physics;
+    const world_type = switch (kind) {
+        .static => abi_physics.c.KE_BODY_TYPE_2D_STATIC,
+        .rigid => abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC,
+        .kinematic => abi_physics.c.KE_BODY_TYPE_2D_KINEMATIC,
+    };
+    var created: abi_physics.c.ke_body_2d = undefined;
+    if (p.create_body.?(p, world_type, .{ .x = pose.position.x, .y = pose.position.y }, &created) != R.ok) return false;
+    m.tracked.put(gpa, entity, .{ .body = created, .seen = m.update }) catch {
+        p.destroy_body.?(p, created);
+        return false;
+    };
+    m.body_generation +%= 1;
+    runtime.body = created;
+    p.set_body_position.?(p, created, .{ .x = pose.position.x, .y = pose.position.y }, pose.rotation);
+    if (kind != .static) p.set_body_velocity.?(p, created, .{ .x = body.linear_velocity.x, .y = body.linear_velocity.y });
+    if (kind == .rigid) {
+        p.set_body_fixed_rotation.?(p, created, body.freeze_rotation);
+        p.set_body_gravity_scale.?(p, created, body.gravity_scale);
+        p.set_body_damping.?(p, created, body.linear_damping, body.angular_damping);
+        p.set_body_continuous.?(p, created, body.collision_detection == abi_physics_components.c.KE_COLLISION_DETECTION_2D_CONTINUOUS);
+        if (body.impulse.x != 0 or body.impulse.y != 0) {
+            p.apply_impulse.?(p, created, .{ .x = body.impulse.x, .y = body.impulse.y });
+            body.impulse = .{ .x = 0, .y = 0 };
+        }
+    }
+    log.info("{t} body on entity {d}: pos=({d:.3},{d:.3}) angle={d:.4}", .{ kind, entity, pose.position.x, pose.position.y, pose.rotation });
+    return true;
+}
+
+/// Gives the body the shape set its node names. A node naming none has nothing to attach; a name no
+/// set holds yet is logged once and tried again on the next update.
+fn attachShapes(m: *Module, entity: abi_ecs.c.ke_entity, body: anytype, runtime: *abi_physics_components.c.ke_body2d_runtime_component) void {
+    const p = m.physics;
+    const name: [*:0]const u8 = @ptrCast(&body.shapes);
+    if (name[0] == 0) {
+        runtime.attached = true;
+        return;
+    }
+    var set: abi_physics.c.ke_shape_set_2d = undefined;
+    const tracked = m.tracked.getPtr(entity) orelse return;
+    if (p.find_shape_set.?(p, name, &set) != R.ok) {
+        if (!tracked.warned) log.warn("body on entity {d}: no shape set named '{s}'; it has no shape until one is created", .{ entity, std.mem.span(name) });
+        tracked.warned = true;
+        return;
+    }
+    if (p.retain_shape_set.?(p, set) != R.ok) return;
+    const filter = abi_physics.c.ke_collision_filter_2d{ .layer = body.collision_layer, .mask = body.collision_mask };
+    if (p.add_shape_set.?(p, runtime.body, set, filter, false) != R.ok) {
+        log.warn("body on entity {d}: the world refused the shape set '{s}'", .{ entity, std.mem.span(name) });
+        _ = p.release_shape_set.?(p, set);
+        return;
+    }
+    tracked.set = set;
+    runtime.set = set;
+    runtime.attached = true;
+}
+
+/// After the step, writes the simulation's velocities into the authored component and the pose into the transform.
+fn publish(comptime kind: BodyKind, m: *Module, ctx: ?*abi_schedule.c.ke_schedule_ctx) void {
+    const p = m.physics;
+    var segc: usize = 0;
+    const segs = ctx.?.view.?(ctx, queryOf(kind), &segc);
+    var s: usize = 0;
+    while (s < segc) : (s += 1) {
+        const authored: [*c]Authored(kind) = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
+        const runtimes: [*c]abi_physics_components.c.ke_body2d_runtime_component = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
+        const poses: [*c]abi_spatial.c.ke_transform2d_component = @ptrCast(@alignCast(segs.?[s].columns.?[2]));
+        var i: usize = 0;
+        while (i < segs.?[s].count) : (i += 1) {
+            if (runtimes[i].body.bits == 0) continue;
+            var st: abi_physics.c.ke_body_state_2d = undefined;
+            p.get_body_state.?(p, runtimes[i].body, &st);
+            authored[i].linear_velocity = .{ .x = st.velocity_x, .y = st.velocity_y };
+            authored[i].angular_velocity = st.angular_velocity;
+            poses[i].position = .{ .x = st.x, .y = st.y };
+            poses[i].rotation = st.angle;
+        }
+    }
+}
+
 fn applyImpulse(p: *abi_physics.c.ke_physics_2d, b: [*c]abi_physics_components.c.ke_body2d_component) void {
     if (b.*.impulse.x == 0 and b.*.impulse.y == 0) return;
     p.apply_impulse.?(p, b.*.body, .{ .x = b.*.impulse.x, .y = b.*.impulse.y });
     b.*.impulse = .{ .x = 0, .y = 0 };
+}
+
+fn releaseSet(m: *Module, set: abi_physics.c.ke_shape_set_2d) void {
+    if (set.bits != 0) _ = m.physics.release_shape_set.?(m.physics, set);
 }
 
 /// Destroys every recorded body whose entity was not seen holding it in the current update, and
@@ -157,6 +308,7 @@ fn destroyUnseen(m: *Module) void {
     while (it.next()) |entry| {
         if (entry.value_ptr.seen == m.update) continue;
         m.physics.destroy_body.?(m.physics, entry.value_ptr.body);
+        releaseSet(m, entry.value_ptr.set);
         m.tracked.removeByPtr(entry.key_ptr);
         m.body_generation +%= 1;
         it = m.tracked.iterator();
@@ -335,7 +487,10 @@ fn destroyHandle(ref: ?*anyopaque) callconv(.c) void {
     _ = m.scheduler.unregister_system.?(m.scheduler, m.collider_system);
     _ = m.scheduler.unregister_system.?(m.scheduler, m.body_system);
     var it = m.tracked.valueIterator();
-    while (it.next()) |t| m.physics.destroy_body.?(m.physics, t.body);
+    while (it.next()) |t| {
+        m.physics.destroy_body.?(m.physics, t.body);
+        releaseSet(m, t.set);
+    }
     m.tracked.deinit(gpa);
     gpa.destroy(m);
 }
@@ -379,10 +534,36 @@ fn create(ecs_in: ?*abi_ecs.c.ke_ecs, physics_in: ?*abi_physics.c.ke_physics_2d,
     var hierarchy_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
     try R.check(ecs.*.component_register.?(ecs, &abi_framework_components.c.ke_hierarchy_component_desc, &hierarchy_cid));
 
+    var static_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
+    try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_static_body2d_component_desc, &static_cid));
+    var rigid_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
+    try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_rigidbody2d_component_desc, &rigid_cid));
+    var kinematic_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
+    try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_kinematic_body2d_component_desc, &kinematic_cid));
+    var runtime_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
+    try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_body2d_runtime_component_desc, &runtime_cid));
+
     const rd = abi_ecs.c.KE_ECS_ACCESS_READ;
     const wr = abi_ecs.c.KE_ECS_ACCESS_WRITE;
-    m.body_queries_terms = .{ .{ .component = body_cid, .access = wr }, .{ .component = transform_cid, .access = wr } };
-    m.body_queries = .{.{ .terms = m.body_queries_terms[0..].ptr, .term_count = 2 }};
+    m.body_queries_terms = .{
+        .{ .component = body_cid, .access = wr },
+        .{ .component = transform_cid, .access = wr },
+        .{ .component = static_cid, .access = wr },
+        .{ .component = runtime_cid, .access = wr },
+        .{ .component = transform_cid, .access = wr },
+        .{ .component = rigid_cid, .access = wr },
+        .{ .component = runtime_cid, .access = wr },
+        .{ .component = transform_cid, .access = wr },
+        .{ .component = kinematic_cid, .access = wr },
+        .{ .component = runtime_cid, .access = wr },
+        .{ .component = transform_cid, .access = wr },
+    };
+    m.body_queries = .{
+        .{ .terms = m.body_queries_terms[0..].ptr, .term_count = 2 },
+        .{ .terms = m.body_queries_terms[2..].ptr, .term_count = 3 },
+        .{ .terms = m.body_queries_terms[5..].ptr, .term_count = 3 },
+        .{ .terms = m.body_queries_terms[8..].ptr, .term_count = 3 },
+    };
 
     m.collider_queries_terms = .{ .{ .component = collider_cid, .access = wr }, .{ .component = transform_cid, .access = rd }, .{ .component = body_cid, .access = rd }, .{ .component = hierarchy_cid, .access = rd } };
     m.collider_queries = .{ .{ .terms = m.collider_queries_terms[0..].ptr, .term_count = 2 }, .{ .terms = m.collider_queries_terms[2..].ptr, .term_count = 1 }, .{ .terms = m.collider_queries_terms[3..].ptr, .term_count = 1 } };
@@ -542,19 +723,68 @@ const FakeWorld = struct {
     var destroyed_count: usize = 0;
     var impulses: usize = 0;
     var last_impulse: abi_math.c.ke_vec2 = undefined;
+    var state: abi_physics.c.ke_body_state_2d = std.mem.zeroes(abi_physics.c.ke_body_state_2d);
+    var known_set: [*:0]const u8 = "brick";
+    var sets_available: bool = true;
+    var finds: usize = 0;
+    var retains: usize = 0;
+    var releases: usize = 0;
+    var added: usize = 0;
+    var last_filter: abi_physics.c.ke_collision_filter_2d = undefined;
+    var last_type: abi_physics.c.ke_body_type_2d = 0;
+    var continuous: bool = false;
+    var velocities_set: usize = 0;
 
     fn reset() void {
         next_body = .{ .bits = 1 };
         destroyed_count = 0;
         impulses = 0;
+        state = std.mem.zeroes(abi_physics.c.ke_body_state_2d);
+        sets_available = true;
+        finds = 0;
+        retains = 0;
+        releases = 0;
+        added = 0;
+        continuous = false;
+        velocities_set = 0;
     }
+
+    fn findShapeSet(_: [*c]abi_physics.c.ke_physics_2d, name: [*c]const u8, out: [*c]abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+        finds += 1;
+        if (!sets_available or !std.mem.eql(u8, std.mem.span(name), std.mem.span(known_set))) return R.code(error.NotFound);
+        out.* = .{ .bits = 5 };
+        return R.ok;
+    }
+
+    fn retainShapeSet(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+        retains += 1;
+        return R.ok;
+    }
+
+    fn releaseShapeSet(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+        releases += 1;
+        return R.ok;
+    }
+
+    fn addShapeSet(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: abi_physics.c.ke_shape_set_2d, filter: abi_physics.c.ke_collision_filter_2d, _: bool) callconv(.c) abi_result.c.ke_result {
+        added += 1;
+        last_filter = filter;
+        return R.ok;
+    }
+
+    fn setBodyContinuous(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, on: bool) callconv(.c) void {
+        continuous = on;
+    }
+
+    fn setBodyDamping(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: f32, _: f32) callconv(.c) void {}
 
     fn recordImpulse(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, impulse: abi_math.c.ke_vec2) callconv(.c) void {
         impulses += 1;
         last_impulse = impulse;
     }
 
-    fn createBody(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_type_2d, _: abi_math.c.ke_vec2, out_body: [*c]abi_physics.c.ke_body_2d) callconv(.c) abi_result.c.ke_result {
+    fn createBody(_: [*c]abi_physics.c.ke_physics_2d, body_type: abi_physics.c.ke_body_type_2d, _: abi_math.c.ke_vec2, out_body: [*c]abi_physics.c.ke_body_2d) callconv(.c) abi_result.c.ke_result {
+        last_type = body_type;
         next_body.bits += 1;
         out_body.* = .{ .bits = next_body.bits - 1 };
         return R.ok;
@@ -566,11 +796,13 @@ const FakeWorld = struct {
     }
 
     fn getBodyState(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, out: [*c]abi_physics.c.ke_body_state_2d) callconv(.c) void {
-        out.* = std.mem.zeroes(abi_physics.c.ke_body_state_2d);
+        out.* = state;
     }
 
     fn setBodyPosition(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: abi_math.c.ke_vec2, _: f32) callconv(.c) void {}
-    fn setBodyVelocity(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: abi_math.c.ke_vec2) callconv(.c) void {}
+    fn setBodyVelocity(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: abi_math.c.ke_vec2) callconv(.c) void {
+        velocities_set += 1;
+    }
     fn setBodyFixedRotation(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: bool) callconv(.c) void {}
     fn setBodyGravityScale(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: f32) callconv(.c) void {}
     fn step(_: [*c]abi_physics.c.ke_physics_2d, _: f32) callconv(.c) void {}
@@ -586,6 +818,12 @@ const FakeWorld = struct {
         p.set_body_gravity_scale = setBodyGravityScale;
         p.apply_impulse = recordImpulse;
         p.step = step;
+        p.find_shape_set = findShapeSet;
+        p.retain_shape_set = retainShapeSet;
+        p.release_shape_set = releaseShapeSet;
+        p.add_shape_set = addShapeSet;
+        p.set_body_continuous = setBodyContinuous;
+        p.set_body_damping = setBodyDamping;
         return p;
     }
 };
@@ -595,18 +833,21 @@ const BodyView = struct {
     var transforms: [1]abi_spatial.c.ke_transform2d_component = undefined;
     var entities: [1]abi_ecs.c.ke_entity = .{7};
     var columns: [2]?*anyopaque = undefined;
-    var segment: abi_ecs.c.ke_ecs_segment = undefined;
+    var segments: [4]abi_ecs.c.ke_ecs_segment = undefined;
     var live: usize = 1;
 
-    fn view(_: [*c]abi_schedule.c.ke_schedule_ctx, _: u32, out_count: [*c]usize) callconv(.c) [*c]const abi_ecs.c.ke_ecs_segment {
-        segment = std.mem.zeroes(abi_ecs.c.ke_ecs_segment);
+    fn view(_: [*c]abi_schedule.c.ke_schedule_ctx, index: u32, out_count: [*c]usize) callconv(.c) [*c]const abi_ecs.c.ke_ecs_segment {
+        const segment = &segments[index];
+        segment.* = std.mem.zeroes(abi_ecs.c.ke_ecs_segment);
+        out_count.* = 0;
+        if (index != 0) return segment;
         segment.count = live;
         segment.entities = &entities;
         columns = .{ &bodies, &transforms };
         segment.columns = columns[0..].ptr;
         segment.column_count = 2;
         out_count.* = 1;
-        return &segment;
+        return segment;
     }
 };
 
@@ -670,6 +911,206 @@ test "a pending impulse is applied once before the step and cleared" {
     try testing.expectEqual(@as(f32, 0), BodyView.bodies[0].impulse.x);
 
     destroyHandle(m);
+}
+
+const NodeView = struct {
+    var statics: [1]abi_physics_components.c.ke_static_body2d_component = undefined;
+    var rigids: [1]abi_physics_components.c.ke_rigidbody2d_component = undefined;
+    var kinematics: [1]abi_physics_components.c.ke_kinematic_body2d_component = undefined;
+    var runtimes: [3]abi_physics_components.c.ke_body2d_runtime_component = undefined;
+    var transforms: [3]abi_spatial.c.ke_transform2d_component = undefined;
+    var entities: [1]abi_ecs.c.ke_entity = .{11};
+    var columns: [4][3]?*anyopaque = undefined;
+    var segments: [4]abi_ecs.c.ke_ecs_segment = undefined;
+    var live: [4]usize = .{ 0, 0, 0, 0 };
+
+    fn reset() void {
+        statics[0] = std.mem.zeroes(abi_physics_components.c.ke_static_body2d_component);
+        rigids[0] = std.mem.zeroes(abi_physics_components.c.ke_rigidbody2d_component);
+        kinematics[0] = std.mem.zeroes(abi_physics_components.c.ke_kinematic_body2d_component);
+        runtimes = .{ std.mem.zeroes(abi_physics_components.c.ke_body2d_runtime_component), std.mem.zeroes(abi_physics_components.c.ke_body2d_runtime_component), std.mem.zeroes(abi_physics_components.c.ke_body2d_runtime_component) };
+        transforms = .{ std.mem.zeroes(abi_spatial.c.ke_transform2d_component), std.mem.zeroes(abi_spatial.c.ke_transform2d_component), std.mem.zeroes(abi_spatial.c.ke_transform2d_component) };
+        live = .{ 0, 0, 0, 0 };
+    }
+
+    fn view(_: [*c]abi_schedule.c.ke_schedule_ctx, index: u32, out_count: [*c]usize) callconv(.c) [*c]const abi_ecs.c.ke_ecs_segment {
+        const segment = &segments[index];
+        segment.* = std.mem.zeroes(abi_ecs.c.ke_ecs_segment);
+        out_count.* = 0;
+        if (index == 0 or index > 3) return segment;
+        segment.count = live[index];
+        segment.entities = &entities;
+        columns[index][0] = switch (index) {
+            1 => &statics,
+            2 => &rigids,
+            else => &kinematics,
+        };
+        columns[index][1] = &runtimes[index - 1];
+        columns[index][2] = &transforms[index - 1];
+        segment.columns = columns[index][0..].ptr;
+        segment.column_count = 3;
+        out_count.* = 1;
+        return segment;
+    }
+};
+
+fn nodeModule(physics: *abi_physics.c.ke_physics_2d, rt: *RuntimeSub, tree: *Tree) !*Module {
+    const m = try gpa.create(Module);
+    m.* = .{ .physics = physics, .scheduler = rt.api(), .tree = tree.api() };
+    return m;
+}
+
+fn setName(destination: []u8, name: []const u8) void {
+    @memset(destination, 0);
+    @memcpy(destination[0..name.len], name);
+}
+
+test "a static body takes the shape set its name resolves to, on the layers it names, and gives it back with its entity" {
+    FakeWorld.reset();
+    NodeView.reset();
+    var physics = FakeWorld.api();
+    var rt: RuntimeSub = undefined;
+    try substituteRuntime(&rt);
+    defer rt.deinit();
+    var tree: Tree = undefined;
+    tree.init();
+    const m = try nodeModule(&physics, &rt, &tree);
+    var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
+    ctx.view = NodeView.view;
+
+    setName(&NodeView.statics[0].shapes, "brick");
+    NodeView.statics[0].collision_layer = 0b0010;
+    NodeView.statics[0].collision_mask = 0b0101;
+    NodeView.live[1] = 1;
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expect(NodeView.runtimes[0].body.bits != 0);
+    try testing.expect(NodeView.runtimes[0].attached);
+    try testing.expectEqual(@as(u32, 5), NodeView.runtimes[0].set.bits);
+    try testing.expectEqual(abi_physics.c.KE_BODY_TYPE_2D_STATIC, FakeWorld.last_type);
+    try testing.expectEqual(@as(usize, 1), FakeWorld.added);
+    try testing.expectEqual(@as(u32, 0b0010), FakeWorld.last_filter.layer);
+    try testing.expectEqual(@as(u32, 0b0101), FakeWorld.last_filter.mask);
+    try testing.expectEqual(@as(usize, 1), FakeWorld.retains);
+
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expectEqual(@as(usize, 1), FakeWorld.added);
+    try testing.expectEqual(@as(usize, 0), FakeWorld.destroyed_count);
+
+    NodeView.live[1] = 0;
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expectEqual(@as(usize, 1), FakeWorld.destroyed_count);
+    try testing.expectEqual(@as(usize, 1), FakeWorld.releases);
+
+    destroyHandle(m);
+    try heap.expectNoLeaks();
+}
+
+test "a body whose shape set name nothing holds yet is retried until the set exists" {
+    FakeWorld.reset();
+    NodeView.reset();
+    FakeWorld.sets_available = false;
+    var physics = FakeWorld.api();
+    var rt: RuntimeSub = undefined;
+    try substituteRuntime(&rt);
+    defer rt.deinit();
+    var tree: Tree = undefined;
+    tree.init();
+    const m = try nodeModule(&physics, &rt, &tree);
+    var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
+    ctx.view = NodeView.view;
+
+    setName(&NodeView.statics[0].shapes, "brick");
+    NodeView.live[1] = 1;
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expect(NodeView.runtimes[0].body.bits != 0);
+    try testing.expect(!NodeView.runtimes[0].attached);
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expect(!NodeView.runtimes[0].attached);
+    try testing.expectEqual(@as(usize, 0), FakeWorld.added);
+
+    FakeWorld.sets_available = true;
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expect(NodeView.runtimes[0].attached);
+    try testing.expectEqual(@as(usize, 1), FakeWorld.added);
+
+    destroyHandle(m);
+    try heap.expectNoLeaks();
+}
+
+test "a body naming no shape set is attached with nothing to attach" {
+    FakeWorld.reset();
+    NodeView.reset();
+    var physics = FakeWorld.api();
+    var rt: RuntimeSub = undefined;
+    try substituteRuntime(&rt);
+    defer rt.deinit();
+    var tree: Tree = undefined;
+    tree.init();
+    const m = try nodeModule(&physics, &rt, &tree);
+    var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
+    ctx.view = NodeView.view;
+
+    NodeView.live[2] = 1;
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expect(NodeView.runtimes[1].attached);
+    try testing.expectEqual(abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, FakeWorld.last_type);
+    try testing.expectEqual(@as(usize, 0), FakeWorld.finds);
+
+    destroyHandle(m);
+    try heap.expectNoLeaks();
+}
+
+test "a rigidbody is dynamic, continuous when it asks, and takes the velocity and pose the world gives back" {
+    FakeWorld.reset();
+    NodeView.reset();
+    var physics = FakeWorld.api();
+    var rt: RuntimeSub = undefined;
+    try substituteRuntime(&rt);
+    defer rt.deinit();
+    var tree: Tree = undefined;
+    tree.init();
+    const m = try nodeModule(&physics, &rt, &tree);
+    var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
+    ctx.view = NodeView.view;
+
+    NodeView.rigids[0].collision_detection = abi_physics_components.c.KE_COLLISION_DETECTION_2D_CONTINUOUS;
+    NodeView.live[2] = 1;
+    FakeWorld.state = .{ .x = 3.0, .y = 4.0, .angle = 0.5, .velocity_x = 6.0, .velocity_y = -2.0, .angular_velocity = 0.25 };
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expect(FakeWorld.continuous);
+    try testing.expectEqual(@as(f32, 6.0), NodeView.rigids[0].linear_velocity.x);
+    try testing.expectEqual(@as(f32, -2.0), NodeView.rigids[0].linear_velocity.y);
+    try testing.expectEqual(@as(f32, 0.25), NodeView.rigids[0].angular_velocity);
+    try testing.expectEqual(@as(f32, 3.0), NodeView.transforms[1].position.x);
+    try testing.expectEqual(@as(f32, 0.5), NodeView.transforms[1].rotation);
+
+    destroyHandle(m);
+    try heap.expectNoLeaks();
+}
+
+test "a kinematic body is moved by the velocity its node holds" {
+    FakeWorld.reset();
+    NodeView.reset();
+    var physics = FakeWorld.api();
+    var rt: RuntimeSub = undefined;
+    try substituteRuntime(&rt);
+    defer rt.deinit();
+    var tree: Tree = undefined;
+    tree.init();
+    const m = try nodeModule(&physics, &rt, &tree);
+    var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
+    ctx.view = NodeView.view;
+
+    NodeView.live[3] = 1;
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expectEqual(abi_physics.c.KE_BODY_TYPE_2D_KINEMATIC, FakeWorld.last_type);
+    const before = FakeWorld.velocities_set;
+    NodeView.kinematics[0].linear_velocity = .{ .x = 0.0, .y = 7.0 };
+    try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
+    try testing.expectEqual(before + 1, FakeWorld.velocities_set);
+
+    destroyHandle(m);
+    try heap.expectNoLeaks();
 }
 
 const OrphanView = struct {

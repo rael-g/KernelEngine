@@ -42,6 +42,8 @@ public interface IPhysics2D : IDisposable
     /// <param name="contactEvents">Whether contacts of these fixtures are reported by `contacts`; a contact is reported when either of its two sides opted in.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void AddShapeSet(Body2d body, ShapeSet2d set, CollisionFilter2d filter, bool contactEvents);
+    /// <summary>Sets how fast a body's motion dies out on its own, linear and angular, in 1/s. Bodies start with none.</summary>
+    void SetBodyDamping(Body2d body, float linear, float angular);
     /// <summary>Turns continuous collision detection on or off for the body, so it does not tunnel through thin shapes at speed. Bodies start with it off.</summary>
     void SetBodyContinuous(Body2d body, bool continuous);
     /// <summary>Reads the contacts the last step produced, begin, end and impact, in the order they were found. They stay valid until the next step; reading does not consume them.</summary>

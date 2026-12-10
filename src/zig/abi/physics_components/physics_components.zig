@@ -14,5 +14,15 @@ pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
+pub const CollisionDetection2d = enum(c.ke_collision_detection_2d) {
+    discrete = 0,
+    continuous = 1,
+    _,
+};
+
 pub const Body2dComponent = c.ke_body2d_component;
 pub const Collider2dComponent = c.ke_collider2d_component;
+pub const StaticBody2dComponent = c.ke_static_body2d_component;
+pub const Rigidbody2dComponent = c.ke_rigidbody2d_component;
+pub const KinematicBody2dComponent = c.ke_kinematic_body2d_component;
+pub const Body2dRuntimeComponent = c.ke_body2d_runtime_component;

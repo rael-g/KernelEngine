@@ -38,6 +38,37 @@ public static class PhysicsComponents
         new() { Name = "attached", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref Collider2DComponent at) => ref at.Attached), Size = (uint)SizeOf(static (ref Collider2DComponent at) => ref at.Attached), DefaultValue = VariantValue14() },
     ];
 
+    /// <summary>The entries of <c>ke_static_body2d_component_fields</c>.</summary>
+    public static ComponentField[] StaticBody2DComponentFields => [
+        new() { Name = "shapes", Type = VariantType.String, Offset = (uint)OffsetOf(static (ref StaticBody2DComponent at) => ref at.ShapesBytes), Size = (uint)SizeOf(static (ref StaticBody2DComponent at) => ref at.ShapesBytes), DefaultValue = VariantValue15() },
+        new() { Name = "collision_layer", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref StaticBody2DComponent at) => ref at.CollisionLayer), Size = (uint)SizeOf(static (ref StaticBody2DComponent at) => ref at.CollisionLayer), DefaultValue = VariantValue16() },
+        new() { Name = "collision_mask", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref StaticBody2DComponent at) => ref at.CollisionMask), Size = (uint)SizeOf(static (ref StaticBody2DComponent at) => ref at.CollisionMask), DefaultValue = VariantValue17() },
+    ];
+
+    /// <summary>The entries of <c>ke_rigidbody2d_component_fields</c>.</summary>
+    public static ComponentField[] Rigidbody2DComponentFields => [
+        new() { Name = "shapes", Type = VariantType.String, Offset = (uint)OffsetOf(static (ref Rigidbody2DComponent at) => ref at.ShapesBytes), Size = (uint)SizeOf(static (ref Rigidbody2DComponent at) => ref at.ShapesBytes), DefaultValue = VariantValue18() },
+        new() { Name = "collision_layer", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref Rigidbody2DComponent at) => ref at.CollisionLayer), Size = (uint)SizeOf(static (ref Rigidbody2DComponent at) => ref at.CollisionLayer), DefaultValue = VariantValue19() },
+        new() { Name = "collision_mask", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref Rigidbody2DComponent at) => ref at.CollisionMask), Size = (uint)SizeOf(static (ref Rigidbody2DComponent at) => ref at.CollisionMask), DefaultValue = VariantValue20() },
+        new() { Name = "linear_velocity", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref Rigidbody2DComponent at) => ref at.LinearVelocity), Size = (uint)SizeOf(static (ref Rigidbody2DComponent at) => ref at.LinearVelocity), DefaultValue = VariantValue21() },
+        new() { Name = "angular_velocity", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Rigidbody2DComponent at) => ref at.AngularVelocity), Size = (uint)SizeOf(static (ref Rigidbody2DComponent at) => ref at.AngularVelocity), DefaultValue = VariantValue22() },
+        new() { Name = "impulse", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref Rigidbody2DComponent at) => ref at.Impulse), Size = (uint)SizeOf(static (ref Rigidbody2DComponent at) => ref at.Impulse), DefaultValue = VariantValue23() },
+        new() { Name = "gravity_scale", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Rigidbody2DComponent at) => ref at.GravityScale), Size = (uint)SizeOf(static (ref Rigidbody2DComponent at) => ref at.GravityScale), DefaultValue = VariantValue24() },
+        new() { Name = "linear_damping", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Rigidbody2DComponent at) => ref at.LinearDamping), Size = (uint)SizeOf(static (ref Rigidbody2DComponent at) => ref at.LinearDamping), DefaultValue = VariantValue25() },
+        new() { Name = "angular_damping", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Rigidbody2DComponent at) => ref at.AngularDamping), Size = (uint)SizeOf(static (ref Rigidbody2DComponent at) => ref at.AngularDamping), DefaultValue = VariantValue26() },
+        new() { Name = "freeze_rotation", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref Rigidbody2DComponent at) => ref at.FreezeRotation), Size = (uint)SizeOf(static (ref Rigidbody2DComponent at) => ref at.FreezeRotation), DefaultValue = VariantValue27() },
+        new() { Name = "collision_detection", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref Rigidbody2DComponent at) => ref at.CollisionDetection), Size = (uint)SizeOf(static (ref Rigidbody2DComponent at) => ref at.CollisionDetection), DefaultValue = VariantValue28() },
+    ];
+
+    /// <summary>The entries of <c>ke_kinematic_body2d_component_fields</c>.</summary>
+    public static ComponentField[] KinematicBody2DComponentFields => [
+        new() { Name = "shapes", Type = VariantType.String, Offset = (uint)OffsetOf(static (ref KinematicBody2DComponent at) => ref at.ShapesBytes), Size = (uint)SizeOf(static (ref KinematicBody2DComponent at) => ref at.ShapesBytes), DefaultValue = VariantValue29() },
+        new() { Name = "collision_layer", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref KinematicBody2DComponent at) => ref at.CollisionLayer), Size = (uint)SizeOf(static (ref KinematicBody2DComponent at) => ref at.CollisionLayer), DefaultValue = VariantValue30() },
+        new() { Name = "collision_mask", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref KinematicBody2DComponent at) => ref at.CollisionMask), Size = (uint)SizeOf(static (ref KinematicBody2DComponent at) => ref at.CollisionMask), DefaultValue = VariantValue31() },
+        new() { Name = "linear_velocity", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref KinematicBody2DComponent at) => ref at.LinearVelocity), Size = (uint)SizeOf(static (ref KinematicBody2DComponent at) => ref at.LinearVelocity), DefaultValue = VariantValue32() },
+        new() { Name = "angular_velocity", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref KinematicBody2DComponent at) => ref at.AngularVelocity), Size = (uint)SizeOf(static (ref KinematicBody2DComponent at) => ref at.AngularVelocity), DefaultValue = VariantValue33() },
+    ];
+
     /// <summary>The value of <c>ke_body2d_component_desc</c>.</summary>
     public static ComponentDesc Body2DComponentDesc
     {
@@ -62,6 +93,61 @@ public static class PhysicsComponents
             value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Collider2DComponent>();
             value.Alignment = (nuint)AlignOf<Collider2DComponent>();
             value.Fields = Collider2DComponentFields;
+            return value;
+        }
+    }
+
+    /// <summary>The value of <c>ke_static_body2d_component_desc</c>.</summary>
+    public static ComponentDesc StaticBody2DComponentDesc
+    {
+        get
+        {
+            var value = new ComponentDesc();
+            value.Name = "static_body2d";
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<StaticBody2DComponent>();
+            value.Alignment = (nuint)AlignOf<StaticBody2DComponent>();
+            value.Fields = StaticBody2DComponentFields;
+            return value;
+        }
+    }
+
+    /// <summary>The value of <c>ke_rigidbody2d_component_desc</c>.</summary>
+    public static ComponentDesc Rigidbody2DComponentDesc
+    {
+        get
+        {
+            var value = new ComponentDesc();
+            value.Name = "rigidbody2d";
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Rigidbody2DComponent>();
+            value.Alignment = (nuint)AlignOf<Rigidbody2DComponent>();
+            value.Fields = Rigidbody2DComponentFields;
+            return value;
+        }
+    }
+
+    /// <summary>The value of <c>ke_kinematic_body2d_component_desc</c>.</summary>
+    public static ComponentDesc KinematicBody2DComponentDesc
+    {
+        get
+        {
+            var value = new ComponentDesc();
+            value.Name = "kinematic_body2d";
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<KinematicBody2DComponent>();
+            value.Alignment = (nuint)AlignOf<KinematicBody2DComponent>();
+            value.Fields = KinematicBody2DComponentFields;
+            return value;
+        }
+    }
+
+    /// <summary>The value of <c>ke_body2d_runtime_component_desc</c>.</summary>
+    public static ComponentDesc Body2DRuntimeComponentDesc
+    {
+        get
+        {
+            var value = new ComponentDesc();
+            value.Name = "body2d_runtime";
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Body2DRuntimeComponent>();
+            value.Alignment = (nuint)AlignOf<Body2DRuntimeComponent>();
             return value;
         }
     }
@@ -179,6 +265,158 @@ public static class PhysicsComponents
     }
 
     static Variant VariantValue14()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue15()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue16()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Int;
+        value.i = 1;
+        return value;
+    }
+
+    static Variant VariantValue17()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Int;
+        value.i = 4294967295;
+        return value;
+    }
+
+    static Variant VariantValue18()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue19()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Int;
+        value.i = 1;
+        return value;
+    }
+
+    static Variant VariantValue20()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Int;
+        value.i = 4294967295;
+        return value;
+    }
+
+    static Variant VariantValue21()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue22()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue23()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue24()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Float;
+        value.f = 1.0;
+        return value;
+    }
+
+    static Variant VariantValue25()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue26()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue27()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue28()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue29()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue30()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Int;
+        value.i = 1;
+        return value;
+    }
+
+    static Variant VariantValue31()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Int;
+        value.i = 4294967295;
+        return value;
+    }
+
+    static Variant VariantValue32()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue33()
     {
         var value = new Variant();
         value.Type = VariantType.Null;
