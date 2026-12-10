@@ -74,10 +74,10 @@ internal static unsafe class Program
         return made;
     }
 
-    static CULong FindNode(Ke.ke_node_ctx* ctx, CULong parent, byte* name)
+    static ulong FindNode(Ke.ke_node_ctx* ctx, ulong parent, byte* name)
     {
-        CULong found = ctx->child(ctx, parent, name);
-        for (CULong c = ctx->first_child(ctx, parent); found.Value == 0 && c.Value != 0; c = ctx->next_sibling(ctx, c))
+        ulong found = ctx->child(ctx, parent, name);
+        for (ulong c = ctx->first_child(ctx, parent); found == 0 && c != 0; c = ctx->next_sibling(ctx, c))
             found = FindNode(ctx, c, name);
         return found;
     }
@@ -100,11 +100,11 @@ internal static unsafe class Program
         {
             if (s_framesSeen >= 4096) return Ke.ke_result.KE_OK;
             FrameSample* sample = (FrameSample*)Unsafe.AsPointer(ref s_samples[(int)s_framesSeen++]);
-            CULong root = ctx->parent(ctx, ctx->self);
-            sample->Menu = FindNode(ctx, root, "Controller").Value != 0;
-            CULong match = FindNode(ctx, root, "Match");
-            sample->Match = match.Value != 0;
-            sample->Sounds = match.Value != 0 && ctx->child(ctx, match, "Sound").Value != 0 ? 1 : 0;
+            ulong root = ctx->parent(ctx, ctx->self);
+            sample->Menu = FindNode(ctx, root, "Controller") != 0;
+            ulong match = FindNode(ctx, root, "Match");
+            sample->Match = match != 0;
+            sample->Sounds = match != 0 && ctx->child(ctx, match, "Sound") != 0 ? 1 : 0;
             sample->Left = s_leftNow;
             sample->Right = s_rightNow;
         }
@@ -184,7 +184,7 @@ internal static unsafe class Program
         var probe = new Ke.ke_node_type_desc { name = "test.probe", events = events, event_count = 1, update = &ProbeUpdate, on = &ProbeOn };
         uint type = (uint)KernelEngine.Api.ComponentInvalid;
         Check("register the probe", types->register_type(types, &probe, &type));
-        CULong node = default;
+        ulong node = default;
         Check("spawn the probe", types->spawn(types, preUpdate->commands(preUpdate), type, "Probe", default, null, 0, &node));
     }
 

@@ -1,4 +1,4 @@
-<Project Sdk="CDelta.Sdk/0.1.0-rc.1">
+<Project Sdk="CDelta.Sdk/0.1.0-rc.3">
 
   <PropertyGroup>
     <OutputType>None</OutputType>
