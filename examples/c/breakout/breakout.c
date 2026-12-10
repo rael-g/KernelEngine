@@ -63,7 +63,6 @@ KE_FIELD_TABLE(breakout_ball, BREAKOUT_BALL);
 
 #define BREAKOUT_BRICK(S, F, FA, P, PA) \
     F(S, int32_t, points) \
-    P(S, bool, hit) \
     P(S, bool, broken)
 
 KE_STRUCT(breakout_brick, BREAKOUT_BRICK);
@@ -284,20 +283,11 @@ static ke_result brick_ready(ke_node_ctx *ctx, void *user_data, float dt)
 static ke_result brick_on(ke_node_ctx *ctx, void *user_data, float dt)
 {
     (void)dt;
-    (void)user_data;
-    ke_node_cursor node;
-    KE_FOR_EACH_NODE(ctx, node, breakout_brick, brick) brick->hit = true;
-    return KE_OK;
-}
-
-static ke_result brick_update(ke_node_ctx *ctx, void *user_data, float dt)
-{
-    (void)dt;
     ke_node_cursor node;
     breakout_game *game = user_data;
     KE_FOR_EACH_NODE(ctx, node, breakout_brick, brick)
     {
-        if (!brick->hit || brick->broken) continue;
+        if (brick->broken) continue;
         brick->broken = true;
         const breakout_brick_broken broken = { .points = brick->points };
         ke_result raised = ctx->destroy(ctx, node.self);
@@ -425,7 +415,7 @@ ke_result breakout_register(breakout_game *game)
         { .name = "breakout.match", KE_NODE_FIELDS(breakout_match, breakout_match_fields), .initial = &breakout_match_initial, .initial_size = sizeof breakout_match_initial, .update = match_update, KE_NODE_EVENTS(match_events), .on = match_on, .user_data = game },
         { .name = "breakout.paddle", KE_NODE_FIELDS(breakout_paddle, breakout_paddle_fields), .initial = &breakout_paddle_initial, .initial_size = sizeof breakout_paddle_initial, KE_NODE_WITH(ke_kinematic_body2d_node_with), .fixed_update = paddle_fixed_update, .user_data = game },
         { .name = "breakout.ball", KE_NODE_FIELDS(breakout_ball, breakout_ball_fields), .initial = &breakout_ball_initial, .initial_size = sizeof breakout_ball_initial, KE_NODE_WITH(ke_rigidbody2d_node_with), .fixed_update = ball_fixed_update, KE_NODE_EVENTS(ball_events), .on = ball_on, .user_data = game },
-        { .name = "breakout.brick", KE_NODE_FIELDS(breakout_brick, breakout_brick_fields), .initial = &breakout_brick_initial, .initial_size = sizeof breakout_brick_initial, KE_NODE_WITH(ke_static_body2d_node_with), .ready = brick_ready, .update = brick_update, KE_NODE_EVENTS(brick_events), .on = brick_on, .user_data = game },
+        { .name = "breakout.brick", KE_NODE_FIELDS(breakout_brick, breakout_brick_fields), .initial = &breakout_brick_initial, .initial_size = sizeof breakout_brick_initial, KE_NODE_WITH(ke_static_body2d_node_with), .ready = brick_ready, KE_NODE_EVENTS(brick_events), .on = brick_on, .user_data = game },
         { .name = "breakout.level", KE_NODE_FIELDS(breakout_level, breakout_level_fields), .initial = &breakout_level_initial, .initial_size = sizeof breakout_level_initial, .ready = level_ready, KE_NODE_EVENTS(level_events), .on = level_on, .user_data = game },
         { .name = "breakout.hud", KE_NODE_EVENTS(hud_events), .on = hud_on, .user_data = game },
         { .name = "breakout.menu_controller", .update = menu_update, .user_data = game },
