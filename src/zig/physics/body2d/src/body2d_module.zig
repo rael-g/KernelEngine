@@ -157,7 +157,7 @@ fn spawnBody(comptime kind: BodyKind, m: *Module, entity: abi_ecs.c.ke_entity, b
         p.destroy_body.?(p, created);
         return false;
     };
-        runtime.body = created;
+    runtime.body = created;
     p.set_body_position.?(p, created, .{ .x = pose.position.x, .y = pose.position.y }, pose.rotation);
     if (kind != .static) p.set_body_velocity.?(p, created, .{ .x = body.linear_velocity.x, .y = body.linear_velocity.y });
     if (kind == .rigid) {
@@ -300,7 +300,7 @@ fn destroyUnseen(m: *Module) void {
         releaseSet(m, entry.value_ptr.set);
         _ = m.by_body.remove(entry.value_ptr.body.bits);
         m.tracked.removeByPtr(entry.key_ptr);
-                it = m.tracked.iterator();
+        it = m.tracked.iterator();
     }
 }
 
