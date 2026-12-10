@@ -18,7 +18,7 @@
 
 /**
  * Declares, inside a `ke_node_type_desc`, that the type is composed with the engine node whose `with` array is
- * @p base_with (`ke_body2d_node_with`): its nodes carry what that node carries, born as it is born.
+ * @p base_with (`ke_rigidbody2d_node_with`): its nodes carry what that node carries, born as it is born.
  */
 #define KE_NODE_WITH(base_with) .with = (base_with), .with_count = (uint32_t)(sizeof(base_with) / sizeof((base_with)[0]))
 

@@ -15,33 +15,6 @@ namespace KernelEngine.Physics;
 /// <summary>The constants the PhysicsNodeTypes header defines.</summary>
 public static class PhysicsNodeTypes
 {
-    /// <summary>The value of <c>ke_body2d_node_initial</c>.</summary>
-    public static Body2DComponent Body2DNodeInitial
-    {
-        get
-        {
-            var value = new Body2DComponent();
-            value.GravityScale = 1.0f;
-            return value;
-        }
-    }
-
-    /// <summary>The value of <c>ke_collider2d_node_initial</c>.</summary>
-    public static Collider2DComponent Collider2DNodeInitial
-    {
-        get
-        {
-            var value = new Collider2DComponent();
-            value.HalfExtents = new System.Numerics.Vector2(0.5f, 0.5f);
-            value.Radius = 0.5f;
-            value.Density = 1.0f;
-            value.Friction = 0.3f;
-            value.Layer = 1u;
-            value.Mask = 4294967295u;
-            return value;
-        }
-    }
-
     /// <summary>The value of <c>ke_static_body2d_node_initial</c>.</summary>
     public static StaticBody2DComponent StaticBody2DNodeInitial
     {
@@ -111,23 +84,9 @@ public static class PhysicsNodeTypes
         new() { Component = global::KernelEngine.Common.Spatial.Transform2DComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.Transform2DNodeInitial) },
     ];
 
-    /// <summary>The entries of <c>ke_body2d_node_with</c>.</summary>
-    public static NodeWith[] Body2DNodeWith => [
-        new() { Component = global::KernelEngine.Physics.PhysicsComponents.Body2DComponentDesc, Initial = Bytes(Body2DNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.Transform2DComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.Transform2DNodeInitial) },
-    ];
-
-    /// <summary>The entries of <c>ke_collider2d_node_with</c>.</summary>
-    public static NodeWith[] Collider2DNodeWith => [
-        new() { Component = global::KernelEngine.Physics.PhysicsComponents.Collider2DComponentDesc, Initial = Bytes(Collider2DNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.Transform2DComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.Transform2DNodeInitial) },
-    ];
-
     /// <summary>Makes the call of <c>register_type</c> once for each entry of <c>ke_physics_node_types</c>.</summary>
     public static void RegisterPhysicsNodeTypes(this INodeTypes self)
     {
-        self.RegisterType(name: "body2d", with: Body2DNodeWith);
-        self.RegisterType(name: "collider2d", with: Collider2DNodeWith);
         self.RegisterType(name: "static_body2d", with: StaticBody2DNodeWith);
         self.RegisterType(name: "rigidbody2d", with: Rigidbody2DNodeWith);
         self.RegisterType(name: "kinematic_body2d", with: KinematicBody2DNodeWith);

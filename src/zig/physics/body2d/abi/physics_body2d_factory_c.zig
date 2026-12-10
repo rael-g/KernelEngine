@@ -6,7 +6,6 @@ const abi_logger = @import("logger");
 const abi_part = @import("part");
 const abi_physics = @import("physics");
 const abi_result = @import("result");
-const abi_scene_tree = @import("scene_tree");
 const abi_schedule = @import("schedule");
 
 pub const ke_component_id = u32;
@@ -45,18 +44,18 @@ pub const ke_schedule_execute_fn = ?*const fn (?*abi_schedule.c.ke_schedule_ctx,
 /// on the thread that called run. A failure fails the run before any wave starts.
 pub const ke_schedule_condition_fn = ?*const fn (?*anyopaque, ?*bool) callconv(.c) abi_result.c.ke_result;
 
-/// Creates the module that creates, steps and syncs 2D bodies: it registers its two systems in
-/// fixed_post_update_set of fixed_post_update. Destroying the module unregisters them and
-/// destroys the bodies it created.
-pub extern fn ke_physics_body2d_create(ecs: ?*abi_ecs.c.ke_ecs, physics: ?*abi_physics.c.ke_physics_2d, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, types: ?*abi_framework.c.ke_node_types, fixed_post_update: ?*abi_schedule.c.ke_schedule, fixed_post_update_set: ke_schedule_set_id, out_module: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
+/// Creates the module that creates, steps and syncs 2D bodies: it registers its system in
+/// fixed_post_update_set of fixed_post_update. Destroying the module unregisters it and destroys
+/// the bodies it created.
+pub extern fn ke_physics_body2d_create(ecs: ?*abi_ecs.c.ke_ecs, physics: ?*abi_physics.c.ke_physics_2d, types: ?*abi_framework.c.ke_node_types, fixed_post_update: ?*abi_schedule.c.ke_schedule, fixed_post_update_set: ke_schedule_set_id, out_module: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
 
 /// Sends every line ke_physics_body2d logs to callback, with ctx; a NULL callback sends them
 /// back to stderr, where they go until this is called. Called once, before the library logs.
 pub extern fn ke_physics_body2d_set_log_callback(callback: ke_log_callback, ctx: ?*anyopaque) void;
 
 /// Gives the parts ke_physics_body2d contains: `physics_body2d`, providing nothing, with the
-/// slots `ecs`, `physics`, `scene_tree`, `types` and `fixed_post_update`, the ke_schedule_set
-/// its systems join.
+/// slots `ecs`, `physics`, `types` and `fixed_post_update`, the ke_schedule_set its system
+/// joins.
 pub extern fn ke_physics_body2d_parts(out_count: ?*usize) ?*const abi_part.c.ke_part;
 
 /// Registers every type of `ke_physics_node_types` through types, each with the components its

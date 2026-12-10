@@ -11,7 +11,6 @@ pub fn build(b: *std.Build) void {
     abi.addImport("part", b.dependency("abi_part", .{}).module("abi"));
     abi.addImport("physics", b.dependency("abi_physics", .{}).module("abi"));
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
-    abi.addImport("scene_tree", b.dependency("abi_scene_tree", .{}).module("abi"));
     abi.addImport("schedule", b.dependency("abi_schedule", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",

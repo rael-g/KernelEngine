@@ -9,12 +9,6 @@ public static class PhysicsComponentsConstants
     /// <summary>The value of KE_PHYSICS_SHAPE_SET_NAME_MAX.</summary>
     public const int PhysicsShapeSetNameMax = 64;
 
-    /// <summary>The name the `body2d` component is registered under.</summary>
-    public const string ComponentNameBody2D = "body2d";
-
-    /// <summary>The name the `collider2d` component is registered under.</summary>
-    public const string ComponentNameCollider2D = "collider2d";
-
     /// <summary>The name of the event raised to a body when a contact with another body begins.</summary>
     public const string PhysicsEventCollisionEnter = "physics2d.collision_enter";
 

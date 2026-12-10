@@ -23,8 +23,6 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_body2d_component, translated("ke_body2d_component"));
-    try expectSameLayout(abi.c.ke_collider2d_component, translated("ke_collider2d_component"));
     try expectSameLayout(abi.c.ke_static_body2d_component, translated("ke_static_body2d_component"));
     try expectSameLayout(abi.c.ke_rigidbody2d_component, translated("ke_rigidbody2d_component"));
     try expectSameLayout(abi.c.ke_kinematic_body2d_component, translated("ke_kinematic_body2d_component"));
@@ -43,8 +41,6 @@ test "every enum value is the header's value" {
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
     try std.testing.expectEqual(@as(i128, c.KE_PHYSICS_SHAPE_SET_NAME_MAX), @as(i128, abi.c.KE_PHYSICS_SHAPE_SET_NAME_MAX));
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_BODY2D, abi.c.KE_COMPONENT_NAME_BODY2D);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_COLLIDER2D, abi.c.KE_COMPONENT_NAME_COLLIDER2D);
     try std.testing.expectEqualStrings(c.KE_PHYSICS_EVENT_COLLISION_ENTER, abi.c.KE_PHYSICS_EVENT_COLLISION_ENTER);
     try std.testing.expectEqualStrings(c.KE_PHYSICS_EVENT_COLLISION_EXIT, abi.c.KE_PHYSICS_EVENT_COLLISION_EXIT);
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_STATIC_BODY2D, abi.c.KE_COMPONENT_NAME_STATIC_BODY2D);
@@ -53,29 +49,11 @@ test "every constant is the header's value" {
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_BODY2D_RUNTIME, abi.c.KE_COMPONENT_NAME_BODY2D_RUNTIME);
 }
 
-extern const layout_values: [49]c_ulonglong;
+extern const layout_values: [31]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_body2d_component),
-        @offsetOf(abi.c.ke_body2d_component, "type"),
-        @offsetOf(abi.c.ke_body2d_component, "velocity"),
-        @offsetOf(abi.c.ke_body2d_component, "impulse"),
-        @offsetOf(abi.c.ke_body2d_component, "angular_velocity"),
-        @offsetOf(abi.c.ke_body2d_component, "gravity_scale"),
-        @offsetOf(abi.c.ke_body2d_component, "fixed_rotation"),
-        @offsetOf(abi.c.ke_body2d_component, "body"),
-        @sizeOf(abi.c.ke_collider2d_component),
-        @offsetOf(abi.c.ke_collider2d_component, "kind"),
-        @offsetOf(abi.c.ke_collider2d_component, "half_extents"),
-        @offsetOf(abi.c.ke_collider2d_component, "radius"),
-        @offsetOf(abi.c.ke_collider2d_component, "density"),
-        @offsetOf(abi.c.ke_collider2d_component, "friction"),
-        @offsetOf(abi.c.ke_collider2d_component, "restitution"),
-        @offsetOf(abi.c.ke_collider2d_component, "layer"),
-        @offsetOf(abi.c.ke_collider2d_component, "mask"),
-        @offsetOf(abi.c.ke_collider2d_component, "attached"),
         @sizeOf(abi.c.ke_static_body2d_component),
         @offsetOf(abi.c.ke_static_body2d_component, "shapes"),
         @offsetOf(abi.c.ke_static_body2d_component, "collision_layer"),

@@ -11,10 +11,6 @@ pub const ke_component_id = u32;
 pub const ke_entity = u64;
 
 pub const KE_PHYSICS_SHAPE_SET_NAME_MAX = 64;
-/// The name the `body2d` component is registered under.
-pub const KE_COMPONENT_NAME_BODY2D = "body2d";
-/// The name the `collider2d` component is registered under.
-pub const KE_COMPONENT_NAME_COLLIDER2D = "collider2d";
 /// The name of the event raised to a body when a contact with another body begins.
 pub const KE_PHYSICS_EVENT_COLLISION_ENTER = "physics2d.collision_enter";
 /// The name of the event raised to a body when a contact with another body ends.
@@ -34,55 +30,6 @@ pub const ke_collision_detection_2d = c_uint;
 pub const KE_COLLISION_DETECTION_2D_DISCRETE: ke_collision_detection_2d = 0;
 /// Swept along its motion, so it does not pass through a thin shape.
 pub const KE_COLLISION_DETECTION_2D_CONTINUOUS: ke_collision_detection_2d = 1;
-
-/// A 2D rigid body. Holds the motion of its entity; its pose is the entity's
-/// ke_transform2d_component, which the body is created at, which moves it when written, and
-/// which the simulation writes each tick. The entity is the identity of the body: a caller never
-/// acquires, passes, or releases a body handle. The body is destroyed on the first update in
-/// which the entity no longer holds the component.
-pub const ke_body2d_component = extern struct {
-    /// Read when the body is created; a later change does not reach it.
-    @"type": abi_physics.c.ke_body_type_2d = std.mem.zeroes(abi_physics.c.ke_body_type_2d),
-    velocity: abi_math.c.ke_vec2 = std.mem.zeroes(abi_math.c.ke_vec2),
-    /// Added to the body's momentum before the next step, in newton-seconds, then cleared. Writes in
-    /// between add up.
-    impulse: abi_math.c.ke_vec2 = std.mem.zeroes(abi_math.c.ke_vec2),
-    /// Radians per second, CCW positive.
-    angular_velocity: f32 = std.mem.zeroes(f32),
-    /// Multiplies world gravity for this body alone. 1 = normal, 0 = weightless. Read when the body
-    /// is created.
-    gravity_scale: f32 = 1,
-    /// Keeps the body's angle fixed against every torque, including contacts. Read when the body is
-    /// created.
-    fixed_rotation: bool = std.mem.zeroes(bool),
-    /// The body for this entity, assigned when the component is reconciled. Callers do not write it.
-    body: abi_physics.c.ke_body_2d = std.mem.zeroes(abi_physics.c.ke_body_2d),
-};
-
-/// One collision fixture, attached to the nearest ancestor that carries a ke_body2d_component.
-/// The fixture is attached by reconciling this component against the hierarchy. A caller never
-/// names a body.
-pub const ke_collider2d_component = extern struct {
-    kind: abi_physics.c.ke_shape_kind_2d = std.mem.zeroes(abi_physics.c.ke_shape_kind_2d),
-    /// Half-width and half-height from the node's origin. Read for a box shape.
-    half_extents: abi_math.c.ke_vec2 = @bitCast([_]std.meta.fields(abi_math.c.ke_vec2)[0].type{ 0.5, 0.5 }),
-    /// Read for a circle shape.
-    radius: f32 = 0.5,
-    /// Mass per unit area. Drives the owning body's mass and inertia.
-    density: f32 = 1,
-    /// Coulomb friction against other fixtures. 0 is frictionless.
-    friction: f32 = 0.3,
-    /// Bounciness. 0 absorbs the impact, 1 returns all of it.
-    restitution: f32 = std.mem.zeroes(f32),
-    /// Which of the 32 collision layers this shape occupies.
-    layer: u32 = 1,
-    /// Which layers this shape tests against. Two shapes touch only when each one's layer bit is set
-    /// in the other's mask.
-    mask: u32 = 4294967295,
-    /// Whether the fixture has been attached to its body. Set once the ancestor body exists. Callers
-    /// do not write it.
-    attached: bool = std.mem.zeroes(bool),
-};
 
 /// A body that never moves: floors, walls, bricks. It is destroyed with its node.
 pub const ke_static_body2d_component = extern struct {
@@ -159,19 +106,11 @@ pub const ke_body2d_runtime_component = extern struct {
     attached: bool = std.mem.zeroes(bool),
 };
 
-pub const ke_body2d_component_fields: [6]abi_ecs.c.ke_component_field = .{ .{ .name = "type", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_body2d_component, "type"), .size = @sizeOf(@FieldType(ke_body2d_component, "type")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_names = @ptrCast(&[_]?[*:0]const u8{ "static", "kinematic", "dynamic" }), .enum_count = 3 }, .{ .name = "velocity", .@"type" = abi_ecs_variant.c.KE_VARIANT_VEC2, .offset = @offsetOf(ke_body2d_component, "velocity"), .size = @sizeOf(@FieldType(ke_body2d_component, "velocity")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "impulse", .@"type" = abi_ecs_variant.c.KE_VARIANT_VEC2, .offset = @offsetOf(ke_body2d_component, "impulse"), .size = @sizeOf(@FieldType(ke_body2d_component, "impulse")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "angular_velocity", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_body2d_component, "angular_velocity"), .size = @sizeOf(@FieldType(ke_body2d_component, "angular_velocity")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "gravity_scale", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_body2d_component, "gravity_scale"), .size = @sizeOf(@FieldType(ke_body2d_component, "gravity_scale")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .unnamed_0 = .{ .f = 1.0 } }, .enum_count = 0 }, .{ .name = "fixed_rotation", .@"type" = abi_ecs_variant.c.KE_VARIANT_BOOL, .offset = @offsetOf(ke_body2d_component, "fixed_rotation"), .size = @sizeOf(@FieldType(ke_body2d_component, "fixed_rotation")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 } };
-
-pub const ke_collider2d_component_fields: [9]abi_ecs.c.ke_component_field = .{ .{ .name = "kind", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_collider2d_component, "kind"), .size = @sizeOf(@FieldType(ke_collider2d_component, "kind")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_names = @ptrCast(&[_]?[*:0]const u8{ "box", "circle" }), .enum_count = 2 }, .{ .name = "half_extents", .@"type" = abi_ecs_variant.c.KE_VARIANT_VEC2, .offset = @offsetOf(ke_collider2d_component, "half_extents"), .size = @sizeOf(@FieldType(ke_collider2d_component, "half_extents")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_VEC2, .unnamed_0 = .{ .v2 = .{ .x = 0.5, .y = 0.5 } } }, .enum_count = 0 }, .{ .name = "radius", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_collider2d_component, "radius"), .size = @sizeOf(@FieldType(ke_collider2d_component, "radius")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .unnamed_0 = .{ .f = 0.5 } }, .enum_count = 0 }, .{ .name = "density", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_collider2d_component, "density"), .size = @sizeOf(@FieldType(ke_collider2d_component, "density")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .unnamed_0 = .{ .f = 1.0 } }, .enum_count = 0 }, .{ .name = "friction", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_collider2d_component, "friction"), .size = @sizeOf(@FieldType(ke_collider2d_component, "friction")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .unnamed_0 = .{ .f = 0.3 } }, .enum_count = 0 }, .{ .name = "restitution", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_collider2d_component, "restitution"), .size = @sizeOf(@FieldType(ke_collider2d_component, "restitution")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "layer", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_collider2d_component, "layer"), .size = @sizeOf(@FieldType(ke_collider2d_component, "layer")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .unnamed_0 = .{ .i = 1 } }, .enum_count = 0 }, .{ .name = "mask", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_collider2d_component, "mask"), .size = @sizeOf(@FieldType(ke_collider2d_component, "mask")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .unnamed_0 = .{ .i = 4294967295 } }, .enum_count = 0 }, .{ .name = "attached", .@"type" = abi_ecs_variant.c.KE_VARIANT_BOOL, .offset = @offsetOf(ke_collider2d_component, "attached"), .size = @sizeOf(@FieldType(ke_collider2d_component, "attached")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 } };
-
 pub const ke_static_body2d_component_fields: [3]abi_ecs.c.ke_component_field = .{ .{ .name = "shapes", .@"type" = abi_ecs_variant.c.KE_VARIANT_STRING, .offset = @offsetOf(ke_static_body2d_component, "shapes"), .size = @sizeOf(@FieldType(ke_static_body2d_component, "shapes")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "collision_layer", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_static_body2d_component, "collision_layer"), .size = @sizeOf(@FieldType(ke_static_body2d_component, "collision_layer")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .unnamed_0 = .{ .i = 1 } }, .enum_count = 0 }, .{ .name = "collision_mask", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_static_body2d_component, "collision_mask"), .size = @sizeOf(@FieldType(ke_static_body2d_component, "collision_mask")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .unnamed_0 = .{ .i = 4294967295 } }, .enum_count = 0 } };
 
 pub const ke_rigidbody2d_component_fields: [11]abi_ecs.c.ke_component_field = .{ .{ .name = "shapes", .@"type" = abi_ecs_variant.c.KE_VARIANT_STRING, .offset = @offsetOf(ke_rigidbody2d_component, "shapes"), .size = @sizeOf(@FieldType(ke_rigidbody2d_component, "shapes")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "collision_layer", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_rigidbody2d_component, "collision_layer"), .size = @sizeOf(@FieldType(ke_rigidbody2d_component, "collision_layer")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .unnamed_0 = .{ .i = 1 } }, .enum_count = 0 }, .{ .name = "collision_mask", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_rigidbody2d_component, "collision_mask"), .size = @sizeOf(@FieldType(ke_rigidbody2d_component, "collision_mask")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .unnamed_0 = .{ .i = 4294967295 } }, .enum_count = 0 }, .{ .name = "linear_velocity", .@"type" = abi_ecs_variant.c.KE_VARIANT_VEC2, .offset = @offsetOf(ke_rigidbody2d_component, "linear_velocity"), .size = @sizeOf(@FieldType(ke_rigidbody2d_component, "linear_velocity")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "angular_velocity", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_rigidbody2d_component, "angular_velocity"), .size = @sizeOf(@FieldType(ke_rigidbody2d_component, "angular_velocity")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "impulse", .@"type" = abi_ecs_variant.c.KE_VARIANT_VEC2, .offset = @offsetOf(ke_rigidbody2d_component, "impulse"), .size = @sizeOf(@FieldType(ke_rigidbody2d_component, "impulse")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "gravity_scale", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_rigidbody2d_component, "gravity_scale"), .size = @sizeOf(@FieldType(ke_rigidbody2d_component, "gravity_scale")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .unnamed_0 = .{ .f = 1.0 } }, .enum_count = 0 }, .{ .name = "linear_damping", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_rigidbody2d_component, "linear_damping"), .size = @sizeOf(@FieldType(ke_rigidbody2d_component, "linear_damping")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "angular_damping", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_rigidbody2d_component, "angular_damping"), .size = @sizeOf(@FieldType(ke_rigidbody2d_component, "angular_damping")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "freeze_rotation", .@"type" = abi_ecs_variant.c.KE_VARIANT_BOOL, .offset = @offsetOf(ke_rigidbody2d_component, "freeze_rotation"), .size = @sizeOf(@FieldType(ke_rigidbody2d_component, "freeze_rotation")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "collision_detection", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_rigidbody2d_component, "collision_detection"), .size = @sizeOf(@FieldType(ke_rigidbody2d_component, "collision_detection")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_names = @ptrCast(&[_]?[*:0]const u8{ "discrete", "continuous" }), .enum_count = 2 } };
 
 pub const ke_kinematic_body2d_component_fields: [5]abi_ecs.c.ke_component_field = .{ .{ .name = "shapes", .@"type" = abi_ecs_variant.c.KE_VARIANT_STRING, .offset = @offsetOf(ke_kinematic_body2d_component, "shapes"), .size = @sizeOf(@FieldType(ke_kinematic_body2d_component, "shapes")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "collision_layer", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_kinematic_body2d_component, "collision_layer"), .size = @sizeOf(@FieldType(ke_kinematic_body2d_component, "collision_layer")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .unnamed_0 = .{ .i = 1 } }, .enum_count = 0 }, .{ .name = "collision_mask", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_kinematic_body2d_component, "collision_mask"), .size = @sizeOf(@FieldType(ke_kinematic_body2d_component, "collision_mask")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .unnamed_0 = .{ .i = 4294967295 } }, .enum_count = 0 }, .{ .name = "linear_velocity", .@"type" = abi_ecs_variant.c.KE_VARIANT_VEC2, .offset = @offsetOf(ke_kinematic_body2d_component, "linear_velocity"), .size = @sizeOf(@FieldType(ke_kinematic_body2d_component, "linear_velocity")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "angular_velocity", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_kinematic_body2d_component, "angular_velocity"), .size = @sizeOf(@FieldType(ke_kinematic_body2d_component, "angular_velocity")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 } };
-
-pub const ke_body2d_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "body2d", .size = @sizeOf(ke_body2d_component), .alignment = @alignOf(ke_body2d_component), .fields = @ptrCast(&ke_body2d_component_fields), .field_count = ke_body2d_component_fields.len };
-
-pub const ke_collider2d_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "collider2d", .size = @sizeOf(ke_collider2d_component), .alignment = @alignOf(ke_collider2d_component), .fields = @ptrCast(&ke_collider2d_component_fields), .field_count = ke_collider2d_component_fields.len };
 
 pub const ke_static_body2d_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "static_body2d", .size = @sizeOf(ke_static_body2d_component), .alignment = @alignOf(ke_static_body2d_component), .fields = @ptrCast(&ke_static_body2d_component_fields), .field_count = ke_static_body2d_component_fields.len };
 

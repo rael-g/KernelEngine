@@ -7,5 +7,5 @@ namespace KernelEngine.Physics;
 public static class PhysicsNodeTypesConstants
 {
     /// <summary>The number of entries in `ke_physics_node_types`.</summary>
-    public const int PhysicsNodeTypeCount = 5;
+    public const int PhysicsNodeTypeCount = 3;
 }

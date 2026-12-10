@@ -23,7 +23,7 @@ SDK `src/csharp/framework/KernelEngine.Framework.Nodes/` and its generator
 ## What ties the parts together
 
 **A type is composed with one engine node.** A type's `with` is what the engine node it is composed with carries
-(`KE_NODE_WITH(ke_body2d_node_with)` in C, the base class in C#); what else a node needs is a
+(`KE_NODE_WITH(ke_rigidbody2d_node_with)` in C, the base class in C#); what else a node needs is a
 child node, not another component of its own.
 
 **A behaviour is one call over the nodes of its type.** Each of `ready`, `update`, `fixed_update`,
