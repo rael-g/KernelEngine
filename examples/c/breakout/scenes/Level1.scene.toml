@@ -1,0 +1,156 @@
+[scene]
+version = 2
+
+[[entity]]
+name = "Level"
+type = "breakout.level"
+[entity.level]
+number = 1
+next_scene = "res://scenes/Level2.scene.toml"
+
+[[entity]]
+name   = "Brick0_0"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [-6.0, 3.6]
+
+[[entity]]
+name   = "Brick0_1"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [-4.0, 3.6]
+
+[[entity]]
+name   = "Brick0_2"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [-2.0, 3.6]
+
+[[entity]]
+name   = "Brick0_3"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [0.0, 3.6]
+
+[[entity]]
+name   = "Brick0_4"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [2.0, 3.6]
+
+[[entity]]
+name   = "Brick0_5"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [4.0, 3.6]
+
+[[entity]]
+name   = "Brick0_6"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [6.0, 3.6]
+
+[[entity]]
+name   = "Brick1_0"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [-6.0, 3.0]
+
+[[entity]]
+name   = "Brick1_1"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [-4.0, 3.0]
+
+[[entity]]
+name   = "Brick1_2"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [-2.0, 3.0]
+
+[[entity]]
+name   = "Brick1_3"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [0.0, 3.0]
+
+[[entity]]
+name   = "Brick1_4"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [2.0, 3.0]
+
+[[entity]]
+name   = "Brick1_5"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [4.0, 3.0]
+
+[[entity]]
+name   = "Brick1_6"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [6.0, 3.0]
+
+[[entity]]
+name   = "Brick2_0"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [-6.0, 2.4]
+
+[[entity]]
+name   = "Brick2_1"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [-4.0, 2.4]
+
+[[entity]]
+name   = "Brick2_2"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [-2.0, 2.4]
+
+[[entity]]
+name   = "Brick2_3"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [0.0, 2.4]
+
+[[entity]]
+name   = "Brick2_4"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [2.0, 2.4]
+
+[[entity]]
+name   = "Brick2_5"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [4.0, 2.4]
+
+[[entity]]
+name   = "Brick2_6"
+parent = "Level"
+scene  = "res://scenes/Brick.scene.toml"
+[entity.transform2d]
+position = [6.0, 2.4]

@@ -1,0 +1,20 @@
+[scene]
+version = 2
+
+[[entity]]
+name = "BallBody"
+type = "breakout.ball"
+[entity.rigidbody2d]
+shapes              = "breakout.ball"
+collision_layer     = 0b0100
+collision_mask      = 0b1011
+freeze_rotation     = true
+collision_detection = "continuous"
+
+[[entity]]
+name   = "Visual"
+parent = "BallBody"
+type   = "sprite2d"
+[entity.sprite2d]
+size  = [0.3, 0.3]
+color = [0.95, 0.95, 0.95, 1.0]

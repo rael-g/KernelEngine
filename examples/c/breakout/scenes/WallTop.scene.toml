@@ -1,0 +1,18 @@
+[scene]
+version = 2
+
+[[entity]]
+name = "Root"
+type = "static_body2d"
+[entity.static_body2d]
+shapes         = "breakout.wall_top"
+collision_layer = 0b0001
+collision_mask  = 0b0100
+
+[[entity]]
+name   = "Visual"
+parent = "Root"
+type   = "sprite2d"
+[entity.sprite2d]
+size  = [16.0, 0.5]
+color = [0.15, 0.15, 0.20, 1.0]

@@ -1,0 +1,93 @@
+[physics]
+gravity_x = 0.0
+gravity_y = 0.0
+
+[audio]
+device = "none"
+
+[actions.map.Breakout.action.PaddleMove]
+type = "Axis1D"
+bindings = [{ kind = "key_pair", negative = "Left", positive = "Right" }]
+
+[actions.map.Breakout.action.Launch]
+bindings = [{ kind = "key", key = "Space" }]
+
+[actions.map.Breakout.action.Quit]
+bindings = [{ kind = "key", key = "Escape" }]
+
+[scene_files]
+first_scene = "res://scenes/Menu.scene.toml"
+
+[runner]
+frames = 1200
+dt = 0.016666668
+
+[[runner.script]]
+frame = 30
+key = "Space"
+action = "down"
+
+[[runner.script]]
+frame = 32
+key = "Space"
+action = "up"
+
+[[runner.script]]
+frame = 90
+key = "Space"
+action = "down"
+
+[[runner.script]]
+frame = 92
+key = "Space"
+action = "up"
+
+[[runner.script]]
+frame = 300
+key = "Space"
+action = "down"
+
+[[runner.script]]
+frame = 302
+key = "Space"
+action = "up"
+
+[[runner.script]]
+frame = 520
+key = "Space"
+action = "down"
+
+[[runner.script]]
+frame = 522
+key = "Space"
+action = "up"
+
+[[runner.script]]
+frame = 740
+key = "Space"
+action = "down"
+
+[[runner.script]]
+frame = 742
+key = "Space"
+action = "up"
+
+[[runner.script]]
+frame = 900
+key = "Escape"
+action = "down"
+
+[[runner.script]]
+frame = 902
+key = "Escape"
+action = "up"
+
+[[runner.script]]
+frame = 980
+key = "Escape"
+action = "down"
+
+[[runner.script]]
+frame = 982
+key = "Escape"
+action = "up"
