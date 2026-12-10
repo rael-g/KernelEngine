@@ -17,10 +17,16 @@ pub const NodeCtx = struct {
     /// The vtable whose slots call the methods of T, which embeds it as the named field.
     pub fn implement(comptime T: type, comptime field: []const u8) c.ke_node_ctx {
         return .{
+            .commands = &struct {
+                fn call(self: ?*c.ke_node_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*abi_ecs.c.ke_ecs_commands)));
+                    return T.commands(state);
+                }
+            }.call,
             .next = &struct {
-                fn call(self: ?*c.ke_node_ctx) callconv(.c) bool {
+                fn call(self: ?*c.ke_node_ctx, a0: ?*c.ke_node_cursor) callconv(.c) bool {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(bool)));
-                    return T.next(state);
+                    return T.next(state, a0);
                 }
             }.call,
             .get = &struct {
@@ -143,9 +149,14 @@ pub const NodeCtx = struct {
         };
     }
 
+    /// The queue structural changes are recorded into.
+    pub fn commands(self: NodeCtx) ?*abi_ecs.c.ke_ecs_commands {
+        return self.ptr.commands.?(self.ptr);
+    }
+
     /// Moves to the next node, or the next pair of a node and an event.
-    pub fn next(self: NodeCtx) bool {
-        return self.ptr.next.?(self.ptr);
+    pub fn next(self: NodeCtx, out_cursor: ?*c.ke_node_cursor) bool {
+        return self.ptr.next.?(self.ptr, out_cursor);
     }
 
     /// One of the node's components: its fields or one its type names in `with`.
@@ -374,5 +385,6 @@ pub const NodeTypes = struct {
 pub const NodeComponent = c.ke_node_component;
 pub const NodeWith = c.ke_node_with;
 pub const ActionRef = c.ke_action_ref;
+pub const NodeCursor = c.ke_node_cursor;
 pub const NodeTypeDesc = c.ke_node_type_desc;
 pub const NodeTypesHandle = c.ke_node_types_handle;

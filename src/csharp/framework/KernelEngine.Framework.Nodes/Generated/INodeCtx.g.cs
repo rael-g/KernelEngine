@@ -13,19 +13,13 @@ namespace KernelEngine.Framework.Nodes;
 /// <summary>The nodectx contract game code depends on, so a caller names a capability rather than the <see cref="NodeCtx"/> that carries it.</summary>
 public interface INodeCtx : IDisposable
 {
-    /// <summary>The node next moved to; KE_ENTITY_INVALID before the first call of next.</summary>
-    Entity Self { get; }
-    /// <summary>The node's own fields, the struct its type was registered with; NULL for a type without fields.</summary>
-    ref T Fields<T>() where T : unmanaged;
-    /// <summary>The event an on handler is delivering; NULL in every other behaviour.</summary>
-    ref readonly T Event<T>() where T : unmanaged;
-    /// <summary>The type of `event`; KE_COMPONENT_INVALID in every other behaviour.</summary>
-    ComponentId EventType { get; }
-    /// <summary>Seconds since the previous tick, or the fixed timestep in fixed_update.</summary>
-    float Dt { get; }
+    /// <summary>The queue structural changes are recorded into.</summary>
+    /// <returns>The queue, valid for the call.</returns>
+    IEcsCommands Commands();
     /// <summary>Moves to the next node, or the next pair of a node and an event.</summary>
+    /// <param name="outCursor">Receives where the walk stands; its node is KE_ENTITY_INVALID once there is none left.</param>
     /// <returns>false when there is none left.</returns>
-    bool Next();
+    bool TryNext(out NodeCursor outCursor);
     /// <summary>One of the node's components: its fields or one its type names in `with`.</summary>
     ref T Get<T>(ComponentId cid) where T : unmanaged;
     /// <summary>Any node's component, the current node's or another's.</summary>

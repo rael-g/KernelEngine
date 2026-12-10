@@ -26,6 +26,7 @@ test "every record is laid out as the header lays it out" {
     try expectSameLayout(abi.c.ke_node_component, translated("ke_node_component"));
     try expectSameLayout(abi.c.ke_node_with, translated("ke_node_with"));
     try expectSameLayout(abi.c.ke_action_ref, translated("ke_action_ref"));
+    try expectSameLayout(abi.c.ke_node_cursor, translated("ke_node_cursor"));
     try expectSameLayout(abi.c.ke_node_type_desc, translated("ke_node_type_desc"));
     try expectSameLayout(abi.c.ke_scene_slot_component, translated("ke_scene_slot_component"));
     try expectSameLayout(abi.c.ke_node_ctx, translated("ke_node_ctx"));
@@ -65,6 +66,11 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_action_ref, "name"),
         @offsetOf(abi.c.ke_action_ref, "id"),
         @offsetOf(abi.c.ke_action_ref, "resolved"),
+        @sizeOf(abi.c.ke_node_cursor),
+        @offsetOf(abi.c.ke_node_cursor, "self"),
+        @offsetOf(abi.c.ke_node_cursor, "fields"),
+        @offsetOf(abi.c.ke_node_cursor, "event"),
+        @offsetOf(abi.c.ke_node_cursor, "event_type"),
         @sizeOf(abi.c.ke_node_type_desc),
         @offsetOf(abi.c.ke_node_type_desc, "name"),
         @offsetOf(abi.c.ke_node_type_desc, "fields_size"),
@@ -88,11 +94,6 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_scene_slot_component, "loaded"),
         @sizeOf(abi.c.ke_node_ctx),
         @offsetOf(abi.c.ke_node_ctx, "handle"),
-        @offsetOf(abi.c.ke_node_ctx, "self"),
-        @offsetOf(abi.c.ke_node_ctx, "fields"),
-        @offsetOf(abi.c.ke_node_ctx, "event"),
-        @offsetOf(abi.c.ke_node_ctx, "event_type"),
-        @offsetOf(abi.c.ke_node_ctx, "dt"),
         @offsetOf(abi.c.ke_node_ctx, "commands"),
         @offsetOf(abi.c.ke_node_ctx, "next"),
         @offsetOf(abi.c.ke_node_ctx, "get"),

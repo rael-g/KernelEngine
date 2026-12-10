@@ -114,28 +114,29 @@ internal static unsafe class Pong
         buffer[at] = 0;
     }
 
-    static Ke.ke_result Play(Ke.ke_node_ctx* ctx, byte* path, float volume)
+    static Ke.ke_result Play(Ke.ke_node_ctx* ctx, ulong parent, byte* path, float volume)
     {
         Ke.ke_sound_component sound = Ke.ke_sound_node_initial;
         CopyText(sound.path, Ke.KE_SOUND_MAX_PATH, path);
         sound.volume = volume;
         sound.playing = true;
         sound.release = Ke.ke_sound_release.KE_SOUND_RELEASE_WHEN_DONE;
-        return Ke.ke_sdk_spawn(ctx, Ke.KE_COMPONENT_NAME_SOUND, "Sound", &sound, (nuint)sizeof(Ke.ke_sound_component));
+        return Ke.ke_sdk_spawn(ctx, parent, Ke.KE_COMPONENT_NAME_SOUND, "Sound", &sound, (nuint)sizeof(Ke.ke_sound_component));
     }
 
-    static void Show(Ke.ke_node_ctx* ctx, byte* child, byte* text)
+    static void Show(Ke.ke_node_ctx* ctx, ulong parent, byte* child, byte* text)
     {
-        var label = (Ke.ke_label_component*)Ke.ke_sdk_get(ctx, ctx->child(ctx, ctx->self, child), Ke.KE_COMPONENT_NAME_LABEL);
+        var label = (Ke.ke_label_component*)Ke.ke_sdk_get(ctx, ctx->child(ctx, parent, child), Ke.KE_COMPONENT_NAME_LABEL);
         if (label != null) CopyText(label->text, Ke.KE_LABEL_MAX_TEXT, text);
     }
 
-    static Ke.ke_result MatchUpdate(Ke.ke_node_ctx* ctx, void* userData)
+    static Ke.ke_result MatchUpdate(Ke.ke_node_ctx* ctx, void* userData, float dt)
     {
+        Ke.ke_node_cursor cursor = default;
         var game = (Game*)userData;
-        while (ctx->next(ctx))
+        while (ctx->next(ctx, &cursor))
         {
-            var match = (Match*)ctx->fields;
+            var match = (Match*)cursor.fields;
             if (ctx->pressed_named(ctx, "Quit")) return ctx->change_scene(ctx, MenuScene);
             if (match->Serving && ctx->pressed_named(ctx, "Launch"))
             {
@@ -148,31 +149,33 @@ internal static unsafe class Pong
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result MatchOn(Ke.ke_node_ctx* ctx, void* userData)
+    static Ke.ke_result MatchOn(Ke.ke_node_ctx* ctx, void* userData, float dt)
     {
+        Ke.ke_node_cursor cursor = default;
         var game = (Game*)userData;
-        while (ctx->next(ctx))
+        while (ctx->next(ctx, &cursor))
         {
-            var match = (Match*)ctx->fields;
-            var goal = (GoalScored*)ctx->@event;
+            var match = (Match*)cursor.fields;
+            var goal = (GoalScored*)cursor.@event;
             if (goal->LeftScored) match->Left++;
             else match->Right++;
             match->Serving = true;
             var score = new ScoreChanged { Left = match->Left, Right = match->Right };
             Ke.ke_result raised = ctx->raise(ctx, game->ScoreChanged, &score, (nuint)sizeof(ScoreChanged));
-            if (raised == Ke.ke_result.KE_OK) raised = Play(ctx, match->ScoreSound, match->ScoreVolume);
+            if (raised == Ke.ke_result.KE_OK) raised = Play(ctx, cursor.self, match->ScoreSound, match->ScoreVolume);
             if (raised != Ke.ke_result.KE_OK) return raised;
         }
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result PaddleFixedUpdate(Ke.ke_node_ctx* ctx, void* userData)
+    static Ke.ke_result PaddleFixedUpdate(Ke.ke_node_ctx* ctx, void* userData, float dt)
     {
-        while (ctx->next(ctx))
+        Ke.ke_node_cursor cursor = default;
+        while (ctx->next(ctx, &cursor))
         {
-            var paddle = (Paddle*)ctx->fields;
-            var body = (Ke.ke_body2d_component*)Ke.ke_sdk_get(ctx, ctx->self, Ke.KE_COMPONENT_NAME_BODY2D);
-            var pose = (Ke.ke_transform2d_component*)Ke.ke_sdk_get(ctx, ctx->self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
+            var paddle = (Paddle*)cursor.fields;
+            var body = (Ke.ke_body2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_BODY2D);
+            var pose = (Ke.ke_transform2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
             float vy = ctx->axis(ctx, &paddle->MoveAction) * paddle->Speed;
             float maxY = FieldHalfHeight - WallHalfThickness - paddle->HalfHeight;
             if (vy > 0 && pose->position.y >= maxY) vy = 0;
@@ -182,12 +185,13 @@ internal static unsafe class Pong
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result BallOn(Ke.ke_node_ctx* ctx, void* userData)
+    static Ke.ke_result BallOn(Ke.ke_node_ctx* ctx, void* userData, float dt)
     {
-        while (ctx->next(ctx))
+        Ke.ke_node_cursor cursor = default;
+        while (ctx->next(ctx, &cursor))
         {
-            var ball = (Ball*)ctx->fields;
-            var body = (Ke.ke_body2d_component*)Ke.ke_sdk_get(ctx, ctx->self, Ke.KE_COMPONENT_NAME_BODY2D);
+            var ball = (Ball*)cursor.fields;
+            var body = (Ke.ke_body2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_BODY2D);
             float dirX = ball->Serves % 2 == 0 ? 1.0f : -1.0f;
             ball->Serves++;
             float dirY = ((float)C.rand() / (float)C.RAND_MAX - 0.5f) * ServeSpread;
@@ -198,19 +202,20 @@ internal static unsafe class Pong
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result BallFixedUpdate(Ke.ke_node_ctx* ctx, void* userData)
+    static Ke.ke_result BallFixedUpdate(Ke.ke_node_ctx* ctx, void* userData, float dt)
     {
+        Ke.ke_node_cursor cursor = default;
         var game = (Game*)userData;
-        while (ctx->next(ctx))
+        while (ctx->next(ctx, &cursor))
         {
-            var ball = (Ball*)ctx->fields;
-            var body = (Ke.ke_body2d_component*)Ke.ke_sdk_get(ctx, ctx->self, Ke.KE_COMPONENT_NAME_BODY2D);
-            var pose = (Ke.ke_transform2d_component*)Ke.ke_sdk_get(ctx, ctx->self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
+            var ball = (Ball*)cursor.fields;
+            var body = (Ke.ke_body2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_BODY2D);
+            var pose = (Ke.ke_transform2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
             bool bounced = ball->LastVelocity.x != 0 && (body->velocity.x > 0) != (ball->LastVelocity.x > 0);
             ball->LastVelocity = body->velocity;
             if (bounced)
             {
-                Ke.ke_result played = Play(ctx, ball->HitSound, ball->HitVolume);
+                Ke.ke_result played = Play(ctx, cursor.self, ball->HitSound, ball->HitVolume);
                 if (played != Ke.ke_result.KE_OK) return played;
             }
 
@@ -226,30 +231,32 @@ internal static unsafe class Pong
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result ScoreboardOn(Ke.ke_node_ctx* ctx, void* userData)
+    static Ke.ke_result ScoreboardOn(Ke.ke_node_ctx* ctx, void* userData, float dt)
     {
+        Ke.ke_node_cursor cursor = default;
         var game = (Game*)userData;
         byte* digits = stackalloc byte[16];
-        while (ctx->next(ctx))
+        while (ctx->next(ctx, &cursor))
         {
-            if (ctx->event_type == game->ServeRequested)
+            if (cursor.event_type == game->ServeRequested)
             {
-                Show(ctx, "ScoreHint", "");
+                Show(ctx, cursor.self, "ScoreHint", "");
                 continue;
             }
-            var score = (ScoreChanged*)ctx->@event;
+            var score = (ScoreChanged*)cursor.@event;
             WriteDigits(digits, 16, score->Left);
-            Show(ctx, "ScoreLeft", digits);
+            Show(ctx, cursor.self, "ScoreLeft", digits);
             WriteDigits(digits, 16, score->Right);
-            Show(ctx, "ScoreRight", digits);
-            Show(ctx, "ScoreHint", LaunchHint);
+            Show(ctx, cursor.self, "ScoreRight", digits);
+            Show(ctx, cursor.self, "ScoreHint", LaunchHint);
         }
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result MenuUpdate(Ke.ke_node_ctx* ctx, void* userData)
+    static Ke.ke_result MenuUpdate(Ke.ke_node_ctx* ctx, void* userData, float dt)
     {
-        while (ctx->next(ctx))
+        Ke.ke_node_cursor cursor = default;
+        while (ctx->next(ctx, &cursor))
         {
             if (ctx->pressed_named(ctx, "Launch")) return ctx->change_scene(ctx, MainScene);
             if (ctx->pressed_named(ctx, "Quit")) ctx->exit(ctx);

@@ -1002,6 +1002,11 @@ ke_action_ref size=40 align=4
   name 0
   id 32
   resolved 36
+ke_node_cursor size=32 align=8
+  self 0
+  fields 8
+  event 16
+  event_type 24
 ke_node_type_desc size=136 align=8
   name 0
   fields_size 8
@@ -1020,33 +1025,28 @@ ke_node_type_desc size=136 align=8
   event_count 112
   on 120
   user_data 128
-ke_node_ctx size=200 align=8
+ke_node_ctx size=168 align=8
   handle 0
-  self 8
-  fields 16
-  event 24
-  event_type 32
-  dt 36
-  commands 40
-  next 48
-  get 56
-  component 64
-  parent 72
-  child 80
-  first_child 88
-  next_sibling 96
-  ancestor 104
-  axis 112
-  pressed 120
-  spawn 128
-  destroy 136
-  change_scene 144
-  raise 152
-  exit 160
-  pressed_named 168
-  axis_named 176
-  find_type 184
-  find_component 192
+  commands 8
+  next 16
+  get 24
+  component 32
+  parent 40
+  child 48
+  first_child 56
+  next_sibling 64
+  ancestor 72
+  axis 80
+  pressed 88
+  spawn 96
+  destroy 104
+  change_scene 112
+  raise 120
+  exit 128
+  pressed_named 136
+  axis_named 144
+  find_type 152
+  find_component 160
 ke_node_types size=64 align=8
   handle 0
   register_type 8

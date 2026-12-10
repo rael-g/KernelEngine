@@ -17,9 +17,9 @@ pub const KE_ACTION_NAME_MAX = 32;
 pub const ke_defer_fn = ?*const fn (?*abi_ecs.c.ke_ecs, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// One call of a behaviour over the nodes of its type. The body walks them with next, which
-/// points self and fields at each node in turn; an on handler walks every pair of a node and an
-/// event, with event pointing at the event.
-pub const ke_node_behaviour_fn = ?*const fn (?*ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+/// fills a cursor with each node in turn; an on handler walks every pair of a node and an event,
+/// with the cursor's event pointing at the event.
+pub const ke_node_behaviour_fn = ?*const fn (?*ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
 
 /// A component a spawned node starts with in place of its type's initial value.
 pub const ke_node_component = extern struct {
@@ -50,6 +50,20 @@ pub const ke_action_ref = extern struct {
     id: i32 = std.mem.zeroes(i32),
     /// Whether id holds the result of looking the name up.
     resolved: bool = std.mem.zeroes(bool),
+};
+
+/// Where a walk stands: the node it moved to and, for an on handler, the event it is delivering.
+/// The caller owns it and `next` fills it.
+pub const ke_node_cursor = extern struct {
+    /// The node next moved to; KE_ENTITY_INVALID before the first call of next.
+    self: ke_entity = std.mem.zeroes(ke_entity),
+    /// The node's own fields, the struct its type was registered with; NULL for a type without
+    /// fields.
+    fields: ?*anyopaque = std.mem.zeroes(?*anyopaque),
+    /// The event an on handler is delivering; NULL in every other behaviour.
+    event: ?*const anyopaque = std.mem.zeroes(?*const anyopaque),
+    /// The type of `event`; KE_COMPONENT_INVALID in every other behaviour.
+    event_type: ke_component_id = std.mem.zeroes(ke_component_id),
 };
 
 /// A node type: its name, its own fields, the components its nodes also carry, and its
@@ -97,21 +111,10 @@ pub const ke_node_type_desc = extern struct {
 /// that record into `commands`, applied after the body returns.
 pub const ke_node_ctx = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
-    /// The node next moved to; KE_ENTITY_INVALID before the first call of next.
-    self: ke_entity = std.mem.zeroes(ke_entity),
-    /// The node's own fields, the struct its type was registered with; NULL for a type without
-    /// fields.
-    fields: ?*anyopaque = std.mem.zeroes(?*anyopaque),
-    /// The event an on handler is delivering; NULL in every other behaviour.
-    event: ?*const anyopaque = std.mem.zeroes(?*const anyopaque),
-    /// The type of `event`; KE_COMPONENT_INVALID in every other behaviour.
-    event_type: ke_component_id = std.mem.zeroes(ke_component_id),
-    /// Seconds since the previous tick, or the fixed timestep in fixed_update.
-    dt: f32 = std.mem.zeroes(f32),
     /// The queue structural changes are recorded into.
-    commands: ?*abi_ecs.c.ke_ecs_commands = std.mem.zeroes(?*abi_ecs.c.ke_ecs_commands),
+    commands: ?*const fn (?*ke_node_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands = null,
     /// Moves to the next node, or the next pair of a node and an event.
-    next: ?*const fn (?*ke_node_ctx) callconv(.c) bool = null,
+    next: ?*const fn (?*ke_node_ctx, ?*ke_node_cursor) callconv(.c) bool = null,
     /// One of the node's components: its fields or one its type names in `with`.
     get: ?*const fn (?*ke_node_ctx, ke_component_id) callconv(.c) ?*anyopaque = null,
     /// Any node's component, the current node's or another's.

@@ -96,10 +96,12 @@ static const ke_part_slot pong_slots[] = { { .name = "node_types", .contract = "
 
 static const ke_part pong_part = { .name = "pong_nodes", .slots = pong_slots, .slot_count = 1, .create = pong_create };
 
-static ke_result capture_update(ke_node_ctx *ctx, void *user_data)
+static ke_result capture_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor cursor;
     (void)user_data;
-    while (ctx->next(ctx))
+    while (ctx->next(ctx, &cursor))
     {
         if (frames_run == capture_frame)
         {

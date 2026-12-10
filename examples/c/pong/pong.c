@@ -72,26 +72,28 @@ static const ke_component_desc pong_goal_scored_params = KE_COMPONENT_UNTABLED(p
 static const ke_component_desc pong_serve_requested_params = KE_COMPONENT_UNTABLED(pong_serve_requested, "pong.serve_requested");
 static const ke_component_desc pong_score_changed_params = KE_COMPONENT_UNTABLED(pong_score_changed, "pong.score_changed");
 
-static ke_result play(ke_node_ctx *ctx, const char *path, float volume)
+static ke_result play(ke_node_ctx *ctx, ke_entity parent, const char *path, float volume)
 {
     ke_sound_component sound = ke_sound_node_initial;
     snprintf(sound.path, sizeof sound.path, "%s", path);
     sound.volume = volume;
     sound.playing = true;
     sound.release = KE_SOUND_RELEASE_WHEN_DONE;
-    return ke_sdk_spawn(ctx, KE_COMPONENT_NAME_SOUND, "Sound", &sound, sizeof sound);
+    return ke_sdk_spawn(ctx, parent, KE_COMPONENT_NAME_SOUND, "Sound", &sound, sizeof sound);
 }
 
-static void show(ke_node_ctx *ctx, const char *child, const char *text)
+static void show(ke_node_ctx *ctx, ke_entity parent, const char *child, const char *text)
 {
-    ke_label_component *label = ke_sdk_get(ctx, ctx->child(ctx, ctx->self, child), KE_COMPONENT_NAME_LABEL);
+    ke_label_component *label = ke_sdk_get(ctx, ctx->child(ctx, parent, child), KE_COMPONENT_NAME_LABEL);
     if (label) snprintf(label->text, sizeof label->text, "%s", text);
 }
 
-static ke_result match_update(ke_node_ctx *ctx, void *user_data)
+static ke_result match_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor node;
     pong_game *game = user_data;
-    KE_FOR_EACH_NODE(ctx, pong_match, match)
+    KE_FOR_EACH_NODE(ctx, node, pong_match, match)
     {
         if (ctx->pressed_named(ctx, "Quit")) return ctx->change_scene(ctx, PONG_MENU_SCENE);
         if (match->serving && ctx->pressed_named(ctx, "Launch"))
@@ -105,30 +107,34 @@ static ke_result match_update(ke_node_ctx *ctx, void *user_data)
     return KE_OK;
 }
 
-static ke_result match_on(ke_node_ctx *ctx, void *user_data)
+static ke_result match_on(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor node;
     pong_game *game = user_data;
-    KE_FOR_EACH_NODE(ctx, pong_match, match)
+    KE_FOR_EACH_NODE(ctx, node, pong_match, match)
     {
-        const pong_goal_scored *goal = ctx->event;
+        const pong_goal_scored *goal = node.event;
         if (goal->left_scored) match->left++;
         else match->right++;
         match->serving = true;
         const pong_score_changed score = { .left = match->left, .right = match->right };
         ke_result raised = ctx->raise(ctx, game->score_changed, &score, sizeof score);
-        if (raised == KE_OK) raised = play(ctx, match->score_sound, match->score_volume);
+        if (raised == KE_OK) raised = play(ctx, node.self, match->score_sound, match->score_volume);
         if (raised != KE_OK) return raised;
     }
     return KE_OK;
 }
 
-static ke_result paddle_fixed_update(ke_node_ctx *ctx, void *user_data)
+static ke_result paddle_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor node;
     (void)user_data;
-    KE_FOR_EACH_NODE(ctx, pong_paddle, paddle)
+    KE_FOR_EACH_NODE(ctx, node, pong_paddle, paddle)
     {
-        ke_body2d_component *body = ke_sdk_get(ctx, ctx->self, KE_COMPONENT_NAME_BODY2D);
-        const ke_transform2d_component *pose = ke_sdk_get(ctx, ctx->self, KE_COMPONENT_NAME_TRANSFORM2D);
+        ke_body2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_BODY2D);
+        const ke_transform2d_component *pose = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_TRANSFORM2D);
         float vy = ctx->axis(ctx, &paddle->move_action) * paddle->speed;
         float max_y = PONG_FIELD_HALF_HEIGHT - PONG_WALL_HALF_THICKNESS - paddle->half_height;
         if (vy > 0 && pose->position.y >= max_y) vy = 0;
@@ -138,12 +144,14 @@ static ke_result paddle_fixed_update(ke_node_ctx *ctx, void *user_data)
     return KE_OK;
 }
 
-static ke_result ball_on(ke_node_ctx *ctx, void *user_data)
+static ke_result ball_on(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor node;
     (void)user_data;
-    KE_FOR_EACH_NODE(ctx, pong_ball, ball)
+    KE_FOR_EACH_NODE(ctx, node, pong_ball, ball)
     {
-        ke_body2d_component *body = ke_sdk_get(ctx, ctx->self, KE_COMPONENT_NAME_BODY2D);
+        ke_body2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_BODY2D);
         float dir_x = ball->serves % 2 == 0 ? 1.0f : -1.0f;
         ball->serves++;
         float dir_y = ((float)rand() / (float)RAND_MAX - 0.5f) * PONG_SERVE_SPREAD;
@@ -154,18 +162,20 @@ static ke_result ball_on(ke_node_ctx *ctx, void *user_data)
     return KE_OK;
 }
 
-static ke_result ball_fixed_update(ke_node_ctx *ctx, void *user_data)
+static ke_result ball_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor node;
     pong_game *game = user_data;
-    KE_FOR_EACH_NODE(ctx, pong_ball, ball)
+    KE_FOR_EACH_NODE(ctx, node, pong_ball, ball)
     {
-        ke_body2d_component *body = ke_sdk_get(ctx, ctx->self, KE_COMPONENT_NAME_BODY2D);
-        ke_transform2d_component *pose = ke_sdk_get(ctx, ctx->self, KE_COMPONENT_NAME_TRANSFORM2D);
+        ke_body2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_BODY2D);
+        ke_transform2d_component *pose = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_TRANSFORM2D);
         bool bounced = ball->last_velocity.x != 0 && (body->velocity.x > 0) != (ball->last_velocity.x > 0);
         ball->last_velocity = body->velocity;
         if (bounced)
         {
-            ke_result played = play(ctx, ball->hit_sound, ball->hit_volume);
+            ke_result played = play(ctx, node.self, ball->hit_sound, ball->hit_volume);
             if (played != KE_OK) return played;
         }
 
@@ -181,31 +191,35 @@ static ke_result ball_fixed_update(ke_node_ctx *ctx, void *user_data)
     return KE_OK;
 }
 
-static ke_result scoreboard_on(ke_node_ctx *ctx, void *user_data)
+static ke_result scoreboard_on(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor node;
     pong_game *game = user_data;
-    while (ctx->next(ctx))
+    while (ctx->next(ctx, &node))
     {
-        if (ctx->event_type == game->serve_requested)
+        if (node.event_type == game->serve_requested)
         {
-            show(ctx, "ScoreHint", "");
+            show(ctx, node.self, "ScoreHint", "");
             continue;
         }
-        const pong_score_changed *score = ctx->event;
+        const pong_score_changed *score = node.event;
         char digits[16];
         snprintf(digits, sizeof digits, "%d", score->left);
-        show(ctx, "ScoreLeft", digits);
+        show(ctx, node.self, "ScoreLeft", digits);
         snprintf(digits, sizeof digits, "%d", score->right);
-        show(ctx, "ScoreRight", digits);
-        show(ctx, "ScoreHint", PONG_LAUNCH_HINT);
+        show(ctx, node.self, "ScoreRight", digits);
+        show(ctx, node.self, "ScoreHint", PONG_LAUNCH_HINT);
     }
     return KE_OK;
 }
 
-static ke_result menu_update(ke_node_ctx *ctx, void *user_data)
+static ke_result menu_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
+    (void)dt;
+    ke_node_cursor node;
     (void)user_data;
-    while (ctx->next(ctx))
+    while (ctx->next(ctx, &node))
     {
         if (ctx->pressed_named(ctx, "Launch")) return ctx->change_scene(ctx, PONG_MAIN_SCENE);
         if (ctx->pressed_named(ctx, "Quit")) ctx->exit(ctx);

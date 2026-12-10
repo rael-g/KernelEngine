@@ -410,15 +410,16 @@ fn prepared(s: *State, path: [*:0]const u8, commands: *abi_ecs.c.ke_ecs_commands
 /// last instantiated has its children destroyed and the file at its path instantiated under it,
 /// once every file it reads has been read: until then the slot is left as it is. A
 /// file that cannot be instantiated is reported and not retried until the path changes again.
-fn slotUpdate(ctx: ?*abi_framework.c.ke_node_ctx, user_data: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
+fn slotUpdate(ctx: ?*abi_framework.c.ke_node_ctx, user_data: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     const s: *State = @ptrCast(@alignCast(user_data orelse return R.code(error.InvalidArgument)));
     const node = ctx orelse return R.code(error.InvalidArgument);
-    while (node.next.?(node)) {
-        const slot: *Slot = @ptrCast(@alignCast(node.fields orelse continue));
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    while (node.next.?(node, &cursor)) {
+        const slot: *Slot = @ptrCast(@alignCast(cursor.fields orelse continue));
         const path = std.mem.sliceTo(&slot.path, 0);
         if (std.mem.eql(u8, path, std.mem.sliceTo(&slot.loaded, 0))) continue;
-        if (path.len != 0 and !prepared(s, @ptrCast(&slot.path), node.commands.?)) continue;
-        var child = node.first_child.?(node, node.self);
+        if (path.len != 0 and !prepared(s, @ptrCast(&slot.path), node.commands.?(node).?)) continue;
+        var child = node.first_child.?(node, cursor.self);
         while (child != invalid) {
             const after = node.next_sibling.?(node, child);
             const destroyed = node.destroy.?(node, child);
@@ -427,7 +428,7 @@ fn slotUpdate(ctx: ?*abi_framework.c.ke_node_ctx, user_data: ?*anyopaque) callco
         }
         slot.loaded = slot.path;
         if (path.len == 0) continue;
-        const loaded = instantiate(&s.api, @ptrCast(&slot.path), node.self, node.commands, null);
+        const loaded = instantiate(&s.api, @ptrCast(&slot.path), cursor.self, node.commands.?(node), null);
         if (loaded != R.ok) log.warn("scene slot: instantiating {s} failed", .{path});
     }
     return R.ok;
@@ -605,13 +606,17 @@ const FakeSlotCtx = struct {
     var visited = false;
     var destroyed: [4]Entity = undefined;
     var destroyed_count: usize = 0;
+    var queue: ?*abi_ecs.c.ke_ecs_commands = null;
 
-    fn next(ctx: ?*abi_framework.c.ke_node_ctx) callconv(.c) bool {
+    fn next(_: ?*abi_framework.c.ke_node_ctx, out: ?*abi_framework.c.ke_node_cursor) callconv(.c) bool {
         if (visited) return false;
         visited = true;
-        ctx.?.self = 10;
-        ctx.?.fields = &slot;
+        out.?.self = 10;
+        out.?.fields = &slot;
         return true;
+    }
+    fn commands(_: ?*abi_framework.c.ke_node_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
+        return queue;
     }
     fn firstChild(_: ?*abi_framework.c.ke_node_ctx, node: Entity) callconv(.c) Entity {
         return if (node == 10) 50 else invalid;
@@ -624,8 +629,9 @@ const FakeSlotCtx = struct {
         destroyed_count += 1;
         return R.ok;
     }
-    fn run(commands: *abi_ecs.c.ke_ecs_commands) !void {
+    fn run(queued: *abi_ecs.c.ke_ecs_commands) !void {
         visited = false;
+        queue = queued;
         destroyed_count = 0;
         var ctx = std.mem.zeroes(abi_framework.c.ke_node_ctx);
         ctx.next = next;
@@ -633,7 +639,7 @@ const FakeSlotCtx = struct {
         ctx.next_sibling = nextSibling;
         ctx.destroy = destroy;
         ctx.commands = commands;
-        try R.check(slot_type.update.?(&ctx, slot_type.user_data));
+        try R.check(slot_type.update.?(&ctx, slot_type.user_data, 0));
     }
 };
 

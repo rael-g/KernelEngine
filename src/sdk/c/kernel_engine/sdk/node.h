@@ -35,14 +35,14 @@ static inline void *ke_sdk_get(ke_node_ctx *ctx, ke_entity node, const char *com
 }
 
 /**
- * Records under the current node a node named @p name of the type registered as @p type, holding
+ * Records under @p parent a node named @p name of the type registered as @p type, holding
  * @p data in place of its type's initial value of the component of the same name.
  * @param type [utf8] An engine node type, named after its component (`KE_COMPONENT_NAME_SOUND`).
  * @param name [utf8]
  * @param data [bytes_of:size] The component's value, copied.
  * @return KE_OK, or the code of the lookup or the spawn that failed.
  */
-static inline ke_result ke_sdk_spawn(ke_node_ctx *ctx, const char *type, const char *name, const void *data, size_t size)
+static inline ke_result ke_sdk_spawn(ke_node_ctx *ctx, ke_entity parent, const char *type, const char *name, const void *data, size_t size)
 {
     ke_component_id type_id = KE_COMPONENT_INVALID;
     ke_component_id component_id = KE_COMPONENT_INVALID;
@@ -51,7 +51,7 @@ static inline ke_result ke_sdk_spawn(ke_node_ctx *ctx, const char *type, const c
     if (found != KE_OK) return found;
     const ke_node_component components[] = { { component_id, data, size } };
     ke_entity node = KE_ENTITY_INVALID;
-    return ctx->spawn(ctx, type_id, name, ctx->self, components, 1, &node);
+    return ctx->spawn(ctx, type_id, name, parent, components, 1, &node);
 }
 
 #endif
