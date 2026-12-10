@@ -65,8 +65,32 @@ var partShaped = plugins
         && f.Parameters.SkipLast(1).All(p => Regex.IsMatch(p, @"^(const )?ke_\w+ ?\*") || p.StartsWith("ke_schedule_set_id ", StringComparison.Ordinal)))
     .ToList();
 
+var interfaceAndData = new Regex(@"(?:typedef\s+)?struct\s+(\w+)?\s*\{([^{}]*)\}\s*(\w*)\s*;");
+var dataMember = new Regex(@"(\w+)\s*(\[[^\]]*\])?\s*$");
+var mixedStructs = contracts
+    .Where(s => s.Key.EndsWith(".h", StringComparison.Ordinal))
+    .SelectMany(s =>
+    {
+        var text = Regex.Replace(Regex.Replace(string.Join('\n', s.Value), @"/\*.*?\*/", "", RegexOptions.Singleline), @"//[^\n]*", "");
+        return interfaceAndData.Matches(text).Select(m => (File: s.Key, Name: m.Groups[1].Success ? m.Groups[1].Value : m.Groups[3].Value, Body: m.Groups[2].Value));
+    })
+    .Where(x => x.Name.Length > 0)
+    .Select(x =>
+    {
+        var members = x.Body.Split(';').Select(m => m.Trim()).Where(m => m.Length > 0).ToList();
+        var slots = members.Where(m => m.Contains("(*", StringComparison.Ordinal)
+            && Regex.IsMatch(m[(m.IndexOf(")", m.IndexOf("(*", StringComparison.Ordinal), StringComparison.Ordinal) + 1)..], @"\(\s*(const\s+)?(struct\s+)?" + Regex.Escape(x.Name) + @"\s*\*")).ToList();
+        var data = members.Where(m => !m.Contains("(*", StringComparison.Ordinal))
+            .Select(m => dataMember.Match(m)).Where(m => m.Success && m.Groups[1].Value != "handle").Select(m => m.Groups[1].Value).ToList();
+        return (x.File, x.Name, Slots: slots.Count, Data: data);
+    })
+    .Where(x => x.Slots > 0 && x.Data.Count > 0)
+    .Select(x => $"{x.File}: {x.Name} has slots and the data {string.Join(", ", x.Data)}")
+    .ToList();
+
 var rules = new List<Rule>
 {
+    new("a contract struct is an interface (slots and handle) or data, never both", 0, mixedStructs),
     new("a contract directory holds headers and nothing else", 0,
         contracts.Where(s => !s.Key.EndsWith(".h", StringComparison.Ordinal)).Select(s => s.Key)),
     new("no InternalsVisibleTo", 0,
