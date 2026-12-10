@@ -48,7 +48,7 @@ const Behaviour = struct {
     registered: bool = false,
     name: [:0]u8,
     terms: []abi_ecs.c.ke_ecs_query_term,
-    event_terms: [2]abi_ecs.c.ke_ecs_query_term = undefined,
+    event_terms: [3]abi_ecs.c.ke_ecs_query_term = undefined,
     queries: [2]abi_ecs.c.ke_ecs_query_desc = undefined,
 };
 
@@ -186,6 +186,16 @@ fn addressedTo(w: *Walk) bool {
     return node == invalid or node == w.segs[w.seg].entities.?[w.row];
 }
 
+/// Whether the event the walk stands at was raised by a run before the one executing: an event is
+/// read by every `on` handler in the first run after the one that raised it, whatever the order of
+/// the handlers inside a run.
+fn raisedBefore(w: *Walk) bool {
+    const seg = w.events[w.ev_seg];
+    const stamps: [*]const EventStamp = @ptrCast(@alignCast(seg.columns.?[2] orelse return true));
+    const s = w.behaviour.owner.state;
+    return stamps[w.ev_row].sequence < s.loop.sequence.?(s.loop);
+}
+
 /// Slot `next`. Moves to the next node of the type, past the nodes leaving the tree; a ready
 /// behaviour skips the nodes already readied and marks each one it moves to, an exit behaviour
 /// moves only to the nodes leaving and marks each; an on handler moves through every node for one
@@ -204,7 +214,7 @@ fn next(ctx: ?*abi_framework.c.ke_node_ctx, out_cursor: ?*abi_framework.c.ke_nod
                 w.started = false;
                 continue;
             }
-            if (!addressedTo(w)) continue;
+            if (!raisedBefore(w) or !addressedTo(w)) continue;
             out.event = eventAt(w);
             out.event_type = w.behaviour.event.?.cid;
         } else if (!advanceNode(w)) {
@@ -616,7 +626,7 @@ fn seenByEveryReader(s: *State, cid: Cid, stamp: u64) bool {
     if (!s.attached) return true;
     for ([_]*abi_schedule.c.ke_schedule{ s.first, s.fixed, s.main, s.post }) |schedule| {
         if (!schedule.reads.?(schedule, cid)) continue;
-        if (!s.loop.completed_since.?(s.loop, schedule, stamp)) return false;
+        if (!s.loop.completed_since.?(s.loop, schedule, stamp + 1)) return false;
     }
     return true;
 }
@@ -686,9 +696,9 @@ fn addBehaviour(s: *State, t: *Type, kind: Kind, run: abi_framework.c.ke_node_be
     errdefer heap.gpa.destroy(b);
     b.* = .{ .owner = t, .kind = kind, .run = run, .event = event, .name = name, .terms = terms };
     if (event) |e| {
-        b.event_terms = .{ .{ .component = e.cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ }, .{ .component = s.target_cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ } };
+        b.event_terms = .{ .{ .component = e.cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ }, .{ .component = s.target_cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ }, .{ .component = s.stamp_cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ } };
         b.queries = .{
-            .{ .terms = &b.event_terms, .term_count = 2 },
+            .{ .terms = &b.event_terms, .term_count = 3 },
             .{ .terms = terms.ptr, .term_count = @intCast(terms.len) },
         };
     } else {
@@ -1179,6 +1189,7 @@ const Fixture = struct {
         _ = f.ecs.when(.component_lookup).does(lookupComponent);
         _ = f.ecs.when(.component_register).does(registerComponent);
         _ = f.rt.when(.register_system).does(recordSystem);
+        _ = f.loop.when(.sequence).returns(@as(u64, 10));
         try createAttached(f, null, &f.types);
         reap_params = registered[0];
         registered_count = 0;
@@ -1215,7 +1226,8 @@ const Rows = struct {
     goal_entities: [2]Entity = .{ 20, 21 },
     columns: [4]?*anyopaque = undefined,
     goal_targets: [2]abi_framework_components.c.ke_event_target_component = .{ .{ .node = invalid }, .{ .node = invalid } },
-    goal_columns: [2]?*anyopaque = undefined,
+    goal_stamps: [2]EventStamp = .{ .{ .sequence = 4 }, .{ .sequence = 4 } },
+    goal_columns: [3]?*anyopaque = undefined,
     segs: [2]abi_ecs.c.ke_ecs_segment = undefined,
     goal_segs: [1]abi_ecs.c.ke_ecs_segment = undefined,
     sys: abi_schedule.c.ke_schedule_ctx = undefined,
@@ -1224,12 +1236,12 @@ const Rows = struct {
 
     fn build(r: *Rows) void {
         r.columns = .{ null, &r.paddles, &r.transforms, &r.status };
-        r.goal_columns = .{ &r.goals, &r.goal_targets };
+        r.goal_columns = .{ &r.goals, &r.goal_targets, &r.goal_stamps };
         r.segs = .{
             .{ .entities = &r.entities, .count = 2, .columns = &r.columns, .column_count = 4 },
             .{ .entities = r.entities[2..].ptr, .count = 1, .columns = undefined, .column_count = 4 },
         };
-        r.goal_segs = .{.{ .entities = &r.goal_entities, .count = 2, .columns = &r.goal_columns, .column_count = 2 }};
+        r.goal_segs = .{.{ .entities = &r.goal_entities, .count = 2, .columns = &r.goal_columns, .column_count = 3 }};
         r.sys = .{ .handle = r, .commands = &queueOf, .view = &view };
     }
 
@@ -1584,6 +1596,31 @@ test "an on handler visits each pair of a node and an event raised this tick" {
     try runSystem(registered[1], &rows);
     try testing.expectEqual(@as(u32, 6), pairs);
     try testing.expectEqual(@as(u32, 3), lefts);
+}
+
+test "an event raised by the run executing is read by no handler, and by every handler in the next run" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    var goal_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    const events = [_]Cid{goal_cid};
+    var d = paddleDesc();
+    d.events = &events;
+    d.event_count = 1;
+    d.on = countGoals;
+    var cid: Cid = 0;
+    try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
+    var rows: Rows = .{ .with_events = true };
+    rows.goal_stamps = .{ .{ .sequence = 10 }, .{ .sequence = 10 } };
+    rows.build();
+    pairs = 0;
+    try runSystem(registered[1], &rows);
+    try testing.expectEqual(@as(u32, 0), pairs);
+    rows.goal_stamps = .{ .{ .sequence = 9 }, .{ .sequence = 10 } };
+    try runSystem(registered[1], &rows);
+    try testing.expectEqual(@as(u32, 3), pairs);
 }
 
 fn raiseGoal(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {

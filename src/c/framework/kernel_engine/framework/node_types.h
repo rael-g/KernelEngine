@@ -150,8 +150,11 @@ extern "C"
         ///         KE_RESULT_INVALID_ARGUMENT for a null @p path or one longer than a slot holds.
         ke_result (*change_scene)(ke_node_ctx *self, const char *path);
 
-        /// Records @p data as an event of type @p event, delivered to the on handlers of the
-        /// PostUpdate of this tick that run after it is applied, and gone at the next PreUpdate.
+        /// Records @p data as an event of type @p event. Every `on` handler of a type listing it
+        /// receives it exactly once, in the first PostUpdate after the run that raised it,
+        /// whichever behaviour raised it and whatever the order of the handlers inside a run; an
+        /// event raised by an `on` handler reaches every `on` in the next PostUpdate. It is gone
+        /// once every handler has read it.
         /// @param data [bytes_of:size] Copied.
         /// @return KE_OK; KE_RESULT_NOT_FOUND for an event never registered,
         ///         KE_RESULT_INVALID_ARGUMENT for a size that is not the event's, or the queue's code.
