@@ -21,53 +21,42 @@
 #define PONG_MAIN_SCENE "res://scenes/Main.scene.toml"
 #define PONG_LAUNCH_HINT "Press Space to launch"
 
-typedef struct pong_match
-{
-    char    score_sound[KE_SOUND_MAX_PATH];
-    float   score_volume;
-    int32_t left;
-    int32_t right;
-    bool    serving;
-} pong_match;
+#define PONG_MATCH(S, F, FA, P, PA) \
+    FA(S, char, score_sound, KE_SOUND_MAX_PATH) \
+    F(S, float, score_volume) \
+    P(S, int32_t, left) \
+    P(S, int32_t, right) \
+    P(S, bool, serving)
+
+KE_STRUCT(pong_match, PONG_MATCH);
 
 static const pong_match pong_match_initial = { .score_volume = 1.0f, .serving = true };
 
-static const ke_component_field pong_match_fields[] = {
-    KE_FIELD(pong_match, score_sound),
-    KE_FIELD(pong_match, score_volume),
-};
+KE_FIELD_TABLE(pong_match, PONG_MATCH);
 
-typedef struct pong_paddle
-{
-    ke_action_ref move_action;
-    float         speed;
-    float         half_height;
-} pong_paddle;
+#define PONG_PADDLE(S, F, FA, P, PA) \
+    F(S, ke_action_ref, move_action) \
+    F(S, float, speed) \
+    F(S, float, half_height)
+
+KE_STRUCT(pong_paddle, PONG_PADDLE);
 
 static const pong_paddle pong_paddle_initial = { .speed = 7.0f, .half_height = 0.9f };
 
-static const ke_component_field pong_paddle_fields[] = {
-    KE_FIELD(pong_paddle, move_action),
-    KE_FIELD(pong_paddle, speed),
-    KE_FIELD(pong_paddle, half_height),
-};
+KE_FIELD_TABLE(pong_paddle, PONG_PADDLE);
 
-typedef struct pong_ball
-{
-    char    hit_sound[KE_SOUND_MAX_PATH];
-    float   hit_volume;
-    float   initial_speed;
-    ke_vec2 last_velocity;
-    int32_t serves;
-} pong_ball;
+#define PONG_BALL(S, F, FA, P, PA) \
+    FA(S, char, hit_sound, KE_SOUND_MAX_PATH) \
+    F(S, float, hit_volume) \
+    F(S, float, initial_speed) \
+    P(S, ke_vec2, last_velocity) \
+    P(S, int32_t, serves)
+
+KE_STRUCT(pong_ball, PONG_BALL);
 
 static const pong_ball pong_ball_initial = { .hit_volume = 1.0f, .initial_speed = 6.0f };
 
-static const ke_component_field pong_ball_fields[] = {
-    KE_FIELD(pong_ball, hit_sound),
-    KE_FIELD(pong_ball, hit_volume),
-    KE_FIELD(pong_ball, initial_speed),
-};
+KE_FIELD_TABLE(pong_ball, PONG_BALL);
 
 typedef struct pong_goal_scored
 {
