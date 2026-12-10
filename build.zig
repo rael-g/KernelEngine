@@ -1409,6 +1409,23 @@ const Ctx = struct {
         }
     }
 
+    fn addCdeltaInputs(ctx: *Ctx, run: *std.Build.Step.Run, dir_path: []const u8) void {
+        const b = ctx.b;
+        var threaded: std.Io.Threaded = .init(b.allocator, .{});
+        defer threaded.deinit();
+        const io = threaded.io();
+        var dir = std.Io.Dir.openDirAbsolute(io, dir_path, .{ .iterate = true }) catch return;
+        defer dir.close(io);
+        var walker = dir.walk(b.allocator) catch @panic("OOM");
+        defer walker.deinit();
+        while (walker.next(io) catch null) |entry| {
+            if (entry.kind != .file) continue;
+            if (std.mem.startsWith(u8, entry.path, "obj/") or std.mem.startsWith(u8, entry.path, "bin/")) continue;
+            if (!std.mem.endsWith(u8, entry.basename, ".cs") and !std.mem.endsWith(u8, entry.basename, ".csproj")) continue;
+            run.addFileInput(.{ .cwd_relative = b.pathJoin(&.{ dir_path, entry.path }) });
+        }
+    }
+
     fn cdelta(ctx: *Ctx, name: []const u8, project: []const u8) *std.Build.Step.Run {
         const b = ctx.b;
         const installed = b.getInstallPath(.bin, b.fmt("{s}{s}", .{ name, ctx.exe_suffix }));
@@ -1432,6 +1449,8 @@ const Ctx = struct {
         run.setEnvironmentVariable("NUGET_HTTP_CACHE_PATH", b.pathJoin(&.{ ctx.root, "build", "nuget", "http-cache" }));
         run.setEnvironmentVariable("MSBUILDDISABLENODEREUSE", "1");
         run.expectExitCode(0);
+        ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, std.fs.path.dirname(project) orelse "." }));
+        ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, "src/cdelta/sdk" }));
         run.step.dependOn(ctx.cdelta_tool);
         run.step.dependOn(ctx.plugins_step);
         run.step.dependOn(ctx.vcpkg_step);
