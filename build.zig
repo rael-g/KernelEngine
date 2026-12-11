@@ -1083,6 +1083,7 @@ pub fn build(b: *std.Build) void {
         const cdelta_breakout_dir = b.pathJoin(&.{ root, "examples/cdelta/games/breakout" });
         const cdelta_breakout_scenes = b.pathJoin(&.{ root, "examples/c/breakout/scenes" });
         const cdelta_breakout = ctx.cdelta("cdelta_breakout", "examples/cdelta/games/breakout/Breakout.csproj");
+        cdelta_breakout.step.dependOn(&cdelta_headless.step);
         cdelta_step.dependOn(&cdelta_breakout.step);
         const cdelta_breakout_files = [_]*std.Build.Step{
             &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ cdelta_breakout_dir, "Project" }) }, "bin/cdelta_breakout_project/Project").step,
