@@ -16,6 +16,16 @@ namespace KernelEngine.Integration.Tests;
 /// <summary>One frame of the game as the probe saw it.</summary>
 readonly record struct FrameSample(bool Menu, bool Match, int Sounds, int Left, int Right);
 
+/// <summary>The fields of a match node, laid out as the node type declares them.</summary>
+unsafe struct MatchFields
+{
+    public fixed byte ScoreSound[256];
+    public float ScoreVolume;
+    public int Left;
+    public int Right;
+    public bool Serving;
+}
+
 /// <summary>Records, every frame, which scene is shown, whether a goal sound node exists and the last score raised.</summary>
 [NodeType("test.pong_probe")]
 partial class PongProbe : Node
@@ -24,11 +34,18 @@ partial class PongProbe : Node
     internal static int Left;
     internal static int Right;
     internal static int Scores;
+    internal static ComponentId MatchComponent;
 
     void Update()
     {
         var root = Ctx.Parent(Self);
         var match = Find(root, "Match");
+        if (match.Value != 0)
+        {
+            ref var scored = ref Ctx.Component<MatchFields>(match, MatchComponent);
+            Left = scored.Left;
+            Right = scored.Right;
+        }
         var sounds = match.Value != 0 && Ctx.Child(match, "Sound").Value != 0 ? 1 : 0;
         Samples.Add(new FrameSample(Find(root, "Controller").Value != 0, match.Value != 0, sounds, Left, Right));
     }
@@ -36,8 +53,6 @@ partial class PongProbe : Node
     [On<ScoreChanged>]
     void OnScore(ScoreChanged score)
     {
-        Left = score.Left;
-        Right = score.Right;
         Scores++;
     }
 
@@ -94,6 +109,7 @@ public class PongEndToEnd
         nodes.Register(new Scoreboard());
         nodes.Register(new MenuController());
         nodes.Register(new PongProbe());
+        PongProbe.MatchComponent = services.GetRequiredKeyedService<INodeTypes>("node_types").FindComponent("pong.match");
         var preUpdate = Schedule.Schedule.Borrow((ke_schedule*)host.Instance("pre_update", "ke_schedule"));
         services.GetRequiredKeyedService<INodeTypes>("node_types").Spawn(preUpdate.Commands(), nodes.Type("test.pong_probe"), "Probe", default, []);
         var budget = services.GetRequiredService<DefaultProject>().Configuration.GetInt("runner", "frames", 0);

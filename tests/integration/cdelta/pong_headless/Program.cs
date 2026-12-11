@@ -41,6 +41,7 @@ internal static unsafe class Program
     public static int s_leftNow;
     public static int s_rightNow;
     public static int s_scoresSeen;
+    public static uint s_matchComponent;
     public static int s_failures;
     public static PartSlots2 s_slots;
     public static Ke.ke_part s_part;
@@ -90,9 +91,6 @@ internal static unsafe class Program
         Ke.ke_node_cursor cursor = default;
         while (ctx->next(ctx, &cursor))
         {
-            var score = (ScoreChanged*)cursor.@event;
-            s_leftNow = score->Left;
-            s_rightNow = score->Right;
             s_scoresSeen++;
         }
         return Ke.ke_result.KE_OK;
@@ -110,6 +108,15 @@ internal static unsafe class Program
             ulong match = FindNode(ctx, root, "Match");
             sample->Match = match != 0;
             sample->Sounds = match != 0 && ctx->child(ctx, match, "Sound") != 0 ? 1 : 0;
+            if (match != 0)
+            {
+                var scored = (Match*)ctx->component(ctx, match, s_matchComponent);
+                if (scored != null)
+                {
+                    s_leftNow = scored->Left;
+                    s_rightNow = scored->Right;
+                }
+            }
             sample->Left = s_leftNow;
             sample->Right = s_rightNow;
         }
@@ -203,6 +210,9 @@ internal static unsafe class Program
         uint scoreChanged = Pong.State()->ScoreChanged;
         uint* events = stackalloc uint[1] { scoreChanged };
         var probe = new Ke.ke_node_type_desc { name = "test.probe", events = events, event_count = 1, update = &ProbeUpdate, on = &ProbeOn };
+        uint matchComponent = 0;
+        Check("match component", types->find_component(types, "pong.match", &matchComponent));
+        s_matchComponent = matchComponent;
         uint type = (uint)KernelEngine.Api.ComponentInvalid;
         Check("register the probe", types->register_type(types, &probe, &type));
         ulong node = default;
