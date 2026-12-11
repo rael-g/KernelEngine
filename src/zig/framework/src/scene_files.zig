@@ -71,12 +71,88 @@ const Pending = struct {
     bytes: []align(16) u8,
 };
 
+/// A node the load spawned and what it will be attached with once every reference is resolved.
+const LoadedNode = struct {
+    entity: Entity,
+    name: [*:0]const u8,
+    parent: Entity,
+    pending: std.ArrayList(Pending),
+};
+
+/// A node reference written as a path from the node that holds it, and the place it is written to.
+const NodeRef = struct {
+    from: Entity,
+    slot: *u64,
+    path: [*:0]const u8,
+};
+
 /// What one instantiate works with: the queue it records into and the arena its reads live in.
 const Load = struct {
     s: *State,
     commands: *abi_ecs.c.ke_ecs_commands,
     arena: Arena,
     touched: std.ArrayList([]u8) = .empty,
+    nodes: std.ArrayList(LoadedNode) = .empty,
+    refs: std.ArrayList(NodeRef) = .empty,
+
+    fn freeNodes(load: *Load) void {
+        for (load.nodes.items) |*n| freePending(&n.pending);
+        load.nodes.deinit(heap.gpa);
+        load.refs.deinit(heap.gpa);
+    }
+
+    fn recordOf(load: *Load, entity: Entity) ?*LoadedNode {
+        for (load.nodes.items) |*n| if (n.entity == entity) return n;
+        return null;
+    }
+
+    fn childNamed(load: *Load, parent: Entity, name: []const u8) ?Entity {
+        var found: ?Entity = null;
+        for (load.nodes.items) |n| {
+            if (n.parent != parent or !std.mem.eql(u8, std.mem.span(n.name), name)) continue;
+            if (found != null) return null;
+            found = n.entity;
+        }
+        return found;
+    }
+
+    fn resolveRef(load: *Load, from: Entity, path: []const u8) ?Entity {
+        if (path.len == 0 or path[0] == '/') return null;
+        var at = from;
+        var segments = std.mem.splitScalar(u8, path, '/');
+        while (segments.next()) |segment| {
+            if (segment.len == 0 or std.mem.eql(u8, segment, ".")) continue;
+            if (std.mem.eql(u8, segment, "..")) {
+                const up = (load.recordOf(at) orelse return null).parent;
+                if (load.recordOf(up) == null) return null;
+                at = up;
+                continue;
+            }
+            at = load.childNamed(at, segment) orelse return null;
+        }
+        return at;
+    }
+
+    fn finish(load: *Load) R.Error!void {
+        var unresolved = false;
+        for (load.refs.items) |ref| {
+            ref.slot.* = load.resolveRef(ref.from, std.mem.span(ref.path)) orelse {
+                log.warn("scene files: the node reference '{s}' of a node does not lead to a node of the scene", .{ref.path});
+                unresolved = true;
+                continue;
+            };
+        }
+        if (unresolved) return error.InvalidArgument;
+        for (load.nodes.items) |n| {
+            for (n.pending.items) |p| try R.check(load.commands.attach.?(load.commands, n.entity, p.cid, p.bytes.ptr, p.bytes.len));
+        }
+    }
+
+    fn takeRef(context: ?*anyopaque, slot: *u64, path: [*:0]const u8) bool {
+        const sink: *RefSink = @ptrCast(@alignCast(context.?));
+        sink.load.refs.append(heap.gpa, .{ .from = sink.from, .slot = slot, .path = path }) catch return false;
+        return true;
+    }
 
     fn touch(load: *Load, path: [*:0]const u8) R.Error!void {
         const owned = try heap.gpa.dupe(u8, std.mem.span(path));
@@ -173,8 +249,12 @@ fn pendingFor(s: *State, pending: *std.ArrayList(Pending), tag: Cid, meta: abi_e
     return &pending.items[pending.items.len - 1];
 }
 
-fn writeBlocks(load: *Load, tbl: *c.toml_table_t, tag: Cid, type_name: []const u8, pending: *std.ArrayList(Pending)) R.Error!void {
+const RefSink = struct { load: *Load, from: Entity };
+
+fn writeBlocks(load: *Load, node: Entity, tbl: *c.toml_table_t, tag: Cid, type_name: []const u8, pending: *std.ArrayList(Pending)) R.Error!void {
     const s = load.s;
+    var sink: RefSink = .{ .load = load, .from = node };
+    const host: fields_apply.Host = .{ .types = s.types, .context = &sink, .node_ref = Load.takeRef };
     var i: c_int = 0;
     while (c.toml_key_in(tbl, i)) |key_z| : (i += 1) {
         const key = std.mem.span(key_z);
@@ -191,7 +271,7 @@ fn writeBlocks(load: *Load, tbl: *c.toml_table_t, tag: Cid, type_name: []const u
             return structural("scene files: component '{s}' has no field table", .{key});
         const p = try pendingFor(s, pending, tag, meta);
         const entries = values.buildEntries(&load.arena, block) orelse continue;
-        if (fields_apply.apply(s.ecs, p.bytes.ptr, entries.ptr, @intCast(entries.len), meta_fields, meta.field_count)) |refusing| {
+        if (fields_apply.apply(s.ecs, host, p.bytes.ptr, entries.ptr, @intCast(entries.len), meta_fields, meta.field_count)) |refusing| {
             return structural("scene files: field '{s}' of '{s}' cannot hold the value written for it", .{ refusing.name.?, key });
         }
         for (entries) |entry| {
@@ -254,14 +334,12 @@ fn processEntry(load: *Load, base_dir: []const u8, tbl: *c.toml_table_t, names: 
     try R.check(s.types.spawn.?(s.types, load.commands, tag, name, parent, null, 0, &node));
 
     var pending: std.ArrayList(Pending) = .empty;
-    defer freePending(&pending);
-    try writeBlocks(load, tbl, tag, type_name, &pending);
-    if (outer.table) |t| try writeBlocks(load, t, tag, type_name, &pending);
-    for (pending.items) |p| {
-        try R.check(load.commands.attach.?(load.commands, node, p.cid, p.bytes.ptr, p.bytes.len));
-    }
-
+    errdefer freePending(&pending);
+    try writeBlocks(load, node, tbl, tag, type_name, &pending);
+    if (outer.table) |t| try writeBlocks(load, node, t, tag, type_name, &pending);
     if (name_d.ok != 0) names.put(name_d.u.s, node) catch return error.OutOfMemory;
+    const recorded = load.arena.dupeZ(name) orelse return error.OutOfMemory;
+    try load.nodes.append(heap.gpa, .{ .entity = node, .name = recorded, .parent = parent, .pending = pending });
     return node;
 }
 
@@ -358,7 +436,9 @@ fn instantiate(self: ?*abi_framework.c.ke_scene_files, path_in: ?[*:0]const u8, 
         return R.code(err);
     };
     defer load.forgetTouched();
+    defer load.freeNodes();
     const root = loadFile(&load, @ptrCast(&path), .{ .parent = parent }) catch |err| return R.code(err);
+    load.finish() catch |err| return R.code(err);
     if (out_root) |r| r.* = root;
     return R.ok;
 }

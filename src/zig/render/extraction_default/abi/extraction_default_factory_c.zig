@@ -11,10 +11,13 @@ const abi_scheduler = @import("scheduler");
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_schedule_set_id = u32;
 pub const ke_schedule_system_id = u64;
+pub const ke_text = ?[*:0]const u8;
 
 /// Blends one component between two fixed steps.
 pub const ke_extraction_interpolate_fn = ?*const fn (?*anyopaque, ?*const anyopaque, ?*const anyopaque, f32, ?*anyopaque) callconv(.c) void;

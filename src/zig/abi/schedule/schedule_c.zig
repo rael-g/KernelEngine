@@ -9,10 +9,13 @@ const abi_settings = @import("settings");
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_schedule_set_id = u32;
 pub const ke_schedule_system_id = u64;
+pub const ke_text = ?[*:0]const u8;
 
 /// A structural operation applied when the queue holding it is drained. `user` points at the
 /// copy of the payload passed to defer; `ecs` is the live world. A failure is returned, and the

@@ -13,6 +13,11 @@ extern "C"
     /// [id]
     typedef uint64_t ke_entity;
 #define KE_ENTITY_INVALID 0
+
+    /// A node a field refers to, written in a file as a path and resolved when the scene loads;
+    /// KE_ENTITY_INVALID while nothing wrote it.
+    typedef ke_entity ke_node_ref;
+
 /** The target of a pair that matches every target of its relation, in a query alone. */
 #define KE_ENTITY_WILDCARD UINT64_MAX
 

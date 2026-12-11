@@ -217,6 +217,21 @@
           "name": "KE_VARIANT_ENTITY",
           "value": 10,
           "doc": "An entity of the world the component lives in: the only place a component holds one."
+        },
+        {
+          "name": "KE_VARIANT_NAME",
+          "value": 11,
+          "doc": "A \u0060ke_name\u0060: an interned, immutable string, written by the string that names it and compared by address."
+        },
+        {
+          "name": "KE_VARIANT_TEXT",
+          "value": 12,
+          "doc": "A \u0060ke_text\u0060: a string the framework owns per node, written only through the node context\u0027s \u0060set_text\u0060."
+        },
+        {
+          "name": "KE_VARIANT_NODE",
+          "value": 13,
+          "doc": "A \u0060ke_node_ref\u0060: a node of the world, written in a file as a path from the node that holds it."
         }
       ],
       "external": true
@@ -1838,9 +1853,9 @@
       ]
     },
     {
-      "name": "ke_node_behaviour_fn",
+      "name": "ke_node_update_fn",
       "returns": "ke_result",
-      "doc": "One call of a behaviour over the nodes of its type. The body walks them with next, which fills a cursor with each node in turn; an on handler walks every pair of a node and an event, with the cursor\u0027s event pointing at the event.",
+      "doc": "One call of the update or fixed_update of a type over its nodes. The body walks them with next, which fills a cursor with each node in turn.",
       "lanes": [
         {
           "name": "ctx",
@@ -1863,6 +1878,48 @@
           "doc": "Seconds since the previous tick, or the fixed timestep in fixed_update."
         }
       ]
+    },
+    {
+      "name": "ke_node_ready_fn",
+      "returns": "ke_result",
+      "doc": "One call of the ready or exit of a type over its nodes, walked as \u0060ke_node_update_fn\u0060\u0027s.",
+      "lanes": [
+        {
+          "name": "ctx",
+          "type": "ke_node_ctx *",
+          "tags": [],
+          "doc": "What the body works with for the duration of the call."
+        },
+        {
+          "name": "user_data",
+          "type": "void *",
+          "tags": [
+            "context"
+          ],
+          "doc": "The desc\u0027s user_data."
+        }
+      ]
+    },
+    {
+      "name": "ke_node_on_fn",
+      "returns": "ke_result",
+      "doc": "One call of the handler of an event over every pair of a node of its type and an event raised for it; the cursor\u0027s \u0060event\u0060 points at the event, NULL for an event without data.",
+      "lanes": [
+        {
+          "name": "ctx",
+          "type": "ke_node_ctx *",
+          "tags": [],
+          "doc": "What the body works with for the duration of the call."
+        },
+        {
+          "name": "user_data",
+          "type": "void *",
+          "tags": [
+            "context"
+          ],
+          "doc": "The desc\u0027s user_data."
+        }
+      ]
     }
   ],
   "id_types": [],
@@ -1872,12 +1929,17 @@
     "ke_removal_tracker"
   ],
   "type_aliases": {
+    "ke_name": "const char *",
+    "ke_text": "const char *",
     "ke_entity": "uint64_t",
+    "ke_node_ref": "ke_entity",
     "ke_component_id": "uint32_t",
     "ke_query_id": "uint64_t",
     "ke_removal_tracker": "uint64_t",
     "ke_defer_fn": "ke_result (*)(ke_ecs *, void *)",
-    "ke_node_behaviour_fn": "ke_result (*)(ke_node_ctx *, void *, float)"
+    "ke_node_update_fn": "ke_result (*)(ke_node_ctx *, void *, float)",
+    "ke_node_ready_fn": "ke_result (*)(ke_node_ctx *, void *)",
+    "ke_node_on_fn": "ke_result (*)(ke_node_ctx *, void *)"
   },
   "constants": [
     {

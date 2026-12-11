@@ -44,26 +44,23 @@ public unsafe partial struct ke_node_type_desc
     [NativeTypeName("uint32_t")]
     public uint with_count;
 
-    [NativeTypeName("ke_node_behaviour_fn")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result> ready;
+    [NativeTypeName("ke_node_ready_fn")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, KernelEngine.Result.Native.Result> ready;
 
-    [NativeTypeName("ke_node_behaviour_fn")]
+    [NativeTypeName("ke_node_update_fn")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result> update;
 
-    [NativeTypeName("ke_node_behaviour_fn")]
+    [NativeTypeName("ke_node_update_fn")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result> fixed_update;
 
-    [NativeTypeName("ke_node_behaviour_fn")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result> exit_tree;
+    [NativeTypeName("ke_node_ready_fn")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, KernelEngine.Result.Native.Result> exit;
 
-    [NativeTypeName("const ke_component_id *")]
-    public global::KernelEngine.Ecs.ComponentId* events;
+    [NativeTypeName("const ke_node_handler *")]
+    public ke_node_handler* handlers;
 
     [NativeTypeName("uint32_t")]
-    public uint event_count;
-
-    [NativeTypeName("ke_node_behaviour_fn")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result> on;
+    public uint handler_count;
 
     public void* user_data;
 }

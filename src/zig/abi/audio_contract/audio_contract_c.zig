@@ -9,6 +9,9 @@ pub const ke_audio_sound = u32;
 pub const ke_audio_voice = u32;
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
+pub const ke_text = ?[*:0]const u8;
 
 pub const KE_SOUND_MAX_PATH = 256;
 /// The name the `sound` component is registered under.

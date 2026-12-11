@@ -28,6 +28,8 @@ pub const ke_gpu_texture = u64;
 pub const ke_gpu_texture_aspect = u32;
 pub const ke_gpu_texture_usage = u32;
 pub const ke_gpu_texture_view = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_render_graph_export = u64;
@@ -38,6 +40,7 @@ pub const ke_render_resource_set = u64;
 pub const ke_render_shader_layout = u64;
 pub const ke_schedule_set_id = u32;
 pub const ke_schedule_system_id = u64;
+pub const ke_text = ?[*:0]const u8;
 
 /// Receives one key the settings hold.
 pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callconv(.c) void;
@@ -84,10 +87,16 @@ pub const ke_schedule_execute_fn = ?*const fn (?*abi_schedule.c.ke_schedule_ctx,
 /// on the thread that called run. A failure fails the run before any wave starts.
 pub const ke_schedule_condition_fn = ?*const fn (?*anyopaque, ?*bool) callconv(.c) abi_result.c.ke_result;
 
-/// One call of a behaviour over the nodes of its type. The body walks them with next, which
-/// fills a cursor with each node in turn; an on handler walks every pair of a node and an event,
-/// with the cursor's event pointing at the event.
-pub const ke_node_behaviour_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
+/// One call of the update or fixed_update of a type over its nodes. The body walks them with
+/// next, which fills a cursor with each node in turn.
+pub const ke_node_update_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
+
+/// One call of the ready or exit of a type over its nodes, walked as `ke_node_update_fn`'s.
+pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+
+/// One call of the handler of an event over every pair of a node of its type and an event raised
+/// for it; the cursor's `event` points at the event, NULL for an event without data.
+pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// Makes the label resolve, whose system "render.label.resolve", in update_set of update, gives
 /// each label of the main world the font it names. Every argument but out_resolve must outlive

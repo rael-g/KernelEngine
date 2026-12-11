@@ -217,6 +217,21 @@
           "name": "KE_VARIANT_ENTITY",
           "value": 10,
           "doc": "An entity of the world the component lives in: the only place a component holds one."
+        },
+        {
+          "name": "KE_VARIANT_NAME",
+          "value": 11,
+          "doc": "A \u0060ke_name\u0060: an interned, immutable string, written by the string that names it and compared by address."
+        },
+        {
+          "name": "KE_VARIANT_TEXT",
+          "value": 12,
+          "doc": "A \u0060ke_text\u0060: a string the framework owns per node, written only through the node context\u0027s \u0060set_text\u0060."
+        },
+        {
+          "name": "KE_VARIANT_NODE",
+          "value": 13,
+          "doc": "A \u0060ke_node_ref\u0060: a node of the world, written in a file as a path from the node that holds it."
         }
       ],
       "external": true
@@ -425,7 +440,7 @@
             "fields": [
               {
                 "name": "b",
-                "type": "bool",
+                "type": "_Bool",
                 "tags": [],
                 "doc": null
               },
@@ -509,7 +524,7 @@
         },
         {
           "name": "consumed",
-          "type": "bool",
+          "type": "_Bool",
           "tags": [],
           "doc": null
         }
@@ -759,7 +774,7 @@
         },
         {
           "name": "track_changes",
-          "type": "bool",
+          "type": "_Bool",
           "tags": [],
           "doc": "Each resolve reports which segments changed since this query\u0027s previous resolve; such a query is never shared with another registration of the same description."
         }
@@ -803,7 +818,7 @@
         },
         {
           "name": "changed",
-          "type": "bool",
+          "type": "_Bool",
           "tags": [],
           "doc": "For a query tracking changes: never false when, since the query\u0027s previous resolve, an entity of the segment gained a component of one of its terms or had one written through a resolve or a command; it may be true without that, and is true on the first resolve. False for a query that does not track changes."
         },
@@ -880,28 +895,45 @@
     },
     {
       "name": "ke_action_ref",
-      "doc": "An input action named by a node\u0027s fields and resolved the first time a behaviour reads it. A scene writes its name; zeroed memory is a reference not yet resolved.",
+      "doc": "An input action named by a field of a node. The type\u0027s \u0060initial\u0060 gives the default name and a scene may rename it; a name no map holds reads 0 or false and is logged once.",
       "tags": [],
       "fields": [
         {
           "name": "name",
-          "type": "char[32]",
+          "type": "ke_name",
+          "tags": [],
+          "doc": "The action\u0027s name in the input action maps."
+        }
+      ]
+    },
+    {
+      "name": "ke_node_handler",
+      "doc": "A function a type runs for the event registered under a name.",
+      "tags": [
+        "borrowed"
+      ],
+      "fields": [
+        {
+          "name": "event",
+          "type": "const char *",
           "tags": [
             "utf8"
           ],
-          "doc": "The action\u0027s name in the input action maps."
+          "doc": "The name the event was registered under, found when the type is registered."
         },
         {
-          "name": "id",
-          "type": "int32_t",
-          "tags": [],
-          "doc": "The action\u0027s id once resolved; meaningful only while resolved is true."
+          "name": "on",
+          "type": "ke_node_on_fn",
+          "tags": [
+            "closure:user_data"
+          ],
+          "doc": "Runs in PostUpdate for each node of the type and each event of the name raised for it."
         },
         {
-          "name": "resolved",
-          "type": "bool",
+          "name": "size",
+          "type": "size_t",
           "tags": [],
-          "doc": "Whether id holds the result of looking the name up."
+          "doc": "The size of the event the function reads; registration refuses a size that is not the event\u0027s, 0 for an event without data."
         }
       ]
     },
@@ -1018,7 +1050,7 @@
         },
         {
           "name": "ready",
-          "type": "ke_node_behaviour_fn",
+          "type": "ke_node_ready_fn",
           "tags": [
             "closure:user_data",
             "retained:return",
@@ -1028,7 +1060,7 @@
         },
         {
           "name": "update",
-          "type": "ke_node_behaviour_fn",
+          "type": "ke_node_update_fn",
           "tags": [
             "closure:user_data",
             "retained:return",
@@ -1038,7 +1070,7 @@
         },
         {
           "name": "fixed_update",
-          "type": "ke_node_behaviour_fn",
+          "type": "ke_node_update_fn",
           "tags": [
             "closure:user_data",
             "retained:return",
@@ -1047,8 +1079,8 @@
           "doc": "Runs every fixed step, in FixedUpdate."
         },
         {
-          "name": "exit_tree",
-          "type": "ke_node_behaviour_fn",
+          "name": "exit",
+          "type": "ke_node_ready_fn",
           "tags": [
             "closure:user_data",
             "retained:return",
@@ -1057,29 +1089,19 @@
           "doc": "Runs once per node destroyed, in the PreUpdate after its destruction was recorded; the node and its descendants are removed in the PostUpdate after every one of them has run its exit."
         },
         {
-          "name": "events",
-          "type": "const ke_component_id *",
+          "name": "handlers",
+          "type": "const ke_node_handler *",
           "tags": [
-            "array_of:event_count",
+            "array_of:handler_count",
             "default:empty"
           ],
-          "doc": "The event types \u0060on\u0060 handles."
+          "doc": "The events the type handles and the function that handles each."
         },
         {
-          "name": "event_count",
+          "name": "handler_count",
           "type": "uint32_t",
           "tags": [],
           "doc": null
-        },
-        {
-          "name": "on",
-          "type": "ke_node_behaviour_fn",
-          "tags": [
-            "closure:user_data",
-            "retained:return",
-            "default:none"
-          ],
-          "doc": "Runs in PostUpdate for each node and each event raised this tick of a type in \u0060events\u0060; the ctx\u0027s \u0060event_type\u0060 says which."
         },
         {
           "name": "user_data",
@@ -1168,7 +1190,7 @@
         },
         {
           "name": "component_lookup",
-          "returns": "bool",
+          "returns": "_Bool",
           "tags": [
             "try"
           ],
@@ -1197,7 +1219,7 @@
         },
         {
           "name": "component_meta",
-          "returns": "bool",
+          "returns": "_Bool",
           "tags": [
             "try"
           ],
@@ -1548,7 +1570,7 @@
         },
         {
           "name": "pair_parts",
-          "returns": "bool",
+          "returns": "_Bool",
           "tags": [
             "try"
           ],
@@ -1979,7 +2001,7 @@
         },
         {
           "name": "next",
-          "returns": "bool",
+          "returns": "_Bool",
           "tags": [],
           "doc": "Moves to the next node, or the next pair of a node and an event.",
           "return_doc": "false when there is none left.",
@@ -1996,17 +2018,29 @@
           "receiver": "ke_node_ctx *"
         },
         {
-          "name": "get",
+          "name": "part",
           "returns": "void *",
           "tags": [],
-          "doc": "One of the node\u0027s components: its fields or one its type names in \u0060with\u0060.",
-          "return_doc": "The component\u0027s memory for the current node, NULL for a component the type does not carry.",
+          "doc": "A part of any node, the current node\u0027s or another\u0027s: its fields or one its type names in \u0060with\u0060.",
+          "return_doc": "The part\u0027s memory on node; NULL for a node without the part, or a size that is not the part\u0027s (logged).",
           "params": [
             {
-              "name": "cid",
+              "name": "node",
+              "type": "ke_entity",
+              "tags": [],
+              "doc": "The node; KE_ENTITY_INVALID answers NULL."
+            },
+            {
+              "name": "part",
               "type": "ke_component_id",
               "tags": [],
-              "doc": null
+              "doc": "The part\u0027s id, found once with the node types\u0027 find_component."
+            },
+            {
+              "name": "size",
+              "type": "size_t",
+              "tags": [],
+              "doc": "The size of the part\u0027s struct."
             }
           ],
           "return_tags": [
@@ -2015,27 +2049,49 @@
           "receiver": "ke_node_ctx *"
         },
         {
-          "name": "component",
-          "returns": "void *",
+          "name": "set_text",
+          "returns": "ke_result",
           "tags": [],
-          "doc": "Any node\u0027s component, the current node\u0027s or another\u0027s.",
-          "return_doc": "The component\u0027s memory on node, NULL for a node that does not carry it.",
+          "doc": "Replaces the text a field holds with a copy of text, which the node owns and the framework frees with the node or at the next replacement.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument; KE_RESULT_OUT_OF_MEMORY.",
           "params": [
             {
-              "name": "node",
-              "type": "ke_entity",
-              "tags": [],
-              "doc": null
+              "name": "field",
+              "type": "ke_text *",
+              "tags": [
+                "inout"
+              ],
+              "doc": "A \u0060ke_text\u0060 field of a part of the current node or of another."
             },
             {
-              "name": "cid",
-              "type": "ke_component_id",
-              "tags": [],
+              "name": "text",
+              "type": "const char *",
+              "tags": [
+                "utf8"
+              ],
+              "doc": "Copied."
+            }
+          ],
+          "receiver": "ke_node_ctx *"
+        },
+        {
+          "name": "name",
+          "returns": "ke_name",
+          "tags": [],
+          "doc": "The interned name for text: the same pointer for every call with the same characters, valid as long as the node types live.",
+          "return_doc": "The name; NULL for a null text or when memory is short.",
+          "params": [
+            {
+              "name": "text",
+              "type": "const char *",
+              "tags": [
+                "utf8"
+              ],
               "doc": null
             }
           ],
           "return_tags": [
-            "typed"
+            "borrowed"
           ],
           "receiver": "ke_node_ctx *"
         },
@@ -2112,28 +2168,6 @@
           "receiver": "ke_node_ctx *"
         },
         {
-          "name": "ancestor",
-          "returns": "ke_entity",
-          "tags": [],
-          "doc": "The nearest ancestor of node holding component, KE_ENTITY_INVALID when none does.",
-          "return_doc": null,
-          "params": [
-            {
-              "name": "node",
-              "type": "ke_entity",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "component",
-              "type": "ke_component_id",
-              "tags": [],
-              "doc": null
-            }
-          ],
-          "receiver": "ke_node_ctx *"
-        },
-        {
           "name": "axis",
           "returns": "float",
           "tags": [],
@@ -2142,29 +2176,25 @@
           "params": [
             {
               "name": "action",
-              "type": "ke_action_ref *",
-              "tags": [
-                "inout"
-              ],
-              "doc": "Resolved by name on its first read, and kept resolved."
+              "type": "const ke_action_ref *",
+              "tags": [],
+              "doc": null
             }
           ],
           "receiver": "ke_node_ctx *"
         },
         {
           "name": "pressed",
-          "returns": "bool",
+          "returns": "_Bool",
           "tags": [],
           "doc": "Whether a button action was pressed this tick, false without input actions or for a name no map holds.",
           "return_doc": null,
           "params": [
             {
               "name": "action",
-              "type": "ke_action_ref *",
-              "tags": [
-                "inout"
-              ],
-              "doc": "Resolved by name on its first read, and kept resolved."
+              "type": "const ke_action_ref *",
+              "tags": [],
+              "doc": null
             }
           ],
           "receiver": "ke_node_ctx *"
@@ -2226,7 +2256,7 @@
           "name": "destroy",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Marks node and its descendants as leaving the tree: no behaviour but \u0060exit_tree\u0060 visits them again, and they are removed once each has run its exit_tree.",
+          "doc": "Marks node and its descendants as leaving the tree: no behaviour but \u0060exit\u0060 visits them again, and they are removed once each has run its exit.",
           "return_doc": "KE_OK, or the queue\u0027s code for a node not spawned as a node of a type, which is removed when the commands are applied.",
           "params": [
             {
@@ -2260,7 +2290,7 @@
           "name": "raise",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Records data as an event of type event. Every \u0060on\u0060 handler of a type listing it receives it exactly once, in the first PostUpdate after the run that raised it, whichever behaviour raised it and whatever the order of the handlers inside a run; an event raised by an \u0060on\u0060 handler reaches every \u0060on\u0060 in the next PostUpdate. It is gone once every handler has read it.",
+          "doc": "Records data as an event of type event. Every handler of a type listing it receives it exactly once, in the first PostUpdate after the run that raised it, whichever behaviour raised it and whatever the order of the handlers inside a run; an event raised by a handler reaches every handler in the next PostUpdate. It is gone once every handler has read it.",
           "return_doc": "KE_OK; KE_RESULT_NOT_FOUND for an event never registered, KE_RESULT_INVALID_ARGUMENT for a size that is not the event\u0027s, or the queue\u0027s code.",
           "params": [
             {
@@ -2275,7 +2305,7 @@
               "tags": [
                 "bytes_of:size"
               ],
-              "doc": "Copied."
+              "doc": "Copied; NULL with size 0 for an event registered without data."
             },
             {
               "name": "size",
@@ -2293,42 +2323,6 @@
           "doc": "Asks the runtime for the program to end; the host stops once it reads the request.",
           "return_doc": null,
           "params": [],
-          "receiver": "ke_node_ctx *"
-        },
-        {
-          "name": "pressed_named",
-          "returns": "bool",
-          "tags": [],
-          "doc": "Whether the button action named name was pressed this tick, false without input actions or for a name no map holds; the name is looked up once and its id kept.",
-          "return_doc": null,
-          "params": [
-            {
-              "name": "name",
-              "type": "const char *",
-              "tags": [
-                "utf8"
-              ],
-              "doc": null
-            }
-          ],
-          "receiver": "ke_node_ctx *"
-        },
-        {
-          "name": "axis_named",
-          "returns": "float",
-          "tags": [],
-          "doc": "The value of the axis action named name, 0 without input actions or for a name no map holds; the name is looked up once and its id kept.",
-          "return_doc": null,
-          "params": [
-            {
-              "name": "name",
-              "type": "const char *",
-              "tags": [
-                "utf8"
-              ],
-              "doc": null
-            }
-          ],
           "receiver": "ke_node_ctx *"
         },
         {
@@ -2358,36 +2352,10 @@
           "receiver": "ke_node_ctx *"
         },
         {
-          "name": "find_component",
-          "returns": "ke_result",
-          "tags": [],
-          "doc": "The id of the component registered under name, as the node types\u0027 find_component answers it.",
-          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null name; KE_RESULT_NOT_FOUND for a name no component was registered under.",
-          "params": [
-            {
-              "name": "name",
-              "type": "const char *",
-              "tags": [
-                "utf8"
-              ],
-              "doc": null
-            },
-            {
-              "name": "out_component",
-              "type": "ke_component_id *",
-              "tags": [
-                "out"
-              ],
-              "doc": "Receives the id; KE_COMPONENT_INVALID when none has the name."
-            }
-          ],
-          "receiver": "ke_node_ctx *"
-        },
-        {
           "name": "raise_to",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Records data as an event of type event addressed to node: only that node is paired with it by an \u0060on\u0060 behaviour. Delivered and gone as \u0060raise\u0060 says.",
+          "doc": "Records data as an event of type event addressed to node: only that node is paired with it by a handler. Delivered and gone as \u0060raise\u0060 says.",
           "return_doc": "As \u0060raise\u0060.",
           "params": [
             {
@@ -2439,7 +2407,7 @@
           "returns": "ke_result",
           "tags": [],
           "doc": "Registers a node type and the systems of its behaviours, and each component of \u0060with\u0060 as the ecs\u0027s component_register does: one already registered with the same name and layout keeps its id.",
-          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless desc, a table or initial bytes without \u0060fields_size\u0060, \u0060initial\u0060 without fields, a \u0060with\u0060 without its component, an initial whose size is not its component\u0027s, or events without \u0060on\u0060; KE_RESULT_NOT_FOUND for an event never registered; the ecs\u0027s or the runtime\u0027s code when it refuses.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless desc, a table or initial bytes without \u0060fields_size\u0060, \u0060initial\u0060 without fields, a \u0060with\u0060 without its component, an initial whose size is not its component\u0027s, a handler without a name or a function, or one whose size is not its event\u0027s; KE_RESULT_NOT_FOUND for an event never registered; the ecs\u0027s or the runtime\u0027s code when it refuses.",
           "params": [
             {
               "name": "desc",
@@ -2464,7 +2432,7 @@
           "name": "register_event",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Registers an event type.",
+          "doc": "Registers an event type, addressed or broadcast. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it.",
           "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless event, or the ecs\u0027s code.",
           "params": [
             {
@@ -2474,6 +2442,12 @@
                 "borrowed"
               ],
               "doc": "Its name, size and field table."
+            },
+            {
+              "name": "addressed",
+              "type": "_Bool",
+              "tags": [],
+              "doc": "Whether the event is addressed; \u0060raise\u0060 refuses an addressed event, \u0060raise_to\u0060 a broadcast one."
             },
             {
               "name": "out_event",
@@ -2624,7 +2598,7 @@
         },
         {
           "name": "carries",
-          "returns": "bool",
+          "returns": "_Bool",
           "tags": [],
           "doc": "Whether a node of type carries component: its fields or one its type names in \u0060with\u0060.",
           "return_doc": "false for a type never registered.",
@@ -2646,9 +2620,9 @@
         },
         {
           "name": "handles",
-          "returns": "bool",
+          "returns": "_Bool",
           "tags": [],
-          "doc": "Whether the type of node lists event among the events its \u0060on\u0060 handles.",
+          "doc": "Whether the type of node has a handler for event.",
           "return_doc": "false for a node that is not of a registered type or an event never registered.",
           "params": [
             {
@@ -2707,6 +2681,53 @@
             }
           ],
           "receiver": "struct ke_node_types *"
+        },
+        {
+          "name": "set_text",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Replaces the text a field holds as the node context\u0027s \u0060set_text\u0060 does, for a system that is not a behaviour: a scene loader writing the fields of a node it has not attached yet.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument; KE_RESULT_OUT_OF_MEMORY.",
+          "params": [
+            {
+              "name": "field",
+              "type": "ke_text *",
+              "tags": [
+                "inout"
+              ],
+              "doc": "A \u0060ke_text\u0060 field."
+            },
+            {
+              "name": "text",
+              "type": "const char *",
+              "tags": [
+                "utf8"
+              ],
+              "doc": "Copied."
+            }
+          ],
+          "receiver": "struct ke_node_types *"
+        },
+        {
+          "name": "name",
+          "returns": "ke_name",
+          "tags": [],
+          "doc": "The interned name for text, as the node context\u0027s \u0060name\u0060 answers it.",
+          "return_doc": "The name; NULL for a null text or when memory is short.",
+          "params": [
+            {
+              "name": "text",
+              "type": "const char *",
+              "tags": [
+                "utf8"
+              ],
+              "doc": null
+            }
+          ],
+          "return_tags": [
+            "borrowed"
+          ],
+          "receiver": "struct ke_node_types *"
         }
       ]
     },
@@ -2759,9 +2780,9 @@
       ]
     },
     {
-      "name": "ke_node_behaviour_fn",
+      "name": "ke_node_update_fn",
       "returns": "ke_result",
-      "doc": "One call of a behaviour over the nodes of its type. The body walks them with next, which fills a cursor with each node in turn; an on handler walks every pair of a node and an event, with the cursor\u0027s event pointing at the event.",
+      "doc": "One call of the update or fixed_update of a type over its nodes. The body walks them with next, which fills a cursor with each node in turn.",
       "lanes": [
         {
           "name": "ctx",
@@ -2784,6 +2805,48 @@
           "doc": "Seconds since the previous tick, or the fixed timestep in fixed_update."
         }
       ]
+    },
+    {
+      "name": "ke_node_ready_fn",
+      "returns": "ke_result",
+      "doc": "One call of the ready or exit of a type over its nodes, walked as \u0060ke_node_update_fn\u0060\u0027s.",
+      "lanes": [
+        {
+          "name": "ctx",
+          "type": "ke_node_ctx *",
+          "tags": [],
+          "doc": "What the body works with for the duration of the call."
+        },
+        {
+          "name": "user_data",
+          "type": "void *",
+          "tags": [
+            "context"
+          ],
+          "doc": "The desc\u0027s user_data."
+        }
+      ]
+    },
+    {
+      "name": "ke_node_on_fn",
+      "returns": "ke_result",
+      "doc": "One call of the handler of an event over every pair of a node of its type and an event raised for it; the cursor\u0027s \u0060event\u0060 points at the event, NULL for an event without data.",
+      "lanes": [
+        {
+          "name": "ctx",
+          "type": "ke_node_ctx *",
+          "tags": [],
+          "doc": "What the body works with for the duration of the call."
+        },
+        {
+          "name": "user_data",
+          "type": "void *",
+          "tags": [
+            "context"
+          ],
+          "doc": "The desc\u0027s user_data."
+        }
+      ]
     }
   ],
   "id_types": [],
@@ -2793,18 +2856,16 @@
     "ke_removal_tracker"
   ],
   "type_aliases": {
+    "ke_name": "const char *",
+    "ke_text": "const char *",
     "ke_entity": "uint64_t",
+    "ke_node_ref": "ke_entity",
     "ke_component_id": "uint32_t",
     "ke_query_id": "uint64_t",
     "ke_removal_tracker": "uint64_t",
     "ke_defer_fn": "ke_result (*)(ke_ecs *, void *)",
-    "ke_node_behaviour_fn": "ke_result (*)(ke_node_ctx *, void *, float)"
-  },
-  "constants": [
-    {
-      "name": "KE_ACTION_NAME_MAX",
-      "type": "int",
-      "value": "32"
-    }
-  ]
+    "ke_node_update_fn": "ke_result (*)(ke_node_ctx *, void *, float)",
+    "ke_node_ready_fn": "ke_result (*)(ke_node_ctx *, void *)",
+    "ke_node_on_fn": "ke_result (*)(ke_node_ctx *, void *)"
+  }
 }

@@ -169,6 +169,17 @@ static bool never_pressed(bool (*pressed)(const frame_sample *))
     return true;
 }
 
+#define INPUT_PROBE(S, F, FA, P, PA) \
+    F(S, ke_action_ref, move) \
+    F(S, ke_action_ref, confirm) \
+    F(S, ke_action_ref, fire) \
+    F(S, ke_action_ref, ghost)
+
+KE_STRUCT(input_probe, INPUT_PROBE);
+KE_FIELD_TABLE(input_probe, INPUT_PROBE);
+
+static const input_probe input_probe_initial = { .move = KE_ACTION("Move"), .confirm = KE_ACTION("Confirm"), .fire = KE_ACTION("Fire"), .ghost = KE_ACTION("Ghost") };
+
 static ke_result input_probe_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
     (void)dt;
@@ -176,12 +187,13 @@ static ke_result input_probe_update(ke_node_ctx *ctx, void *user_data, float dt)
     (void)user_data;
     while (ctx->next(ctx, &cursor))
     {
+        input_probe *probe = cursor.fields;
         frame_sample *sample = next_sample();
         if (!sample) return KE_OK;
-        sample->axis = ctx->axis_named(ctx, "Move");
-        sample->confirm = ctx->pressed_named(ctx, "Confirm");
-        sample->fire = ctx->pressed_named(ctx, "Fire");
-        sample->ghost = ctx->pressed_named(ctx, "Ghost");
+        sample->axis = ctx->axis(ctx, &probe->move);
+        sample->confirm = ctx->pressed(ctx, &probe->confirm);
+        sample->fire = ctx->pressed(ctx, &probe->fire);
+        sample->ghost = ctx->pressed(ctx, &probe->ghost);
     }
     return KE_OK;
 }
@@ -212,7 +224,7 @@ enum
 static int run_input(ke_assembly *a)
 {
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
-    const ke_node_type_desc probe = { .name = "test.input_probe", .update = input_probe_update };
+    const ke_node_type_desc probe = { .name = "test.input_probe", KE_NODE_FIELDS(input_probe, input_probe_fields), KE_NODE_INITIAL(input_probe_initial), .update = input_probe_update };
     spawn_at_startup(a, register_node(types, &probe), "Probe");
     return 0;
 }
@@ -235,18 +247,23 @@ typedef struct faller
     int32_t steps;
 } faller;
 
-static const ke_component_field faller_fields[] = { KE_FIELD(faller, steps) };
+static const ke_component_field faller_fields[] = { KE_FIELD(faller, int32_t, steps) };
 
 static ke_result faller_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
     (void)dt;
     ke_node_cursor cursor;
     (void)user_data;
-    KE_FOR_EACH_NODE(ctx, cursor, faller, node) node->steps++;
+    while (ctx->next(ctx, &cursor))
+    {
+        faller *node = cursor.fields;
+        node->steps++;
+    }
     return KE_OK;
 }
 
 static ke_component_id faller_component;
+static ke_sdk_parts    parts;
 
 static ke_result physics_probe_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
@@ -260,10 +277,10 @@ static ke_result physics_probe_update(ke_node_ctx *ctx, void *user_data, float d
         ke_entity root = ctx->parent(ctx, cursor.self);
         ke_entity free_body = find_node(ctx, root, "Free");
         ke_entity lander = find_node(ctx, root, "Lander");
-        const faller *counted = ctx->component(ctx, free_body, faller_component);
-        const ke_transform2d_component *free_pose = ke_sdk_get(ctx, free_body, KE_COMPONENT_NAME_TRANSFORM2D);
-        const ke_rigidbody2d_component *free_motion = ke_sdk_get(ctx, free_body, KE_COMPONENT_NAME_RIGIDBODY2D);
-        const ke_transform2d_component *lander_pose = ke_sdk_get(ctx, lander, KE_COMPONENT_NAME_TRANSFORM2D);
+        const faller *counted = ctx->part(ctx, free_body, faller_component, sizeof(faller));
+        const ke_transform2d_component *free_pose = KE_PART(ctx, free_body, parts.node2d, ke_transform2d_component);
+        const ke_rigidbody2d_component *free_motion = KE_PART(ctx, free_body, parts.rigidbody2d, ke_rigidbody2d_component);
+        const ke_transform2d_component *lander_pose = KE_PART(ctx, lander, parts.node2d, ke_transform2d_component);
         sample->steps = counted ? counted->steps : -1;
         sample->free_y = free_pose ? free_pose->position.y : NAN;
         sample->free_vy = free_motion ? free_motion->linear_velocity.y : NAN;
@@ -318,6 +335,7 @@ static int run_physics(ke_assembly *a)
     const ke_node_type_desc faller_desc = { .name = "test.faller", KE_NODE_FIELDS(faller, faller_fields), KE_NODE_WITH(ke_rigidbody2d_node_with), .fixed_update = faller_fixed_update };
     ke_component_id faller_type = register_node(types, &faller_desc);
     check("faller component", types->find_component(types, "test.faller", &faller_component));
+    check("engine parts", ke_sdk_find_parts(types, &parts));
     ke_component_id floor_type = KE_COMPONENT_INVALID;
     check("static_body2d type", types->find_type(types, KE_COMPONENT_NAME_STATIC_BODY2D, &floor_type));
     ke_physics_2d *physics = instance_of(a, "physics", "ke_physics_2d");
@@ -374,12 +392,15 @@ typedef struct marker
     int32_t tag;
 } marker;
 
-static const ke_component_field marker_fields[] = { KE_FIELD(marker, tag) };
+static const ke_component_field marker_fields[] = { KE_FIELD(marker, int32_t, tag) };
 
-typedef struct switcher
-{
-    int32_t unused;
-} switcher;
+#define SWITCHER(S, F, FA, P, PA) \
+    F(S, ke_action_ref, change)
+
+KE_STRUCT(switcher, SWITCHER);
+KE_FIELD_TABLE(switcher, SWITCHER);
+
+static const switcher switcher_initial = { .change = KE_ACTION("Switch") };
 
 static ke_component_id marker_component;
 static const char     *SECOND_SCENE = "res://scenes/B.scene.toml";
@@ -390,14 +411,24 @@ static ke_result switcher_update(ke_node_ctx *ctx, void *user_data, float dt)
     ke_node_cursor cursor;
     (void)user_data;
     while (ctx->next(ctx, &cursor))
-        if (ctx->pressed_named(ctx, "Switch")) return ctx->change_scene(ctx, SECOND_SCENE);
+    {
+        switcher *node = cursor.fields;
+        if (ctx->pressed(ctx, &node->change)) return ctx->change_scene(ctx, SECOND_SCENE);
+    }
     return KE_OK;
+}
+
+static bool has_ancestor_with(ke_node_ctx *ctx, ke_entity node, ke_component_id part, size_t size)
+{
+    for (ke_entity up = ctx->parent(ctx, node); up != KE_ENTITY_INVALID; up = ctx->parent(ctx, up))
+        if (ctx->part(ctx, up, part, size) != NULL) return true;
+    return false;
 }
 
 static int32_t tag_of(ke_node_ctx *ctx, ke_entity node)
 {
     if (node == KE_ENTITY_INVALID) return -1;
-    const marker *found = ctx->component(ctx, node, marker_component);
+    const marker *found = ctx->part(ctx, node, marker_component, sizeof(marker));
     return found ? found->tag : -2;
 }
 
@@ -416,7 +447,7 @@ static ke_result scenes_probe_update(ke_node_ctx *ctx, void *user_data, float dt
         sample->root_tag = tag_of(ctx, root);
         sample->inner_tag = tag_of(ctx, inner);
         sample->other_tag = tag_of(ctx, find_node(ctx, top, "Other"));
-        sample->inner_under_root = inner != KE_ENTITY_INVALID && root != KE_ENTITY_INVALID && ctx->ancestor(ctx, inner, marker_component) != KE_ENTITY_INVALID;
+        sample->inner_under_root = inner != KE_ENTITY_INVALID && root != KE_ENTITY_INVALID && has_ancestor_with(ctx, inner, marker_component, sizeof(marker));
     }
     return KE_OK;
 }
@@ -427,7 +458,7 @@ static int run_scenes(ke_assembly *a)
     const ke_node_type_desc marker_desc = { .name = "test.marker", KE_NODE_FIELDS(marker, marker_fields) };
     register_node(types, &marker_desc);
     check("marker component", types->find_component(types, "test.marker", &marker_component));
-    const ke_node_type_desc switcher_desc = { .name = "test.switcher", .update = switcher_update };
+    const ke_node_type_desc switcher_desc = { .name = "test.switcher", KE_NODE_FIELDS(switcher, switcher_fields), KE_NODE_INITIAL(switcher_initial), .update = switcher_update };
     register_node(types, &switcher_desc);
     const ke_node_type_desc probe = { .name = "test.scenes_probe", .update = scenes_probe_update };
     spawn_at_startup(a, register_node(types, &probe), "Probe");

@@ -148,12 +148,11 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
     /// <param name="ready">Runs once per node, in the PreUpdate after the node is created, before its first update.</param>
     /// <param name="update">Runs every tick, in Update.</param>
     /// <param name="fixedUpdate">Runs every fixed step, in FixedUpdate.</param>
-    /// <param name="exitTree">Runs once per node destroyed, in the PreUpdate after its destruction was recorded; the node and its descendants are removed in the PostUpdate after every one of them has run its exit.</param>
-    /// <param name="events">The event types `on` handles.</param>
-    /// <param name="on">Runs in PostUpdate for each node and each event raised this tick of a type in `events`; the ctx's `event_type` says which.</param>
+    /// <param name="exit">Runs once per node destroyed, in the PreUpdate after its destruction was recorded; the node and its descendants are removed in the PostUpdate after every one of them has run its exit.</param>
+    /// <param name="handlers">The events the type handles and the function that handles each.</param>
     /// <returns>Receives the id of the type's tag.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public ComponentId RegisterType(string name, nuint fieldsSize = 0, nuint fieldsAlignment = 0, ReadOnlySpan<ComponentField> fields = default, ReadOnlySpan<byte> initial = default, ReadOnlySpan<NodeWith> with = default, NodeBehaviour? ready = null, NodeBehaviour? update = null, NodeBehaviour? fixedUpdate = null, NodeBehaviour? exitTree = null, ReadOnlySpan<ComponentId> events = default, NodeBehaviour? on = null)
+    public ComponentId RegisterType(string name, nuint fieldsSize = 0, nuint fieldsAlignment = 0, ReadOnlySpan<ComponentField> fields = default, ReadOnlySpan<byte> initial = default, ReadOnlySpan<NodeWith> with = default, NodeReady? ready = null, NodeUpdate? update = null, NodeUpdate? fixedUpdate = null, NodeReady? exit = null, ReadOnlySpan<NodeHandler> handlers = default)
     {
         var nameText = name ?? "";
         var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
@@ -232,54 +231,71 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
                             }
                             fixed (ke_node_with* withPtr = withNative)
                             {
-                                fixed (ComponentId* eventsPtr = events)
+                                var handlersPins = new System.Buffers.MemoryHandle[handlers.Length];
+                                var handlersTexts = new List<nint>();
+                                var handlersNative = new ke_node_handler[handlers.Length];
+                                try
                                 {
-                                    var userDataHandle = ready is null && update is null && fixedUpdate is null && exitTree is null && on is null
-                                        ? default
-                                        : GCHandle.Alloc(new RegisterTypeClosures { Ready = ready, Update = update, FixedUpdate = fixedUpdate, ExitTree = exitTree, On = on });
-                                    ke_node_type_desc desc = default;
-                                    desc.name = (sbyte*)namePtr;
-                                    desc.fields_size = fieldsSize;
-                                    desc.fields_alignment = fieldsAlignment;
-                                    desc.fields = fieldsPtr;
-                                    desc.field_count = (uint)fields.Length;
-                                    desc.initial = (void*)initialPtr;
-                                    desc.initial_size = (nuint)initial.Length;
-                                    desc.with = withPtr;
-                                    desc.with_count = (uint)with.Length;
-                                    desc.ready = ready is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeReadyTrampoline;
-                                    desc.update = update is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeUpdateTrampoline;
-                                    desc.fixed_update = fixedUpdate is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeFixedUpdateTrampoline;
-                                    desc.exit_tree = exitTree is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeExitTreeTrampoline;
-                                    desc.events = eventsPtr;
-                                    desc.event_count = (uint)events.Length;
-                                    desc.on = on is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeOnTrampoline;
-                                    desc.user_data = (void*)GCHandle.ToIntPtr(userDataHandle);
-                                    s_parkedCallbackException = null;
-                                    ComponentId resultOut = default;
-                                    KernelEngine.Result.Native.Result rc;
-                                    bool ok;
-                                    try
+                                    for (var handlersAt = 0; handlersAt < handlers.Length; handlersAt++)
                                     {
-                                        ok = (rc = Handle->register_type(Handle, &desc, &resultOut)) == KernelEngine.Result.Native.Result.Ok;
+                                        handlersTexts.Add(Marshal.StringToCoTaskMemUTF8(handlers[handlersAt].Event));
+                                        handlersNative[handlersAt].@event = (sbyte*)handlersTexts[^1];
+                                        handlersNative[handlersAt].on = handlers[handlersAt].On;
+                                        handlersNative[handlersAt].size = handlers[handlersAt].Size;
                                     }
-                                    catch
+                                    fixed (ke_node_handler* handlersPtr = handlersNative)
                                     {
-                                        if (userDataHandle.IsAllocated) userDataHandle.Free();
-                                        throw;
-                                    }
-                                    if (s_parkedCallbackException is { } parked)
-                                    {
+                                        var userDataHandle = ready is null && update is null && fixedUpdate is null && exit is null
+                                            ? default
+                                            : GCHandle.Alloc(new RegisterTypeClosures { Ready = ready, Update = update, FixedUpdate = fixedUpdate, Exit = exit });
+                                        ke_node_type_desc desc = default;
+                                        desc.name = (sbyte*)namePtr;
+                                        desc.fields_size = fieldsSize;
+                                        desc.fields_alignment = fieldsAlignment;
+                                        desc.fields = fieldsPtr;
+                                        desc.field_count = (uint)fields.Length;
+                                        desc.initial = (void*)initialPtr;
+                                        desc.initial_size = (nuint)initial.Length;
+                                        desc.with = withPtr;
+                                        desc.with_count = (uint)with.Length;
+                                        desc.ready = ready is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, KernelEngine.Result.Native.Result>)&RegisterTypeReadyTrampoline;
+                                        desc.update = update is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeUpdateTrampoline;
+                                        desc.fixed_update = fixedUpdate is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, float, KernelEngine.Result.Native.Result>)&RegisterTypeFixedUpdateTrampoline;
+                                        desc.exit = exit is null ? null : (delegate* unmanaged[Cdecl]<ke_node_ctx*, void*, KernelEngine.Result.Native.Result>)&RegisterTypeExitTrampoline;
+                                        desc.handlers = handlersPtr;
+                                        desc.handler_count = (uint)handlers.Length;
+                                        desc.user_data = (void*)GCHandle.ToIntPtr(userDataHandle);
                                         s_parkedCallbackException = null;
-                                        throw parked;
+                                        ComponentId resultOut = default;
+                                        KernelEngine.Result.Native.Result rc;
+                                        bool ok;
+                                        try
+                                        {
+                                            ok = (rc = Handle->register_type(Handle, &desc, &resultOut)) == KernelEngine.Result.Native.Result.Ok;
+                                        }
+                                        catch
+                                        {
+                                            if (userDataHandle.IsAllocated) userDataHandle.Free();
+                                            throw;
+                                        }
+                                        if (s_parkedCallbackException is { } parked)
+                                        {
+                                            s_parkedCallbackException = null;
+                                            throw parked;
+                                        }
+                                        if (!ok)
+                                        {
+                                            if (userDataHandle.IsAllocated) userDataHandle.Free();
+                                            throw NativeResult.FromCode(rc, "register_type");
+                                        }
+                                        if (userDataHandle.IsAllocated) _retainedUserData[resultOut] = userDataHandle;
+                                        return resultOut;
                                     }
-                                    if (!ok)
-                                    {
-                                        if (userDataHandle.IsAllocated) userDataHandle.Free();
-                                        throw NativeResult.FromCode(rc, "register_type");
-                                    }
-                                    if (userDataHandle.IsAllocated) _retainedUserData[resultOut] = userDataHandle;
-                                    return resultOut;
+                                }
+                                finally
+                                {
+                                    for (var handlersAt = 0; handlersAt < handlersPins.Length; handlersAt++) handlersPins[handlersAt].Dispose();
+                                    foreach (var handlersText in handlersTexts) Marshal.FreeCoTaskMem(handlersText);
                                 }
                             }
                         }
@@ -302,24 +318,23 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
     /// <summary>The handlers reached through one shared context pointer.</summary>
     private sealed class RegisterTypeClosures
     {
-        public NodeBehaviour? Ready;
-        public NodeBehaviour? Update;
-        public NodeBehaviour? FixedUpdate;
-        public NodeBehaviour? ExitTree;
-        public NodeBehaviour? On;
+        public NodeReady? Ready;
+        public NodeUpdate? Update;
+        public NodeUpdate? FixedUpdate;
+        public NodeReady? Exit;
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static KernelEngine.Result.Native.Result RegisterTypeReadyTrampoline(ke_node_ctx* arg0, void* ctx, float arg2)
+    private static KernelEngine.Result.Native.Result RegisterTypeReadyTrampoline(ke_node_ctx* arg0, void* ctx)
     {
         try
         {
             if (GCHandle.FromIntPtr((nint)ctx).Target is RegisterTypeClosures state && state.Ready is { } handler)
             {
-                handler(NodeCtx.Borrow(arg0), arg2);
+                handler(NodeCtx.Borrow(arg0));
                 return KernelEngine.Result.Native.Result.Ok;
             }
-            return NativeResult.ToCode(new InvalidOperationException("ke_node_behaviour_fn: no handler is registered"));
+            return NativeResult.ToCode(new InvalidOperationException("ke_node_ready_fn: no handler is registered"));
         }
         catch (Exception ex)
         {
@@ -338,7 +353,7 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
                 handler(NodeCtx.Borrow(arg0), arg2);
                 return KernelEngine.Result.Native.Result.Ok;
             }
-            return NativeResult.ToCode(new InvalidOperationException("ke_node_behaviour_fn: no handler is registered"));
+            return NativeResult.ToCode(new InvalidOperationException("ke_node_update_fn: no handler is registered"));
         }
         catch (Exception ex)
         {
@@ -357,7 +372,7 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
                 handler(NodeCtx.Borrow(arg0), arg2);
                 return KernelEngine.Result.Native.Result.Ok;
             }
-            return NativeResult.ToCode(new InvalidOperationException("ke_node_behaviour_fn: no handler is registered"));
+            return NativeResult.ToCode(new InvalidOperationException("ke_node_update_fn: no handler is registered"));
         }
         catch (Exception ex)
         {
@@ -367,16 +382,16 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static KernelEngine.Result.Native.Result RegisterTypeExitTreeTrampoline(ke_node_ctx* arg0, void* ctx, float arg2)
+    private static KernelEngine.Result.Native.Result RegisterTypeExitTrampoline(ke_node_ctx* arg0, void* ctx)
     {
         try
         {
-            if (GCHandle.FromIntPtr((nint)ctx).Target is RegisterTypeClosures state && state.ExitTree is { } handler)
+            if (GCHandle.FromIntPtr((nint)ctx).Target is RegisterTypeClosures state && state.Exit is { } handler)
             {
-                handler(NodeCtx.Borrow(arg0), arg2);
+                handler(NodeCtx.Borrow(arg0));
                 return KernelEngine.Result.Native.Result.Ok;
             }
-            return NativeResult.ToCode(new InvalidOperationException("ke_node_behaviour_fn: no handler is registered"));
+            return NativeResult.ToCode(new InvalidOperationException("ke_node_ready_fn: no handler is registered"));
         }
         catch (Exception ex)
         {
@@ -385,33 +400,15 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
         }
     }
 
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static KernelEngine.Result.Native.Result RegisterTypeOnTrampoline(ke_node_ctx* arg0, void* ctx, float arg2)
-    {
-        try
-        {
-            if (GCHandle.FromIntPtr((nint)ctx).Target is RegisterTypeClosures state && state.On is { } handler)
-            {
-                handler(NodeCtx.Borrow(arg0), arg2);
-                return KernelEngine.Result.Native.Result.Ok;
-            }
-            return NativeResult.ToCode(new InvalidOperationException("ke_node_behaviour_fn: no handler is registered"));
-        }
-        catch (Exception ex)
-        {
-            s_raisedCallbackFailures.Enqueue(ex);
-            return NativeResult.ToCode(ex);
-        }
-    }
-
-    /// <summary>Registers an event type.</summary>
+    /// <summary>Registers an event type, addressed or broadcast. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it.</summary>
     /// <param name="name">Unique component name.</param>
     /// <param name="size">Bytes per entity; 0 registers a tag (no storage).</param>
     /// <param name="alignment">A power of two for a sized component; ignored for a tag of size 0.</param>
     /// <param name="fields">The type's field layout, normally its field table; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone.</param>
+    /// <param name="addressed">Whether the event is addressed; `raise` refuses an addressed event, `raise_to` a broadcast one.</param>
     /// <returns>Receives the event's component id.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public ComponentId RegisterEvent(string name, nuint size, nuint alignment, ReadOnlySpan<ComponentField> fields)
+    public ComponentId RegisterEvent(string name, nuint size, nuint alignment, ReadOnlySpan<ComponentField> fields, bool addressed)
     {
         var nameText = name ?? "";
         var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
@@ -451,7 +448,7 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
                     @event.fields = fieldsPtr;
                     @event.field_count = (uint)fields.Length;
                     ComponentId resultOut = default;
-                    NativeResult.ThrowIfFailed(DrainRaised(Handle->register_event(Handle, &@event, &resultOut)), "register_event");
+                    NativeResult.ThrowIfFailed(DrainRaised(Handle->register_event(Handle, &@event, addressed, &resultOut)), "register_event");
                     return resultOut;
                 }
             }
@@ -551,7 +548,7 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
         return Handle->carries(Handle, type, component);
     }
 
-    /// <summary>Whether the type of node lists event among the events its `on` handles.</summary>
+    /// <summary>Whether the type of node has a handler for event.</summary>
     /// <returns>false for a node that is not of a registered type or an event never registered.</returns>
     public bool Handles(Entity node, ComponentId @event)
     {
@@ -568,6 +565,36 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
         fixed (TData* dataPtr = &data)
         {
             NativeResult.ThrowIfFailed(DrainRaised(Handle->raise(Handle, ((INativeEcsCommands)commands).Native, @event, target, (void*)dataPtr, (nuint)sizeof(TData))), "raise");
+        }
+    }
+
+    /// <summary>Replaces the text a field holds as the node context's `set_text` does, for a system that is not a behaviour: a scene loader writing the fields of a node it has not attached yet.</summary>
+    /// <param name="field">A `ke_text` field.</param>
+    /// <param name="text">Copied.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    public void SetText(nint field, string text)
+    {
+        var textText = text ?? "";
+        var textSize = System.Text.Encoding.UTF8.GetMaxByteCount(textText.Length) + 1;
+        Span<byte> textBytes = textSize <= 512 ? stackalloc byte[512] : new byte[textSize];
+        textBytes[System.Text.Encoding.UTF8.GetBytes(textText, textBytes)] = 0;
+        fixed (byte* textPtr = textBytes)
+        {
+            NativeResult.ThrowIfFailed(DrainRaised(Handle->set_text(Handle, (sbyte**)field, (sbyte*)textPtr)), "set_text");
+        }
+    }
+
+    /// <summary>The interned name for text, as the node context's `name` answers it.</summary>
+    /// <returns>The name; NULL for a null text or when memory is short.</returns>
+    public Name Name(string text)
+    {
+        var textText = text ?? "";
+        var textSize = System.Text.Encoding.UTF8.GetMaxByteCount(textText.Length) + 1;
+        Span<byte> textBytes = textSize <= 512 ? stackalloc byte[512] : new byte[textSize];
+        textBytes[System.Text.Encoding.UTF8.GetBytes(textText, textBytes)] = 0;
+        fixed (byte* textPtr = textBytes)
+        {
+            return new Name((nint)Handle->name(Handle, (sbyte*)textPtr));
         }
     }
 

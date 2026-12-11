@@ -4,6 +4,10 @@ version = 2
 [[entity]]
 name = "Match"
 type = "pong.match"
+
+[[entity]]
+name = "Leaver"
+type = "pong.controller"
 [entity.match]
 score_sound  = "assets/sounds/score.wav"
 score_volume = 0.6

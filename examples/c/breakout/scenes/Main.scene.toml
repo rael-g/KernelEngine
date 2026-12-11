@@ -6,6 +6,10 @@ name = "Match"
 type = "breakout.match"
 
 [[entity]]
+name = "Leaver"
+type = "breakout.controller"
+
+[[entity]]
 name   = "Ambient"
 parent = "Match"
 type   = "ambient_light"
@@ -60,6 +64,8 @@ parent = "Match"
 scene  = "res://scenes/Ball.scene.toml"
 [entity.transform2d]
 position = [0.0, -3.75]
+[entity.ball]
+paddle = "../Paddle"
 
 [[entity]]
 name   = "Stage"
@@ -72,6 +78,11 @@ path = "res://scenes/Level1.scene.toml"
 name   = "Hud"
 parent = "Match"
 type   = "breakout.hud"
+[entity.hud]
+score = "Score"
+lives = "Lives"
+level = "Level"
+hint  = "Hint"
 
 [[entity]]
 name   = "Score"

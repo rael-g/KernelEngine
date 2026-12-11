@@ -7,6 +7,9 @@ const abi_result = @import("result");
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
+pub const ke_text = ?[*:0]const u8;
 
 pub const KE_UI_FONT_NONE: ke_ui_font_handle = .{ .bits = 0 };
 /// A font the label asked for and the engine could not produce. Distinct from KE_UI_FONT_NONE,

@@ -20,10 +20,19 @@ public interface INodeCtx : IDisposable
     /// <param name="outCursor">Receives where the walk stands; its node is KE_ENTITY_INVALID once there is none left.</param>
     /// <returns>false when there is none left.</returns>
     bool TryNext(out NodeCursor outCursor);
-    /// <summary>One of the node's components: its fields or one its type names in `with`.</summary>
-    ref T Get<T>(ComponentId cid) where T : unmanaged;
-    /// <summary>Any node's component, the current node's or another's.</summary>
-    ref T Component<T>(Entity node, ComponentId cid) where T : unmanaged;
+    /// <summary>A part of any node, the current node's or another's: its fields or one its type names in `with`.</summary>
+    /// <param name="node">The node; KE_ENTITY_INVALID answers NULL.</param>
+    /// <param name="part">The part's id, found once with the node types' find_component.</param>
+    /// <param name="size">The size of the part's struct.</param>
+    ref T Part<T>(Entity node, ComponentId part, nuint size) where T : unmanaged;
+    /// <summary>Replaces the text a field holds with a copy of text, which the node owns and the framework frees with the node or at the next replacement.</summary>
+    /// <param name="field">A `ke_text` field of a part of the current node or of another.</param>
+    /// <param name="text">Copied.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    void SetText(nint field, string text);
+    /// <summary>The interned name for text: the same pointer for every call with the same characters, valid as long as the node types live.</summary>
+    /// <returns>The name; NULL for a null text or when memory is short.</returns>
+    Name Name(string text);
     /// <summary>The node's parent, KE_ENTITY_INVALID for a node at the root.</summary>
     Entity Parent(Entity node);
     /// <summary>The child of node named name, KE_ENTITY_INVALID when it has none.</summary>
@@ -32,46 +41,34 @@ public interface INodeCtx : IDisposable
     Entity FirstChild(Entity node);
     /// <summary>The child after node under the same parent, KE_ENTITY_INVALID after the last.</summary>
     Entity NextSibling(Entity node);
-    /// <summary>The nearest ancestor of node holding component, KE_ENTITY_INVALID when none does.</summary>
-    Entity Ancestor(Entity node, ComponentId component);
     /// <summary>The value of an axis action, 0 without input actions or for a name no map holds.</summary>
-    /// <param name="action">Resolved by name on its first read, and kept resolved.</param>
-    float Axis(ref ActionRef action);
+    float Axis(ActionRef action);
     /// <summary>Whether a button action was pressed this tick, false without input actions or for a name no map holds.</summary>
-    /// <param name="action">Resolved by name on its first read, and kept resolved.</param>
-    bool Pressed(ref ActionRef action);
+    bool Pressed(ActionRef action);
     /// <summary>Records a node of type named name under parent, its fields and the components its type names in `with` holding their initial values.</summary>
     /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>
     /// <param name="components">Components the node starts with in place of its type's initial values.</param>
     /// <returns>Usable as a reference at once; the node exists once the commands are applied.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     Entity Spawn(ComponentId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default);
-    /// <summary>Marks node and its descendants as leaving the tree: no behaviour but `exit_tree` visits them again, and they are removed once each has run its exit_tree.</summary>
+    /// <summary>Marks node and its descendants as leaving the tree: no behaviour but `exit` visits them again, and they are removed once each has run its exit.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     void Destroy(Entity node);
     /// <summary>Points the scene slot nearest above the current node at the scene file path; the slot replaces its children on its next update.</summary>
     /// <param name="path">As a scene slot's path.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void ChangeScene(string path);
-    /// <summary>Records data as an event of type event. Every `on` handler of a type listing it receives it exactly once, in the first PostUpdate after the run that raised it, whichever behaviour raised it and whatever the order of the handlers inside a run; an event raised by an `on` handler reaches every `on` in the next PostUpdate. It is gone once every handler has read it.</summary>
-    /// <param name="data">Copied.</param>
+    /// <summary>Records data as an event of type event. Every handler of a type listing it receives it exactly once, in the first PostUpdate after the run that raised it, whichever behaviour raised it and whatever the order of the handlers inside a run; an event raised by a handler reaches every handler in the next PostUpdate. It is gone once every handler has read it.</summary>
+    /// <param name="data">Copied; NULL with size 0 for an event registered without data.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void Raise<TData>(ComponentId @event, in TData data) where TData : unmanaged;
     /// <summary>Asks the runtime for the program to end; the host stops once it reads the request.</summary>
     void Exit();
-    /// <summary>Whether the button action named name was pressed this tick, false without input actions or for a name no map holds; the name is looked up once and its id kept.</summary>
-    bool PressedNamed(string name);
-    /// <summary>The value of the axis action named name, 0 without input actions or for a name no map holds; the name is looked up once and its id kept.</summary>
-    float AxisNamed(string name);
     /// <summary>The id of the node type registered under name, as the node types' find_type answers it.</summary>
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     ComponentId FindType(string name);
-    /// <summary>The id of the component registered under name, as the node types' find_component answers it.</summary>
-    /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
-    /// <exception cref="Exception">The native call failed.</exception>
-    ComponentId FindComponent(string name);
-    /// <summary>Records data as an event of type event addressed to node: only that node is paired with it by an `on` behaviour. Delivered and gone as `raise` says.</summary>
+    /// <summary>Records data as an event of type event addressed to node: only that node is paired with it by a handler. Delivered and gone as `raise` says.</summary>
     /// <param name="node">The addressee; KE_ENTITY_INVALID addresses every node, as `raise` does.</param>
     /// <param name="data">Copied.</param>
     /// <exception cref="Exception">The native call failed.</exception>

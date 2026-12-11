@@ -8,8 +8,11 @@ pub const ke_ecs_snapshot = opaque {};
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
+pub const ke_text = ?[*:0]const u8;
 
 pub const KE_QUERY_INVALID: ke_query_id = 0;
 pub const KE_ENTITY_INVALID = 0;

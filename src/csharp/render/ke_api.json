@@ -217,6 +217,21 @@
           "name": "KE_VARIANT_ENTITY",
           "value": 10,
           "doc": "An entity of the world the component lives in: the only place a component holds one."
+        },
+        {
+          "name": "KE_VARIANT_NAME",
+          "value": 11,
+          "doc": "A \u0060ke_name\u0060: an interned, immutable string, written by the string that names it and compared by address."
+        },
+        {
+          "name": "KE_VARIANT_TEXT",
+          "value": 12,
+          "doc": "A \u0060ke_text\u0060: a string the framework owns per node, written only through the node context\u0027s \u0060set_text\u0060."
+        },
+        {
+          "name": "KE_VARIANT_NODE",
+          "value": 13,
+          "doc": "A \u0060ke_node_ref\u0060: a node of the world, written in a file as a path from the node that holds it."
         }
       ],
       "external": true
@@ -3594,7 +3609,10 @@
     "ke_component_id"
   ],
   "type_aliases": {
+    "ke_name": "const char *",
+    "ke_text": "const char *",
     "ke_entity": "uint64_t",
+    "ke_node_ref": "ke_entity",
     "ke_component_id": "uint32_t",
     "ke_gpu_texture_aspect": "uint32_t",
     "ke_gpu_texture_usage": "uint32_t",

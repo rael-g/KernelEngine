@@ -37,12 +37,19 @@ const NodeStatus = extern struct { readied: u8, exiting: u8 = 0, exited: u8 = 0,
 
 const Kind = enum { ready, update, fixed_update, on, exit };
 
+/// The function a behaviour runs, of the signature its kind has.
+const Run = union(enum) {
+    update: abi_framework.c.ke_node_update_fn,
+    ready: abi_framework.c.ke_node_ready_fn,
+    on: abi_framework.c.ke_node_on_fn,
+};
+
 /// One registered behaviour: the system it runs as, and the query that system reads through. The
 /// scheduler keeps its address as the system's user data and reads `terms` while registering it.
 const Behaviour = struct {
     owner: *Type,
     kind: Kind,
-    run: abi_framework.c.ke_node_behaviour_fn,
+    run: Run,
     event: ?*Event = null,
     system: abi_schedule.c.ke_schedule_system_id = 0,
     registered: bool = false,
@@ -63,6 +70,9 @@ const Type = struct {
     columns: []Cid,
     sizes: []usize,
     prototypes: [][]align(16) u8,
+    text_offsets: [][]u32,
+    name_offsets: [][]u32,
+    proto_texts: std.ArrayList([:0]u8) = .empty,
     user_data: ?*anyopaque,
     behaviours: std.ArrayList(*Behaviour) = .empty,
 };
@@ -71,6 +81,7 @@ const Type = struct {
 /// last tick.
 const Event = struct {
     owner: *State,
+    addressed: bool,
     cid: Cid,
     size: usize,
     system: abi_schedule.c.ke_schedule_system_id = 0,
@@ -107,6 +118,9 @@ const State = struct {
     types: std.ArrayList(*Type) = .empty,
     events: std.ArrayList(*Event) = .empty,
     action_ids: std.StringHashMapUnmanaged(i32) = .empty,
+    missing_actions: std.StringHashMapUnmanaged(void) = .empty,
+    names: std.StringHashMapUnmanaged(void) = .empty,
+    texts: std.AutoHashMapUnmanaged(usize, usize) = .empty,
     reap: abi_schedule.c.ke_schedule_system_id = 0,
     reap_terms: [1]abi_ecs.c.ke_ecs_query_term = undefined,
     reap_queries: [1]abi_ecs.c.ke_ecs_query_desc = undefined,
@@ -124,6 +138,11 @@ fn findType(s: *State, cid: Cid) ?*Type {
 
 fn findEvent(s: *State, cid: Cid) ?*Event {
     for (s.events.items) |e| if (e.cid == cid) return e;
+    return null;
+}
+
+fn findEventNamed(s: *State, name: []const u8) ?*Event {
+    for (s.events.items) |e| if (std.mem.eql(u8, e.name, name)) return e;
     return null;
 }
 
@@ -248,18 +267,20 @@ fn commandsOf(ctx: ?*abi_framework.c.ke_node_ctx) callconv(.c) ?*abi_ecs.c.ke_ec
     return sys.commands.?(sys);
 }
 
-/// Slot `get`. The current node's component `cid`, found among the columns of the type.
-fn get(ctx: ?*abi_framework.c.ke_node_ctx, cid: Cid) callconv(.c) ?*anyopaque {
+/// Slot `part`. Asks the ecs for the component, once the size asked for is the component's.
+fn partOfNode(ctx: ?*abi_framework.c.ke_node_ctx, node: Entity, cid: Cid, size: usize) callconv(.c) ?*anyopaque {
     const w = walkOf(ctx) orelse return null;
-    if (w.self == invalid) return null;
-    for (w.behaviour.owner.columns, w.behaviour.owner.sizes, 0..) |c, size, i| if (c == cid) return column(w, i + 1, size);
-    return null;
-}
-
-/// Slot `component`. Asks the ecs.
-fn component(ctx: ?*abi_framework.c.ke_node_ctx, node: Entity, cid: Cid) callconv(.c) ?*anyopaque {
-    const w = walkOf(ctx) orelse return null;
+    if (node == invalid) return null;
     const s = w.behaviour.owner.state;
+    var meta = std.mem.zeroes(abi_ecs.c.ke_component_meta);
+    if (!s.ecs.component_meta.?(s.ecs, cid, &meta)) {
+        log.warn("node types: asking for a part never registered ({d})", .{cid});
+        return null;
+    }
+    if (meta.size != size) {
+        log.warn("node types: part {d} is {d} bytes, asked for as {d}", .{ cid, meta.size, size });
+        return null;
+    }
     return s.ecs.component_get.?(s.ecs, node, cid);
 }
 
@@ -308,30 +329,60 @@ fn ancestor(ctx: ?*abi_framework.c.ke_node_ctx, node: Entity, held: Cid) callcon
     return invalid;
 }
 
-/// Slot `axis`. Asks the input actions, 0 without them.
-fn axis(ctx: ?*abi_framework.c.ke_node_ctx, action: ?*abi_framework.c.ke_action_ref) callconv(.c) f32 {
+/// Slot `axis`. Asks the input actions, 0 without them or for a name no map holds.
+fn axis(ctx: ?*abi_framework.c.ke_node_ctx, action: ?*const abi_framework.c.ke_action_ref) callconv(.c) f32 {
     const w = walkOf(ctx) orelse return 0;
-    const actions = w.behaviour.owner.state.actions orelse return 0;
-    const id = resolve(actions, action orelse return 0) orelse return 0;
-    return actions.get_axis1d.?(actions, id);
+    const s = w.behaviour.owner.state;
+    const id = actionNamed(s, (action orelse return 0).name) orelse return 0;
+    return s.actions.?.get_axis1d.?(s.actions.?, id);
 }
 
-/// Slot `pressed`. Asks the input actions, false without them.
-fn pressed(ctx: ?*abi_framework.c.ke_node_ctx, action: ?*abi_framework.c.ke_action_ref) callconv(.c) bool {
+/// Slot `pressed`. Asks the input actions, false without them or for a name no map holds.
+fn pressed(ctx: ?*abi_framework.c.ke_node_ctx, action: ?*const abi_framework.c.ke_action_ref) callconv(.c) bool {
     const w = walkOf(ctx) orelse return false;
-    const actions = w.behaviour.owner.state.actions orelse return false;
-    const id = resolve(actions, action orelse return false) orelse return false;
-    return actions.was_action_pressed.?(actions, id);
+    const s = w.behaviour.owner.state;
+    const id = actionNamed(s, (action orelse return false).name) orelse return false;
+    return s.actions.?.was_action_pressed.?(s.actions.?, id);
 }
 
-/// Looks the reference's name up once and keeps the answer in it; null for a name no map holds.
-fn resolve(actions: *abi_input_actions.c.ke_input_actions, action: *abi_framework.c.ke_action_ref) ?i32 {
-    if (!action.resolved) {
-        action.id = actions.get_action_id.?(actions, @ptrCast(&action.name));
-        action.resolved = true;
-        if (action.id < 0) log.warn("node types: no input action is named {s}", .{std.mem.sliceTo(&action.name, 0)});
+fn internName(s: *State, text: []const u8) ?[*:0]const u8 {
+    if (s.names.getKey(text)) |known| return @ptrCast(known.ptr);
+    const owned = heap.gpa.dupeZ(u8, text) catch return null;
+    s.names.put(heap.gpa, owned[0..text.len], {}) catch {
+        heap.gpa.free(owned);
+        return null;
+    };
+    return owned.ptr;
+}
+
+fn freeText(s: *State, text: [*:0]const u8) void {
+    const entry = s.texts.fetchRemove(@intFromPtr(text)) orelse return;
+    heap.gpa.free(text[0 .. entry.value + 1]);
+}
+
+fn setText(s: *State, field: *?[*:0]const u8, text: [*:0]const u8) R.Error!void {
+    const bytes = std.mem.span(text);
+    const owned = heap.gpa.dupeZ(u8, bytes) catch return error.OutOfMemory;
+    s.texts.put(heap.gpa, @intFromPtr(owned.ptr), bytes.len) catch {
+        heap.gpa.free(owned);
+        return error.OutOfMemory;
+    };
+    if (field.*) |old| freeText(s, old);
+    field.* = owned.ptr;
+}
+
+fn offsetsOf(kind: abi_ecs_variant.c.ke_variant_type, table: ?[*]const abi_ecs.c.ke_component_field, count: u32) R.Error![]u32 {
+    const fields = table orelse return heap.gpa.alloc(u32, 0) catch error.OutOfMemory;
+    var n: usize = 0;
+    for (fields[0..count]) |f| n += @intFromBool(f.type == kind);
+    const offsets = heap.gpa.alloc(u32, n) catch return error.OutOfMemory;
+    var at: usize = 0;
+    for (fields[0..count]) |f| {
+        if (f.type != kind) continue;
+        offsets[at] = f.offset;
+        at += 1;
     }
-    return if (action.id < 0) null else action.id;
+    return offsets;
 }
 
 fn spawnNode(s: *State, commands: *abi_ecs.c.ke_ecs_commands, type_cid: Cid, name: ?[*:0]const u8, under: Entity, components_in: ?[*]const abi_framework.c.ke_node_component, count: u32, out: *Entity) abi_result.c.ke_result {
@@ -355,10 +406,29 @@ fn spawnNode(s: *State, commands: *abi_ecs.c.ke_ecs_commands, type_cid: Cid, nam
     if (rc != R.ok) return rc;
     rc = commands.attach.?(commands, node, t.tag, null, 0);
     if (rc != R.ok) return rc;
-    for (t.columns, t.prototypes) |c, proto| {
+    for (t.columns, t.prototypes, t.text_offsets, t.name_offsets) |c, proto, texts, names| {
         var data: ?*const anyopaque = proto.ptr;
+        var copy: ?[]align(16) u8 = null;
+        defer if (copy) |bytes| heap.gpa.free(bytes);
         for (components) |given| {
-            if (given.component == c) data = given.data;
+            if (given.component != c) continue;
+            data = given.data;
+            if (texts.len == 0 and names.len == 0) continue;
+            const bytes = heap.gpa.alignedAlloc(u8, prototype_alignment, proto.len) catch return R.code(error.OutOfMemory);
+            copy = bytes;
+            @memcpy(bytes, @as([*]const u8, @ptrCast(given.data.?))[0..proto.len]);
+            for (texts) |offset| {
+                const slot: *?[*:0]const u8 = @ptrCast(@alignCast(bytes.ptr + offset));
+                const given_text = slot.* orelse continue;
+                slot.* = null;
+                setText(s, slot, given_text) catch |err| return R.code(err);
+            }
+            for (names) |offset| {
+                const slot: *?[*:0]const u8 = @ptrCast(@alignCast(bytes.ptr + offset));
+                const given_name = slot.* orelse continue;
+                slot.* = internName(s, std.mem.span(given_name)) orelse return R.code(error.OutOfMemory);
+            }
+            data = bytes.ptr;
         }
         rc = commands.attach.?(commands, node, c, data, proto.len);
         if (rc != R.ok) return rc;
@@ -378,7 +448,7 @@ fn lookupMeta(s: *State, name: [*:0]const u8) ?abi_ecs.c.ke_component_meta {
 fn writeNamed(s: *State, memory: *anyopaque, meta: abi_ecs.c.ke_component_meta, field: [*:0]const u8, value: abi_ecs_variant.c.ke_variant) bool {
     const table = meta.fields orelse return false;
     var entry = [1]abi_ecs_variant.c.ke_variant_table_entry{.{ .key = field, .value = value, .consumed = false }};
-    if (fields_apply.apply(s.ecs, memory, &entry, 1, @ptrCast(table), meta.field_count) != null) return false;
+    if (fields_apply.apply(s.ecs, .{}, memory, &entry, 1, @ptrCast(table), meta.field_count) != null) return false;
     return entry[0].consumed;
 }
 
@@ -450,6 +520,25 @@ fn leavingDone(s: *State, node: Entity) bool {
     return true;
 }
 
+/// Frees the texts the nodes of the subtree of `node` own.
+fn freeTexts(s: *State, node: Entity) void {
+    for (s.types.items) |t| {
+        if (s.ecs.component_get.?(s.ecs, node, t.tag) == null) continue;
+        for (t.columns, t.text_offsets) |cid, offsets| {
+            if (offsets.len == 0) continue;
+            const base: [*]u8 = @ptrCast(s.ecs.component_get.?(s.ecs, node, cid) orelse continue);
+            for (offsets) |offset| {
+                const slot: *?[*:0]const u8 = @ptrCast(@alignCast(base + offset));
+                if (slot.*) |text| freeText(s, text);
+                slot.* = null;
+            }
+        }
+        break;
+    }
+    var at = s.tree.first_child.?(s.tree, node);
+    while (at != invalid) : (at = s.tree.next_sibling.?(s.tree, at)) freeTexts(s, at);
+}
+
 /// The PostUpdate system that removes the nodes left: it records the destruction of each node
 /// leaving the tree whose parent is not leaving, once every node of its subtree has run its exit.
 fn reapLeaving(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
@@ -461,6 +550,7 @@ fn reapLeaving(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
             const up = s.tree.parent.?(s.tree, node);
             if (up != invalid) if (statusOf(s, up)) |above| if (above.exiting != 0) continue;
             if (!leavingDone(s, node)) continue;
+            freeTexts(s, node);
             const rc = s.tree.destroy_node_deferred.?(s.tree, node, sys.?.commands.?(sys));
             if (rc != R.ok) return rc;
         }
@@ -474,37 +564,51 @@ fn ctxFindType(ctx: ?*abi_framework.c.ke_node_ctx, name: ?[*:0]const u8, out_typ
     return vtFindType(&w.behaviour.owner.state.api, name, out_type);
 }
 
-/// Slot `find_component` of the ctx: the node types' find_component.
-fn ctxFindComponent(ctx: ?*abi_framework.c.ke_node_ctx, name: ?[*:0]const u8, out_component: ?*Cid) callconv(.c) abi_result.c.ke_result {
-    const w = walkOf(ctx) orelse return R.code(error.InvalidArgument);
-    return vtFindComponent(&w.behaviour.owner.state.api, name, out_component);
-}
-
+/// The id of the action a name stands for. An id found is kept, since maps only add actions; a name no
+/// map holds is asked again on every read, so a map added later is seen, and is logged once.
 fn actionNamed(s: *State, name: ?[*:0]const u8) ?i32 {
     const actions = s.actions orelse return null;
-    const key = std.mem.span(name orelse return null);
-    if (s.action_ids.get(key)) |id| return if (id < 0) null else id;
-    const id = actions.get_action_id.?(actions, name);
-    if (id < 0) log.warn("node types: no input action is named {s}", .{key});
-    const owned = heap.gpa.dupe(u8, key) catch return if (id < 0) null else id;
+    const text = name orelse return null;
+    const key = std.mem.span(text);
+    if (s.action_ids.get(key)) |id| return id;
+    const id = actions.get_action_id.?(actions, text);
+    if (id < 0) {
+        if (!s.missing_actions.contains(key)) {
+            const owned = heap.gpa.dupe(u8, key) catch return null;
+            s.missing_actions.put(heap.gpa, owned, {}) catch heap.gpa.free(owned);
+            log.warn("node types: no input action is named {s}", .{key});
+        }
+        return null;
+    }
+    const owned = heap.gpa.dupe(u8, key) catch return id;
     s.action_ids.put(heap.gpa, owned, id) catch heap.gpa.free(owned);
-    return if (id < 0) null else id;
+    return id;
 }
 
-/// Slot `pressed_named`. Looks the action up by name once and keeps the id.
-fn pressedNamed(ctx: ?*abi_framework.c.ke_node_ctx, name: ?[*:0]const u8) callconv(.c) bool {
-    const w = walkOf(ctx) orelse return false;
-    const s = w.behaviour.owner.state;
-    const id = actionNamed(s, name) orelse return false;
-    return s.actions.?.was_action_pressed.?(s.actions.?, id);
+/// Slot `set_text` of the ctx: the node types' set_text.
+fn ctxSetText(ctx: ?*abi_framework.c.ke_node_ctx, field: ?*?[*:0]const u8, text: ?[*:0]const u8) callconv(.c) abi_result.c.ke_result {
+    const w = walkOf(ctx) orelse return R.code(error.InvalidArgument);
+    return vtSetText(&w.behaviour.owner.state.api, field, text);
 }
 
-/// Slot `axis_named`. Looks the action up by name once and keeps the id.
-fn axisNamed(ctx: ?*abi_framework.c.ke_node_ctx, name: ?[*:0]const u8) callconv(.c) f32 {
-    const w = walkOf(ctx) orelse return 0;
-    const s = w.behaviour.owner.state;
-    const id = actionNamed(s, name) orelse return 0;
-    return s.actions.?.get_axis1d.?(s.actions.?, id);
+/// Slot `name` of the ctx: the node types' name.
+fn ctxName(ctx: ?*abi_framework.c.ke_node_ctx, text: ?[*:0]const u8) callconv(.c) ?[*:0]const u8 {
+    const w = walkOf(ctx) orelse return null;
+    return vtName(&w.behaviour.owner.state.api, text);
+}
+
+/// Slot `set_text` of the node types. Copies the text and frees the copy it replaces.
+fn vtSetText(self: ?*abi_framework.c.ke_node_types, field: ?*?[*:0]const u8, text: ?[*:0]const u8) callconv(.c) abi_result.c.ke_result {
+    const s = stateOf(self) orelse return R.code(error.InvalidArgument);
+    const slot = field orelse return R.code(error.InvalidArgument);
+    setText(s, slot, text orelse return R.code(error.InvalidArgument)) catch |err| return R.code(err);
+    return R.ok;
+}
+
+/// Slot `name` of the node types. Answers the one pointer every call with the same characters gets.
+fn vtName(self: ?*abi_framework.c.ke_node_types, text: ?[*:0]const u8) callconv(.c) ?[*:0]const u8 {
+    const s = stateOf(self) orelse return null;
+    return internName(s, std.mem.span(text orelse return null));
 }
 
 /// Slot `exit`. Forwards the request to the scheduler.
@@ -514,12 +618,12 @@ fn exit(ctx: ?*abi_framework.c.ke_node_ctx) callconv(.c) void {
     loop.request_exit.?(loop);
 }
 
-/// Slot `raise`. Records an entity carrying a copy of `data` as the event, addressed to every node.
+/// Slot `raise`. Records an entity carrying a copy of `data` as a broadcast event, read by every node whose type handles it.
 fn raise(ctx: ?*abi_framework.c.ke_node_ctx, event_cid: Cid, data: ?*const anyopaque, size: usize) callconv(.c) abi_result.c.ke_result {
     return raiseTo(ctx, event_cid, invalid, data, size);
 }
 
-/// Slot `raise_to`. As `raise`, addressed to one node.
+/// Slot `raise_to`. As `raise`, for an addressed event, read by that node alone.
 fn raiseTo(ctx: ?*abi_framework.c.ke_node_ctx, event_cid: Cid, target: Entity, data: ?*const anyopaque, size: usize) callconv(.c) abi_result.c.ke_result {
     const w = walkOf(ctx) orelse return R.code(error.InvalidArgument);
     return record(w.behaviour.owner.state, commandsOf(ctx), event_cid, target, data, size);
@@ -537,8 +641,12 @@ fn record(s: *State, commands: ?*abi_ecs.c.ke_ecs_commands, event_cid: Cid, targ
         log.warn("node types: raising an event never registered ({d})", .{event_cid});
         return R.code(error.NotFound);
     };
-    if (size != e.size or data == null) {
+    if (size != e.size or (data == null and size != 0)) {
         log.warn("node types: event {s} is {d} bytes, raised with {d}", .{ e.name, e.size, size });
+        return R.code(error.InvalidArgument);
+    }
+    if (e.addressed == (target == invalid)) {
+        log.warn("node types: event {s} is {s}, raised {s}", .{ e.name, if (e.addressed) "addressed" else "broadcast", if (target == invalid) "to no node" else "to a node" });
         return R.code(error.InvalidArgument);
     }
     var entity: Entity = invalid;
@@ -567,13 +675,13 @@ fn behaviourSystem(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt:
         .api = .{
             .commands = &commandsOf,
             .next = &next,
-            .get = &get,
-            .component = &component,
+            .part = &partOfNode,
+            .set_text = &ctxSetText,
+            .name = &ctxName,
             .parent = &parent,
             .child = &child,
             .first_child = &firstChild,
             .next_sibling = &nextSibling,
-            .ancestor = &ancestor,
             .axis = &axis,
             .pressed = &pressed,
             .spawn = &spawn,
@@ -583,9 +691,6 @@ fn behaviourSystem(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt:
             .raise_to = &raiseTo,
             .exit = &exit,
             .find_type = &ctxFindType,
-            .find_component = &ctxFindComponent,
-            .pressed_named = &pressedNamed,
-            .axis_named = &axisNamed,
         },
         .sys = sys,
         .behaviour = b,
@@ -600,7 +705,11 @@ fn behaviourSystem(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt:
     } else {
         w.segs = viewOf(sys, 0);
     }
-    return b.run.?(&w.api, b.owner.user_data, dt);
+    return switch (b.run) {
+        .update => |run| run.?(&w.api, b.owner.user_data, dt),
+        .ready => |run| run.?(&w.api, b.owner.user_data),
+        .on => |run| run.?(&w.api, b.owner.user_data),
+    };
 }
 
 /// The PreUpdate system of an event type: records the destruction of every event of the type.
@@ -668,6 +777,12 @@ fn freeType(s: *State, t: *Type) void {
         freeBehaviour(b);
     }
     t.behaviours.deinit(heap.gpa);
+    for (t.proto_texts.items) |text| heap.gpa.free(text);
+    t.proto_texts.deinit(heap.gpa);
+    for (t.text_offsets) |offsets| heap.gpa.free(offsets);
+    heap.gpa.free(t.text_offsets);
+    for (t.name_offsets) |offsets| heap.gpa.free(offsets);
+    heap.gpa.free(t.name_offsets);
     for (t.prototypes) |p| heap.gpa.free(p);
     heap.gpa.free(t.prototypes);
     heap.gpa.free(t.sizes);
@@ -675,13 +790,13 @@ fn freeType(s: *State, t: *Type) void {
     heap.gpa.destroy(t);
 }
 
-fn addBehaviour(s: *State, t: *Type, kind: Kind, run: abi_framework.c.ke_node_behaviour_fn, event: ?*Event, type_name: []const u8) R.Error!void {
+fn addBehaviour(s: *State, t: *Type, kind: Kind, run: Run, event: ?*Event, type_name: []const u8) R.Error!void {
     const suffix = switch (kind) {
         .ready => "ready",
         .update => "update",
         .fixed_update => "fixed_update",
         .on => "on",
-        .exit => "exit_tree",
+        .exit => "exit",
     };
     const name = std.fmt.allocPrintSentinel(heap.gpa, "{s}.{s}{s}{s}", .{ type_name, suffix, if (event) |_| "." else "", if (event) |e| e.name else "" }, 0) catch return error.OutOfMemory;
     errdefer heap.gpa.free(name);
@@ -724,13 +839,29 @@ fn registerBehaviour(s: *State, b: *Behaviour) R.Error!void {
     b.registered = true;
 }
 
-fn prototypeOf(size: usize, initial: ?*const anyopaque, initial_size: usize, type_name: [*:0]const u8) R.Error![]align(16) u8 {
+fn prototypeOf(t: *Type, size: usize, initial: ?*const anyopaque, initial_size: usize, offsets: []const u32, names: []const u32, type_name: [*:0]const u8) R.Error![]align(16) u8 {
     if (if (initial == null) initial_size != 0 else initial_size != size) {
         log.warn("node types: type {s} gives an initial of {d} bytes to a component of {d}", .{ type_name, initial_size, size });
         return error.InvalidArgument;
     }
     const p = heap.gpa.alignedAlloc(u8, prototype_alignment, size) catch return error.OutOfMemory;
+    errdefer heap.gpa.free(p);
     if (initial) |bytes| @memcpy(p, @as([*]const u8, @ptrCast(bytes))[0..size]) else @memset(p, 0);
+    for (offsets) |offset| {
+        const slot: *?[*:0]const u8 = @ptrCast(@alignCast(p.ptr + offset));
+        const text = slot.* orelse continue;
+        const owned = heap.gpa.dupeZ(u8, std.mem.span(text)) catch return error.OutOfMemory;
+        t.proto_texts.append(heap.gpa, owned) catch {
+            heap.gpa.free(owned);
+            return error.OutOfMemory;
+        };
+        slot.* = owned.ptr;
+    }
+    for (names) |offset| {
+        const slot: *?[*:0]const u8 = @ptrCast(@alignCast(p.ptr + offset));
+        const text = slot.* orelse continue;
+        slot.* = internName(t.state, std.mem.span(text)) orelse return error.OutOfMemory;
+    }
     return p;
 }
 
@@ -740,27 +871,41 @@ fn registerType(s: *State, desc: *const abi_framework.c.ke_node_type_desc) R.Err
         log.warn("node types: type {s} has a field table or initial bytes but no fields", .{name});
         return error.InvalidArgument;
     }
-    const events: []const Cid = if (desc.event_count == 0) &.{} else (desc.events orelse return error.InvalidArgument)[0..desc.event_count];
-    if (events.len > 0 and desc.on == null) {
-        log.warn("node types: type {s} names events but no on behaviour", .{name});
-        return error.InvalidArgument;
-    }
-    for (events) |event| {
-        if (findEvent(s, event) == null) {
-            log.warn("node types: type {s} handles an event never registered ({d})", .{ name, event });
+    const handlers: []const abi_framework.c.ke_node_handler = if (desc.handler_count == 0) &.{} else (desc.handlers orelse return error.InvalidArgument)[0..desc.handler_count];
+    const handled = heap.gpa.alloc(*Event, handlers.len) catch return error.OutOfMemory;
+    defer heap.gpa.free(handled);
+    for (handlers, handled) |handler, *event| {
+        const event_name = handler.event orelse {
+            log.warn("node types: type {s} has a handler with no event name", .{name});
+            return error.InvalidArgument;
+        };
+        if (handler.on == null) {
+            log.warn("node types: type {s} has no function for the handler of {s}", .{ name, event_name });
+            return error.InvalidArgument;
+        }
+        event.* = findEventNamed(s, std.mem.span(event_name)) orelse {
+            log.warn("node types: type {s} handles {s}, an event never registered", .{ name, event_name });
             return error.NotFound;
+        };
+        if (handler.size != event.*.size) {
+            log.warn("node types: type {s} reads {s} as {d} bytes, not its {d}", .{ name, event_name, handler.size, event.*.size });
+            return error.InvalidArgument;
         }
     }
 
     const own: usize = if (desc.fields_size != 0) 1 else 0;
     const count = own + desc.with_count;
     const t = heap.gpa.create(Type) catch return error.OutOfMemory;
-    t.* = .{ .state = s, .tag = 0, .has_fields = own == 1, .columns = &.{}, .sizes = &.{}, .prototypes = &.{}, .user_data = desc.user_data };
+    t.* = .{ .state = s, .tag = 0, .has_fields = own == 1, .columns = &.{}, .sizes = &.{}, .prototypes = &.{}, .text_offsets = &.{}, .name_offsets = &.{}, .user_data = desc.user_data };
     errdefer freeType(s, t);
     t.columns = heap.gpa.alloc(Cid, count) catch return error.OutOfMemory;
     t.sizes = heap.gpa.alloc(usize, count) catch return error.OutOfMemory;
     t.prototypes = heap.gpa.alloc([]align(16) u8, count) catch return error.OutOfMemory;
     for (t.prototypes) |*p| p.* = &.{};
+    t.text_offsets = heap.gpa.alloc([]u32, count) catch return error.OutOfMemory;
+    for (t.text_offsets) |*o| o.* = &.{};
+    t.name_offsets = heap.gpa.alloc([]u32, count) catch return error.OutOfMemory;
+    for (t.name_offsets) |*o| o.* = &.{};
 
     for (0..desc.with_count) |i| {
         const carried = desc.with.?[i].component orelse {
@@ -772,7 +917,9 @@ fn registerType(s: *State, desc: *const abi_framework.c.ke_node_type_desc) R.Err
             return err;
         };
         t.sizes[own + i] = carried.*.size;
-        t.prototypes[own + i] = try prototypeOf(carried.*.size, desc.with.?[i].initial, desc.with.?[i].initial_size, name);
+        t.text_offsets[own + i] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_TEXT, carried.*.fields, carried.*.field_count);
+        t.name_offsets[own + i] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_NAME, carried.*.fields, carried.*.field_count);
+        t.prototypes[own + i] = try prototypeOf(t, carried.*.size, desc.with.?[i].initial, desc.with.?[i].initial_size, t.text_offsets[own + i], t.name_offsets[own + i], name);
     }
     const tag_name = std.fmt.allocPrintSentinel(heap.gpa, "node.{s}", .{name}, 0) catch return error.OutOfMemory;
     defer heap.gpa.free(tag_name);
@@ -782,16 +929,18 @@ fn registerType(s: *State, desc: *const abi_framework.c.ke_node_type_desc) R.Err
         const fields: abi_ecs.c.ke_component_desc = .{ .name = name, .size = desc.fields_size, .alignment = desc.fields_alignment, .fields = desc.fields, .field_count = desc.field_count };
         try R.check(s.ecs.component_register.?(s.ecs, &fields, &t.columns[0]));
         t.sizes[0] = desc.fields_size;
-        t.prototypes[0] = try prototypeOf(desc.fields_size, desc.initial, desc.initial_size, name);
+        t.text_offsets[0] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_TEXT, desc.fields, desc.field_count);
+        t.name_offsets[0] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_NAME, desc.fields, desc.field_count);
+        t.prototypes[0] = try prototypeOf(t, desc.fields_size, desc.initial, desc.initial_size, t.text_offsets[0], t.name_offsets[0], name);
     }
 
     const type_name = std.mem.span(name);
-    if (desc.ready != null) try addBehaviour(s, t, .ready, desc.ready, null, type_name);
-    if (desc.update != null) try addBehaviour(s, t, .update, desc.update, null, type_name);
-    if (desc.fixed_update != null) try addBehaviour(s, t, .fixed_update, desc.fixed_update, null, type_name);
-    if (desc.exit_tree != null) try addBehaviour(s, t, .exit, desc.exit_tree, null, type_name);
-    t.has_exit = desc.exit_tree != null;
-    for (events) |event| try addBehaviour(s, t, .on, desc.on, findEvent(s, event), type_name);
+    if (desc.ready != null) try addBehaviour(s, t, .ready, .{ .ready = desc.ready }, null, type_name);
+    if (desc.update != null) try addBehaviour(s, t, .update, .{ .update = desc.update }, null, type_name);
+    if (desc.fixed_update != null) try addBehaviour(s, t, .fixed_update, .{ .update = desc.fixed_update }, null, type_name);
+    if (desc.exit != null) try addBehaviour(s, t, .exit, .{ .ready = desc.exit }, null, type_name);
+    t.has_exit = desc.exit != null;
+    for (handlers, handled) |handler, event| try addBehaviour(s, t, .on, .{ .on = handler.on }, event, type_name);
 
     s.types.append(heap.gpa, t) catch return error.OutOfMemory;
     return t.tag;
@@ -806,11 +955,11 @@ fn vtRegisterType(self: ?*abi_framework.c.ke_node_types, desc_in: ?*const abi_fr
     return R.ok;
 }
 
-fn registerEvent(s: *State, params: *const abi_ecs.c.ke_component_desc) R.Error!Cid {
+fn registerEvent(s: *State, params: *const abi_ecs.c.ke_component_desc, addressed: bool) R.Error!Cid {
     const name = params.name orelse return error.InvalidArgument;
     const e = heap.gpa.create(Event) catch return error.OutOfMemory;
     errdefer heap.gpa.destroy(e);
-    e.* = .{ .owner = s, .cid = 0, .size = params.size, .name = heap.gpa.dupeZ(u8, std.mem.span(name)) catch return error.OutOfMemory };
+    e.* = .{ .owner = s, .addressed = addressed, .cid = 0, .size = params.size, .name = heap.gpa.dupeZ(u8, std.mem.span(name)) catch return error.OutOfMemory };
     errdefer heap.gpa.free(e.name);
     try R.check(s.ecs.component_register.?(s.ecs, params, &e.cid));
     e.terms = .{ .{ .component = e.cid, .access = abi_ecs.c.KE_ECS_ACCESS_WRITE }, .{ .component = s.stamp_cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ } };
@@ -837,11 +986,11 @@ fn registerClear(s: *State, e: *Event) R.Error!void {
 }
 
 /// Slot `register_event`.
-fn vtRegisterEvent(self: ?*abi_framework.c.ke_node_types, params_in: ?*const abi_ecs.c.ke_component_desc, out_event: ?*Cid) callconv(.c) abi_result.c.ke_result {
+fn vtRegisterEvent(self: ?*abi_framework.c.ke_node_types, params_in: ?*const abi_ecs.c.ke_component_desc, addressed: bool, out_event: ?*Cid) callconv(.c) abi_result.c.ke_result {
     const s = stateOf(self) orelse return R.code(error.InvalidArgument);
     const params = params_in orelse return R.code(error.InvalidArgument);
     const out = out_event orelse return R.code(error.InvalidArgument);
-    out.* = registerEvent(s, params) catch |err| return R.code(err);
+    out.* = registerEvent(s, params, addressed) catch |err| return R.code(err);
     return R.ok;
 }
 
@@ -929,6 +1078,15 @@ fn vtDestroy(self_in: ?*abi_framework.c.ke_node_types) callconv(.c) void {
     var keys = s.action_ids.keyIterator();
     while (keys.next()) |k| heap.gpa.free(k.*);
     s.action_ids.deinit(heap.gpa);
+    var missing = s.missing_actions.keyIterator();
+    while (missing.next()) |k| heap.gpa.free(k.*);
+    s.missing_actions.deinit(heap.gpa);
+    var interned = s.names.keyIterator();
+    while (interned.next()) |k| heap.gpa.free(k.ptr[0 .. k.len + 1]);
+    s.names.deinit(heap.gpa);
+    var owned = s.texts.iterator();
+    while (owned.next()) |entry| heap.gpa.free(@as([*]const u8, @ptrFromInt(entry.key_ptr.*))[0 .. entry.value_ptr.* + 1]);
+    s.texts.deinit(heap.gpa);
     heap.gpa.destroy(s);
 }
 
@@ -1052,7 +1210,7 @@ fn create(loop: *abi_scheduler.c.ke_scheduler, ecs: *abi_ecs.c.ke_ecs, tree: *ab
 
     const s = heap.gpa.create(State) catch return error.OutOfMemory;
     s.* = .{
-        .api = .{ .register_type = &vtRegisterType, .register_event = &vtRegisterEvent, .spawn = &vtSpawn, .carries = &vtCarries, .find_type = &vtFindType, .find_component = &vtFindComponent, .initial = &vtInitial, .raise = &vtRaise, .handles = &vtHandles },
+        .api = .{ .register_type = &vtRegisterType, .register_event = &vtRegisterEvent, .spawn = &vtSpawn, .carries = &vtCarries, .find_type = &vtFindType, .find_component = &vtFindComponent, .initial = &vtInitial, .raise = &vtRaise, .handles = &vtHandles, .set_text = &vtSetText, .name = &vtName },
         .loop = loop,
         .ecs = ecs,
         .tree = tree,
@@ -1108,6 +1266,8 @@ const Goal = extern struct { left: u8 };
 const transform2d_cid: Cid = 50;
 const name_cid: Cid = 40;
 
+var label_text: [8]u8 = .{0} ** 8;
+
 const test_sets = .{ .pre_update = 11, .update = 12, .fixed_update = 13, .post_update = 14 };
 
 fn createAttached(f: *Fixture, actions: ?*abi_input_actions.c.ke_input_actions, out: *abi_framework.c.ke_node_types_handle) !void {
@@ -1151,6 +1311,27 @@ fn registerComponent(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_register))
     return R.ok;
 }
 
+var rows_in_use: ?*Rows = null;
+
+fn metaOf(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_meta)) bool {
+    const meta = args[2].?;
+    meta.* = std.mem.zeroes(abi_ecs.c.ke_component_meta);
+    meta.cid = args[1];
+    meta.size = switch (args[1]) {
+        transform2d_cid, label_cid => 8,
+        else => return false,
+    };
+    return true;
+}
+
+fn partOfRows(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_get)) ?*anyopaque {
+    if (args[2] == label_cid) return if (args[1] == label_node) &label_text else null;
+    const r = rows_in_use orelse return null;
+    if (args[2] != transform2d_cid) return null;
+    for (r.entities, 0..) |e, i| if (e == args[1]) return &r.transforms[i];
+    return null;
+}
+
 fn lookupComponent(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_lookup)) bool {
     const name = std.mem.span(args[1].?);
     const meta = args[2].?;
@@ -1188,6 +1369,8 @@ const Fixture = struct {
         try f.tree.init();
         _ = f.ecs.when(.component_lookup).does(lookupComponent);
         _ = f.ecs.when(.component_register).does(registerComponent);
+        _ = f.ecs.when(.component_meta).does(metaOf);
+        _ = f.ecs.when(.component_get).does(partOfRows);
         _ = f.rt.when(.register_system).does(recordSystem);
         _ = f.loop.when(.sequence).returns(@as(u64, 10));
         try createAttached(f, null, &f.types);
@@ -1235,6 +1418,7 @@ const Rows = struct {
     commands: ?*abi_ecs.c.ke_ecs_commands = null,
 
     fn build(r: *Rows) void {
+        rows_in_use = r;
         r.columns = .{ null, &r.paddles, &r.transforms, &r.status };
         r.goal_columns = .{ &r.goals, &r.goal_targets, &r.goal_stamps };
         r.segs = .{
@@ -1269,11 +1453,11 @@ fn runSystem(params: abi_schedule.c.ke_schedule_system_desc, rows: *Rows) !void 
     try R.check(params.execute.?(&rows.sys, params.user_data, 0.5));
 }
 
-fn countVisits(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, dt: f32) callconv(.c) abi_result.c.ke_result {
+fn visit(ctx: ?*abi_framework.c.ke_node_ctx, dt: f32) abi_result.c.ke_result {
     var cursor: abi_framework.c.ke_node_cursor = undefined;
     KE_FOR_EACH_NODE: while (ctx.?.next.?(ctx, &cursor)) {
         const p: *Paddle = @ptrCast(@alignCast(cursor.fields.?));
-        const t: *[2]f32 = @ptrCast(@alignCast(ctx.?.get.?(ctx, transform2d_cid).?));
+        const t: *[2]f32 = @ptrCast(@alignCast(ctx.?.part.?(ctx, cursor.self, transform2d_cid, 8).?));
         p.visits += 1;
         t[1] = p.speed * dt;
         continue :KE_FOR_EACH_NODE;
@@ -1281,12 +1465,20 @@ fn countVisits(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, dt: f32) call
     return R.ok;
 }
 
+fn countVisits(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, dt: f32) callconv(.c) abi_result.c.ke_result {
+    return visit(ctx, dt);
+}
+
+fn countVisitsReady(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
+    return visit(ctx, 0.5);
+}
+
 test "registering a node type registers one exclusive system per behaviour in its phase" {
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
     var d = paddleDesc();
-    d.ready = countVisits;
+    d.ready = countVisitsReady;
     d.update = countVisits;
     d.fixed_update = countVisits;
     var cid: Cid = 0;
@@ -1349,7 +1541,6 @@ test "an update behaviour visits every node of its type with its fields and its 
     }
 }
 
-var label_text: [8]u8 = .{0} ** 8;
 const label_cid: Cid = 60;
 const label_node: Entity = 30;
 
@@ -1360,9 +1551,9 @@ fn labelOf(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_get)) ?*anyopaque {
 fn writeLabel(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     var cursor: abi_framework.c.ke_node_cursor = undefined;
     while (ctx.?.next.?(ctx, &cursor)) {
-        const text: *[8]u8 = @ptrCast(ctx.?.component.?(ctx, label_node, label_cid) orelse return R.code(error.NotFound));
+        const text: *[8]u8 = @ptrCast(ctx.?.part.?(ctx, label_node, label_cid, 8) orelse return R.code(error.NotFound));
         text[0] += 1;
-        if (ctx.?.component.?(ctx, cursor.self, label_cid) != null) return R.code(error.InvalidArgument);
+        if (ctx.?.part.?(ctx, cursor.self, label_cid, 8) != null) return R.code(error.InvalidArgument);
     }
     return R.ok;
 }
@@ -1382,7 +1573,7 @@ fn readLaunch(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callco
     return R.ok;
 }
 
-test "an action reference is resolved by name on its first read, action 0 among them, and kept" {
+test "an action reference is looked up by name on its first read, action 0 among them, and kept" {
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
@@ -1400,50 +1591,12 @@ test "an action reference is resolved by name on its first read, action 0 among 
     var cid: Cid = 0;
     try R.check(with_actions.ref.?.register_type.?(with_actions.ref, &d, &cid));
     launch_ref = std.mem.zeroes(abi_framework.c.ke_action_ref);
-    @memcpy(launch_ref.name[0.."Launch".len], "Launch");
+    launch_ref.name = "Launch";
     launch_presses = 0;
     var rows: Rows = .{};
     rows.build();
     try runSystem(registered[registered_count - 1], &rows);
     try testing.expectEqual(@as(u32, 3), launch_presses);
-    try testing.expect(launch_ref.resolved);
-    try testing.expectEqual(@as(i32, 0), launch_ref.id);
-    try actions.received(.get_action_id).times(1);
-}
-
-var named_presses: u32 = 0;
-
-fn readLaunchByName(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
-    var cursor: abi_framework.c.ke_node_cursor = undefined;
-    while (ctx.?.next.?(ctx, &cursor)) {
-        if (ctx.?.pressed_named.?(ctx, "Launch")) named_presses += 1;
-    }
-    return R.ok;
-}
-
-test "an action read by name is looked up once and kept" {
-    var f: Fixture = .{};
-    try f.init();
-    defer f.deinit();
-    var actions: zsub.For(abi_input_actions.c.ke_input_actions) = undefined;
-    try actions.init();
-    defer actions.deinit();
-    _ = actions.when(.get_action_id).does(actionIdOf);
-    _ = actions.when(.was_action_pressed).returns(true);
-    var with_actions: abi_framework.c.ke_node_types_handle = undefined;
-    registered_count = 0;
-    try createAttached(&f, actions.api(), &with_actions);
-    defer with_actions.destroy.?(with_actions.ref);
-    var d = paddleDesc();
-    d.update = readLaunchByName;
-    var cid: Cid = 0;
-    try R.check(with_actions.ref.?.register_type.?(with_actions.ref, &d, &cid));
-    named_presses = 0;
-    var rows: Rows = .{};
-    rows.build();
-    try runSystem(registered[registered_count - 1], &rows);
-    try runSystem(registered[registered_count - 1], &rows);
-    try testing.expectEqual(@as(u32, 6), named_presses);
     try actions.received(.get_action_id).times(1);
 }
 
@@ -1453,7 +1606,7 @@ test "a node leaving the tree is skipped by update and visited once by exit" {
     defer f.deinit();
     var d = paddleDesc();
     d.update = countVisits;
-    d.exit_tree = countVisits;
+    d.exit = countVisitsReady;
     var cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     var rows: Rows = .{};
@@ -1546,7 +1699,7 @@ test "ready visits only the nodes not yet readied and marks them" {
     try f.init();
     defer f.deinit();
     var d = paddleDesc();
-    d.ready = countVisits;
+    d.ready = countVisitsReady;
     var cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     var rows: Rows = .{};
@@ -1562,7 +1715,7 @@ test "ready visits only the nodes not yet readied and marks them" {
 var lefts: u32 = 0;
 var pairs: u32 = 0;
 
-fn countGoals(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+fn countGoals(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
     var cursor: abi_framework.c.ke_node_cursor = undefined;
     while (ctx.?.next.?(ctx, &cursor)) {
         const g: *const Goal = @ptrCast(cursor.event.?);
@@ -1579,12 +1732,11 @@ test "an on handler visits each pair of a node and an event raised this tick" {
     defer f.deinit();
     const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
-    const events = [_]Cid{goal_cid};
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
+    const handlers = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }};
     var d = paddleDesc();
-    d.events = &events;
-    d.event_count = 1;
-    d.on = countGoals;
+    d.handlers = &handlers;
+    d.handler_count = 1;
     var cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     try testing.expectEqual(test_sets.pre_update, registered[0].sets.?[0]);
@@ -1604,12 +1756,11 @@ test "an event raised by the run executing is read by no handler, and by every h
     defer f.deinit();
     const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
-    const events = [_]Cid{goal_cid};
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
+    const handlers = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }};
     var d = paddleDesc();
-    d.events = &events;
-    d.event_count = 1;
-    d.on = countGoals;
+    d.handlers = &handlers;
+    d.handler_count = 1;
     var cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     var rows: Rows = .{ .with_events = true };
@@ -1625,7 +1776,7 @@ test "an event raised by the run executing is read by no handler, and by every h
 
 var chained_to: Cid = 0;
 
-fn answerWithChained(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+fn answerWithChained(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
     var cursor: abi_framework.c.ke_node_cursor = undefined;
     while (ctx.?.next.?(ctx, &cursor)) {
         const reply: Goal = .{ .left = 1 };
@@ -1642,25 +1793,23 @@ test "an event raised by an on handler reaches a second on handler that has no o
     const first: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
     const second: abi_ecs.c.ke_component_desc = .{ .name = "pong.reply", .size = @sizeOf(Goal), .alignment = 1 };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &first, &goal_cid));
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &second, &chained_to));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &first, false, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &second, false, &chained_to));
 
-    const goal_events = [_]Cid{goal_cid};
+    const goal_handlers = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.goal", .on = answerWithChained, .size = @sizeOf(Goal) }};
     var answering = paddleDesc();
     answering.name = "answering";
-    answering.events = &goal_events;
-    answering.event_count = 1;
-    answering.on = answerWithChained;
+    answering.handlers = &goal_handlers;
+    answering.handler_count = 1;
     var answering_cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &answering, &answering_cid));
     const answering_system = registered[2];
 
-    const reply_events = [_]Cid{chained_to};
+    const reply_handlers = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.reply", .on = countGoals, .size = @sizeOf(Goal) }};
     var counting = paddleDesc();
     counting.name = "counting";
-    counting.events = &reply_events;
-    counting.event_count = 1;
-    counting.on = countGoals;
+    counting.handlers = &reply_handlers;
+    counting.handler_count = 1;
     var counting_cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &counting, &counting_cid));
     const counting_system = registered[3];
@@ -1698,12 +1847,11 @@ test "an event addressed to a node is delivered to that node alone" {
     defer f.deinit();
     const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
-    const events = [_]Cid{goal_cid};
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
+    const handlers = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }};
     var d = paddleDesc();
-    d.events = &events;
-    d.event_count = 1;
-    d.on = countGoals;
+    d.handlers = &handlers;
+    d.handler_count = 1;
     var cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     var rows: Rows = .{ .with_events = true };
@@ -1722,7 +1870,7 @@ test "raise_to records the addressee beside the event" {
     defer f.deinit();
     const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, true, &goal_cid));
     var commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined;
     try commands.init();
     defer commands.deinit();
@@ -1739,7 +1887,7 @@ test "raise records an entity carrying the event and refuses a size that is not 
     defer f.deinit();
     const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
     var d = paddleDesc();
     d.update = raiseGoal;
     d.user_data = &goal_cid;
@@ -1797,7 +1945,7 @@ test "clearing despawns only the events every reading schedule has seen" {
     _ = f.rt.when(.reads).returns(true);
     const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
     const clear = registered[0];
     try testing.expectEqual(2, clear.queries.?[0].term_count);
     var commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined;
@@ -1817,42 +1965,12 @@ fn spawnPaddle(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque, _: f32) ca
     return ctx.?.spawn.?(ctx, cid.*, "Paddle", invalid, null, 0, &node);
 }
 
-var found_ancestor: Entity = 0;
-const held_cid: Cid = 77;
-var held_bytes: u32 = 1;
-
 fn parentOf(args: zsub.For(abi_scene_tree.c.ke_scene_tree).Args(.parent)) Entity {
     return switch (args[1]) {
         7 => 31,
         31 => 40,
         else => invalid,
     };
-}
-
-fn holdsAt40(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_get)) ?*anyopaque {
-    return if (args[1] == 40 and args[2] == held_cid) &held_bytes else null;
-}
-
-fn findHolder(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
-    var cursor: abi_framework.c.ke_node_cursor = undefined;
-    if (ctx.?.next.?(ctx, &cursor)) found_ancestor = ctx.?.ancestor.?(ctx, cursor.self, held_cid);
-    return R.ok;
-}
-
-test "ancestor answers the nearest ancestor holding a component, past one that does not" {
-    var f: Fixture = .{};
-    try f.init();
-    defer f.deinit();
-    var cid: Cid = 0;
-    var d = paddleDesc();
-    d.update = findHolder;
-    try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
-    _ = f.tree.when(.parent).does(parentOf);
-    _ = f.ecs.when(.component_get).does(holdsAt40);
-    var rows: Rows = .{};
-    rows.build();
-    try runSystem(registered[0], &rows);
-    try testing.expectEqual(@as(Entity, 40), found_ancestor);
 }
 
 test "spawn records a node through the scene tree with each component of its type and its status" {
@@ -1898,7 +2016,7 @@ fn countBare(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque, _: f32) call
     const seen: *u32 = @ptrCast(@alignCast(user.?));
     var cursor: abi_framework.c.ke_node_cursor = undefined;
     while (ctx.?.next.?(ctx, &cursor)) {
-        if (cursor.fields != null or ctx.?.get.?(ctx, transform2d_cid) == null) return R.code(error.InvalidArgument);
+        if (cursor.fields != null or ctx.?.part.?(ctx, cursor.self, transform2d_cid, 8) == null) return R.code(error.InvalidArgument);
         seen.* += 1;
     }
     return R.ok;
@@ -2007,7 +2125,7 @@ test "destroying the node types unregisters every system they registered" {
     try f.init();
     const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
     var d = paddleDesc();
     d.update = countVisits;
     d.fixed_update = countVisits;
@@ -2187,6 +2305,97 @@ test "initial bytes without fields are refused" {
     d.initial_size = @sizeOf(Paddle);
     var cid: Cid = 0;
     try testing.expectEqual(R.code(error.InvalidArgument), f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
+}
+
+test "a name is interned: the same characters answer the same pointer, and different ones another" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    const types = f.types.ref.?;
+    var first_buffer = "Paddle".*;
+    const first = types.name.?(types, @ptrCast(&first_buffer)).?;
+    const second = types.name.?(types, "Paddle").?;
+    try testing.expect(first == second);
+    try testing.expect(first != types.name.?(types, "Ball").?);
+    try testing.expect(types.name.?(types, null) == null);
+}
+
+test "set_text copies the text, frees the copy it replaces, and refuses a null" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    const types = f.types.ref.?;
+    var field: ?[*:0]const u8 = null;
+    var source = "Score 0".*;
+    try R.check(types.set_text.?(types, &field, @ptrCast(&source)));
+    try testing.expect(field.? != @as([*:0]const u8, @ptrCast(&source)));
+    try testing.expectEqualStrings("Score 0", std.mem.span(field.?));
+    try R.check(types.set_text.?(types, &field, "Score 10"));
+    try testing.expectEqualStrings("Score 10", std.mem.span(field.?));
+    try testing.expectEqual(@as(u32, 1), stateOf(types).?.texts.count());
+    try testing.expectEqual(R.code(error.InvalidArgument), types.set_text.?(types, &field, null));
+    try testing.expectEqual(R.code(error.InvalidArgument), types.set_text.?(types, null, "x"));
+}
+
+fn visitPart(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    while (ctx.?.next.?(ctx, &cursor)) {
+        if (ctx.?.part.?(ctx, cursor.self, transform2d_cid, 8) == null) return R.code(error.NotFound);
+        if (ctx.?.part.?(ctx, cursor.self, transform2d_cid, 4) != null) return R.code(error.InvalidArgument);
+        if (ctx.?.part.?(ctx, invalid, transform2d_cid, 8) != null) return R.code(error.InvalidArgument);
+        if (ctx.?.part.?(ctx, cursor.self, 999, 8) != null) return R.code(error.InvalidArgument);
+    }
+    return R.ok;
+}
+
+test "part answers the memory of a part asked for at its size, and null for another size, an invalid node or an unknown part" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    var d = paddleDesc();
+    d.update = visitPart;
+    var cid: Cid = 0;
+    try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
+    var rows: Rows = .{};
+    rows.build();
+    try runSystem(registered[0], &rows);
+}
+
+test "a handler for an event never registered is not found, and one of another size than the event's is refused" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    var goal_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
+    var unknown = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.absent", .on = countGoals, .size = @sizeOf(Goal) }};
+    var d = paddleDesc();
+    d.handlers = &unknown;
+    d.handler_count = 1;
+    var cid: Cid = 0;
+    try testing.expectEqual(R.code(error.NotFound), f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
+    var wrong = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.goal", .on = countGoals, .size = 0 }};
+    d.handlers = &wrong;
+    try testing.expectEqual(R.code(error.InvalidArgument), f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
+    var unnamed = [_]abi_framework.c.ke_node_handler{.{ .event = null, .on = countGoals, .size = @sizeOf(Goal) }};
+    d.handlers = &unnamed;
+    try testing.expectEqual(R.code(error.InvalidArgument), f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
+}
+
+test "an event without data is registered with size 0 and raised with null" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    const signal: abi_ecs.c.ke_component_desc = .{ .name = "pong.serve", .size = 0, .alignment = 0 };
+    var signal_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &signal, false, &signal_cid));
+    var commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined;
+    try commands.init();
+    defer commands.deinit();
+    _ = commands.when(.spawn).writes(1, 31);
+    try R.check(f.types.ref.?.raise.?(f.types.ref, commands.api(), signal_cid, invalid, null, 0));
+    const one: u8 = 1;
+    try testing.expectEqual(R.code(error.InvalidArgument), f.types.ref.?.raise.?(f.types.ref, commands.api(), signal_cid, invalid, &one, 1));
 }
 
 test "the node types leak nothing" {

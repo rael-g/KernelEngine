@@ -1,24 +1,22 @@
 ke_node_component.data ann.sequence(count: size)
 ke_node_with.initial ann.sequence(count: initial_size)
-ke_action_ref.name ann.text
+ke_node_handler.event ann.text
 ke_node_ctx ann.table(self: self)
 ke_node_ctx.handle ann.hidden
 ke_node_ctx.commands ann.borrowed(scope: owner)
 ke_node_ctx.next.out_cursor ann.out
+ke_node_ctx.set_text.field ann.inout
+ke_node_ctx.set_text.text ann.text
+ke_node_ctx.name ann.borrowed(scope: owner)
+ke_node_ctx.name.text ann.text
 ke_node_ctx.child.name ann.text
-ke_node_ctx.axis.action ann.inout
-ke_node_ctx.pressed.action ann.inout
 ke_node_ctx.spawn.name ann.text
 ke_node_ctx.spawn.components ann.sequence(count: component_count)
 ke_node_ctx.spawn.out_node ann.out
 ke_node_ctx.change_scene.path ann.text
 ke_node_ctx.raise.data ann.sequence(count: size)
-ke_node_ctx.pressed_named.name ann.text
-ke_node_ctx.axis_named.name ann.text
 ke_node_ctx.find_type.name ann.text
 ke_node_ctx.find_type.out_type ann.out
-ke_node_ctx.find_component.name ann.text
-ke_node_ctx.find_component.out_component ann.out
 ke_node_ctx.raise_to.data ann.sequence(count: size)
 ke_node_type_desc.name ann.text
 ke_node_type_desc.fields_size ann.default(value: 0)
@@ -26,7 +24,7 @@ ke_node_type_desc.fields_alignment ann.default(value: 0)
 ke_node_type_desc.fields ann.sequence(count: field_count)
 ke_node_type_desc.initial ann.sequence(count: initial_size)
 ke_node_type_desc.with ann.sequence(count: with_count)
-ke_node_type_desc.events ann.sequence(count: event_count)
+ke_node_type_desc.handlers ann.sequence(count: handler_count)
 ke_node_types ann.table(self: self)
 ke_node_types.handle ann.hidden
 ke_node_types.register_type.out_type ann.out
@@ -40,4 +38,8 @@ ke_node_types.find_component.name ann.text
 ke_node_types.find_component.out_component ann.out
 ke_node_types.initial ann.borrowed(scope: owner)
 ke_node_types.raise.data ann.sequence(count: size)
+ke_node_types.set_text.field ann.inout
+ke_node_types.set_text.text ann.text
+ke_node_types.name ann.borrowed(scope: owner)
+ke_node_types.name.text ann.text
 ke_node_types_handle ann.owner(value: ref, release: destroy)

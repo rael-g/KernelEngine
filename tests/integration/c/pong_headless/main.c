@@ -108,9 +108,8 @@ static ke_entity find_node(ke_node_ctx *ctx, ke_entity parent, const char *name)
     return found;
 }
 
-static ke_result probe_on(ke_node_ctx *ctx, void *user_data, float dt)
+static ke_result probe_on(ke_node_ctx *ctx, void *user_data)
 {
-    (void)dt;
     ke_node_cursor cursor;
     (void)user_data;
     while (ctx->next(ctx, &cursor))
@@ -134,7 +133,7 @@ static ke_result probe_update(ke_node_ctx *ctx, void *user_data, float dt)
         ke_entity match = find_node(ctx, root, "Match");
         sample->match = match != KE_ENTITY_INVALID;
         sample->sounds = match != KE_ENTITY_INVALID && ctx->child(ctx, match, "Sound") != KE_ENTITY_INVALID ? 1 : 0;
-        const pong_match *scored = match != KE_ENTITY_INVALID ? ctx->component(ctx, match, match_component) : NULL;
+        const pong_match *scored = match != KE_ENTITY_INVALID ? ctx->part(ctx, match, match_component, sizeof(pong_match)) : NULL;
         if (scored)
         {
             left_now = scored->left;
@@ -186,8 +185,8 @@ static void spawn_probe(ke_assembly *a)
 {
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
     ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
-    const ke_component_id events[] = { game.score_changed };
-    const ke_node_type_desc probe = { .name = "test.probe", KE_NODE_EVENTS(events), .update = probe_update, .on = probe_on };
+    static const ke_node_handler handlers[] = { KE_HANDLER(pong_score_changed, probe_on) };
+    const ke_node_type_desc probe = { .name = "test.probe", KE_NODE_HANDLERS(handlers), .update = probe_update };
     check("match component", types->find_component(types, "pong.match", &match_component));
     ke_component_id type = KE_COMPONENT_INVALID;
     check("register the probe", types->register_type(types, &probe, &type));

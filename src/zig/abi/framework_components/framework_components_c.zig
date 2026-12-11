@@ -6,6 +6,9 @@ const abi_result = @import("result");
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
+pub const ke_text = ?[*:0]const u8;
 
 pub const KE_COMPONENT_NAME_HIERARCHY = "hierarchy";
 pub const KE_COMPONENT_NAME_NAME = "name";

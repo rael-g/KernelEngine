@@ -23,6 +23,9 @@ pub const VariantType = enum(c.ke_variant_type) {
     quat = 8,
     table = 9,
     entity = 10,
+    name = 11,
+    text = 12,
+    node = 13,
     _,
 };
 

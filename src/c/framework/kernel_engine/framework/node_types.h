@@ -31,28 +31,45 @@ extern "C"
 
     typedef struct ke_node_ctx ke_node_ctx;
 
-#define KE_ACTION_NAME_MAX 32
-
-    /// An input action named by a node's fields and resolved the first time a behaviour reads it.
-    /// A scene writes its name; zeroed memory is a reference not yet resolved.
+    /// An input action named by a field of a node. The type's `initial` gives the default name and a scene
+    /// may rename it; a name no map holds reads 0 or false and is logged once.
     typedef struct ke_action_ref
     {
-        /// [utf8] The action's name in the input action maps.
-        char    name[KE_ACTION_NAME_MAX];
-        /// The action's id once resolved; meaningful only while resolved is true.
-        int32_t id;
-        /// Whether id holds the result of looking the name up.
-        bool    resolved;
+        /// The action's name in the input action maps.
+        ke_name name;
     } ke_action_ref;
 
-    /// One call of a behaviour over the nodes of its type. The body walks them with
-    /// next, which fills a cursor with each node in turn; an on handler walks every
-    /// pair of a node and an event, with the cursor's event pointing at the event.
+    /// One call of the update or fixed_update of a type over its nodes. The body walks them with
+    /// next, which fills a cursor with each node in turn.
     /// @param ctx       What the body works with for the duration of the call.
     /// @param user_data [context] The desc's user_data.
     /// @param dt        Seconds since the previous tick, or the fixed timestep in fixed_update.
     /// @return KE_OK, or the code of the work it could not finish; the tick fails with it.
-    typedef ke_result (*ke_node_behaviour_fn)(ke_node_ctx *ctx, void *user_data, float dt);
+    typedef ke_result (*ke_node_update_fn)(ke_node_ctx *ctx, void *user_data, float dt);
+
+    /// One call of the ready or exit of a type over its nodes, walked as `ke_node_update_fn`'s.
+    /// @param ctx       What the body works with for the duration of the call.
+    /// @param user_data [context] The desc's user_data.
+    /// @return KE_OK, or the code of the work it could not finish; the tick fails with it.
+    typedef ke_result (*ke_node_ready_fn)(ke_node_ctx *ctx, void *user_data);
+
+    /// One call of the handler of an event over every pair of a node of its type and an event
+    /// raised for it; the cursor's `event` points at the event, NULL for an event without data.
+    /// @param ctx       What the body works with for the duration of the call.
+    /// @param user_data [context] The desc's user_data.
+    /// @return KE_OK, or the code of the work it could not finish; the tick fails with it.
+    typedef ke_result (*ke_node_on_fn)(ke_node_ctx *ctx, void *user_data);
+
+    /// [borrowed] A function a type runs for the event registered under a name.
+    typedef struct ke_node_handler
+    {
+        /// [utf8] The name the event was registered under, found when the type is registered.
+        const char   *event;
+        /// [closure:user_data] Runs in PostUpdate for each node of the type and each event of the name raised for it.
+        ke_node_on_fn on;
+        /// The size of the event the function reads; registration refuses a size that is not the event's, 0 for an event without data.
+        size_t        size;
+    } ke_node_handler;
 
     /// Where a walk stands: the node it moved to and, for an on handler, the event it is
     /// delivering. The caller owns it and `next` fills it.
@@ -89,14 +106,26 @@ extern "C"
         /// @return false when there is none left.
         bool (*next)(ke_node_ctx *self, ke_node_cursor *out_cursor);
 
-        /// One of the node's components: its fields or one its type names in `with`.
-        /// @return [typed] The component's memory for the current node, NULL for a component the type
-        ///         does not carry.
-        void *(*get)(ke_node_ctx *self, ke_component_id cid);
+        /// A part of any node, the current node's or another's: its fields or one its type names in `with`.
+        /// @param node The node; KE_ENTITY_INVALID answers NULL.
+        /// @param part The part's id, found once with the node types' find_component.
+        /// @param size The size of the part's struct.
+        /// @return [typed] The part's memory on @p node; NULL for a node without the part, or a
+        ///         @p size that is not the part's (logged).
+        void *(*part)(ke_node_ctx *self, ke_entity node, ke_component_id part, size_t size);
 
-        /// Any node's component, the current node's or another's.
-        /// @return [typed] The component's memory on @p node, NULL for a node that does not carry it.
-        void *(*component)(ke_node_ctx *self, ke_entity node, ke_component_id cid);
+        /// Replaces the text a field holds with a copy of @p text, which the node owns and the
+        /// framework frees with the node or at the next replacement.
+        /// @param field [inout] A `ke_text` field of a part of the current node or of another.
+        /// @param text  [utf8] Copied.
+        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument; KE_RESULT_OUT_OF_MEMORY.
+        ke_result (*set_text)(ke_node_ctx *self, ke_text *field, const char *text);
+
+        /// The interned name for @p text: the same pointer for every call with the same characters,
+        /// valid as long as the node types live.
+        /// @param text [utf8]
+        /// @return [borrowed] The name; NULL for a null @p text or when memory is short.
+        ke_name (*name)(ke_node_ctx *self, const char *text);
 
         /// The node's parent, KE_ENTITY_INVALID for a node at the root.
         ke_entity (*parent)(ke_node_ctx *self, ke_entity node);
@@ -111,17 +140,12 @@ extern "C"
         /// The child after @p node under the same parent, KE_ENTITY_INVALID after the last.
         ke_entity (*next_sibling)(ke_node_ctx *self, ke_entity node);
 
-        /// The nearest ancestor of @p node holding @p component, KE_ENTITY_INVALID when none does.
-        ke_entity (*ancestor)(ke_node_ctx *self, ke_entity node, ke_component_id component);
-
         /// The value of an axis action, 0 without input actions or for a name no map holds.
-        /// @param action [inout] Resolved by name on its first read, and kept resolved.
-        float (*axis)(ke_node_ctx *self, ke_action_ref *action);
+        float (*axis)(ke_node_ctx *self, const ke_action_ref *action);
 
         /// Whether a button action was pressed this tick, false without input actions or for a
         /// name no map holds.
-        /// @param action [inout] Resolved by name on its first read, and kept resolved.
-        bool (*pressed)(ke_node_ctx *self, ke_action_ref *action);
+        bool (*pressed)(ke_node_ctx *self, const ke_action_ref *action);
 
         /// Records a node of @p type named @p name under @p parent, its fields and the
         /// components its type names in `with` holding their initial values.
@@ -137,8 +161,8 @@ extern "C"
         ke_result (*spawn)(ke_node_ctx *self, ke_component_id type, const char *name, ke_entity parent,
                            const ke_node_component *components, uint32_t component_count, ke_entity *out_node);
 
-        /// Marks @p node and its descendants as leaving the tree: no behaviour but `exit_tree`
-        /// visits them again, and they are removed once each has run its exit_tree.
+        /// Marks @p node and its descendants as leaving the tree: no behaviour but `exit`
+        /// visits them again, and they are removed once each has run its exit.
         /// @return KE_OK, or the queue's code for a node not spawned as a node of a type, which is
         ///         removed when the commands are applied.
         ke_result (*destroy)(ke_node_ctx *self, ke_entity node);
@@ -150,28 +174,18 @@ extern "C"
         ///         KE_RESULT_INVALID_ARGUMENT for a null @p path or one longer than a slot holds.
         ke_result (*change_scene)(ke_node_ctx *self, const char *path);
 
-        /// Records @p data as an event of type @p event. Every `on` handler of a type listing it
+        /// Records @p data as an event of type @p event. Every handler of a type listing it
         /// receives it exactly once, in the first PostUpdate after the run that raised it,
         /// whichever behaviour raised it and whatever the order of the handlers inside a run; an
-        /// event raised by an `on` handler reaches every `on` in the next PostUpdate. It is gone
+        /// event raised by a handler reaches every handler in the next PostUpdate. It is gone
         /// once every handler has read it.
-        /// @param data [bytes_of:size] Copied.
+        /// @param data [bytes_of:size] Copied; NULL with size 0 for an event registered without data.
         /// @return KE_OK; KE_RESULT_NOT_FOUND for an event never registered,
         ///         KE_RESULT_INVALID_ARGUMENT for a size that is not the event's, or the queue's code.
         ke_result (*raise)(ke_node_ctx *self, ke_component_id event, const void *data, size_t size);
 
         /// Asks the runtime for the program to end; the host stops once it reads the request.
         void (*exit)(ke_node_ctx *self);
-
-        /// Whether the button action named @p name was pressed this tick, false without input
-        /// actions or for a name no map holds; the name is looked up once and its id kept.
-        /// @param name [utf8]
-        bool (*pressed_named)(ke_node_ctx *self, const char *name);
-
-        /// The value of the axis action named @p name, 0 without input actions or for a name no
-        /// map holds; the name is looked up once and its id kept.
-        /// @param name [utf8]
-        float (*axis_named)(ke_node_ctx *self, const char *name);
 
         /// The id of the node type registered under @p name, as the node types' find_type answers it.
         /// @param name [utf8]
@@ -180,15 +194,8 @@ extern "C"
         ///         name no type was registered under.
         ke_result (*find_type)(ke_node_ctx *self, const char *name, ke_component_id *out_type);
 
-        /// The id of the component registered under @p name, as the node types' find_component answers it.
-        /// @param name [utf8]
-        /// @param out_component [out] Receives the id; KE_COMPONENT_INVALID when none has the name.
-        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p name; KE_RESULT_NOT_FOUND for a
-        ///         name no component was registered under.
-        ke_result (*find_component)(ke_node_ctx *self, const char *name, ke_component_id *out_component);
-
         /// Records @p data as an event of type @p event addressed to @p node: only that node is
-        /// paired with it by an `on` behaviour. Delivered and gone as `raise` says.
+        /// paired with it by a handler. Delivered and gone as `raise` says.
         /// @param node The addressee; KE_ENTITY_INVALID addresses every node, as `raise` does.
         /// @param data [bytes_of:size] Copied.
         /// @return As `raise`.
@@ -227,26 +234,22 @@ extern "C"
 
         /// [closure:user_data, retained:return, default:none] Runs once per node, in the PreUpdate after the
         /// node is created, before its first update.
-        ke_node_behaviour_fn ready;
+        ke_node_ready_fn ready;
 
         /// [closure:user_data, retained:return, default:none] Runs every tick, in Update.
-        ke_node_behaviour_fn update;
+        ke_node_update_fn update;
 
         /// [closure:user_data, retained:return, default:none] Runs every fixed step, in FixedUpdate.
-        ke_node_behaviour_fn fixed_update;
+        ke_node_update_fn fixed_update;
 
         /// [closure:user_data, retained:return, default:none] Runs once per node destroyed, in the
         /// PreUpdate after its destruction was recorded; the node and its descendants are removed
         /// in the PostUpdate after every one of them has run its exit.
-        ke_node_behaviour_fn exit_tree;
+        ke_node_ready_fn exit;
 
-        /// [array_of:event_count, default:empty] The event types `on` handles.
-        const ke_component_id *events;
-        uint32_t               event_count;
-
-        /// [closure:user_data, retained:return, default:none] Runs in PostUpdate for each node and
-        /// each event raised this tick of a type in `events`; the ctx's `event_type` says which.
-        ke_node_behaviour_fn on;
+        /// [array_of:handler_count, default:empty] The events the type handles and the function that handles each.
+        const ke_node_handler *handlers;
+        uint32_t               handler_count;
 
         /// [context] Forwarded to every behaviour.
         void *user_data;
@@ -265,15 +268,17 @@ extern "C"
         /// @param out_type [out] Receives the id of the type's tag.
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless desc, a table or initial bytes
         ///         without `fields_size`, `initial` without fields, a `with` without its component, an initial whose
-        ///         size is not its component's, or events without `on`; KE_RESULT_NOT_FOUND for an event never
+        ///         size is not its component's, a handler without a name or a function, or one whose size is not its event's; KE_RESULT_NOT_FOUND for an event never
         ///         registered; the ecs's or the runtime's code when it refuses.
         ke_result (*register_type)(struct ke_node_types *self, const ke_node_type_desc *desc, ke_component_id *out_type);
 
-        /// Registers an event type.
+        /// Registers an event type, addressed or broadcast. An addressed event is raised to one node, and only that
+        /// node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it.
         /// @param event [borrowed] Its name, size and field table.
+        /// @param addressed Whether the event is addressed; `raise` refuses an addressed event, `raise_to` a broadcast one.
         /// @param out_event [out] Receives the event's component id.
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless event, or the ecs's code.
-        ke_result (*register_event)(struct ke_node_types *self, const ke_component_desc *event, ke_component_id *out_event);
+        ke_result (*register_event)(struct ke_node_types *self, const ke_component_desc *event, bool addressed, ke_component_id *out_event);
 
         /// Records a node of @p type named @p name under @p parent into @p commands, its fields
         /// and the components its type names in `with` holding their initial values. The one
@@ -315,7 +320,7 @@ extern "C"
         /// @return false for a type never registered.
         bool (*carries)(struct ke_node_types *self, ke_component_id type, ke_component_id component);
 
-        /// Whether the type of @p node lists @p event among the events its `on` handles.
+        /// Whether the type of @p node has a handler for @p event.
         /// @return false for a node that is not of a registered type or an event never registered.
         bool (*handles)(struct ke_node_types *self, ke_entity node, ke_component_id event);
 
@@ -327,6 +332,18 @@ extern "C"
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for null commands or a size that is not the
         ///         event's; KE_RESULT_NOT_FOUND for an event never registered; or the queue's code.
         ke_result (*raise)(struct ke_node_types *self, ke_ecs_commands *commands, ke_component_id event, ke_entity target, const void *data, size_t size);
+
+        /// Replaces the text a field holds as the node context's `set_text` does, for a system that is
+        /// not a behaviour: a scene loader writing the fields of a node it has not attached yet.
+        /// @param field [inout] A `ke_text` field.
+        /// @param text  [utf8] Copied.
+        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument; KE_RESULT_OUT_OF_MEMORY.
+        ke_result (*set_text)(struct ke_node_types *self, ke_text *field, const char *text);
+
+        /// The interned name for @p text, as the node context's `name` answers it.
+        /// @param text [utf8]
+        /// @return [borrowed] The name; NULL for a null @p text or when memory is short.
+        ke_name (*name)(struct ke_node_types *self, const char *text);
     } ke_node_types;
 
     /// [owner]
@@ -335,10 +352,6 @@ extern "C"
         ke_node_types *ref;
         void (*destroy)(ke_node_types *self);
     } ke_node_types_handle;
-
-/** Moves @p ctx to each node in turn, filling the ke_node_cursor @p cursor, with @p var pointing at the node's fields as @p type. */
-#define KE_FOR_EACH_NODE(ctx, cursor, type, var) \
-    for (type *var = NULL; (ctx)->next(ctx, &(cursor)) && ((var = (type *)(cursor).fields), 1);)
 
 #ifdef __cplusplus
 }

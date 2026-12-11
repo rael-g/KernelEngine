@@ -10,10 +10,14 @@ using KernelEngine.Framework.Nodes.Native;
 
 namespace KernelEngine.Framework.Nodes;
 
-/// <summary>One call of a behaviour over the nodes of its type. The body walks them with next, which fills a cursor with each node in turn; an on handler walks every pair of a node and an event, with the cursor's event pointing at the event.</summary>
+/// <summary>One call of the ready or exit of a type over its nodes, walked as `ke_node_update_fn`'s.</summary>
+/// <param name="ctx">What the body works with for the duration of the call.</param>
+public delegate void NodeReady(INodeCtx ctx);
+
+/// <summary>One call of the update or fixed_update of a type over its nodes. The body walks them with next, which fills a cursor with each node in turn.</summary>
 /// <param name="ctx">What the body works with for the duration of the call.</param>
 /// <param name="dt">Seconds since the previous tick, or the fixed timestep in fixed_update.</param>
-public delegate void NodeBehaviour(INodeCtx ctx, float dt);
+public delegate void NodeUpdate(INodeCtx ctx, float dt);
 
 /// <summary>The nodetypes contract game code depends on, so a caller names a capability rather than the <see cref="NodeTypes"/> that carries it.</summary>
 public interface INodeTypes : IDisposable
@@ -28,20 +32,20 @@ public interface INodeTypes : IDisposable
     /// <param name="ready">Runs once per node, in the PreUpdate after the node is created, before its first update.</param>
     /// <param name="update">Runs every tick, in Update.</param>
     /// <param name="fixedUpdate">Runs every fixed step, in FixedUpdate.</param>
-    /// <param name="exitTree">Runs once per node destroyed, in the PreUpdate after its destruction was recorded; the node and its descendants are removed in the PostUpdate after every one of them has run its exit.</param>
-    /// <param name="events">The event types `on` handles.</param>
-    /// <param name="on">Runs in PostUpdate for each node and each event raised this tick of a type in `events`; the ctx's `event_type` says which.</param>
+    /// <param name="exit">Runs once per node destroyed, in the PreUpdate after its destruction was recorded; the node and its descendants are removed in the PostUpdate after every one of them has run its exit.</param>
+    /// <param name="handlers">The events the type handles and the function that handles each.</param>
     /// <returns>Receives the id of the type's tag.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    ComponentId RegisterType(string name, nuint fieldsSize = 0, nuint fieldsAlignment = 0, ReadOnlySpan<ComponentField> fields = default, ReadOnlySpan<byte> initial = default, ReadOnlySpan<NodeWith> with = default, NodeBehaviour? ready = null, NodeBehaviour? update = null, NodeBehaviour? fixedUpdate = null, NodeBehaviour? exitTree = null, ReadOnlySpan<ComponentId> events = default, NodeBehaviour? on = null);
-    /// <summary>Registers an event type.</summary>
+    ComponentId RegisterType(string name, nuint fieldsSize = 0, nuint fieldsAlignment = 0, ReadOnlySpan<ComponentField> fields = default, ReadOnlySpan<byte> initial = default, ReadOnlySpan<NodeWith> with = default, NodeReady? ready = null, NodeUpdate? update = null, NodeUpdate? fixedUpdate = null, NodeReady? exit = null, ReadOnlySpan<NodeHandler> handlers = default);
+    /// <summary>Registers an event type, addressed or broadcast. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it.</summary>
     /// <param name="name">Unique component name.</param>
     /// <param name="size">Bytes per entity; 0 registers a tag (no storage).</param>
     /// <param name="alignment">A power of two for a sized component; ignored for a tag of size 0.</param>
     /// <param name="fields">The type's field layout, normally its field table; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone.</param>
+    /// <param name="addressed">Whether the event is addressed; `raise` refuses an addressed event, `raise_to` a broadcast one.</param>
     /// <returns>Receives the event's component id.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    ComponentId RegisterEvent(string name, nuint size, nuint alignment, ReadOnlySpan<ComponentField> fields);
+    ComponentId RegisterEvent(string name, nuint size, nuint alignment, ReadOnlySpan<ComponentField> fields, bool addressed);
     /// <summary>Records a node of type named name under parent into commands, its fields and the components its type names in `with` holding their initial values. The one way a node is created: a behaviour's ctx-&gt;spawn is this call with its own commands.</summary>
     /// <param name="commands">The queue the node is recorded into.</param>
     /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>
@@ -64,7 +68,7 @@ public interface INodeTypes : IDisposable
     /// <summary>Whether a node of type carries component: its fields or one its type names in `with`.</summary>
     /// <returns>false for a type never registered.</returns>
     bool Carries(ComponentId type, ComponentId component);
-    /// <summary>Whether the type of node lists event among the events its `on` handles.</summary>
+    /// <summary>Whether the type of node has a handler for event.</summary>
     /// <returns>false for a node that is not of a registered type or an event never registered.</returns>
     bool Handles(Entity node, ComponentId @event);
     /// <summary>Records data as an event of type event into commands, for a system that is not a behaviour; delivered as `ke_node_ctx.raise_to` says.</summary>
@@ -73,4 +77,12 @@ public interface INodeTypes : IDisposable
     /// <param name="data">Copied.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void Raise<TData>(IEcsCommands commands, ComponentId @event, Entity target, in TData data) where TData : unmanaged;
+    /// <summary>Replaces the text a field holds as the node context's `set_text` does, for a system that is not a behaviour: a scene loader writing the fields of a node it has not attached yet.</summary>
+    /// <param name="field">A `ke_text` field.</param>
+    /// <param name="text">Copied.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    void SetText(nint field, string text);
+    /// <summary>The interned name for text, as the node context's `name` answers it.</summary>
+    /// <returns>The name; NULL for a null text or when memory is short.</returns>
+    Name Name(string text);
 }

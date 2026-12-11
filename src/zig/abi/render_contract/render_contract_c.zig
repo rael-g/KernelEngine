@@ -11,6 +11,9 @@ const abi_ui_components = @import("ui_components");
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
+pub const ke_text = ?[*:0]const u8;
 
 /// The name the `camera` component is registered under.
 pub const KE_COMPONENT_NAME_CAMERA = "camera";

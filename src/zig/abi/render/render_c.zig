@@ -24,9 +24,12 @@ pub const ke_gpu_texture = u64;
 pub const ke_gpu_texture_aspect = u32;
 pub const ke_gpu_texture_usage = u32;
 pub const ke_gpu_texture_view = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
 pub const ke_render_material_binding = u64;
 pub const ke_render_resource_set = u64;
 pub const ke_render_shader_layout = u64;
+pub const ke_text = ?[*:0]const u8;
 
 /// The gbuffer's base color.
 pub const KE_RENDER_RESOURCE_GBUFFER_ALBEDO = "gbuffer.albedo";

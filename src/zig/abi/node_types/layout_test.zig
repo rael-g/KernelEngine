@@ -26,6 +26,7 @@ test "every record is laid out as the header lays it out" {
     try expectSameLayout(abi.c.ke_node_component, translated("ke_node_component"));
     try expectSameLayout(abi.c.ke_node_with, translated("ke_node_with"));
     try expectSameLayout(abi.c.ke_action_ref, translated("ke_action_ref"));
+    try expectSameLayout(abi.c.ke_node_handler, translated("ke_node_handler"));
     try expectSameLayout(abi.c.ke_node_cursor, translated("ke_node_cursor"));
     try expectSameLayout(abi.c.ke_node_type_desc, translated("ke_node_type_desc"));
     try expectSameLayout(abi.c.ke_node_ctx, translated("ke_node_ctx"));
@@ -34,14 +35,14 @@ test "every record is laid out as the header lays it out" {
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_defer_fn")) try expectSameLayout(abi.c.ke_defer_fn, c.ke_defer_fn);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
-    if (@hasDecl(c, "ke_node_behaviour_fn")) try expectSameLayout(abi.c.ke_node_behaviour_fn, c.ke_node_behaviour_fn);
+    if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
+    if (@hasDecl(c, "ke_node_on_fn")) try expectSameLayout(abi.c.ke_node_on_fn, c.ke_node_on_fn);
+    if (@hasDecl(c, "ke_node_ready_fn")) try expectSameLayout(abi.c.ke_node_ready_fn, c.ke_node_ready_fn);
+    if (@hasDecl(c, "ke_node_ref")) try expectSameLayout(abi.c.ke_node_ref, c.ke_node_ref);
+    if (@hasDecl(c, "ke_node_update_fn")) try expectSameLayout(abi.c.ke_node_update_fn, c.ke_node_update_fn);
     if (@hasDecl(c, "ke_query_id")) try expectSameLayout(abi.c.ke_query_id, c.ke_query_id);
     if (@hasDecl(c, "ke_removal_tracker")) try expectSameLayout(abi.c.ke_removal_tracker, c.ke_removal_tracker);
-}
-
-test "every constant is the header's value" {
-    @setEvalBranchQuota(100_000_000);
-    try std.testing.expectEqual(@as(i128, c.KE_ACTION_NAME_MAX), @as(i128, abi.c.KE_ACTION_NAME_MAX));
+    if (@hasDecl(c, "ke_text")) try expectSameLayout(abi.c.ke_text, c.ke_text);
 }
 
 extern const layout_values: [73]c_ulonglong;
@@ -59,8 +60,10 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node_with, "initial_size"),
         @sizeOf(abi.c.ke_action_ref),
         @offsetOf(abi.c.ke_action_ref, "name"),
-        @offsetOf(abi.c.ke_action_ref, "id"),
-        @offsetOf(abi.c.ke_action_ref, "resolved"),
+        @sizeOf(abi.c.ke_node_handler),
+        @offsetOf(abi.c.ke_node_handler, "event"),
+        @offsetOf(abi.c.ke_node_handler, "on"),
+        @offsetOf(abi.c.ke_node_handler, "size"),
         @sizeOf(abi.c.ke_node_cursor),
         @offsetOf(abi.c.ke_node_cursor, "self"),
         @offsetOf(abi.c.ke_node_cursor, "fields"),
@@ -79,22 +82,21 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node_type_desc, "ready"),
         @offsetOf(abi.c.ke_node_type_desc, "update"),
         @offsetOf(abi.c.ke_node_type_desc, "fixed_update"),
-        @offsetOf(abi.c.ke_node_type_desc, "exit_tree"),
-        @offsetOf(abi.c.ke_node_type_desc, "events"),
-        @offsetOf(abi.c.ke_node_type_desc, "event_count"),
-        @offsetOf(abi.c.ke_node_type_desc, "on"),
+        @offsetOf(abi.c.ke_node_type_desc, "exit"),
+        @offsetOf(abi.c.ke_node_type_desc, "handlers"),
+        @offsetOf(abi.c.ke_node_type_desc, "handler_count"),
         @offsetOf(abi.c.ke_node_type_desc, "user_data"),
         @sizeOf(abi.c.ke_node_ctx),
         @offsetOf(abi.c.ke_node_ctx, "handle"),
         @offsetOf(abi.c.ke_node_ctx, "commands"),
         @offsetOf(abi.c.ke_node_ctx, "next"),
-        @offsetOf(abi.c.ke_node_ctx, "get"),
-        @offsetOf(abi.c.ke_node_ctx, "component"),
+        @offsetOf(abi.c.ke_node_ctx, "part"),
+        @offsetOf(abi.c.ke_node_ctx, "set_text"),
+        @offsetOf(abi.c.ke_node_ctx, "name"),
         @offsetOf(abi.c.ke_node_ctx, "parent"),
         @offsetOf(abi.c.ke_node_ctx, "child"),
         @offsetOf(abi.c.ke_node_ctx, "first_child"),
         @offsetOf(abi.c.ke_node_ctx, "next_sibling"),
-        @offsetOf(abi.c.ke_node_ctx, "ancestor"),
         @offsetOf(abi.c.ke_node_ctx, "axis"),
         @offsetOf(abi.c.ke_node_ctx, "pressed"),
         @offsetOf(abi.c.ke_node_ctx, "spawn"),
@@ -102,10 +104,7 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node_ctx, "change_scene"),
         @offsetOf(abi.c.ke_node_ctx, "raise"),
         @offsetOf(abi.c.ke_node_ctx, "exit"),
-        @offsetOf(abi.c.ke_node_ctx, "pressed_named"),
-        @offsetOf(abi.c.ke_node_ctx, "axis_named"),
         @offsetOf(abi.c.ke_node_ctx, "find_type"),
-        @offsetOf(abi.c.ke_node_ctx, "find_component"),
         @offsetOf(abi.c.ke_node_ctx, "raise_to"),
         @sizeOf(abi.c.ke_node_types),
         @offsetOf(abi.c.ke_node_types, "handle"),
@@ -118,6 +117,8 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node_types, "carries"),
         @offsetOf(abi.c.ke_node_types, "handles"),
         @offsetOf(abi.c.ke_node_types, "raise"),
+        @offsetOf(abi.c.ke_node_types, "set_text"),
+        @offsetOf(abi.c.ke_node_types, "name"),
         @sizeOf(abi.c.ke_node_types_handle),
         @offsetOf(abi.c.ke_node_types_handle, "ref"),
         @offsetOf(abi.c.ke_node_types_handle, "destroy"),

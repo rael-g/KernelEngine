@@ -3,6 +3,8 @@
 
 #include <kernel_engine/framework/node_types.h>
 #include <kernel_engine/physics/physics_2d.h>
+#include <kernel_engine/sdk/field.h>
+#include <kernel_engine/sdk/node.h>
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -24,13 +26,21 @@ typedef struct breakout_score_changed
     int32_t        level;
     breakout_state state;
 } breakout_score_changed;
+KE_EVENT_TYPE(breakout_score_changed, "breakout.score_changed", KE_BROADCAST);
+
+/** The fields of a brick node: the points it is worth and whether it was already broken. */
+#define BREAKOUT_BRICK(S, F, FA, P, PA) \
+    F(S, int32_t, points) \
+    P(S, bool, broken)
+
+KE_STRUCT(breakout_brick, BREAKOUT_BRICK);
 
 /** What Breakout's node types are given: the node types they register into, the physics their shape sets are made in, and the ids of their events. */
 typedef struct breakout_game
 {
     ke_node_types  *types;
     ke_physics_2d  *physics;
-    ke_component_id collision_enter;
+    ke_sdk_parts    parts;
     ke_component_id brick_spawned;
     ke_component_id brick_broken;
     ke_component_id ball_lost;

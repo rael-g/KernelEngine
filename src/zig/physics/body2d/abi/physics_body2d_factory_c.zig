@@ -10,20 +10,29 @@ const abi_schedule = @import("schedule");
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_schedule_set_id = u32;
 pub const ke_schedule_system_id = u64;
+pub const ke_text = ?[*:0]const u8;
 
 /// A structural operation applied when the queue holding it is drained. `user` points at the
 /// copy of the payload passed to defer; `ecs` is the live world. A failure is returned, and the
 /// queue stops there: the operations recorded after it are dropped.
 pub const ke_defer_fn = ?*const fn (?*abi_ecs.c.ke_ecs, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
-/// One call of a behaviour over the nodes of its type. The body walks them with next, which
-/// fills a cursor with each node in turn; an on handler walks every pair of a node and an event,
-/// with the cursor's event pointing at the event.
-pub const ke_node_behaviour_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
+/// One call of the update or fixed_update of a type over its nodes. The body walks them with
+/// next, which fills a cursor with each node in turn.
+pub const ke_node_update_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
+
+/// One call of the ready or exit of a type over its nodes, walked as `ke_node_update_fn`'s.
+pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+
+/// One call of the handler of an event over every pair of a node of its type and an event raised
+/// for it; the cursor's `event` points at the event, NULL for an event without data.
+pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// Receives one line a plugin library logged. Each plugin library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library
