@@ -25,6 +25,8 @@ public static unsafe partial class Ke
     [CMacro("((uint32_t)(sizeof(ke_rigidbody2d_node_with) / sizeof(ke_rigidbody2d_node_with[0])))")] public static extern uint Rigidbody2dNodeWithCount();
     [CMacro("ke_kinematic_body2d_node_with")] public static extern ke_node_with* KinematicBody2dNodeWith();
     [CMacro("((uint32_t)(sizeof(ke_kinematic_body2d_node_with) / sizeof(ke_kinematic_body2d_node_with[0])))")] public static extern uint KinematicBody2dNodeWithCount();
+    [CMacro("ke_static_body2d_node_with")] public static extern ke_node_with* StaticBody2dNodeWith();
+    [CMacro("((uint32_t)(sizeof(ke_static_body2d_node_with) / sizeof(ke_static_body2d_node_with[0])))")] public static extern uint StaticBody2dNodeWithCount();
     [CMacro("_Alignof({T})")] public static extern nuint AlignOf<T>();
     [CMacro("offsetof({T}, {0})")] public static extern nuint OffsetOf<T>([Comptime] string field);
 }

@@ -1079,6 +1079,35 @@ pub fn build(b: *std.Build) void {
             cdelta_headless_run.step.dependOn(f);
         }
         ctx.test_step.dependOn(&cdelta_headless_run.step);
+
+        const cdelta_breakout_dir = b.pathJoin(&.{ root, "examples/cdelta/games/breakout" });
+        const cdelta_breakout_scenes = b.pathJoin(&.{ root, "examples/c/breakout/scenes" });
+        const cdelta_breakout = ctx.cdelta("cdelta_breakout", "examples/cdelta/games/breakout/Breakout.csproj");
+        cdelta_breakout.step.dependOn(&cdelta_headless.step);
+        cdelta_step.dependOn(&cdelta_breakout.step);
+        const cdelta_breakout_files = [_]*std.Build.Step{
+            &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ cdelta_breakout_dir, "Project" }) }, "bin/cdelta_breakout_project/Project").step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = cdelta_breakout_scenes }, .install_dir = .bin, .install_subdir = "cdelta_breakout_project/scenes" }).step,
+            &b.addInstallFile(b.dependency("liberation_fonts", .{}).path("LiberationSans-Regular.ttf"), "bin/cdelta_breakout_project/assets/fonts/LiberationSans-Regular.ttf").step,
+        };
+        for (cdelta_breakout_files) |f| b.getInstallStep().dependOn(f);
+
+        const cdelta_breakout_headless_dir = b.pathJoin(&.{ root, "tests/integration/cdelta/breakout_headless" });
+        const cdelta_breakout_headless = ctx.cdelta("cdelta_breakout_headless", "tests/integration/cdelta/breakout_headless/BreakoutHeadless.csproj");
+        cdelta_breakout_headless.step.dependOn(&cdelta_breakout.step);
+        cdelta_step.dependOn(&cdelta_breakout_headless.step);
+        const cdelta_breakout_headless_files = [_]*std.Build.Step{
+            &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ cdelta_breakout_headless_dir, "Project" }) }, "bin/cdelta_breakout_headless_project/Project").step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = cdelta_breakout_scenes }, .install_dir = .bin, .install_subdir = "cdelta_breakout_headless_project/scenes" }).step,
+        };
+        const cdelta_breakout_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("cdelta_breakout_headless{s}", .{ctx.exe_suffix}))});
+        cdelta_breakout_headless_run.expectExitCode(0);
+        cdelta_breakout_headless_run.step.dependOn(&cdelta_breakout_headless.step);
+        for (cdelta_breakout_headless_files) |f| {
+            b.getInstallStep().dependOn(f);
+            cdelta_breakout_headless_run.step.dependOn(f);
+        }
+        ctx.test_step.dependOn(&cdelta_breakout_headless_run.step);
     }
     b.getInstallStep().dependOn(cdelta_step);
     const all_examples = [_]*std.Build.Step.InstallArtifact{
@@ -1522,10 +1551,10 @@ fn portsCurrent(b: *std.Build, stamp_path: []const u8, digest: [64]u8, lib_dir: 
     return true;
 }
 
-const cdelta_release = "v0.1.0-rc.3";
+const cdelta_release = "v0.1.0-rc.4";
 const cdelta_packages = [_]struct { name: []const u8, sha256: []const u8 }{
-    .{ .name = "CDelta.Cli.0.1.0-rc.3.nupkg", .sha256 = "1c5a7b1b40b5ab2e8f70f2b5b3a8ab443703de09633bd8b25e8d67bad8eb4320" },
-    .{ .name = "CDelta.Sdk.0.1.0-rc.3.nupkg", .sha256 = "2a41b0821c311e5620e8014b39b5e91b49c2ead38c4d0764b591ce4d180304c8" },
+    .{ .name = "CDelta.Cli.0.1.0-rc.4.nupkg", .sha256 = "49ef162e33eaa4ad97c17dfa60a261f2a3965ee2228e35ca46f00197cd6a2a02" },
+    .{ .name = "CDelta.Sdk.0.1.0-rc.4.nupkg", .sha256 = "6308ad23d6171aff944304d25f61ff3163aef1c0d353d980e0c0d46f6486342f" },
 };
 
 /// Fetches the pinned packages of the CΔ release into the local feed `build/cdelta-feed`, which the

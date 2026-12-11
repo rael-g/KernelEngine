@@ -1,3 +1,4 @@
+using KernelEngine;
 using KernelEngine.Sdk;
 using Std;
 
@@ -120,46 +121,51 @@ internal static unsafe class Pong
         buffer[at] = 0;
     }
 
-    static Ke.ke_result Play(Ke.ke_node_ctx* ctx, ulong parent, byte* path, float volume)
+    static Ke.ke_result Status(Result<Void, ResultError> result) =>
+        result.TryGet(out _, out ResultError error) ? Ke.ke_result.KE_OK : (Ke.ke_result)(uint)error;
+
+    static Ke.ke_result Play(INodeCtx ctx, ulong parent, byte* path, float volume)
     {
         Ke.ke_sound_component sound = Ke.ke_sound_node_initial;
         CopyText(sound.path, Ke.KE_SOUND_MAX_PATH, path);
         sound.volume = volume;
         sound.playing = true;
         sound.release = Ke.ke_sound_release.KE_SOUND_RELEASE_WHEN_DONE;
-        return Ke.ke_sdk_spawn(ctx, parent, Ke.KE_COMPONENT_NAME_SOUND, "Sound", &sound, (nuint)sizeof(Ke.ke_sound_component));
+        return Status(KernelEngine.Api.SdkSpawn(ctx, parent, Ke.KE_COMPONENT_NAME_SOUND, "Sound", new ReadOnlySpan<byte>(&sound, sizeof(Ke.ke_sound_component))));
     }
 
-    static void Show(Ke.ke_node_ctx* ctx, ulong parent, byte* child, byte* text)
+    static void Show(INodeCtx ctx, ulong parent, CString child, byte* text)
     {
-        var label = (Ke.ke_label_component*)Ke.ke_sdk_get(ctx, ctx->child(ctx, parent, child), Ke.KE_COMPONENT_NAME_LABEL);
+        var label = (Ke.ke_label_component*)Ke.ke_sdk_get(NodeCtxBridge.RawTable(ctx), ctx.Child(parent, child), Ke.KE_COMPONENT_NAME_LABEL);
         if (label != null) CopyText(label->text, Ke.KE_LABEL_MAX_TEXT, text);
     }
 
-    static Ke.ke_result MatchUpdate(Ke.ke_node_ctx* ctx, void* userData, float dt)
+    static Ke.ke_result MatchUpdate(Ke.ke_node_ctx* raw, void* userData, float dt)
     {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
         var game = (Game*)userData;
-        while (ctx->next(ctx, &cursor))
+        while (ctx.Next(out cursor))
         {
             var match = (Match*)cursor.fields;
-            if (ctx->pressed_named(ctx, "Quit")) return ctx->change_scene(ctx, MenuScene);
-            if (match->Serving && ctx->pressed_named(ctx, "Launch"))
+            if (ctx.PressedNamed("Quit")) return Status(ctx.ChangeScene(MenuScene));
+            if (match->Serving && ctx.PressedNamed("Launch"))
             {
                 match->Serving = false;
                 var serve = new ServeRequested { Requested = true };
-                Ke.ke_result raised = ctx->raise(ctx, game->ServeRequested, &serve, (nuint)sizeof(ServeRequested));
+                Ke.ke_result raised = Status(ctx.Raise(game->ServeRequested, new ReadOnlySpan<byte>(&serve, sizeof(ServeRequested))));
                 if (raised != Ke.ke_result.KE_OK) return raised;
             }
         }
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result MatchOn(Ke.ke_node_ctx* ctx, void* userData, float dt)
+    static Ke.ke_result MatchOn(Ke.ke_node_ctx* raw, void* userData, float dt)
     {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
         var game = (Game*)userData;
-        while (ctx->next(ctx, &cursor))
+        while (ctx.Next(out cursor))
         {
             var match = (Match*)cursor.fields;
             var goal = (GoalScored*)cursor.@event;
@@ -167,22 +173,23 @@ internal static unsafe class Pong
             else match->Right++;
             match->Serving = true;
             var score = new ScoreChanged { Left = match->Left, Right = match->Right };
-            Ke.ke_result raised = ctx->raise(ctx, game->ScoreChanged, &score, (nuint)sizeof(ScoreChanged));
+            Ke.ke_result raised = Status(ctx.Raise(game->ScoreChanged, new ReadOnlySpan<byte>(&score, sizeof(ScoreChanged))));
             if (raised == Ke.ke_result.KE_OK) raised = Play(ctx, cursor.self, match->ScoreSound, match->ScoreVolume);
             if (raised != Ke.ke_result.KE_OK) return raised;
         }
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result PaddleFixedUpdate(Ke.ke_node_ctx* ctx, void* userData, float dt)
+    static Ke.ke_result PaddleFixedUpdate(Ke.ke_node_ctx* raw, void* userData, float dt)
     {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
-        while (ctx->next(ctx, &cursor))
+        while (ctx.Next(out cursor))
         {
             var paddle = (Paddle*)cursor.fields;
-            var body = (Ke.ke_kinematic_body2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_KINEMATIC_BODY2D);
-            var pose = (Ke.ke_transform2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
-            float vy = ctx->axis(ctx, &paddle->MoveAction) * paddle->Speed;
+            var body = (Ke.ke_kinematic_body2d_component*)Ke.ke_sdk_get(NodeCtxBridge.RawTable(ctx), cursor.self, Ke.KE_COMPONENT_NAME_KINEMATIC_BODY2D);
+            var pose = (Ke.ke_transform2d_component*)Ke.ke_sdk_get(NodeCtxBridge.RawTable(ctx), cursor.self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
+            float vy = ctx.Axis(ref paddle->MoveAction) * paddle->Speed;
             float maxY = FieldHalfHeight - WallHalfThickness - paddle->HalfHeight;
             if (vy > 0 && pose->position.y >= maxY) vy = 0;
             if (vy < 0 && pose->position.y <= -maxY) vy = 0;
@@ -191,13 +198,14 @@ internal static unsafe class Pong
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result BallOn(Ke.ke_node_ctx* ctx, void* userData, float dt)
+    static Ke.ke_result BallOn(Ke.ke_node_ctx* raw, void* userData, float dt)
     {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
-        while (ctx->next(ctx, &cursor))
+        while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_rigidbody2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_RIGIDBODY2D);
+            var body = (Ke.ke_rigidbody2d_component*)Ke.ke_sdk_get(NodeCtxBridge.RawTable(ctx), cursor.self, Ke.KE_COMPONENT_NAME_RIGIDBODY2D);
             float dirX = ball->Serves % 2 == 0 ? 1.0f : -1.0f;
             ball->Serves++;
             float dirY = ((float)C.rand() / (float)C.RAND_MAX - 0.5f) * ServeSpread;
@@ -208,15 +216,16 @@ internal static unsafe class Pong
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result BallFixedUpdate(Ke.ke_node_ctx* ctx, void* userData, float dt)
+    static Ke.ke_result BallFixedUpdate(Ke.ke_node_ctx* raw, void* userData, float dt)
     {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
         var game = (Game*)userData;
-        while (ctx->next(ctx, &cursor))
+        while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_rigidbody2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_RIGIDBODY2D);
-            var pose = (Ke.ke_transform2d_component*)Ke.ke_sdk_get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
+            var body = (Ke.ke_rigidbody2d_component*)Ke.ke_sdk_get(NodeCtxBridge.RawTable(ctx), cursor.self, Ke.KE_COMPONENT_NAME_RIGIDBODY2D);
+            var pose = (Ke.ke_transform2d_component*)Ke.ke_sdk_get(NodeCtxBridge.RawTable(ctx), cursor.self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
             bool bounced = ball->LastVelocity.x != 0 && (body->linear_velocity.x > 0) != (ball->LastVelocity.x > 0);
             ball->LastVelocity = body->linear_velocity;
             if (bounced)
@@ -231,18 +240,19 @@ internal static unsafe class Pong
             body->linear_velocity = new Ke.ke_vec2 { x = 0.0f, y = 0.0f };
             ball->LastVelocity = new Ke.ke_vec2 { x = 0.0f, y = 0.0f };
             var goal = new GoalScored { LeftScored = leftScored };
-            Ke.ke_result raised = ctx->raise(ctx, game->GoalScored, &goal, (nuint)sizeof(GoalScored));
+            Ke.ke_result raised = Status(ctx.Raise(game->GoalScored, new ReadOnlySpan<byte>(&goal, sizeof(GoalScored))));
             if (raised != Ke.ke_result.KE_OK) return raised;
         }
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result ScoreboardOn(Ke.ke_node_ctx* ctx, void* userData, float dt)
+    static Ke.ke_result ScoreboardOn(Ke.ke_node_ctx* raw, void* userData, float dt)
     {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
         var game = (Game*)userData;
         byte* digits = stackalloc byte[16];
-        while (ctx->next(ctx, &cursor))
+        while (ctx.Next(out cursor))
         {
             if (cursor.event_type == game->ServeRequested)
             {
@@ -259,13 +269,14 @@ internal static unsafe class Pong
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result MenuUpdate(Ke.ke_node_ctx* ctx, void* userData, float dt)
+    static Ke.ke_result MenuUpdate(Ke.ke_node_ctx* raw, void* userData, float dt)
     {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
-        while (ctx->next(ctx, &cursor))
+        while (ctx.Next(out cursor))
         {
-            if (ctx->pressed_named(ctx, "Launch")) return ctx->change_scene(ctx, MainScene);
-            if (ctx->pressed_named(ctx, "Quit")) ctx->exit(ctx);
+            if (ctx.PressedNamed("Launch")) return Status(ctx.ChangeScene(MainScene));
+            if (ctx.PressedNamed("Quit")) ctx.Exit();
         }
         return Ke.ke_result.KE_OK;
     }
