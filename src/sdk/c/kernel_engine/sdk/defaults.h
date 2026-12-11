@@ -82,6 +82,7 @@ static inline ke_result ke_sdk_default_parts(ke_assembly *a)
 /**
  * Adds the table `[composition]` of the project file of @p host to its assembly, when there is a file. It is the
  * game's last composition, after the templates and the instances it added in code, so what it names wins.
+ * @param host [inout] The host whose assembly receives the composition.
  */
 static inline ke_result ke_sdk_project_compose(ke_sdk_host *host)
 {
@@ -95,10 +96,24 @@ static inline ke_result ke_sdk_project_compose(ke_sdk_host *host)
 }
 
 /**
+ * Destroys what ke_sdk_host_open made, the last made first; a part left unmade is skipped. A zeroed host is left as it is.
+ * @param host [inout] The host ke_sdk_host_open filled.
+ */
+static inline void ke_sdk_host_close(ke_sdk_host *host)
+{
+    if (host->assembly.destroy) host->assembly.destroy(host->assembly.ref);
+    if (host->source.destroy) host->source.destroy(host->source.ref);
+    if (host->configuration.destroy) host->configuration.destroy(host->configuration.ref);
+    if (host->files.destroy) host->files.destroy(host->files.ref);
+}
+
+/**
  * Opens the project directory @p project beside the executable: a file system rooted there, its `Project` loaded
  * into a configuration, the shader directory beside the executable and the project's default font set where the
  * binder, the service and the labels read them, and an assembly with the file system as the external
- * `file_system`. On failure, what was made is left for ke_sdk_host_close.
+ * `file_system`. On failure nothing is left made and @p out is zeroed.
+ * @param project [utf8] The project directory's name beside the executable.
+ * @param out [out] Receives the host.
  */
 static inline ke_result ke_sdk_host_open(const char *project, ke_sdk_host *out)
 {
@@ -119,6 +134,11 @@ static inline ke_result ke_sdk_host_open(const char *project, ke_sdk_host *out)
     if (made == KE_OK) made = c->set_string(c, "labels", "default_font", path);
     if (made == KE_OK) made = ke_assembly_default_create(c, &out->assembly);
     if (made == KE_OK) made = out->assembly.ref->add_external(out->assembly.ref, "file_system", "ke_file_system", out->files.ref);
+    if (made != KE_OK)
+    {
+        ke_sdk_host_close(out);
+        *out = (ke_sdk_host){ 0 };
+    }
     return made;
 }
 
@@ -132,6 +152,7 @@ static inline void ke_sdk_report_failure(void *ctx, ke_assembly_failure failure,
 /**
  * Resolves the composition of @p host, writing each reason it cannot be assembled to stderr, creates every
  * instance once those it waits on are ready, and runs the instance `runner` until it ends.
+ * @param host [inout] The host ke_sdk_host_open filled.
  * @return KE_OK, or the code of the step that failed.
  */
 static inline ke_result ke_sdk_host_run(ke_sdk_host *host)
@@ -144,15 +165,6 @@ static inline ke_result ke_sdk_host_run(ke_sdk_host *host)
     if (made == KE_OK) made = a->get(a, "runner", "ke_runner", &runner);
     if (made == KE_OK) made = ((ke_runner *)runner)->run(runner);
     return made;
-}
-
-/** Destroys what ke_sdk_host_open made, the last made first; a part left unmade is skipped. */
-static inline void ke_sdk_host_close(ke_sdk_host *host)
-{
-    if (host->assembly.destroy) host->assembly.destroy(host->assembly.ref);
-    if (host->source.destroy) host->source.destroy(host->source.ref);
-    if (host->configuration.destroy) host->configuration.destroy(host->configuration.ref);
-    if (host->files.destroy) host->files.destroy(host->files.ref);
 }
 
 #endif

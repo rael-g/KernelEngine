@@ -43,7 +43,7 @@ pub const Configuration = struct {
             .get_string = &struct {
                 fn call(self: ?*c.ke_configuration, a0: ?[*:0]const u8, a1: ?[*:0]const u8, a2: ?[*:0]const u8) callconv(.c) ?[*:0]const u8 {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?[*:0]const u8)));
-                    return T.getString(state, std.mem.span(a0 orelse return std.mem.zeroes(?[*:0]const u8)), std.mem.span(a1 orelse return std.mem.zeroes(?[*:0]const u8)), std.mem.span(a2 orelse return std.mem.zeroes(?[*:0]const u8)));
+                    return T.getString(state, std.mem.span(a0 orelse return std.mem.zeroes(?[*:0]const u8)), std.mem.span(a1 orelse return std.mem.zeroes(?[*:0]const u8)), if (a2) |text| std.mem.span(text) else null);
                 }
             }.call,
             .set_int = &struct {
@@ -92,22 +92,25 @@ pub const Configuration = struct {
         };
     }
 
+    /// The integer stored under section and key.
     pub fn getInt(self: Configuration, section_: [:0]const u8, key: [:0]const u8, fallback: i64) i64 {
         return self.ptr.get_int.?(self.ptr, section_.ptr, key.ptr, fallback);
     }
 
+    /// As get_int, for a double.
     pub fn getDouble(self: Configuration, section_: [:0]const u8, key: [:0]const u8, fallback: f64) f64 {
         return self.ptr.get_double.?(self.ptr, section_.ptr, key.ptr, fallback);
     }
 
+    /// As get_int, for a boolean.
     pub fn getBool(self: Configuration, section_: [:0]const u8, key: [:0]const u8, fallback: bool) bool {
         return self.ptr.get_bool.?(self.ptr, section_.ptr, key.ptr, fallback);
     }
 
     /// Returned pointer is owned by the store and valid until the same key is overwritten or the
     /// store is destroyed. Copy it if you need to retain.
-    pub fn getString(self: Configuration, section_: [:0]const u8, key: [:0]const u8, fallback: [:0]const u8) ?[*:0]const u8 {
-        return self.ptr.get_string.?(self.ptr, section_.ptr, key.ptr, fallback.ptr);
+    pub fn getString(self: Configuration, section_: [:0]const u8, key: [:0]const u8, fallback: ?[:0]const u8) ?[*:0]const u8 {
+        return self.ptr.get_string.?(self.ptr, section_.ptr, key.ptr, if (fallback) |text| text.ptr else null);
     }
 
     /// Stores value under section and key, replacing what the key held. Returns

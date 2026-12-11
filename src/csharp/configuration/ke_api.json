@@ -378,26 +378,30 @@
           "name": "get_int",
           "returns": "int64_t",
           "tags": [],
-          "doc": null,
+          "doc": "The integer stored under section and key.",
           "return_doc": null,
           "params": [
             {
               "name": "section",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The section."
             },
             {
               "name": "key",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The key in it."
             },
             {
               "name": "fallback",
               "type": "int64_t",
               "tags": [],
-              "doc": null
+              "doc": "What is returned when the key holds no integer."
             }
           ],
           "receiver": "struct ke_configuration *"
@@ -406,26 +410,30 @@
           "name": "get_double",
           "returns": "double",
           "tags": [],
-          "doc": null,
+          "doc": "As get_int, for a double.",
           "return_doc": null,
           "params": [
             {
               "name": "section",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The section."
             },
             {
               "name": "key",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The key in it."
             },
             {
               "name": "fallback",
               "type": "double",
               "tags": [],
-              "doc": null
+              "doc": "What is returned when the key holds no double."
             }
           ],
           "receiver": "struct ke_configuration *"
@@ -434,26 +442,30 @@
           "name": "get_bool",
           "returns": "_Bool",
           "tags": [],
-          "doc": null,
+          "doc": "As get_int, for a boolean.",
           "return_doc": null,
           "params": [
             {
               "name": "section",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The section."
             },
             {
               "name": "key",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The key in it."
             },
             {
               "name": "fallback",
               "type": "_Bool",
               "tags": [],
-              "doc": null
+              "doc": "What is returned when the key holds no boolean."
             }
           ],
           "receiver": "struct ke_configuration *"
@@ -463,26 +475,37 @@
           "returns": "const char *",
           "tags": [],
           "doc": "Returned pointer is owned by the store and valid until the same key is overwritten or the store is destroyed. Copy it if you need to retain.",
-          "return_doc": null,
+          "return_doc": "The stored string, or fallback.",
           "params": [
             {
               "name": "section",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The section."
             },
             {
               "name": "key",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The key in it."
             },
             {
               "name": "fallback",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8",
+                "optional"
+              ],
+              "doc": "What is returned when the key holds no string."
             }
+          ],
+          "return_tags": [
+            "utf8",
+            "borrowed"
           ],
           "receiver": "struct ke_configuration *"
         },
@@ -496,14 +519,18 @@
             {
               "name": "section",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The section."
             },
             {
               "name": "key",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The key in it."
             },
             {
               "name": "value",
@@ -524,14 +551,18 @@
             {
               "name": "section",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The section."
             },
             {
               "name": "key",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The key in it."
             },
             {
               "name": "value",
@@ -552,14 +583,18 @@
             {
               "name": "section",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The section."
             },
             {
               "name": "key",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The key in it."
             },
             {
               "name": "value",
@@ -580,20 +615,26 @@
             {
               "name": "section",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The section."
             },
             {
               "name": "key",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The key in it."
             },
             {
               "name": "value",
               "type": "const char *",
-              "tags": [],
-              "doc": null
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The string to store."
             }
           ],
           "receiver": "struct ke_configuration *"

@@ -1,0 +1,5 @@
+ke_sdk_project_compose.host ann.inout
+ke_sdk_host_open.project ann.text
+ke_sdk_host_open.out ann.out
+ke_sdk_host_run.host ann.inout
+ke_sdk_host_close.host ann.inout

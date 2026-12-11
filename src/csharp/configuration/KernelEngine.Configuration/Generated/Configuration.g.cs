@@ -131,7 +131,10 @@ public unsafe partial class Configuration : IDisposable, INativeConfiguration, I
         _owner = null;
     }
 
-
+    /// <summary>The integer stored under section and key.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
+    /// <param name="fallback">What is returned when the key holds no integer.</param>
     public long GetInt(string section, string key, long fallback)
     {
         var sectionText = section ?? "";
@@ -151,7 +154,10 @@ public unsafe partial class Configuration : IDisposable, INativeConfiguration, I
         }
     }
 
-
+    /// <summary>As get_int, for a double.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
+    /// <param name="fallback">What is returned when the key holds no double.</param>
     public double GetDouble(string section, string key, double fallback)
     {
         var sectionText = section ?? "";
@@ -171,7 +177,10 @@ public unsafe partial class Configuration : IDisposable, INativeConfiguration, I
         }
     }
 
-
+    /// <summary>As get_int, for a boolean.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
+    /// <param name="fallback">What is returned when the key holds no boolean.</param>
     public bool GetBool(string section, string key, bool fallback)
     {
         var sectionText = section ?? "";
@@ -192,6 +201,10 @@ public unsafe partial class Configuration : IDisposable, INativeConfiguration, I
     }
 
     /// <summary>Returned pointer is owned by the store and valid until the same key is overwritten or the store is destroyed. Copy it if you need to retain.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
+    /// <param name="fallback">What is returned when the key holds no string.</param>
+    /// <returns>The stored string, or fallback.</returns>
     public string GetString(string section, string key, string fallback)
     {
         var sectionText = section ?? "";
@@ -219,6 +232,8 @@ public unsafe partial class Configuration : IDisposable, INativeConfiguration, I
     }
 
     /// <summary>Stores value under section and key, replacing what the key held. Returns KE_RESULT_INVALID_ARGUMENT for a null section or key and KE_RESULT_OUT_OF_MEMORY when the entry cannot be stored; the store is then unchanged.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     public void SetInt(string section, string key, long @value)
     {
@@ -240,6 +255,8 @@ public unsafe partial class Configuration : IDisposable, INativeConfiguration, I
     }
 
     /// <summary>As set_int, for a double.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     public void SetDouble(string section, string key, double @value)
     {
@@ -261,6 +278,8 @@ public unsafe partial class Configuration : IDisposable, INativeConfiguration, I
     }
 
     /// <summary>As set_int, for a boolean.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     public void SetBool(string section, string key, bool @value)
     {
@@ -282,6 +301,9 @@ public unsafe partial class Configuration : IDisposable, INativeConfiguration, I
     }
 
     /// <summary>As set_int, for a string, copied; a null value is also an invalid argument.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
+    /// <param name="@value">The string to store.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     public void SetString(string section, string key, string @value)
     {

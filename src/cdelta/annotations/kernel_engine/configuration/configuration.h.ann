@@ -7,8 +7,10 @@ ke_configuration.get_double.section ann.text
 ke_configuration.get_double.key ann.text
 ke_configuration.get_bool.section ann.text
 ke_configuration.get_bool.key ann.text
+ke_configuration.get_string ann.text ann.borrowed(scope: owner)
 ke_configuration.get_string.section ann.text
 ke_configuration.get_string.key ann.text
+ke_configuration.get_string.fallback ann.text ann.optional
 ke_configuration.set_int.section ann.text
 ke_configuration.set_int.key ann.text
 ke_configuration.set_double.section ann.text
@@ -17,8 +19,6 @@ ke_configuration.set_bool.section ann.text
 ke_configuration.set_bool.key ann.text
 ke_configuration.set_string.section ann.text
 ke_configuration.set_string.key ann.text
-ke_configuration.get_string ann.text
-ke_configuration.get_string.fallback ann.text ann.optional
 ke_configuration.set_string.value ann.text
 ke_configuration.section.section ann.text
 ke_configuration.for_each_child.section ann.text

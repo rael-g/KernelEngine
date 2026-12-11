@@ -17,21 +17,46 @@ public delegate void ConfigurationChild(string name);
 /// <summary>The configuration contract game code depends on, so a caller names a capability rather than the <see cref="Configuration"/> that carries it.</summary>
 public interface IConfiguration : IDisposable
 {
+    /// <summary>The integer stored under section and key.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
+    /// <param name="fallback">What is returned when the key holds no integer.</param>
     long GetInt(string section, string key, long fallback);
+    /// <summary>As get_int, for a double.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
+    /// <param name="fallback">What is returned when the key holds no double.</param>
     double GetDouble(string section, string key, double fallback);
+    /// <summary>As get_int, for a boolean.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
+    /// <param name="fallback">What is returned when the key holds no boolean.</param>
     bool GetBool(string section, string key, bool fallback);
     /// <summary>Returned pointer is owned by the store and valid until the same key is overwritten or the store is destroyed. Copy it if you need to retain.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
+    /// <param name="fallback">What is returned when the key holds no string.</param>
+    /// <returns>The stored string, or fallback.</returns>
     string GetString(string section, string key, string fallback);
     /// <summary>Stores value under section and key, replacing what the key held. Returns KE_RESULT_INVALID_ARGUMENT for a null section or key and KE_RESULT_OUT_OF_MEMORY when the entry cannot be stored; the store is then unchanged.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void SetInt(string section, string key, long @value);
     /// <summary>As set_int, for a double.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void SetDouble(string section, string key, double @value);
     /// <summary>As set_int, for a boolean.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void SetBool(string section, string key, bool @value);
     /// <summary>As set_int, for a string, copied; a null value is also an invalid argument.</summary>
+    /// <param name="section">The section.</param>
+    /// <param name="key">The key in it.</param>
+    /// <param name="@value">The string to store.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void SetString(string section, string key, string @value);
     /// <summary>The keys directly in section as the settings a part is created with. Each read looks the store up at the time it is made; keys of sections under section are not included.</summary>
