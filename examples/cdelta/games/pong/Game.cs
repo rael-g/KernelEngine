@@ -17,7 +17,7 @@ internal struct ScoreChanged
     public int Right;
 }
 
-internal unsafe struct Match
+public unsafe struct Match
 {
     public fixed byte ScoreSound[Ke.KE_SOUND_MAX_PATH];
     public float ScoreVolume;
