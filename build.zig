@@ -1079,6 +1079,34 @@ pub fn build(b: *std.Build) void {
             cdelta_headless_run.step.dependOn(f);
         }
         ctx.test_step.dependOn(&cdelta_headless_run.step);
+
+        const cdelta_breakout_dir = b.pathJoin(&.{ root, "examples/cdelta/games/breakout" });
+        const cdelta_breakout_scenes = b.pathJoin(&.{ root, "examples/c/breakout/scenes" });
+        const cdelta_breakout = ctx.cdelta("cdelta_breakout", "examples/cdelta/games/breakout/Breakout.csproj");
+        cdelta_step.dependOn(&cdelta_breakout.step);
+        const cdelta_breakout_files = [_]*std.Build.Step{
+            &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ cdelta_breakout_dir, "Project" }) }, "bin/cdelta_breakout_project/Project").step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = cdelta_breakout_scenes }, .install_dir = .bin, .install_subdir = "cdelta_breakout_project/scenes" }).step,
+            &b.addInstallFile(b.dependency("liberation_fonts", .{}).path("LiberationSans-Regular.ttf"), "bin/cdelta_breakout_project/assets/fonts/LiberationSans-Regular.ttf").step,
+        };
+        for (cdelta_breakout_files) |f| b.getInstallStep().dependOn(f);
+
+        const cdelta_breakout_headless_dir = b.pathJoin(&.{ root, "tests/integration/cdelta/breakout_headless" });
+        const cdelta_breakout_headless = ctx.cdelta("cdelta_breakout_headless", "tests/integration/cdelta/breakout_headless/BreakoutHeadless.csproj");
+        cdelta_breakout_headless.step.dependOn(&cdelta_breakout.step);
+        cdelta_step.dependOn(&cdelta_breakout_headless.step);
+        const cdelta_breakout_headless_files = [_]*std.Build.Step{
+            &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ cdelta_breakout_headless_dir, "Project" }) }, "bin/cdelta_breakout_headless_project/Project").step,
+            &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = cdelta_breakout_scenes }, .install_dir = .bin, .install_subdir = "cdelta_breakout_headless_project/scenes" }).step,
+        };
+        const cdelta_breakout_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("cdelta_breakout_headless{s}", .{ctx.exe_suffix}))});
+        cdelta_breakout_headless_run.expectExitCode(0);
+        cdelta_breakout_headless_run.step.dependOn(&cdelta_breakout_headless.step);
+        for (cdelta_breakout_headless_files) |f| {
+            b.getInstallStep().dependOn(f);
+            cdelta_breakout_headless_run.step.dependOn(f);
+        }
+        ctx.test_step.dependOn(&cdelta_breakout_headless_run.step);
     }
     b.getInstallStep().dependOn(cdelta_step);
     const all_examples = [_]*std.Build.Step.InstallArtifact{

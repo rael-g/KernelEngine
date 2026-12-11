@@ -1,0 +1,31 @@
+[window]
+width = 960
+height = 540
+title = "KernelEngine — Breakout (CΔ)"
+fullscreen = false
+
+[target]
+present_mode = "fifo"
+
+[physics]
+gravity_x = 0.0
+gravity_y = 0.0
+
+[frame]
+clear_color = [0.04, 0.04, 0.08, 1.0]
+
+[scene_files]
+first_scene = "res://scenes/Menu.scene.toml"
+
+[actions.map.Breakout.action.PaddleMove]
+type = "Axis1D"
+bindings = [
+    { kind = "key_pair", negative = "Left", positive = "Right" },
+    { kind = "key_pair", negative = "A", positive = "D" },
+]
+
+[actions.map.Breakout.action.Launch]
+bindings = [{ kind = "key", key = "Space" }]
+
+[actions.map.Breakout.action.Quit]
+bindings = [{ kind = "key", key = "Escape" }]
