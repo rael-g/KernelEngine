@@ -1,6 +1,10 @@
-ke_body2d_component.gravity_scale ann.default(value: 1)
-ke_collider2d_component.radius ann.default(value: 0.5)
-ke_collider2d_component.density ann.default(value: 1)
-ke_collider2d_component.friction ann.default(value: 0.3)
-ke_collider2d_component.layer ann.default(value: 1)
-ke_collider2d_component.mask ann.default(value: 4294967295)
+ke_static_body2d_component.shapes ann.text
+ke_static_body2d_component.collision_layer ann.default(value: 1)
+ke_static_body2d_component.collision_mask ann.default(value: 4294967295)
+ke_rigidbody2d_component.shapes ann.text
+ke_rigidbody2d_component.collision_layer ann.default(value: 1)
+ke_rigidbody2d_component.collision_mask ann.default(value: 4294967295)
+ke_rigidbody2d_component.gravity_scale ann.default(value: 1)
+ke_kinematic_body2d_component.shapes ann.text
+ke_kinematic_body2d_component.collision_layer ann.default(value: 1)
+ke_kinematic_body2d_component.collision_mask ann.default(value: 4294967295)

@@ -179,6 +179,43 @@
           "doc": "Driven by forces, collisions, gravity."
         }
       ]
+    },
+    {
+      "name": "ke_shape_kind_2d",
+      "doc": "The shapes a set holds.",
+      "values": [
+        {
+          "name": "KE_SHAPE_KIND_2D_BOX",
+          "value": 0,
+          "doc": "Box, sized by half_extents."
+        },
+        {
+          "name": "KE_SHAPE_KIND_2D_CIRCLE",
+          "value": 1,
+          "doc": "Circle, sized by radius."
+        }
+      ]
+    },
+    {
+      "name": "ke_contact_kind_2d",
+      "doc": null,
+      "values": [
+        {
+          "name": "KE_CONTACT_KIND_2D_BEGIN",
+          "value": 0,
+          "doc": "Two shapes started touching."
+        },
+        {
+          "name": "KE_CONTACT_KIND_2D_END",
+          "value": 1,
+          "doc": "Two shapes stopped touching."
+        },
+        {
+          "name": "KE_CONTACT_KIND_2D_IMPACT",
+          "value": 2,
+          "doc": "Reported once for a contact that begins, when the bodies were closing along the normal, before the step, faster than the world\u0027s hit threshold."
+        }
+      ]
     }
   ],
   "structs": [
@@ -377,6 +414,111 @@
       ]
     },
     {
+      "name": "ke_shape_set_2d",
+      "doc": "Opaque handle to an immutable shape set owned by a ke_physics_2d instance. 0 is reserved as \u0022invalid\u0022.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "bits",
+          "type": "uint32_t",
+          "tags": [],
+          "doc": null
+        }
+      ]
+    },
+    {
+      "name": "ke_shape_desc_2d",
+      "doc": "One shape of a set: its kind and size, where it sits against the body origin, and its surface and mass.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "kind",
+          "type": "ke_shape_kind_2d",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "half_extents",
+          "type": "ke_vec2",
+          "tags": [],
+          "doc": "Half-width and half-height. Read for a box."
+        },
+        {
+          "name": "radius",
+          "type": "float",
+          "tags": [],
+          "doc": "Read for a circle."
+        },
+        {
+          "name": "offset",
+          "type": "ke_vec2",
+          "tags": [],
+          "doc": "Where the shape\u0027s center sits from the body origin."
+        },
+        {
+          "name": "angle",
+          "type": "float",
+          "tags": [],
+          "doc": "Radians, CCW positive, about the offset center."
+        },
+        {
+          "name": "friction",
+          "type": "float",
+          "tags": [],
+          "doc": "Coulomb friction against other shapes. 0 is frictionless."
+        },
+        {
+          "name": "bounciness",
+          "type": "float",
+          "tags": [],
+          "doc": "Bounciness. 0 absorbs the impact, 1 returns all of it."
+        },
+        {
+          "name": "density",
+          "type": "float",
+          "tags": [],
+          "doc": "Mass per unit area. Drives the body\u0027s mass and inertia."
+        }
+      ]
+    },
+    {
+      "name": "ke_contact_event_2d",
+      "doc": "One contact of a step between two bodies. The normal points from body_a to body_b.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "kind",
+          "type": "ke_contact_kind_2d",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "body_a",
+          "type": "ke_body_2d",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "body_b",
+          "type": "ke_body_2d",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "normal",
+          "type": "ke_vec2",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "approach_speed",
+          "type": "float",
+          "tags": [],
+          "doc": "Meters per second, the speed the bodies approached along the normal before the step. Meaningful on an impact, zero otherwise."
+        }
+      ]
+    },
+    {
       "name": "ke_body_state_2d",
       "doc": "Snapshot of a body\u0027s pose \u002B motion at a point in time. Position is the body\u0027s local origin in world space; angle is in radians.",
       "tags": [],
@@ -513,71 +655,109 @@
           "receiver": "struct ke_physics_2d *"
         },
         {
-          "name": "add_box_fixture",
+          "name": "create_shape_set",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Attaches a box fixture, sized by its half-extents and placed at the given offset from the body origin.",
-          "return_doc": "KE_OK, or KE_RESULT_NOT_FOUND for a body that does not exist.",
+          "doc": "Creates an immutable shape set under a name, with one reference held by the caller.",
+          "return_doc": "KE_OK, KE_RESULT_INVALID_ARGUMENT for a null name, shapes or out_set, no shape, or a shape with a size that is not finite and positive, KE_RESULT_ALREADY_EXISTS for a name a live set holds, or KE_RESULT_OUT_OF_MEMORY.",
           "params": [
             {
-              "name": "body",
-              "type": "ke_body_2d",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "half_extents",
-              "type": "ke_vec2",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "offset",
-              "type": "ke_vec2",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "offset_angle",
-              "type": "float",
-              "tags": [],
-              "doc": "Radians, CCW positive, about the offset center."
-            },
-            {
-              "name": "density",
-              "type": "float",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "friction",
-              "type": "float",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "restitution",
-              "type": "float",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "filter",
-              "type": "const ke_collision_filter_2d *",
+              "name": "name",
+              "type": "const char *",
               "tags": [
-                "optional"
+                "utf8"
               ],
-              "doc": "Layers the fixture occupies and tests against. NULL leaves it colliding with everything."
+              "doc": "The set\u0027s name, unique among live sets."
+            },
+            {
+              "name": "shapes",
+              "type": "const ke_shape_desc_2d *",
+              "tags": [
+                "array_of:count"
+              ],
+              "doc": "The shapes of the set, copied."
+            },
+            {
+              "name": "count",
+              "type": "uint32_t",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "out_set",
+              "type": "ke_shape_set_2d *",
+              "tags": [
+                "out"
+              ],
+              "doc": "Receives the set; KE_SHAPE_SET_2D_INVALID on failure."
             }
           ],
           "receiver": "struct ke_physics_2d *"
         },
         {
-          "name": "add_circle_fixture",
+          "name": "find_shape_set",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Attaches a circle fixture at the given offset from the body origin.",
-          "return_doc": "KE_OK, or KE_RESULT_NOT_FOUND for a body that does not exist.",
+          "doc": "Finds a live shape set by name, without taking a reference.",
+          "return_doc": "KE_OK, KE_RESULT_INVALID_ARGUMENT for a null name or out_set, or KE_RESULT_NOT_FOUND.",
+          "params": [
+            {
+              "name": "name",
+              "type": "const char *",
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The set\u0027s name."
+            },
+            {
+              "name": "out_set",
+              "type": "ke_shape_set_2d *",
+              "tags": [
+                "out"
+              ],
+              "doc": "Receives the set; KE_SHAPE_SET_2D_INVALID when none has the name."
+            }
+          ],
+          "receiver": "struct ke_physics_2d *"
+        },
+        {
+          "name": "retain_shape_set",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Takes one more reference to the set.",
+          "return_doc": "KE_OK, or KE_RESULT_NOT_FOUND for a set that does not exist.",
+          "params": [
+            {
+              "name": "set",
+              "type": "ke_shape_set_2d",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_physics_2d *"
+        },
+        {
+          "name": "release_shape_set",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Gives up one reference to the set; the last one destroys it and frees its name. A body that was given the set keeps its fixtures.",
+          "return_doc": "KE_OK, or KE_RESULT_NOT_FOUND for a set that does not exist.",
+          "params": [
+            {
+              "name": "set",
+              "type": "ke_shape_set_2d",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_physics_2d *"
+        },
+        {
+          "name": "add_shape_set",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Attaches every shape of the set to the body, each placed at its own offset.",
+          "return_doc": "KE_OK, or KE_RESULT_NOT_FOUND for a body or a set that does not exist.",
           "params": [
             {
               "name": "body",
@@ -586,42 +766,105 @@
               "doc": null
             },
             {
-              "name": "radius",
-              "type": "float",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "offset",
-              "type": "ke_vec2",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "density",
-              "type": "float",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "friction",
-              "type": "float",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "restitution",
-              "type": "float",
+              "name": "set",
+              "type": "ke_shape_set_2d",
               "tags": [],
               "doc": null
             },
             {
               "name": "filter",
-              "type": "const ke_collision_filter_2d *",
+              "type": "ke_collision_filter_2d",
+              "tags": [],
+              "doc": "Layers the fixtures occupy and test against."
+            },
+            {
+              "name": "contact_events",
+              "type": "bool",
+              "tags": [],
+              "doc": "Whether contacts of these fixtures are reported by \u0060contacts\u0060; a contact is reported when either of its two sides opted in."
+            }
+          ],
+          "receiver": "struct ke_physics_2d *"
+        },
+        {
+          "name": "set_body_damping",
+          "returns": "void",
+          "tags": [],
+          "doc": "Sets how fast a body\u0027s motion dies out on its own, linear and angular, in 1/s. Bodies start with none.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "body",
+              "type": "ke_body_2d",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "linear",
+              "type": "float",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "angular",
+              "type": "float",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_physics_2d *"
+        },
+        {
+          "name": "set_body_continuous",
+          "returns": "void",
+          "tags": [],
+          "doc": "Turns continuous collision detection on or off for the body, so it does not tunnel through thin shapes at speed. Bodies start with it off.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "body",
+              "type": "ke_body_2d",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "continuous",
+              "type": "bool",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_physics_2d *"
+        },
+        {
+          "name": "contacts",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Reads the contacts the last step produced, begin, end and impact, in the order they were found. They stay valid until the next step; reading does not consume them.",
+          "return_doc": "KE_OK, KE_RESULT_INVALID_ARGUMENT for a null out_count, or KE_RESULT_OUT_OF_MEMORY when capacity is short, nothing written.",
+          "params": [
+            {
+              "name": "out_events",
+              "type": "ke_contact_event_2d *",
               "tags": [
-                "optional"
+                "out",
+                "array_of:capacity"
               ],
-              "doc": "Layers the fixture occupies and tests against. NULL leaves it colliding with everything."
+              "doc": "Receives the contacts; may be NULL when capacity is zero."
+            },
+            {
+              "name": "capacity",
+              "type": "uint32_t",
+              "tags": [],
+              "doc": "Maximum number of contacts to write."
+            },
+            {
+              "name": "out_count",
+              "type": "uint32_t *",
+              "tags": [
+                "out"
+              ],
+              "doc": "Receives the number written, or the number needed when capacity is short."
             }
           ],
           "receiver": "struct ke_physics_2d *"
@@ -804,6 +1047,16 @@
     {
       "name": "KE_BODY_2D_INVALID",
       "type": "ke_body_2d",
+      "fields": [
+        {
+          "name": "bits",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "name": "KE_SHAPE_SET_2D_INVALID",
+      "type": "ke_shape_set_2d",
       "fields": [
         {
           "name": "bits",

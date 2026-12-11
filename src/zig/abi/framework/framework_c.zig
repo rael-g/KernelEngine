@@ -158,8 +158,10 @@ pub const ke_node_ctx = extern struct {
     /// Points the scene slot nearest above the current node at the scene file path; the slot
     /// replaces its children on its next update.
     change_scene: ?*const fn (?*ke_node_ctx, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,
-    /// Records data as an event of type event, delivered to the on handlers of the PostUpdate of
-    /// this tick that run after it is applied, and gone at the next PreUpdate.
+    /// Records data as an event of type event. Every `on` handler of a type listing it receives it
+    /// exactly once, in the first PostUpdate after the run that raised it, whichever behaviour
+    /// raised it and whatever the order of the handlers inside a run; an event raised by an `on`
+    /// handler reaches every `on` in the next PostUpdate. It is gone once every handler has read it.
     raise: ?*const fn (?*ke_node_ctx, ke_component_id, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
     /// Asks the runtime for the program to end; the host stops once it reads the request.
     exit: ?*const fn (?*ke_node_ctx) callconv(.c) void = null,
@@ -173,6 +175,9 @@ pub const ke_node_ctx = extern struct {
     find_type: ?*const fn (?*ke_node_ctx, ?[*:0]const u8, ?*ke_component_id) callconv(.c) abi_result.c.ke_result = null,
     /// The id of the component registered under name, as the node types' find_component answers it.
     find_component: ?*const fn (?*ke_node_ctx, ?[*:0]const u8, ?*ke_component_id) callconv(.c) abi_result.c.ke_result = null,
+    /// Records data as an event of type event addressed to node: only that node is paired with it by
+    /// an `on` behaviour. Delivered and gone as `raise` says.
+    raise_to: ?*const fn (?*ke_node_ctx, ke_component_id, ke_entity, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
 };
 
 /// Node types and the events between them: each behaviour of a registered type runs as a system
@@ -199,6 +204,11 @@ pub const ke_node_types = extern struct {
     initial: ?*const fn (?*ke_node_types, ke_component_id, ke_component_id) callconv(.c) ?*const anyopaque = null,
     /// Whether a node of type carries component: its fields or one its type names in `with`.
     carries: ?*const fn (?*ke_node_types, ke_component_id, ke_component_id) callconv(.c) bool = null,
+    /// Whether the type of node lists event among the events its `on` handles.
+    handles: ?*const fn (?*ke_node_types, ke_entity, ke_component_id) callconv(.c) bool = null,
+    /// Records data as an event of type event into commands, for a system that is not a behaviour;
+    /// delivered as `ke_node_ctx.raise_to` says.
+    raise: ?*const fn (?*ke_node_types, ?*abi_ecs.c.ke_ecs_commands, ke_component_id, ke_entity, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
 };
 
 pub const ke_node_types_handle = extern struct {

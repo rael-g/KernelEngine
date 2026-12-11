@@ -1,21 +1,22 @@
 using System.Numerics;
 
+using global::KernelEngine.Ecs;
+
 namespace KernelEngine.Physics;
 
-public partial struct Collider2DComponent
+public partial struct ShapeDesc2d
 {
     public ShapeKind2d Kind;
     public System.Numerics.Vector2 HalfExtents;
 
     public float Radius;
+    public System.Numerics.Vector2 Offset;
 
-    public float Density;
+    public float Angle;
 
     public float Friction;
 
-    public float Restitution;
-    public uint Layer;
-    public uint Mask;
+    public float Bounciness;
 
-    public bool Attached;
+    public float Density;
 }

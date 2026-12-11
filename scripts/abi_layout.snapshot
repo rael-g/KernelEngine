@@ -604,6 +604,23 @@ ke_body_2d size=4 align=4
 ke_collision_filter_2d size=8 align=4
   layer 0
   mask 4
+ke_shape_set_2d size=4 align=4
+  bits 0
+ke_shape_desc_2d size=40 align=4
+  kind 0
+  half_extents 4
+  radius 12
+  offset 16
+  angle 24
+  friction 28
+  bounciness 32
+  density 36
+ke_contact_event_2d size=24 align=4
+  kind 0
+  body_a 4
+  body_b 8
+  normal 12
+  approach_speed 20
 ke_body_state_2d size=24 align=4
   x 0
   y 4
@@ -611,43 +628,61 @@ ke_body_state_2d size=24 align=4
   velocity_x 12
   velocity_y 16
   angular_velocity 20
-ke_physics_2d size=104 align=8
+ke_physics_2d size=152 align=8
   handle 0
   set_gravity 8
   step 16
   create_body 24
   destroy_body 32
-  add_box_fixture 40
-  add_circle_fixture 48
-  get_body_state 56
-  set_body_position 64
-  set_body_velocity 72
-  apply_impulse 80
-  set_body_fixed_rotation 88
-  set_body_gravity_scale 96
+  create_shape_set 40
+  find_shape_set 48
+  retain_shape_set 56
+  release_shape_set 64
+  add_shape_set 72
+  set_body_damping 80
+  set_body_continuous 88
+  contacts 96
+  get_body_state 104
+  set_body_position 112
+  set_body_velocity 120
+  apply_impulse 128
+  set_body_fixed_rotation 136
+  set_body_gravity_scale 144
 ke_physics_2d_handle size=16 align=8
   ref 0
   destroy 8
 
 [physics_components]
-ke_body2d_component size=36 align=4
-  type 0
-  velocity 4
-  impulse 12
-  angular_velocity 20
-  gravity_scale 24
-  fixed_rotation 28
-  body 32
-ke_collider2d_component size=40 align=4
-  kind 0
-  half_extents 4
-  radius 12
-  density 16
-  friction 20
-  restitution 24
-  layer 28
-  mask 32
-  attached 36
+ke_static_body2d_component size=72 align=4
+  shapes 0
+  collision_layer 64
+  collision_mask 68
+ke_rigidbody2d_component size=112 align=4
+  shapes 0
+  collision_layer 64
+  collision_mask 68
+  linear_velocity 72
+  angular_velocity 80
+  impulse 84
+  gravity_scale 92
+  linear_damping 96
+  angular_damping 100
+  freeze_rotation 104
+  collision_detection 108
+ke_kinematic_body2d_component size=84 align=4
+  shapes 0
+  collision_layer 64
+  collision_mask 68
+  linear_velocity 72
+  angular_velocity 80
+ke_collision2d size=24 align=8
+  other 0
+  normal 8
+  relative_velocity 16
+ke_body2d_runtime_component size=12 align=4
+  body 0
+  set 4
+  attached 8
 
 [audio_components]
 ke_sound_component size=280 align=4
@@ -1025,7 +1060,7 @@ ke_node_type_desc size=136 align=8
   event_count 112
   on 120
   user_data 128
-ke_node_ctx size=168 align=8
+ke_node_ctx size=176 align=8
   handle 0
   commands 8
   next 16
@@ -1047,7 +1082,8 @@ ke_node_ctx size=168 align=8
   axis_named 144
   find_type 152
   find_component 160
-ke_node_types size=64 align=8
+  raise_to 168
+ke_node_types size=80 align=8
   handle 0
   register_type 8
   register_event 16
@@ -1056,6 +1092,8 @@ ke_node_types size=64 align=8
   find_component 40
   initial 48
   carries 56
+  handles 64
+  raise 72
 ke_node_types_handle size=16 align=8
   ref 0
   destroy 8

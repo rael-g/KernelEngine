@@ -6,7 +6,6 @@ const abi_logger = @import("logger");
 const abi_part = @import("part");
 const abi_physics = @import("physics");
 const abi_result = @import("result");
-const abi_scene_tree = @import("scene_tree");
 const abi_schedule = @import("schedule");
 
 /// The ABI as the headers declare it.
@@ -16,12 +15,12 @@ pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
-/// Creates the module that creates, steps and syncs 2D bodies: it registers its two systems in
-/// fixed_post_update_set of fixed_post_update. Destroying the module unregisters them and
-/// destroys the bodies it created.
-pub fn physicsBody2dCreate(ecs: ?*abi_ecs.c.ke_ecs, physics: ?*abi_physics.c.ke_physics_2d, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, fixed_post_update: ?*abi_schedule.c.ke_schedule, fixed_post_update_set: c.ke_schedule_set_id) Error!abi_part.c.ke_owner {
+/// Creates the module that creates, steps and syncs 2D bodies: it registers its system in
+/// fixed_post_update_set of fixed_post_update. Destroying the module unregisters it and destroys
+/// the bodies it created.
+pub fn physicsBody2dCreate(ecs: ?*abi_ecs.c.ke_ecs, physics: ?*abi_physics.c.ke_physics_2d, types: ?*abi_framework.c.ke_node_types, fixed_post_update: ?*abi_schedule.c.ke_schedule, fixed_post_update_set: c.ke_schedule_set_id) Error!abi_part.c.ke_owner {
     var written: abi_part.c.ke_owner = undefined;
-    try checkResult(c.ke_physics_body2d_create(ecs, physics, scene_tree, fixed_post_update, fixed_post_update_set, &written));
+    try checkResult(c.ke_physics_body2d_create(ecs, physics, types, fixed_post_update, fixed_post_update_set, &written));
     return written;
 }
 
@@ -32,8 +31,8 @@ pub fn physicsBody2dSetLogCallback(callback: c.ke_log_callback, ctx: ?*anyopaque
 }
 
 /// Gives the parts ke_physics_body2d contains: `physics_body2d`, providing nothing, with the
-/// slots `ecs`, `physics`, `scene_tree` and `fixed_post_update`, the ke_schedule_set its systems
-/// join.
+/// slots `ecs`, `physics`, `types` and `fixed_post_update`, the ke_schedule_set its system
+/// joins.
 pub fn physicsBody2dParts(out_count: ?*usize) ?*const abi_part.c.ke_part {
     return c.ke_physics_body2d_parts(out_count);
 }

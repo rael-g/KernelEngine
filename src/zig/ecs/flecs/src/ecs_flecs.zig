@@ -790,7 +790,7 @@ fn componentRemove(self_in: ?*abi_ecs.c.ke_ecs, entity: abi_ecs.c.ke_entity, com
 }
 
 /// Slot `component_get`. The bytes of a component for a living entity that holds it, otherwise
-/// null.
+/// null; for a tag it holds, an address with no bytes to read.
 fn componentGet(self_in: ?*abi_ecs.c.ke_ecs, entity: abi_ecs.c.ke_entity, component: abi_ecs.c.ke_component_id) callconv(.c) ?*anyopaque {
     const self = self_in orelse return null;
     if (self.handle == null or entity == 0 or component == 0) return null;
@@ -798,8 +798,10 @@ fn componentGet(self_in: ?*abi_ecs.c.ke_ecs, entity: abi_ecs.c.ke_entity, compon
     if (!c.ecs_is_alive(s.world, @intCast(entity))) return null;
     const id = idOf(s, component);
     if (id == 0 or !c.ecs_has_id(s.world, @intCast(entity), id)) return null;
-    return @constCast(c.ecs_get_id(s.world, @intCast(entity), id));
+    return @constCast(c.ecs_get_id(s.world, @intCast(entity), id) orelse @as(*const anyopaque, &tag_storage));
 }
+
+const tag_storage: u8 = 0;
 
 /// Slot `component_size`. The byte size flecs holds for a component id, zero for an unknown id or
 /// a tag.
@@ -1633,6 +1635,17 @@ test "a tag registered with size zero is found by lookup with size zero" {
     try testing.expect(handle.ref.?.component_lookup.?(handle.ref, "node.paddle", &meta));
     try testing.expectEqual(cid, meta.cid);
     try testing.expectEqual(@as(usize, 0), meta.size);
+}
+
+test "component_get answers an address for a tag the entity holds and null for one it does not" {
+    const handle = try made();
+    defer handle.destroy.?(handle.ref);
+    const tag = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "held_tag", .size = 0, .alignment = 0, .fields = null, .field_count = 0 });
+    const holder = try spawn(handle);
+    const other = try spawn(handle);
+    _ = try attach(handle, holder, tag);
+    try testing.expect(handle.ref.?.component_get.?(handle.ref, holder, tag) != null);
+    try testing.expect(handle.ref.?.component_get.?(handle.ref, other, tag) == null);
 }
 
 test "an entity that was never registered as a component is not found by lookup" {

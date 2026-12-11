@@ -18,6 +18,19 @@ pub const BodyType2d = enum(c.ke_body_type_2d) {
     _,
 };
 
+pub const ShapeKind2d = enum(c.ke_shape_kind_2d) {
+    box = 0,
+    circle = 1,
+    _,
+};
+
+pub const ContactKind2d = enum(c.ke_contact_kind_2d) {
+    begin = 0,
+    end = 1,
+    impact = 2,
+    _,
+};
+
 pub const Physics2d = struct {
     ptr: *c.ke_physics_2d,
     owner: ?c.ke_physics_2d_handle = null,
@@ -55,17 +68,59 @@ pub const Physics2d = struct {
                     return T.destroyBody(state, a0);
                 }
             }.call,
-            .add_box_fixture = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: abi_math.c.ke_vec2, a2: abi_math.c.ke_vec2, a3: f32, a4: f32, a5: f32, a6: f32, a7: ?*const c.ke_collision_filter_2d) callconv(.c) abi_result.c.ke_result {
+            .create_shape_set = &struct {
+                fn call(self: ?*c.ke_physics_2d, a0: ?[*:0]const u8, a1: ?[*]const c.ke_shape_desc_2d, a2: u32, a3: ?*c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    T.addBoxFixture(state, a0, a1, a2, a3, a4, a5, a6, a7) catch |failure| return resultOf(failure);
+                    const value = T.createShapeSet(state, std.mem.span(a0 orelse return resultOf(error.Failed)), if (a1) |items| items[0..a2] else &.{}) catch |failure| return resultOf(failure);
+                    (a3 orelse return resultOf(error.Failed)).* = value;
                     return abi_result.c.KE_OK;
                 }
             }.call,
-            .add_circle_fixture = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: f32, a2: abi_math.c.ke_vec2, a3: f32, a4: f32, a5: f32, a6: ?*const c.ke_collision_filter_2d) callconv(.c) abi_result.c.ke_result {
+            .find_shape_set = &struct {
+                fn call(self: ?*c.ke_physics_2d, a0: ?[*:0]const u8, a1: ?*c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    T.addCircleFixture(state, a0, a1, a2, a3, a4, a5, a6) catch |failure| return resultOf(failure);
+                    const value = T.findShapeSet(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
+                    (a1 orelse return resultOf(error.Failed)).* = value;
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+            .retain_shape_set = &struct {
+                fn call(self: ?*c.ke_physics_2d, a0: c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.retainShapeSet(state, a0) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+            .release_shape_set = &struct {
+                fn call(self: ?*c.ke_physics_2d, a0: c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.releaseShapeSet(state, a0) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+            .add_shape_set = &struct {
+                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: c.ke_shape_set_2d, a2: c.ke_collision_filter_2d, a3: bool) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.addShapeSet(state, a0, a1, a2, a3) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+            .set_body_damping = &struct {
+                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: f32, a2: f32) callconv(.c) void {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
+                    return T.setBodyDamping(state, a0, a1, a2);
+                }
+            }.call,
+            .set_body_continuous = &struct {
+                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: bool) callconv(.c) void {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
+                    return T.setBodyContinuous(state, a0, a1);
+                }
+            }.call,
+            .contacts = &struct {
+                fn call(self: ?*c.ke_physics_2d, a0: ?[*]c.ke_contact_event_2d, a1: u32, a2: ?*u32) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.contacts(state, a0, a1, a2) catch |failure| return resultOf(failure);
                     return abi_result.c.KE_OK;
                 }
             }.call,
@@ -131,15 +186,52 @@ pub const Physics2d = struct {
         return self.ptr.destroy_body.?(self.ptr, body);
     }
 
-    /// Attaches a box fixture, sized by its half-extents and placed at the given offset from the
-    /// body origin.
-    pub fn addBoxFixture(self: Physics2d, body: c.ke_body_2d, half_extents: abi_math.c.ke_vec2, offset: abi_math.c.ke_vec2, offset_angle: f32, density: f32, friction: f32, restitution: f32, filter: ?*const c.ke_collision_filter_2d) Error!void {
-        try checkResult(self.ptr.add_box_fixture.?(self.ptr, body, half_extents, offset, offset_angle, density, friction, restitution, filter));
+    /// Creates an immutable shape set under a name, with one reference held by the caller.
+    pub fn createShapeSet(self: Physics2d, name: [:0]const u8, shapes: []const c.ke_shape_desc_2d) Error!c.ke_shape_set_2d {
+        var written: c.ke_shape_set_2d = undefined;
+        try checkResult(self.ptr.create_shape_set.?(self.ptr, name.ptr, shapes.ptr, @intCast(shapes.len), &written));
+        return written;
     }
 
-    /// Attaches a circle fixture at the given offset from the body origin.
-    pub fn addCircleFixture(self: Physics2d, body: c.ke_body_2d, radius: f32, offset: abi_math.c.ke_vec2, density: f32, friction: f32, restitution: f32, filter: ?*const c.ke_collision_filter_2d) Error!void {
-        try checkResult(self.ptr.add_circle_fixture.?(self.ptr, body, radius, offset, density, friction, restitution, filter));
+    /// Finds a live shape set by name, without taking a reference.
+    pub fn findShapeSet(self: Physics2d, name: [:0]const u8) Error!c.ke_shape_set_2d {
+        var written: c.ke_shape_set_2d = undefined;
+        try checkResult(self.ptr.find_shape_set.?(self.ptr, name.ptr, &written));
+        return written;
+    }
+
+    /// Takes one more reference to the set.
+    pub fn retainShapeSet(self: Physics2d, set: c.ke_shape_set_2d) Error!void {
+        try checkResult(self.ptr.retain_shape_set.?(self.ptr, set));
+    }
+
+    /// Gives up one reference to the set; the last one destroys it and frees its name. A body that
+    /// was given the set keeps its fixtures.
+    pub fn releaseShapeSet(self: Physics2d, set: c.ke_shape_set_2d) Error!void {
+        try checkResult(self.ptr.release_shape_set.?(self.ptr, set));
+    }
+
+    /// Attaches every shape of the set to the body, each placed at its own offset.
+    pub fn addShapeSet(self: Physics2d, body: c.ke_body_2d, set: c.ke_shape_set_2d, filter: c.ke_collision_filter_2d, contact_events: bool) Error!void {
+        try checkResult(self.ptr.add_shape_set.?(self.ptr, body, set, filter, contact_events));
+    }
+
+    /// Sets how fast a body's motion dies out on its own, linear and angular, in 1/s. Bodies start
+    /// with none.
+    pub fn setBodyDamping(self: Physics2d, body: c.ke_body_2d, linear: f32, angular: f32) void {
+        return self.ptr.set_body_damping.?(self.ptr, body, linear, angular);
+    }
+
+    /// Turns continuous collision detection on or off for the body, so it does not tunnel through
+    /// thin shapes at speed. Bodies start with it off.
+    pub fn setBodyContinuous(self: Physics2d, body: c.ke_body_2d, continuous: bool) void {
+        return self.ptr.set_body_continuous.?(self.ptr, body, continuous);
+    }
+
+    /// Reads the contacts the last step produced, begin, end and impact, in the order they were
+    /// found. They stay valid until the next step; reading does not consume them.
+    pub fn contacts(self: Physics2d, out_events: ?[*]c.ke_contact_event_2d, capacity: u32, out_count: ?*u32) Error!void {
+        try checkResult(self.ptr.contacts.?(self.ptr, out_events, capacity, out_count));
     }
 
     /// Reads the body's current pose and motion.
@@ -178,5 +270,8 @@ pub const Physics2d = struct {
 
 pub const Body2d = c.ke_body_2d;
 pub const CollisionFilter2d = c.ke_collision_filter_2d;
+pub const ShapeSet2d = c.ke_shape_set_2d;
+pub const ShapeDesc2d = c.ke_shape_desc_2d;
+pub const ContactEvent2d = c.ke_contact_event_2d;
 pub const BodyState2d = c.ke_body_state_2d;
 pub const Physics2dHandle = c.ke_physics_2d_handle;

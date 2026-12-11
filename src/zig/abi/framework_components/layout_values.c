@@ -9,5 +9,7 @@ const unsigned long long layout_values[] = {
     offsetof(ke_hierarchy_component, prev_sibling),
     sizeof(ke_name_component),
     offsetof(ke_name_component, name),
+    sizeof(ke_event_target_component),
+    offsetof(ke_event_target_component, node),
     0,
 };

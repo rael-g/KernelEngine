@@ -69,14 +69,18 @@ static ke_result pong_create(void *user_data, const ke_part_bound *slots, ke_set
     (void)user_data;
     (void)settings;
     game.types = slots[0].instances[0];
+    game.physics = slots[1].instances[0];
     ke_result made = pong_register(&game);
     if (made == KE_OK) *out = (ke_owner){ .ref = &game, .destroy = pong_release };
     return made;
 }
 
-static const ke_part_slot pong_slots[] = { { .name = "node_types", .contract = "ke_node_types", .cardinality = KE_PART_CARDINALITY_ONE } };
+static const ke_part_slot pong_slots[] = {
+    { .name = "node_types", .contract = "ke_node_types", .cardinality = KE_PART_CARDINALITY_ONE },
+    { .name = "physics", .contract = "ke_physics_2d", .cardinality = KE_PART_CARDINALITY_ONE },
+};
 
-static const ke_part pong_part = { .name = "pong_nodes", .slots = pong_slots, .slot_count = 1, .create = pong_create };
+static const ke_part pong_part = { .name = "pong_nodes", .slots = pong_slots, .slot_count = 2, .create = pong_create };
 
 enum { FRAME_CAPACITY = 4096 };
 
@@ -94,6 +98,7 @@ static uint32_t     frames_seen;
 static int32_t      left_now;
 static int32_t      right_now;
 static int          scores_seen;
+static ke_component_id match_component;
 
 static ke_entity find_node(ke_node_ctx *ctx, ke_entity parent, const char *name)
 {
@@ -110,9 +115,6 @@ static ke_result probe_on(ke_node_ctx *ctx, void *user_data, float dt)
     (void)user_data;
     while (ctx->next(ctx, &cursor))
     {
-        const pong_score_changed *score = cursor.event;
-        left_now = score->left;
-        right_now = score->right;
         ++scores_seen;
     }
     return KE_OK;
@@ -132,6 +134,12 @@ static ke_result probe_update(ke_node_ctx *ctx, void *user_data, float dt)
         ke_entity match = find_node(ctx, root, "Match");
         sample->match = match != KE_ENTITY_INVALID;
         sample->sounds = match != KE_ENTITY_INVALID && ctx->child(ctx, match, "Sound") != KE_ENTITY_INVALID ? 1 : 0;
+        const pong_match *scored = match != KE_ENTITY_INVALID ? ctx->component(ctx, match, match_component) : NULL;
+        if (scored)
+        {
+            left_now = scored->left;
+            right_now = scored->right;
+        }
         sample->left = left_now;
         sample->right = right_now;
     }
@@ -180,6 +188,7 @@ static void spawn_probe(ke_assembly *a)
     ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
     const ke_component_id events[] = { game.score_changed };
     const ke_node_type_desc probe = { .name = "test.probe", KE_NODE_EVENTS(events), .update = probe_update, .on = probe_on };
+    check("match component", types->find_component(types, "pong.match", &match_component));
     ke_component_id type = KE_COMPONENT_INVALID;
     check("register the probe", types->register_type(types, &probe, &type));
     ke_entity node = KE_ENTITY_INVALID;

@@ -1,0 +1,8 @@
+.{
+    .name = .c_breakout,
+    .version = "0.1.0",
+    .fingerprint = 0xcb6f3bfba970cfab,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{},
+    .paths = .{"."},
+}

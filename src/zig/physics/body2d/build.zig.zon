@@ -6,11 +6,9 @@
     .dependencies = .{
         .abi_physics_node_types = .{ .path = "../../abi/physics_node_types" },
         .ke_node_catalogue = .{ .path = "../../framework/node_catalogue" },
-        .abi_framework_components = .{ .path = "../../abi/framework_components" },
         .abi_spatial_contract = .{ .path = "../../abi/spatial_contract" },
         .abi_physics_contract = .{ .path = "../../abi/physics_contract" },
         .abi_framework = .{ .path = "../../abi/framework" },
-        .abi_scene_tree = .{ .path = "../../abi/scene_tree" },
         .abi_physics_components = .{ .path = "../../abi/physics_components" },
         .abi_asset_resolver = .{ .path = "../../abi/asset_resolver" },
         .abi_ecs = .{ .path = "../../abi/ecs" },

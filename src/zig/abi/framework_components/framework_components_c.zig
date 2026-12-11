@@ -9,6 +9,7 @@ pub const ke_entity = u64;
 
 pub const KE_COMPONENT_NAME_HIERARCHY = "hierarchy";
 pub const KE_COMPONENT_NAME_NAME = "name";
+pub const KE_COMPONENT_NAME_EVENT_TARGET = "event_target";
 
 pub const ke_hierarchy_component = extern struct {
     parent: ke_entity = std.mem.zeroes(ke_entity),
@@ -22,6 +23,15 @@ pub const ke_name_component = extern struct {
     name: [64]u8 = std.mem.zeroes([64]u8),
 };
 
+/// The node an event is addressed to, beside the event's own component on the event's entity. An
+/// event with no node here is delivered to every node of the types that handle it.
+pub const ke_event_target_component = extern struct {
+    /// KE_ENTITY_INVALID addresses every node.
+    node: ke_entity = std.mem.zeroes(ke_entity),
+};
+
 pub const ke_hierarchy_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "hierarchy", .size = @sizeOf(ke_hierarchy_component), .alignment = @alignOf(ke_hierarchy_component), .field_count = 0 };
 
 pub const ke_name_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "name", .size = @sizeOf(ke_name_component), .alignment = @alignOf(ke_name_component), .field_count = 0 };
+
+pub const ke_event_target_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "event_target", .size = @sizeOf(ke_event_target_component), .alignment = @alignOf(ke_event_target_component), .field_count = 0 };

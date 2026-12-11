@@ -25,6 +25,7 @@ test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
     try expectSameLayout(abi.c.ke_hierarchy_component, translated("ke_hierarchy_component"));
     try expectSameLayout(abi.c.ke_name_component, translated("ke_name_component"));
+    try expectSameLayout(abi.c.ke_event_target_component, translated("ke_event_target_component"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
 }
@@ -33,9 +34,10 @@ test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_HIERARCHY, abi.c.KE_COMPONENT_NAME_HIERARCHY);
     try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_NAME, abi.c.KE_COMPONENT_NAME_NAME);
+    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_EVENT_TARGET, abi.c.KE_COMPONENT_NAME_EVENT_TARGET);
 }
 
-extern const layout_values: [9]c_ulonglong;
+extern const layout_values: [11]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -48,6 +50,8 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_hierarchy_component, "prev_sibling"),
         @sizeOf(abi.c.ke_name_component),
         @offsetOf(abi.c.ke_name_component, "name"),
+        @sizeOf(abi.c.ke_event_target_component),
+        @offsetOf(abi.c.ke_event_target_component, "node"),
     };
     for (expected, 0..) |value, at| try std.testing.expectEqual(layout_values[at], value);
 }

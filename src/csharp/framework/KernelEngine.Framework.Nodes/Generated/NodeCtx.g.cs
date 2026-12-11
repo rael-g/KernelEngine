@@ -258,7 +258,7 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         }
     }
 
-    /// <summary>Records data as an event of type event, delivered to the on handlers of the PostUpdate of this tick that run after it is applied, and gone at the next PreUpdate.</summary>
+    /// <summary>Records data as an event of type event. Every `on` handler of a type listing it receives it exactly once, in the first PostUpdate after the run that raised it, whichever behaviour raised it and whatever the order of the handlers inside a run; an event raised by an `on` handler reaches every `on` in the next PostUpdate. It is gone once every handler has read it.</summary>
     /// <param name="data">Copied.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     public void Raise<TData>(ComponentId @event, in TData data) where TData : unmanaged
@@ -332,6 +332,18 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
             ComponentId resultOut = default;
             NativeResult.ThrowIfFailed(Handle->find_component(Handle, (sbyte*)namePtr, &resultOut), "find_component");
             return resultOut;
+        }
+    }
+
+    /// <summary>Records data as an event of type event addressed to node: only that node is paired with it by an `on` behaviour. Delivered and gone as `raise` says.</summary>
+    /// <param name="node">The addressee; KE_ENTITY_INVALID addresses every node, as `raise` does.</param>
+    /// <param name="data">Copied.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    public void RaiseTo<TData>(ComponentId @event, Entity node, in TData data) where TData : unmanaged
+    {
+        fixed (TData* dataPtr = &data)
+        {
+            NativeResult.ThrowIfFailed(Handle->raise_to(Handle, @event, node, (void*)dataPtr, (nuint)sizeof(TData)), "raise_to");
         }
     }
 

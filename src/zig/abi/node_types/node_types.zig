@@ -146,6 +146,13 @@ pub const NodeCtx = struct {
                     return abi_result.c.KE_OK;
                 }
             }.call,
+            .raise_to = &struct {
+                fn call(self: ?*c.ke_node_ctx, a0: c.ke_component_id, a1: c.ke_entity, a2: ?*const anyopaque, a3: usize) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.raiseTo(state, a0, a1, a2, a3) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
         };
     }
 
@@ -225,8 +232,10 @@ pub const NodeCtx = struct {
         try checkResult(self.ptr.change_scene.?(self.ptr, path.ptr));
     }
 
-    /// Records data as an event of type event, delivered to the on handlers of the PostUpdate of
-    /// this tick that run after it is applied, and gone at the next PreUpdate.
+    /// Records data as an event of type event. Every `on` handler of a type listing it receives it
+    /// exactly once, in the first PostUpdate after the run that raised it, whichever behaviour
+    /// raised it and whatever the order of the handlers inside a run; an event raised by an `on`
+    /// handler reaches every `on` in the next PostUpdate. It is gone once every handler has read it.
     pub fn raise(self: NodeCtx, event: c.ke_component_id, data: ?*const anyopaque, size: usize) Error!void {
         try checkResult(self.ptr.raise.?(self.ptr, event, data, size));
     }
@@ -260,6 +269,12 @@ pub const NodeCtx = struct {
         var written: c.ke_component_id = undefined;
         try checkResult(self.ptr.find_component.?(self.ptr, name.ptr, &written));
         return written;
+    }
+
+    /// Records data as an event of type event addressed to node: only that node is paired with it by
+    /// an `on` behaviour. Delivered and gone as `raise` says.
+    pub fn raiseTo(self: NodeCtx, event: c.ke_component_id, node: c.ke_entity, data: ?*const anyopaque, size: usize) Error!void {
+        try checkResult(self.ptr.raise_to.?(self.ptr, event, node, data, size));
     }
 
 };
@@ -327,6 +342,19 @@ pub const NodeTypes = struct {
                     return T.carries(state, a0, a1);
                 }
             }.call,
+            .handles = &struct {
+                fn call(self: ?*c.ke_node_types, a0: c.ke_entity, a1: c.ke_component_id) callconv(.c) bool {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(bool)));
+                    return T.handles(state, a0, a1);
+                }
+            }.call,
+            .raise = &struct {
+                fn call(self: ?*c.ke_node_types, a0: ?*abi_ecs.c.ke_ecs_commands, a1: c.ke_component_id, a2: c.ke_entity, a3: ?*const anyopaque, a4: usize) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.raise(state, a0, a1, a2, a3, a4) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
         };
     }
 
@@ -378,6 +406,17 @@ pub const NodeTypes = struct {
     /// Whether a node of type carries component: its fields or one its type names in `with`.
     pub fn carries(self: NodeTypes, @"type": c.ke_component_id, component: c.ke_component_id) bool {
         return self.ptr.carries.?(self.ptr, @"type", component);
+    }
+
+    /// Whether the type of node lists event among the events its `on` handles.
+    pub fn handles(self: NodeTypes, node: c.ke_entity, event: c.ke_component_id) bool {
+        return self.ptr.handles.?(self.ptr, node, event);
+    }
+
+    /// Records data as an event of type event into commands, for a system that is not a behaviour;
+    /// delivered as `ke_node_ctx.raise_to` says.
+    pub fn raise(self: NodeTypes, commands: ?*abi_ecs.c.ke_ecs_commands, event: c.ke_component_id, target: c.ke_entity, data: ?*const anyopaque, size: usize) Error!void {
+        try checkResult(self.ptr.raise.?(self.ptr, commands, event, target, data, size));
     }
 
 };

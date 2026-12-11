@@ -648,121 +648,133 @@ pub fn build(b: *std.Build) void {
         .@"link-m" = true,
     }, &.{ctx.plugins_step});
 
+    const desktop_include_dirs = joinPaths(b, &.{
+        b.pathJoin(&.{ src_c, "asset" }),
+        b.pathJoin(&.{ src_c, "audio" }),
+        b.pathJoin(&.{ src_c, "configuration" }),
+        b.pathJoin(&.{ src_c, "ecs" }),
+        b.pathJoin(&.{ src_c, "io" }),
+        b.pathJoin(&.{ src_c, "framework" }),
+        b.pathJoin(&.{ src_c, "input" }),
+        b.pathJoin(&.{ src_c, "io" }),
+        b.pathJoin(&.{ src_c, "logger" }),
+        b.pathJoin(&.{ src_c, "math" }),
+        b.pathJoin(&.{ src_c, "physics" }),
+        b.pathJoin(&.{ src_c, "render" }),
+        b.pathJoin(&.{ src_c, "resource_cache" }),
+        b.pathJoin(&.{ src_c, "result" }),
+        b.pathJoin(&.{ src_c, "scheduling" }),
+        b.pathJoin(&.{ src_c, "scheduling" }),
+        b.pathJoin(&.{ src_c, "assembly" }),
+        b.pathJoin(&.{ src_c, "tasks" }),
+        b.pathJoin(&.{ src_c, "configuration" }),
+        b.pathJoin(&.{ src_c, "tasks" }),
+        b.pathJoin(&.{ src_c, "ecs" }),
+        b.pathJoin(&.{ src_c, "asset" }),
+        b.pathJoin(&.{ src_c, "render" }),
+        b.pathJoin(&.{ src_c, "window" }),
+        b.pathJoin(&.{ root, "src/sdk/c" }),
+        b.pathJoin(&.{ src_zig, "window/glfw/include" }),
+        b.pathJoin(&.{ src_zig, "input/default/include" }),
+        b.pathJoin(&.{ src_zig, "io/std/include" }),
+        b.pathJoin(&.{ src_zig, "io/file_system_std/include" }),
+        b.pathJoin(&.{ src_zig, "tasks/job_enki/include" }),
+        b.pathJoin(&.{ src_zig, "tasks/async_enki/include" }),
+        b.pathJoin(&.{ src_c, "tasks" }),
+        b.pathJoin(&.{ src_c, "assembly" }),
+        b.pathJoin(&.{ src_c, "scheduling" }),
+        b.pathJoin(&.{ src_zig, "assembly/default/include" }),
+        b.pathJoin(&.{ src_zig, "assembly/toml/include" }),
+        b.pathJoin(&.{ src_zig, "assembly/templates/include" }),
+        b.pathJoin(&.{ src_zig, "scheduling/runner_window/include" }),
+        b.pathJoin(&.{ src_zig, "ecs/flecs/include" }),
+        b.pathJoin(&.{ src_zig, "scheduling/scheduler/include" }),
+        b.pathJoin(&.{ src_zig, "scheduling/schedule/include" }),
+        b.pathJoin(&.{ src_zig, "framework/include" }),
+        b.pathJoin(&.{ src_zig, "configuration/include" }),
+        b.pathJoin(&.{ src_zig, "configuration/toml/include" }),
+        b.pathJoin(&.{ src_zig, "audio/miniaudio/include" }),
+        b.pathJoin(&.{ src_zig, "audio/module/include" }),
+        b.pathJoin(&.{ src_zig, "asset/text_stb_truetype/include" }),
+        b.pathJoin(&.{ src_zig, "physics/box2d/include" }),
+        b.pathJoin(&.{ src_zig, "physics/body2d/include" }),
+        b.pathJoin(&.{ src_zig, "render/extraction_default/include" }),
+        b.pathJoin(&.{ src_c, "render" }),
+        b.pathJoin(&.{ src_c, "render" }),
+        b.pathJoin(&.{ src_zig, "render/graph_simple/include" }),
+        b.pathJoin(&.{ src_zig, "render/webgpu/include" }),
+        b.pathJoin(&.{ src_zig, "render/service/include" }),
+        b.pathJoin(&.{ src_zig, "render/binder_grouped/include" }),
+        b.pathJoin(&.{ src_zig, "render/view_space/include" }),
+        b.pathJoin(&.{ src_zig, "render/camera/include" }),
+        b.pathJoin(&.{ src_zig, "render/scene/include" }),
+        b.pathJoin(&.{ src_zig, "render/frame/include" }),
+        b.pathJoin(&.{ src_zig, "render/gbuffer/include" }),
+        b.pathJoin(&.{ src_zig, "render/deferred_lighting/include" }),
+        b.pathJoin(&.{ src_zig, "render/forward/include" }),
+        b.pathJoin(&.{ src_zig, "render/tonemap/include" }),
+        b.pathJoin(&.{ src_zig, "render/ui/include" }),
+        b.pathJoin(&.{ src_zig, "common/include" }),
+        vcpkg_include,
+    });
+    const desktop_libs = joinPaths(b, &.{
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_window_glfw") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_input_default") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_std") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_file_system_std") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_job_system_enki") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_async_enki") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_ecs_flecs") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_scheduler") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_schedule") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_framework") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration_toml") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_miniaudio") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_module") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_text_stb_truetype") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_2d_box2d") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_body2d") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_extraction_default") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_graph_simple") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_gpu_device_webgpu") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_service") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_binder_grouped") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_view_space") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_camera") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_scene") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_frame") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_gbuffer") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_deferred_lighting") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_forward") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_tonemap") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_ui") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_default") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_toml") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_templates") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_window") }),
+    });
     const pong = ctx.example("c_pong", .{
         .target = target,
         .optimize = optimize,
-        .@"include-dirs" = joinPaths(b, &.{
-            b.pathJoin(&.{ src_c, "asset" }),
-            b.pathJoin(&.{ src_c, "audio" }),
-            b.pathJoin(&.{ src_c, "configuration" }),
-            b.pathJoin(&.{ src_c, "ecs" }),
-            b.pathJoin(&.{ src_c, "io" }),
-            b.pathJoin(&.{ src_c, "framework" }),
-            b.pathJoin(&.{ src_c, "input" }),
-            b.pathJoin(&.{ src_c, "io" }),
-            b.pathJoin(&.{ src_c, "logger" }),
-            b.pathJoin(&.{ src_c, "math" }),
-            b.pathJoin(&.{ src_c, "physics" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "resource_cache" }),
-            b.pathJoin(&.{ src_c, "result" }),
-            b.pathJoin(&.{ src_c, "scheduling" }),
-            b.pathJoin(&.{ src_c, "scheduling" }),
-            b.pathJoin(&.{ src_c, "assembly" }),
-            b.pathJoin(&.{ src_c, "tasks" }),
-            b.pathJoin(&.{ src_c, "configuration" }),
-            b.pathJoin(&.{ src_c, "tasks" }),
-            b.pathJoin(&.{ src_c, "ecs" }),
-            b.pathJoin(&.{ src_c, "asset" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "window" }),
-            b.pathJoin(&.{ root, "src/sdk/c" }),
-            b.pathJoin(&.{ src_zig, "window/glfw/include" }),
-            b.pathJoin(&.{ src_zig, "input/default/include" }),
-            b.pathJoin(&.{ src_zig, "io/std/include" }),
-            b.pathJoin(&.{ src_zig, "io/file_system_std/include" }),
-            b.pathJoin(&.{ src_zig, "tasks/job_enki/include" }),
-            b.pathJoin(&.{ src_zig, "tasks/async_enki/include" }),
-            b.pathJoin(&.{ src_c, "tasks" }),
-            b.pathJoin(&.{ src_c, "assembly" }),
-            b.pathJoin(&.{ src_c, "scheduling" }),
-            b.pathJoin(&.{ src_zig, "assembly/default/include" }),
-            b.pathJoin(&.{ src_zig, "assembly/toml/include" }),
-            b.pathJoin(&.{ src_zig, "assembly/templates/include" }),
-            b.pathJoin(&.{ src_zig, "scheduling/runner_window/include" }),
-            b.pathJoin(&.{ src_zig, "ecs/flecs/include" }),
-            b.pathJoin(&.{ src_zig, "scheduling/scheduler/include" }),
-            b.pathJoin(&.{ src_zig, "scheduling/schedule/include" }),
-            b.pathJoin(&.{ src_zig, "framework/include" }),
-            b.pathJoin(&.{ src_zig, "configuration/include" }),
-            b.pathJoin(&.{ src_zig, "configuration/toml/include" }),
-            b.pathJoin(&.{ src_zig, "audio/miniaudio/include" }),
-            b.pathJoin(&.{ src_zig, "audio/module/include" }),
-            b.pathJoin(&.{ src_zig, "asset/text_stb_truetype/include" }),
-            b.pathJoin(&.{ src_zig, "physics/box2d/include" }),
-            b.pathJoin(&.{ src_zig, "physics/body2d/include" }),
-            b.pathJoin(&.{ src_zig, "render/extraction_default/include" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_zig, "render/graph_simple/include" }),
-            b.pathJoin(&.{ src_zig, "render/webgpu/include" }),
-            b.pathJoin(&.{ src_zig, "render/service/include" }),
-            b.pathJoin(&.{ src_zig, "render/binder_grouped/include" }),
-            b.pathJoin(&.{ src_zig, "render/view_space/include" }),
-            b.pathJoin(&.{ src_zig, "render/camera/include" }),
-            b.pathJoin(&.{ src_zig, "render/scene/include" }),
-            b.pathJoin(&.{ src_zig, "render/frame/include" }),
-            b.pathJoin(&.{ src_zig, "render/gbuffer/include" }),
-            b.pathJoin(&.{ src_zig, "render/deferred_lighting/include" }),
-            b.pathJoin(&.{ src_zig, "render/forward/include" }),
-            b.pathJoin(&.{ src_zig, "render/tonemap/include" }),
-            b.pathJoin(&.{ src_zig, "render/ui/include" }),
-            b.pathJoin(&.{ src_zig, "common/include" }),
-            vcpkg_include,
-        }),
-        .libs = joinPaths(b, &.{
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_window_glfw") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_input_default") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_std") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_file_system_std") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_job_system_enki") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_async_enki") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_ecs_flecs") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_scheduler") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_schedule") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_framework") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration_toml") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_miniaudio") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_module") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_text_stb_truetype") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_2d_box2d") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_body2d") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_extraction_default") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_graph_simple") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_gpu_device_webgpu") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_service") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_binder_grouped") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_view_space") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_camera") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_scene") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_frame") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_gbuffer") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_deferred_lighting") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_forward") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_tonemap") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_ui") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_default") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_toml") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_templates") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_window") }),
-        }),
+        .@"include-dirs" = desktop_include_dirs,
+        .libs = desktop_libs,
+    }, &.{ctx.plugins_step});
+    const breakout = ctx.example("c_breakout", .{
+        .target = target,
+        .optimize = optimize,
+        .@"include-dirs" = desktop_include_dirs,
+        .libs = desktop_libs,
     }, &.{ctx.plugins_step});
     const pong_dir = b.pathJoin(&.{ root, "examples/c/pong" });
     b.getInstallStep().dependOn(&b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ pong_dir, "Project" }) }, "bin/pong/Project").step);
     b.getInstallStep().dependOn(&b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ pong_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "pong/scenes" }).step);
     b.getInstallStep().dependOn(&b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ root, "examples/assets/sounds" }) }, .install_dir = .bin, .install_subdir = "pong/assets/sounds" }).step);
     b.getInstallStep().dependOn(&b.addInstallFile(b.dependency("liberation_fonts", .{}).path("LiberationSans-Regular.ttf"), "bin/pong/assets/fonts/LiberationSans-Regular.ttf").step);
+    const breakout_dir = b.pathJoin(&.{ root, "examples/c/breakout" });
+    b.getInstallStep().dependOn(&b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ breakout_dir, "Project" }) }, "bin/breakout/Project").step);
+    b.getInstallStep().dependOn(&b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ breakout_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "breakout/scenes" }).step);
+    b.getInstallStep().dependOn(&b.addInstallFile(b.dependency("liberation_fonts", .{}).path("LiberationSans-Regular.ttf"), "bin/breakout/assets/fonts/LiberationSans-Regular.ttf").step);
 
     const headless_include_dirs = joinPaths(b, &.{
         b.pathJoin(&.{ src_c, "assembly" }),
@@ -861,6 +873,28 @@ pub fn build(b: *std.Build) void {
     }
     ctx.test_step.dependOn(&pong_headless_run.step);
     ctx.coverC("c_pong_headless", pong_headless, &.{}, &pong_headless_files);
+
+    const breakout_headless = ctx.example("c_breakout_headless", .{
+        .target = target,
+        .optimize = optimize,
+        .game = breakout_dir,
+        .@"include-dirs" = headless_include_dirs,
+        .libs = headless_libs,
+    }, &.{ctx.plugins_step});
+    const breakout_headless_dir = b.pathJoin(&.{ root, "tests/integration/c/breakout_headless" });
+    const breakout_headless_files = [_]*std.Build.Step{
+        &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ breakout_headless_dir, "Project" }) }, "bin/breakout_headless/Project").step,
+        &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ breakout_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "breakout_headless/scenes" }).step,
+    };
+    const breakout_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("c_breakout_headless{s}", .{ctx.exe_suffix}))});
+    breakout_headless_run.expectExitCode(0);
+    breakout_headless_run.step.dependOn(&breakout_headless.step);
+    for (breakout_headless_files) |f| {
+        b.getInstallStep().dependOn(f);
+        breakout_headless_run.step.dependOn(f);
+    }
+    ctx.test_step.dependOn(&breakout_headless_run.step);
+    ctx.coverC("c_breakout_headless", breakout_headless, &.{}, &breakout_headless_files);
 
     const engine_headless = ctx.example("c_engine_headless", .{
         .target = target,
@@ -1048,7 +1082,7 @@ pub fn build(b: *std.Build) void {
     }
     b.getInstallStep().dependOn(cdelta_step);
     const all_examples = [_]*std.Build.Step.InstallArtifact{
-        demo15, demo16, pong, pong_headless, engine_headless, golden_capture,
+        demo15, demo16, pong, breakout, pong_headless, breakout_headless, engine_headless, golden_capture,
     };
     for (all_examples) |e| b.getInstallStep().dependOn(&e.step);
     installSdk(&ctx, src_c, b.pathJoin(&.{ root, "src/sdk/c" }), b.pathJoin(&.{ src_zig, "common/include" }));
@@ -1375,6 +1409,23 @@ const Ctx = struct {
         }
     }
 
+    fn addCdeltaInputs(ctx: *Ctx, run: *std.Build.Step.Run, dir_path: []const u8) void {
+        const b = ctx.b;
+        var threaded: std.Io.Threaded = .init(b.allocator, .{});
+        defer threaded.deinit();
+        const io = threaded.io();
+        var dir = std.Io.Dir.openDirAbsolute(io, dir_path, .{ .iterate = true }) catch return;
+        defer dir.close(io);
+        var walker = dir.walk(b.allocator) catch @panic("OOM");
+        defer walker.deinit();
+        while (walker.next(io) catch null) |entry| {
+            if (entry.kind != .file) continue;
+            if (std.mem.startsWith(u8, entry.path, "obj/") or std.mem.startsWith(u8, entry.path, "bin/")) continue;
+            if (!std.mem.endsWith(u8, entry.basename, ".cs") and !std.mem.endsWith(u8, entry.basename, ".csproj")) continue;
+            run.addFileInput(.{ .cwd_relative = b.pathJoin(&.{ dir_path, entry.path }) });
+        }
+    }
+
     fn cdelta(ctx: *Ctx, name: []const u8, project: []const u8) *std.Build.Step.Run {
         const b = ctx.b;
         const installed = b.getInstallPath(.bin, b.fmt("{s}{s}", .{ name, ctx.exe_suffix }));
@@ -1398,6 +1449,8 @@ const Ctx = struct {
         run.setEnvironmentVariable("NUGET_HTTP_CACHE_PATH", b.pathJoin(&.{ ctx.root, "build", "nuget", "http-cache" }));
         run.setEnvironmentVariable("MSBUILDDISABLENODEREUSE", "1");
         run.expectExitCode(0);
+        ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, std.fs.path.dirname(project) orelse "." }));
+        ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, "src/cdelta/sdk" }));
         run.step.dependOn(ctx.cdelta_tool);
         run.step.dependOn(ctx.plugins_step);
         run.step.dependOn(ctx.vcpkg_step);

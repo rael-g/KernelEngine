@@ -87,14 +87,18 @@ static ke_result pong_create(void *user_data, const ke_part_bound *slots, ke_set
     (void)user_data;
     (void)settings;
     game.types = slots[0].instances[0];
+    game.physics = slots[1].instances[0];
     ke_result made = pong_register(&game);
     if (made == KE_OK) *out = (ke_owner){ .ref = &game, .destroy = pong_release };
     return made;
 }
 
-static const ke_part_slot pong_slots[] = { { .name = "node_types", .contract = "ke_node_types", .cardinality = KE_PART_CARDINALITY_ONE } };
+static const ke_part_slot pong_slots[] = {
+    { .name = "node_types", .contract = "ke_node_types", .cardinality = KE_PART_CARDINALITY_ONE },
+    { .name = "physics", .contract = "ke_physics_2d", .cardinality = KE_PART_CARDINALITY_ONE },
+};
 
-static const ke_part pong_part = { .name = "pong_nodes", .slots = pong_slots, .slot_count = 1, .create = pong_create };
+static const ke_part pong_part = { .name = "pong_nodes", .slots = pong_slots, .slot_count = 2, .create = pong_create };
 
 static ke_result capture_update(ke_node_ctx *ctx, void *user_data, float dt)
 {

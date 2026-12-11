@@ -3,17 +3,9 @@ version = 2
 
 [[entity]]
 name = "Root"
-type = "body2d"
-[entity.body2d]
-type = "static"
-
-[[entity]]
-name   = "Shape"
-parent = "Root"
-type   = "collider2d"
-[entity.collider2d]
-half_extents = [8.0, 0.25]
-restitution  = 1.0
+type = "static_body2d"
+[entity.static_body2d]
+shapes = "pong.wall"
 
 [[entity]]
 name   = "Visual"

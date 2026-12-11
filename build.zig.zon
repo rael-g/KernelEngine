@@ -65,6 +65,8 @@
         .c_golden_capture = .{ .path = "tests/visual/golden_capture" },
         .c_pong = .{ .path = "examples/c/pong" },
         .c_pong_headless = .{ .path = "tests/integration/c/pong_headless" },
+        .c_breakout = .{ .path = "examples/c/breakout" },
+        .c_breakout_headless = .{ .path = "tests/integration/c/breakout_headless" },
         .c_engine_headless = .{ .path = "tests/integration/c/engine_headless" },
         .liberation_fonts = .{
             .url = "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz",

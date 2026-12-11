@@ -48,7 +48,7 @@ const Behaviour = struct {
     registered: bool = false,
     name: [:0]u8,
     terms: []abi_ecs.c.ke_ecs_query_term,
-    event_terms: [1]abi_ecs.c.ke_ecs_query_term = undefined,
+    event_terms: [3]abi_ecs.c.ke_ecs_query_term = undefined,
     queries: [2]abi_ecs.c.ke_ecs_query_desc = undefined,
 };
 
@@ -102,6 +102,7 @@ const State = struct {
     actions: ?*abi_input_actions.c.ke_input_actions,
     status_cid: Cid,
     stamp_cid: Cid,
+    target_cid: Cid,
     name_cid: Cid,
     types: std.ArrayList(*Type) = .empty,
     events: std.ArrayList(*Event) = .empty,
@@ -177,6 +178,24 @@ fn eventAt(w: *Walk) ?*const anyopaque {
     return base + w.ev_row * w.behaviour.event.?.size;
 }
 
+/// Whether the event the walk stands at is for the node it stands at: addressed to it, or to every node.
+fn addressedTo(w: *Walk) bool {
+    const seg = w.events[w.ev_seg];
+    const targets: [*]const abi_framework_components.c.ke_event_target_component = @ptrCast(@alignCast(seg.columns.?[1] orelse return true));
+    const node = targets[w.ev_row].node;
+    return node == invalid or node == w.segs[w.seg].entities.?[w.row];
+}
+
+/// Whether the event the walk stands at was raised by a run before the one executing: an event is
+/// read by every `on` handler in the first run after the one that raised it, whatever the order of
+/// the handlers inside a run.
+fn raisedBefore(w: *Walk) bool {
+    const seg = w.events[w.ev_seg];
+    const stamps: [*]const EventStamp = @ptrCast(@alignCast(seg.columns.?[2] orelse return true));
+    const s = w.behaviour.owner.state;
+    return stamps[w.ev_row].sequence < s.loop.sequence.?(s.loop);
+}
+
 /// Slot `next`. Moves to the next node of the type, past the nodes leaving the tree; a ready
 /// behaviour skips the nodes already readied and marks each one it moves to, an exit behaviour
 /// moves only to the nodes leaving and marks each; an on handler moves through every node for one
@@ -195,6 +214,7 @@ fn next(ctx: ?*abi_framework.c.ke_node_ctx, out_cursor: ?*abi_framework.c.ke_nod
                 w.started = false;
                 continue;
             }
+            if (!raisedBefore(w) or !addressedTo(w)) continue;
             out.event = eventAt(w);
             out.event_type = w.behaviour.event.?.cid;
         } else if (!advanceNode(w)) {
@@ -494,10 +514,25 @@ fn exit(ctx: ?*abi_framework.c.ke_node_ctx) callconv(.c) void {
     loop.request_exit.?(loop);
 }
 
-/// Slot `raise`. Records an entity carrying a copy of `data` as the event.
+/// Slot `raise`. Records an entity carrying a copy of `data` as the event, addressed to every node.
 fn raise(ctx: ?*abi_framework.c.ke_node_ctx, event_cid: Cid, data: ?*const anyopaque, size: usize) callconv(.c) abi_result.c.ke_result {
+    return raiseTo(ctx, event_cid, invalid, data, size);
+}
+
+/// Slot `raise_to`. As `raise`, addressed to one node.
+fn raiseTo(ctx: ?*abi_framework.c.ke_node_ctx, event_cid: Cid, target: Entity, data: ?*const anyopaque, size: usize) callconv(.c) abi_result.c.ke_result {
     const w = walkOf(ctx) orelse return R.code(error.InvalidArgument);
-    const s = w.behaviour.owner.state;
+    return record(w.behaviour.owner.state, commandsOf(ctx), event_cid, target, data, size);
+}
+
+/// Slot `raise` of the node types.
+fn vtRaise(self: ?*abi_framework.c.ke_node_types, commands: ?*abi_ecs.c.ke_ecs_commands, event_cid: Cid, target: Entity, data: ?*const anyopaque, size: usize) callconv(.c) abi_result.c.ke_result {
+    const s = stateOf(self) orelse return R.code(error.InvalidArgument);
+    return record(s, commands, event_cid, target, data, size);
+}
+
+fn record(s: *State, commands: ?*abi_ecs.c.ke_ecs_commands, event_cid: Cid, target: Entity, data: ?*const anyopaque, size: usize) abi_result.c.ke_result {
+    if (commands == null) return R.code(error.InvalidArgument);
     const e = findEvent(s, event_cid) orelse {
         log.warn("node types: raising an event never registered ({d})", .{event_cid});
         return R.code(error.NotFound);
@@ -506,11 +541,13 @@ fn raise(ctx: ?*abi_framework.c.ke_node_ctx, event_cid: Cid, data: ?*const anyop
         log.warn("node types: event {s} is {d} bytes, raised with {d}", .{ e.name, e.size, size });
         return R.code(error.InvalidArgument);
     }
-    const commands = commandsOf(ctx);
     var entity: Entity = invalid;
     var rc = commands.?.spawn.?(commands, &entity);
     if (rc != R.ok) return rc;
     rc = commands.?.attach.?(commands, entity, e.cid, data, size);
+    if (rc != R.ok) return rc;
+    const addressee: abi_framework_components.c.ke_event_target_component = .{ .node = target };
+    rc = commands.?.attach.?(commands, entity, s.target_cid, &addressee, @sizeOf(abi_framework_components.c.ke_event_target_component));
     if (rc != R.ok) return rc;
     const stamp: EventStamp = .{ .sequence = s.loop.sequence.?(s.loop) };
     return commands.?.attach.?(commands, entity, s.stamp_cid, &stamp, @sizeOf(EventStamp));
@@ -543,6 +580,7 @@ fn behaviourSystem(sys: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, dt:
             .change_scene = &changeScene,
             .destroy = &destroy,
             .raise = &raise,
+            .raise_to = &raiseTo,
             .exit = &exit,
             .find_type = &ctxFindType,
             .find_component = &ctxFindComponent,
@@ -588,7 +626,7 @@ fn seenByEveryReader(s: *State, cid: Cid, stamp: u64) bool {
     if (!s.attached) return true;
     for ([_]*abi_schedule.c.ke_schedule{ s.first, s.fixed, s.main, s.post }) |schedule| {
         if (!schedule.reads.?(schedule, cid)) continue;
-        if (!s.loop.completed_since.?(s.loop, schedule, stamp)) return false;
+        if (!s.loop.completed_since.?(s.loop, schedule, stamp + 1)) return false;
     }
     return true;
 }
@@ -658,9 +696,9 @@ fn addBehaviour(s: *State, t: *Type, kind: Kind, run: abi_framework.c.ke_node_be
     errdefer heap.gpa.destroy(b);
     b.* = .{ .owner = t, .kind = kind, .run = run, .event = event, .name = name, .terms = terms };
     if (event) |e| {
-        b.event_terms = .{.{ .component = e.cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ }};
+        b.event_terms = .{ .{ .component = e.cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ }, .{ .component = s.target_cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ }, .{ .component = s.stamp_cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ } };
         b.queries = .{
-            .{ .terms = &b.event_terms, .term_count = 1 },
+            .{ .terms = &b.event_terms, .term_count = 3 },
             .{ .terms = terms.ptr, .term_count = @intCast(terms.len) },
         };
     } else {
@@ -867,6 +905,17 @@ fn vtCarries(self: ?*abi_framework.c.ke_node_types, type_cid: Cid, cid: Cid) cal
     return std.mem.indexOfScalar(Cid, t.columns, cid) != null;
 }
 
+/// Slot `handles`. Finds the type the node carries the tag of, then an `on` behaviour of it for the event.
+fn vtHandles(self: ?*abi_framework.c.ke_node_types, node: Entity, event_cid: Cid) callconv(.c) bool {
+    const s = stateOf(self) orelse return false;
+    for (s.types.items) |t| {
+        if (s.ecs.component_get.?(s.ecs, node, t.tag) == null) continue;
+        for (t.behaviours.items) |b| if (b.kind == .on and b.event != null and b.event.?.cid == event_cid) return true;
+        return false;
+    }
+    return false;
+}
+
 fn vtDestroy(self_in: ?*abi_framework.c.ke_node_types) callconv(.c) void {
     const s = stateOf(self_in) orelse return;
     detachFrom(s);
@@ -990,6 +1039,8 @@ fn create(loop: *abi_scheduler.c.ke_scheduler, ecs: *abi_ecs.c.ke_ecs, tree: *ab
         const params: abi_ecs.c.ke_component_desc = .{ .name = status_name, .size = @sizeOf(NodeStatus), .alignment = @alignOf(NodeStatus) };
         try R.check(ecs.component_register.?(ecs, &params, &status_cid));
     }
+    var target_cid: Cid = 0;
+    try R.check(ecs.component_register.?(ecs, &abi_framework_components.c.ke_event_target_component_desc, &target_cid));
     var stamp_cid: Cid = 0;
     var stamp_meta = std.mem.zeroes(abi_ecs.c.ke_component_meta);
     if (ecs.component_lookup.?(ecs, stamp_name, &stamp_meta)) {
@@ -1001,13 +1052,14 @@ fn create(loop: *abi_scheduler.c.ke_scheduler, ecs: *abi_ecs.c.ke_ecs, tree: *ab
 
     const s = heap.gpa.create(State) catch return error.OutOfMemory;
     s.* = .{
-        .api = .{ .register_type = &vtRegisterType, .register_event = &vtRegisterEvent, .spawn = &vtSpawn, .carries = &vtCarries, .find_type = &vtFindType, .find_component = &vtFindComponent, .initial = &vtInitial },
+        .api = .{ .register_type = &vtRegisterType, .register_event = &vtRegisterEvent, .spawn = &vtSpawn, .carries = &vtCarries, .find_type = &vtFindType, .find_component = &vtFindComponent, .initial = &vtInitial, .raise = &vtRaise, .handles = &vtHandles },
         .loop = loop,
         .ecs = ecs,
         .tree = tree,
         .actions = actions,
         .status_cid = status_cid,
         .stamp_cid = stamp_cid,
+        .target_cid = target_cid,
         .name_cid = name_component,
     };
     s.api.handle = s;
@@ -1137,6 +1189,7 @@ const Fixture = struct {
         _ = f.ecs.when(.component_lookup).does(lookupComponent);
         _ = f.ecs.when(.component_register).does(registerComponent);
         _ = f.rt.when(.register_system).does(recordSystem);
+        _ = f.loop.when(.sequence).returns(@as(u64, 10));
         try createAttached(f, null, &f.types);
         reap_params = registered[0];
         registered_count = 0;
@@ -1172,7 +1225,9 @@ const Rows = struct {
     goals: [2]Goal = .{ .{ .left = 1 }, .{ .left = 0 } },
     goal_entities: [2]Entity = .{ 20, 21 },
     columns: [4]?*anyopaque = undefined,
-    goal_columns: [1]?*anyopaque = undefined,
+    goal_targets: [2]abi_framework_components.c.ke_event_target_component = .{ .{ .node = invalid }, .{ .node = invalid } },
+    goal_stamps: [2]EventStamp = .{ .{ .sequence = 4 }, .{ .sequence = 4 } },
+    goal_columns: [3]?*anyopaque = undefined,
     segs: [2]abi_ecs.c.ke_ecs_segment = undefined,
     goal_segs: [1]abi_ecs.c.ke_ecs_segment = undefined,
     sys: abi_schedule.c.ke_schedule_ctx = undefined,
@@ -1181,12 +1236,12 @@ const Rows = struct {
 
     fn build(r: *Rows) void {
         r.columns = .{ null, &r.paddles, &r.transforms, &r.status };
-        r.goal_columns = .{&r.goals};
+        r.goal_columns = .{ &r.goals, &r.goal_targets, &r.goal_stamps };
         r.segs = .{
             .{ .entities = &r.entities, .count = 2, .columns = &r.columns, .column_count = 4 },
             .{ .entities = r.entities[2..].ptr, .count = 1, .columns = undefined, .column_count = 4 },
         };
-        r.goal_segs = .{.{ .entities = &r.goal_entities, .count = 2, .columns = &r.goal_columns, .column_count = 1 }};
+        r.goal_segs = .{.{ .entities = &r.goal_entities, .count = 2, .columns = &r.goal_columns, .column_count = 3 }};
         r.sys = .{ .handle = r, .commands = &queueOf, .view = &view };
     }
 
@@ -1543,11 +1598,139 @@ test "an on handler visits each pair of a node and an event raised this tick" {
     try testing.expectEqual(@as(u32, 3), lefts);
 }
 
+test "an event raised by the run executing is read by no handler, and by every handler in the next run" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    var goal_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    const events = [_]Cid{goal_cid};
+    var d = paddleDesc();
+    d.events = &events;
+    d.event_count = 1;
+    d.on = countGoals;
+    var cid: Cid = 0;
+    try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
+    var rows: Rows = .{ .with_events = true };
+    rows.goal_stamps = .{ .{ .sequence = 10 }, .{ .sequence = 10 } };
+    rows.build();
+    pairs = 0;
+    try runSystem(registered[1], &rows);
+    try testing.expectEqual(@as(u32, 0), pairs);
+    rows.goal_stamps = .{ .{ .sequence = 9 }, .{ .sequence = 10 } };
+    try runSystem(registered[1], &rows);
+    try testing.expectEqual(@as(u32, 3), pairs);
+}
+
+var chained_to: Cid = 0;
+
+fn answerWithChained(ctx: ?*abi_framework.c.ke_node_ctx, _: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    while (ctx.?.next.?(ctx, &cursor)) {
+        const reply: Goal = .{ .left = 1 };
+        const rc = ctx.?.raise.?(ctx, chained_to, &reply, @sizeOf(Goal));
+        if (rc != R.ok) return rc;
+    }
+    return R.ok;
+}
+
+test "an event raised by an on handler reaches a second on handler that has no order with the first" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    const first: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    const second: abi_ecs.c.ke_component_desc = .{ .name = "pong.reply", .size = @sizeOf(Goal), .alignment = 1 };
+    var goal_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &first, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &second, &chained_to));
+
+    const goal_events = [_]Cid{goal_cid};
+    var answering = paddleDesc();
+    answering.name = "answering";
+    answering.events = &goal_events;
+    answering.event_count = 1;
+    answering.on = answerWithChained;
+    var answering_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_type.?(f.types.ref, &answering, &answering_cid));
+    const answering_system = registered[2];
+
+    const reply_events = [_]Cid{chained_to};
+    var counting = paddleDesc();
+    counting.name = "counting";
+    counting.events = &reply_events;
+    counting.event_count = 1;
+    counting.on = countGoals;
+    var counting_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_type.?(f.types.ref, &counting, &counting_cid));
+    const counting_system = registered[3];
+
+    var commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined;
+    try commands.init();
+    defer commands.deinit();
+    _ = commands.when(.spawn).writes(1, 31);
+    var rows: Rows = .{ .with_events = true };
+    rows.goal_stamps = .{ .{ .sequence = 9 }, .{ .sequence = 9 } };
+    rows.commands = commands.api();
+    rows.build();
+    try runSystem(answering_system, &rows);
+    try commands.received(.attach).where(zsub.argIs(1, @as(Entity, 31))).times(6 * 3);
+
+    pairs = 0;
+    rows.goal_stamps = .{ .{ .sequence = 10 }, .{ .sequence = 10 } };
+    try runSystem(counting_system, &rows);
+    try testing.expectEqual(@as(u32, 0), pairs);
+    _ = f.loop.when(.sequence).returns(@as(u64, 11));
+    try runSystem(counting_system, &rows);
+    try testing.expectEqual(@as(u32, 6), pairs);
+}
+
 fn raiseGoal(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     const cid: *const Cid = @ptrCast(@alignCast(user.?));
     const g: Goal = .{ .left = 1 };
     if (ctx.?.raise.?(ctx, cid.*, &g, @sizeOf(Goal) + 1) != abi_result.c.KE_RESULT_INVALID_ARGUMENT) return R.code(error.General);
     return ctx.?.raise.?(ctx, cid.*, &g, @sizeOf(Goal));
+}
+
+test "an event addressed to a node is delivered to that node alone" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    var goal_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    const events = [_]Cid{goal_cid};
+    var d = paddleDesc();
+    d.events = &events;
+    d.event_count = 1;
+    d.on = countGoals;
+    var cid: Cid = 0;
+    try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
+    var rows: Rows = .{ .with_events = true };
+    rows.goal_targets[0].node = 8;
+    rows.build();
+    pairs = 0;
+    lefts = 0;
+    try runSystem(registered[1], &rows);
+    try testing.expectEqual(@as(u32, 4), pairs);
+    try testing.expectEqual(@as(u32, 1), lefts);
+}
+
+test "raise_to records the addressee beside the event" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    var goal_cid: Cid = 0;
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    var commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined;
+    try commands.init();
+    defer commands.deinit();
+    _ = commands.when(.spawn).writes(1, 31);
+    const one: Goal = .{ .left = 1 };
+    try R.check(f.types.ref.?.raise.?(f.types.ref, commands.api(), goal_cid, 8, &one, @sizeOf(Goal)));
+    try commands.received(.attach).where(zsub.argIs(1, @as(Entity, 31))).times(3);
+    try testing.expectEqual(R.code(error.InvalidArgument), f.types.ref.?.raise.?(f.types.ref, null, goal_cid, 8, &one, @sizeOf(Goal)));
 }
 
 test "raise records an entity carrying the event and refuses a size that is not the event's" {
@@ -1571,7 +1754,7 @@ test "raise records an entity carrying the event and refuses a size that is not 
     rows.commands = commands.api();
     try runSystem(registered[1], &rows);
     try commands.received(.spawn).times(1);
-    try commands.received(.attach).where(zsub.argIs(1, @as(Entity, 30))).times(2);
+    try commands.received(.attach).where(zsub.argIs(1, @as(Entity, 30))).times(3);
     try f.loop.received(.sequence).times(1);
 }
 

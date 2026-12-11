@@ -25,6 +25,9 @@ test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
     try expectSameLayout(abi.c.ke_body_2d, translated("ke_body_2d"));
     try expectSameLayout(abi.c.ke_collision_filter_2d, translated("ke_collision_filter_2d"));
+    try expectSameLayout(abi.c.ke_shape_set_2d, translated("ke_shape_set_2d"));
+    try expectSameLayout(abi.c.ke_shape_desc_2d, translated("ke_shape_desc_2d"));
+    try expectSameLayout(abi.c.ke_contact_event_2d, translated("ke_contact_event_2d"));
     try expectSameLayout(abi.c.ke_body_state_2d, translated("ke_body_state_2d"));
     try expectSameLayout(abi.c.ke_physics_2d, translated("ke_physics_2d"));
     try expectSameLayout(abi.c.ke_physics_2d_handle, translated("ke_physics_2d_handle"));
@@ -35,16 +38,22 @@ test "every enum value is the header's value" {
     try std.testing.expectEqual(@as(i64, c.KE_BODY_TYPE_2D_STATIC), @as(i64, abi.c.KE_BODY_TYPE_2D_STATIC));
     try std.testing.expectEqual(@as(i64, c.KE_BODY_TYPE_2D_KINEMATIC), @as(i64, abi.c.KE_BODY_TYPE_2D_KINEMATIC));
     try std.testing.expectEqual(@as(i64, c.KE_BODY_TYPE_2D_DYNAMIC), @as(i64, abi.c.KE_BODY_TYPE_2D_DYNAMIC));
+    try std.testing.expectEqual(@as(i64, c.KE_SHAPE_KIND_2D_BOX), @as(i64, abi.c.KE_SHAPE_KIND_2D_BOX));
+    try std.testing.expectEqual(@as(i64, c.KE_SHAPE_KIND_2D_CIRCLE), @as(i64, abi.c.KE_SHAPE_KIND_2D_CIRCLE));
+    try std.testing.expectEqual(@as(i64, c.KE_CONTACT_KIND_2D_BEGIN), @as(i64, abi.c.KE_CONTACT_KIND_2D_BEGIN));
+    try std.testing.expectEqual(@as(i64, c.KE_CONTACT_KIND_2D_END), @as(i64, abi.c.KE_CONTACT_KIND_2D_END));
+    try std.testing.expectEqual(@as(i64, c.KE_CONTACT_KIND_2D_IMPACT), @as(i64, abi.c.KE_CONTACT_KIND_2D_IMPACT));
 }
 
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
     try std.testing.expectEqual(std.mem.toBytes(c.KE_BODY_2D_INVALID), std.mem.toBytes(abi.c.KE_BODY_2D_INVALID));
+    try std.testing.expectEqual(std.mem.toBytes(c.KE_SHAPE_SET_2D_INVALID), std.mem.toBytes(abi.c.KE_SHAPE_SET_2D_INVALID));
     try std.testing.expectEqualStrings(c.KE_PHYSICS_2D_SETTING_GRAVITY_X, abi.c.KE_PHYSICS_2D_SETTING_GRAVITY_X);
     try std.testing.expectEqualStrings(c.KE_PHYSICS_2D_SETTING_GRAVITY_Y, abi.c.KE_PHYSICS_2D_SETTING_GRAVITY_Y);
 }
 
-extern const layout_values: [30]c_ulonglong;
+extern const layout_values: [53]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -54,6 +63,23 @@ test "every size and offset is the one C computes" {
         @sizeOf(abi.c.ke_collision_filter_2d),
         @offsetOf(abi.c.ke_collision_filter_2d, "layer"),
         @offsetOf(abi.c.ke_collision_filter_2d, "mask"),
+        @sizeOf(abi.c.ke_shape_set_2d),
+        @offsetOf(abi.c.ke_shape_set_2d, "bits"),
+        @sizeOf(abi.c.ke_shape_desc_2d),
+        @offsetOf(abi.c.ke_shape_desc_2d, "kind"),
+        @offsetOf(abi.c.ke_shape_desc_2d, "half_extents"),
+        @offsetOf(abi.c.ke_shape_desc_2d, "radius"),
+        @offsetOf(abi.c.ke_shape_desc_2d, "offset"),
+        @offsetOf(abi.c.ke_shape_desc_2d, "angle"),
+        @offsetOf(abi.c.ke_shape_desc_2d, "friction"),
+        @offsetOf(abi.c.ke_shape_desc_2d, "bounciness"),
+        @offsetOf(abi.c.ke_shape_desc_2d, "density"),
+        @sizeOf(abi.c.ke_contact_event_2d),
+        @offsetOf(abi.c.ke_contact_event_2d, "kind"),
+        @offsetOf(abi.c.ke_contact_event_2d, "body_a"),
+        @offsetOf(abi.c.ke_contact_event_2d, "body_b"),
+        @offsetOf(abi.c.ke_contact_event_2d, "normal"),
+        @offsetOf(abi.c.ke_contact_event_2d, "approach_speed"),
         @sizeOf(abi.c.ke_body_state_2d),
         @offsetOf(abi.c.ke_body_state_2d, "x"),
         @offsetOf(abi.c.ke_body_state_2d, "y"),
@@ -67,8 +93,14 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_physics_2d, "step"),
         @offsetOf(abi.c.ke_physics_2d, "create_body"),
         @offsetOf(abi.c.ke_physics_2d, "destroy_body"),
-        @offsetOf(abi.c.ke_physics_2d, "add_box_fixture"),
-        @offsetOf(abi.c.ke_physics_2d, "add_circle_fixture"),
+        @offsetOf(abi.c.ke_physics_2d, "create_shape_set"),
+        @offsetOf(abi.c.ke_physics_2d, "find_shape_set"),
+        @offsetOf(abi.c.ke_physics_2d, "retain_shape_set"),
+        @offsetOf(abi.c.ke_physics_2d, "release_shape_set"),
+        @offsetOf(abi.c.ke_physics_2d, "add_shape_set"),
+        @offsetOf(abi.c.ke_physics_2d, "set_body_damping"),
+        @offsetOf(abi.c.ke_physics_2d, "set_body_continuous"),
+        @offsetOf(abi.c.ke_physics_2d, "contacts"),
         @offsetOf(abi.c.ke_physics_2d, "get_body_state"),
         @offsetOf(abi.c.ke_physics_2d, "set_body_position"),
         @offsetOf(abi.c.ke_physics_2d, "set_body_velocity"),

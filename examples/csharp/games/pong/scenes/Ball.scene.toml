@@ -7,18 +7,9 @@ type = "pong.ball"
 [entity.ball]
 hit_sound    = "assets/sounds/hit.wav"
 hit_volume   = 0.5
-[entity.body2d]
-type           = "dynamic"
-fixed_rotation = true
-
-[[entity]]
-name   = "Shape"
-parent = "Root"
-type   = "collider2d"
-[entity.collider2d]
-half_extents = [0.18, 0.18]
-restitution  = 1.0
-friction     = 0.0
+[entity.rigidbody2d]
+shapes          = "pong.ball"
+freeze_rotation = true
 
 [[entity]]
 name   = "Visual"

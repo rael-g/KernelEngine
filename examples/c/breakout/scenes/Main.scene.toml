@@ -1,0 +1,118 @@
+[scene]
+version = 2
+
+[[entity]]
+name = "Match"
+type = "breakout.match"
+
+[[entity]]
+name   = "Ambient"
+parent = "Match"
+type   = "ambient_light"
+[entity.ambient_light]
+color = [1.0, 1.0, 1.0]
+
+[[entity]]
+name   = "Camera"
+parent = "Match"
+type   = "camera"
+[entity.transform]
+position = [0.0, 0.0, 10.0]
+[entity.camera]
+orthographic      = true
+orthographic_size = 5.0
+near_plane        = 0.1
+far_plane         = 100.0
+
+[[entity]]
+name   = "WallLeft"
+parent = "Match"
+scene  = "res://scenes/WallSide.scene.toml"
+[entity.transform2d]
+position = [-7.75, 0.0]
+
+[[entity]]
+name   = "WallRight"
+parent = "Match"
+scene  = "res://scenes/WallSide.scene.toml"
+[entity.transform2d]
+position = [7.75, 0.0]
+
+[[entity]]
+name   = "WallTop"
+parent = "Match"
+scene  = "res://scenes/WallTop.scene.toml"
+[entity.transform2d]
+position = [0.0, 4.75]
+
+[[entity]]
+name   = "Paddle"
+parent = "Match"
+scene  = "res://scenes/Paddle.scene.toml"
+[entity.transform2d]
+position = [0.0, -4.2]
+[entity.paddle]
+move_action = "PaddleMove"
+
+[[entity]]
+name   = "Ball"
+parent = "Match"
+scene  = "res://scenes/Ball.scene.toml"
+[entity.transform2d]
+position = [0.0, -3.75]
+
+[[entity]]
+name   = "Stage"
+parent = "Match"
+type   = "scene_slot"
+[entity.scene_slot]
+path = "res://scenes/Level1.scene.toml"
+
+[[entity]]
+name   = "Hud"
+parent = "Match"
+type   = "breakout.hud"
+
+[[entity]]
+name   = "Score"
+parent = "Hud"
+type   = "label"
+[entity.label]
+text      = "Score 0"
+font_size = 40.0
+color     = [0.95, 0.95, 0.95, 1.0]
+anchor    = [0.15, 0.0]
+offset    = [0.0, 40.0]
+
+[[entity]]
+name   = "Lives"
+parent = "Hud"
+type   = "label"
+[entity.label]
+text      = "Lives 3"
+font_size = 40.0
+color     = [0.95, 0.95, 0.95, 1.0]
+anchor    = [0.85, 0.0]
+offset    = [0.0, 40.0]
+
+[[entity]]
+name   = "Level"
+parent = "Hud"
+type   = "label"
+[entity.label]
+text      = "Level 1"
+font_size = 40.0
+color     = [0.95, 0.95, 0.95, 1.0]
+anchor    = [0.5, 0.0]
+offset    = [0.0, 40.0]
+
+[[entity]]
+name   = "Hint"
+parent = "Hud"
+type   = "label"
+[entity.label]
+text      = "Press Space to launch"
+font_size = 48.0
+color     = [0.95, 0.95, 0.95, 1.0]
+anchor    = [0.5, 1.0]
+offset    = [0.0, -80.0]

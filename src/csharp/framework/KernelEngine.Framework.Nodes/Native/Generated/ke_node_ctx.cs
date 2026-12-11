@@ -78,4 +78,7 @@ public unsafe partial struct ke_node_ctx
 
     [NativeTypeName("ke_result (*)(ke_node_ctx *, const char *, ke_component_id *)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, sbyte*, global::KernelEngine.Ecs.ComponentId*, KernelEngine.Result.Native.Result> find_component;
+
+    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_component_id, ke_entity, const void *, size_t)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::KernelEngine.Ecs.ComponentId, global::KernelEngine.Ecs.Entity, void*, nuint, KernelEngine.Result.Native.Result> raise_to;
 }

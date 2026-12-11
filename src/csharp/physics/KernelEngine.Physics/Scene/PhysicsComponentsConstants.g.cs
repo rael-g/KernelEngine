@@ -6,9 +6,24 @@ namespace KernelEngine.Physics;
 /// <summary>The macros the PhysicsComponents header defines.</summary>
 public static class PhysicsComponentsConstants
 {
-    /// <summary>The name the `body2d` component is registered under.</summary>
-    public const string ComponentNameBody2D = "body2d";
+    /// <summary>The value of KE_PHYSICS_SHAPE_SET_NAME_MAX.</summary>
+    public const int PhysicsShapeSetNameMax = 64;
 
-    /// <summary>The name the `collider2d` component is registered under.</summary>
-    public const string ComponentNameCollider2D = "collider2d";
+    /// <summary>The name of the event raised to a body when a contact with another body begins.</summary>
+    public const string PhysicsEventCollisionEnter = "physics2d.collision_enter";
+
+    /// <summary>The name of the event raised to a body when a contact with another body ends.</summary>
+    public const string PhysicsEventCollisionExit = "physics2d.collision_exit";
+
+    /// <summary>The name the `static_body2d` component is registered under.</summary>
+    public const string ComponentNameStaticBody2D = "static_body2d";
+
+    /// <summary>The name the `rigidbody2d` component is registered under.</summary>
+    public const string ComponentNameRigidbody2D = "rigidbody2d";
+
+    /// <summary>The name the `kinematic_body2d` component is registered under.</summary>
+    public const string ComponentNameKinematicBody2D = "kinematic_body2d";
+
+    /// <summary>The name the `body2d_runtime` component is registered under.</summary>
+    public const string ComponentNameBody2DRuntime = "body2d_runtime";
 }

@@ -1,0 +1,18 @@
+[scene]
+version = 2
+
+[[entity]]
+name = "PaddleBody"
+type = "breakout.paddle"
+[entity.kinematic_body2d]
+shapes          = "breakout.paddle"
+collision_layer = 0b0010
+collision_mask  = 0b0100
+
+[[entity]]
+name   = "Visual"
+parent = "PaddleBody"
+type   = "sprite2d"
+[entity.sprite2d]
+size  = [2.0, 0.3]
+color = [0.85, 0.85, 0.95, 1.0]
