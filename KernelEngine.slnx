@@ -3,32 +3,21 @@
   <Folder Name="/examples/csharp/">
   </Folder>
   <Folder Name="/examples/csharp/games/">
-    <Project Path="examples/csharp/games/pong/pong.csproj" />
   </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/csharp/">
     <Project Path="src/csharp/asset/KernelEngine.Asset/KernelEngine.Asset.csproj" />
     <Project Path="src/csharp/asset/KernelEngine.Asset.Assimp/KernelEngine.Asset.Assimp.csproj" />
     <Project Path="src/csharp/asset/KernelEngine.Asset.StbImage/KernelEngine.Asset.StbImage.csproj" />
-    <Project Path="src/csharp/audio/KernelEngine.Audio/KernelEngine.Audio.csproj" />
-    <Project Path="src/csharp/audio/KernelEngine.Audio.MiniAudio/KernelEngine.Audio.MiniAudio.csproj" />
     <Project Path="src/csharp/configuration/KernelEngine.Configuration/KernelEngine.Configuration.csproj" />
     <Project Path="src/csharp/framework/KernelEngine.Framework/KernelEngine.Framework.csproj" />
-    <Project Path="src/csharp/framework/KernelEngine.Framework.Nodes/KernelEngine.Framework.Nodes.csproj" />
-    <Project Path="src/csharp/generators/KernelEngine.Framework.Nodes.Generator/KernelEngine.Framework.Nodes.Generator.csproj" />
-    <Project Path="src/csharp/sdk/KernelEngine.Sdk/KernelEngine.Sdk.csproj" />
-    <Project Path="src/csharp/sdk/KernelEngine.Sdk.Defaults/KernelEngine.Sdk.Defaults.csproj" />
     <Project Path="src/csharp/logger/KernelEngine.Logger/KernelEngine.Logger.csproj" />
     <Project Path="src/csharp/render/KernelEngine.View/KernelEngine.View.csproj" />
     <Project Path="src/csharp/input/KernelEngine.Input/KernelEngine.Input.csproj" />
     <Project Path="src/csharp/ecs/KernelEngine.Ecs/KernelEngine.Ecs.csproj" />
     <Project Path="src/csharp/ecs/KernelEngine.Ecs.Flecs/KernelEngine.Ecs.Flecs.csproj" />
-    <Project Path="src/csharp/physics/KernelEngine.Physics/KernelEngine.Physics.csproj" />
-    <Project Path="src/csharp/physics/KernelEngine.Physics.Box2D/KernelEngine.Physics.Box2D.csproj" />
     <Project Path="src/csharp/render/KernelEngine.Render/KernelEngine.Render.csproj" />
-    <Project Path="src/csharp/render/KernelEngine.Render.Nodes/KernelEngine.Render.Nodes.csproj" />
     <Project Path="src/csharp/render/KernelEngine.Render.Native/KernelEngine.Render.Native.csproj" />
-    <Project Path="src/csharp/render/KernelEngine.Render.Webgpu/KernelEngine.Render.Webgpu.csproj" />
     <Project Path="src/csharp/result/KernelEngine.Result/KernelEngine.Result.csproj" />
     <Project Path="src/csharp/scheduling/KernelEngine.Scheduler/KernelEngine.Scheduler.csproj" />
     <Project Path="src/csharp/scheduling/KernelEngine.Schedule/KernelEngine.Schedule.csproj" />
@@ -72,9 +61,6 @@
     <Project Path="src/csharp/asset/KernelEngine.Text.StbTrueType/KernelEngine.Text.StbTrueType.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/csharp/KernelEngine.Kernel.Tests/KernelEngine.Kernel.Tests.csproj" />
     <Project Path="tests/csharp/KernelEngine.Configuration.Tests/KernelEngine.Configuration.Tests.csproj" />
-    <Project Path="tests/integration/KernelEngine.Integration.Tests/KernelEngine.Integration.Tests.csproj" />
-    <Project Path="tests/stress/node_stress/node_stress.csproj" />
   </Folder>
 </Solution>
