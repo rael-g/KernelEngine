@@ -22,9 +22,9 @@ extern ssize_t readlink(const char *restrict path, char *restrict buffer, size_t
 
 /**
  * Writes into @p out the directory holding the running executable, without a trailing separator.
- * @param out      Receives the directory, terminated.
+ * @param out      [bytes_of:capacity] Receives the directory, terminated.
  * @param capacity The bytes @p out holds.
- * @return 1, or 0 when the system does not answer or the directory does not fit.
+ * @return [bool] 1, or 0 when the system does not answer or the directory does not fit.
  */
 static inline int ke_sdk_executable_dir(char *out, size_t capacity)
 {
@@ -54,8 +54,10 @@ static inline int ke_sdk_executable_dir(char *out, size_t capacity)
 
 /**
  * Writes into @p out the path of @p name inside the directory of the running executable.
+ * @param out      [bytes_of:capacity] Receives the path, terminated.
+ * @param capacity The bytes @p out holds.
  * @param name [utf8] A file or directory name relative to that directory.
- * @return 1, or 0 when the directory is unknown or the path does not fit.
+ * @return [bool] 1, or 0 when the directory is unknown or the path does not fit.
  */
 static inline int ke_sdk_beside_executable(char *out, size_t capacity, const char *name)
 {

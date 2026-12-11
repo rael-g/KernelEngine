@@ -1,1 +1,5 @@
+ke_sdk_executable_dir ann.bool
+ke_sdk_executable_dir.out ann.sequence(count: capacity)
+ke_sdk_beside_executable ann.bool
+ke_sdk_beside_executable.out ann.sequence(count: capacity)
 ke_sdk_beside_executable.name ann.text

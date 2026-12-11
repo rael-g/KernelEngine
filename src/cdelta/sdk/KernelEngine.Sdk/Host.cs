@@ -19,12 +19,11 @@ public unsafe struct KernelEngineHost : IHost, IServiceProvider
     public bool Opened;
     public bool Started;
 
-    public uint Open(byte* project)
+    public uint Open(CString project)
     {
-        Ke.ke_result made = Ke.ke_sdk_host_open(project, (Ke.ke_sdk_host*)Unsafe.AsPointer(ref Project));
-        Opened = true;
-        if (made == Ke.ke_result.KE_OK) made = Ke.ke_sdk_default_parts(Project.assembly.@ref);
-        return (uint)made;
+        Opened = KernelEngine.Api.SdkHostOpen(project).TryGet(out Project, out ResultError failure);
+        if (!Opened) return (uint)failure;
+        return KernelEngine.Api.SdkDefaultParts(Project.assembly.Ref()).TryGet(out _, out ResultError rejected) ? 0 : (uint)rejected;
     }
 
     public void UseLogger(ILogger logger)
@@ -43,12 +42,12 @@ public unsafe struct KernelEngineHost : IHost, IServiceProvider
         if (Started) return 0;
         IAssembly assembly = Project.assembly.Ref();
         Ke.ke_assembly* a = Project.assembly.@ref;
-        Ke.ke_result made = Ke.ke_result.KE_OK;
-        if (HasLogger) made = a->route_log(a, &RouteLog, Unsafe.AsPointer(ref this));
-        for (int i = 0; made == Ke.ke_result.KE_OK && i < ComposeCount; i++) made = (Ke.ke_result)((delegate*<IAssembly, uint>)Compose[i])(assembly);
-        if (made == Ke.ke_result.KE_OK) made = Ke.ke_sdk_project_compose((Ke.ke_sdk_host*)Unsafe.AsPointer(ref Project));
-        if (made == Ke.ke_result.KE_OK) made = a->resolve(a, &Ke.ke_sdk_report_failure, null);
-        if (made != Ke.ke_result.KE_OK) return (uint)made;
+        uint made = 0;
+        if (HasLogger) made = (uint)a->route_log(a, &RouteLog, Unsafe.AsPointer(ref this));
+        for (int i = 0; made == 0 && i < ComposeCount; i++) made = ((delegate*<IAssembly, uint>)Compose[i])(assembly);
+        if (made == 0 && KernelEngine.Api.SdkProjectCompose(ref Project).TryGet(out _, out ResultError composed) is false) made = (uint)composed;
+        if (made == 0) made = (uint)a->resolve(a, &Ke.ke_sdk_report_failure, null);
+        if (made != 0) return made;
         var advanced = assembly.Advance();
         while (advanced.TryGet(out _, out ResultError error) is false && error == ResultError.Pending) advanced = assembly.Advance();
         Started = advanced.TryGet(out _, out ResultError failure);
@@ -60,14 +59,14 @@ public unsafe struct KernelEngineHost : IHost, IServiceProvider
         uint made = Start();
         if (made != 0) return made;
         void* runner = GetKeyedService("runner", "ke_runner");
-        if (runner == null) return (uint)Ke.ke_result.KE_RESULT_NOT_FOUND;
+        if (runner == null) return (uint)ResultError.NotFound;
         return RunnerBridge.FromRaw(runner).Run().TryGet(out _, out ResultError error) ? 0 : (uint)error;
     }
 
     public void Stop()
     {
         if (!Opened) return;
-        Ke.ke_sdk_host_close((Ke.ke_sdk_host*)Unsafe.AsPointer(ref Project));
+        KernelEngine.Api.SdkHostClose(ref Project);
         Opened = false;
         Started = false;
     }

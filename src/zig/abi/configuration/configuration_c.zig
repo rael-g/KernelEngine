@@ -14,8 +14,11 @@ pub const ke_configuration_child_func = ?*const fn (?[*:0]const u8, ?*anyopaque)
 /// A typed (section, key) to value store, holding what a part is created with.
 pub const ke_configuration = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
+    /// The integer stored under section and key.
     get_int: ?*const fn (?*ke_configuration, ?[*:0]const u8, ?[*:0]const u8, i64) callconv(.c) i64 = null,
+    /// As get_int, for a double.
     get_double: ?*const fn (?*ke_configuration, ?[*:0]const u8, ?[*:0]const u8, f64) callconv(.c) f64 = null,
+    /// As get_int, for a boolean.
     get_bool: ?*const fn (?*ke_configuration, ?[*:0]const u8, ?[*:0]const u8, bool) callconv(.c) bool = null,
     /// Returned pointer is owned by the store and valid until the same key is overwritten or the
     /// store is destroyed. Copy it if you need to retain.

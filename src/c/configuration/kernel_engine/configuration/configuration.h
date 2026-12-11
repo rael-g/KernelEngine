@@ -21,21 +21,46 @@ extern "C"
     {
         void *handle;
 
+        /// The integer stored under @p section and @p key.
+        /// @param section [utf8] The section.
+        /// @param key [utf8] The key in it.
+        /// @param fallback What is returned when the key holds no integer.
         int64_t (*get_int)(struct ke_configuration *self, const char *section, const char *key, int64_t fallback);
+        /// As get_int, for a double.
+        /// @param section [utf8] The section.
+        /// @param key [utf8] The key in it.
+        /// @param fallback What is returned when the key holds no double.
         double (*get_double)(struct ke_configuration *self, const char *section, const char *key, double fallback);
+        /// As get_int, for a boolean.
+        /// @param section [utf8] The section.
+        /// @param key [utf8] The key in it.
+        /// @param fallback What is returned when the key holds no boolean.
         bool (*get_bool)(struct ke_configuration *self, const char *section, const char *key, bool fallback);
         /// Returned pointer is owned by the store and valid until the same key is
         /// overwritten or the store is destroyed. Copy it if you need to retain.
+        /// @param section [utf8] The section.
+        /// @param key [utf8] The key in it.
+        /// @param fallback [utf8,optional] What is returned when the key holds no string.
+        /// @return [utf8,borrowed] The stored string, or @p fallback.
         const char *(*get_string)(struct ke_configuration *self, const char *section, const char *key, const char *fallback);
 
         /// Stores @p value under @p section and @p key, replacing what the key held. Returns KE_RESULT_INVALID_ARGUMENT for a null section or key and
         /// KE_RESULT_OUT_OF_MEMORY when the entry cannot be stored; the store is then unchanged.
+        /// @param section [utf8] The section.
+        /// @param key [utf8] The key in it.
         ke_result (*set_int)(struct ke_configuration *self, const char *section, const char *key, int64_t value);
         /// As set_int, for a double.
+        /// @param section [utf8] The section.
+        /// @param key [utf8] The key in it.
         ke_result (*set_double)(struct ke_configuration *self, const char *section, const char *key, double value);
         /// As set_int, for a boolean.
+        /// @param section [utf8] The section.
+        /// @param key [utf8] The key in it.
         ke_result (*set_bool)(struct ke_configuration *self, const char *section, const char *key, bool value);
         /// As set_int, for a string, copied; a null value is also an invalid argument.
+        /// @param section [utf8] The section.
+        /// @param key [utf8] The key in it.
+        /// @param value [utf8] The string to store.
         ke_result (*set_string)(struct ke_configuration *self, const char *section, const char *key, const char *value);
 
         /// The keys directly in @p section as the settings a part is created with. Each read looks
