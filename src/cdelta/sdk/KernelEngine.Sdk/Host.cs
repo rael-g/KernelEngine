@@ -59,9 +59,9 @@ public unsafe struct KernelEngineHost : IHost, IServiceProvider
     {
         uint made = Start();
         if (made != 0) return made;
-        var runner = (Ke.ke_runner*)GetKeyedService("runner", "ke_runner");
+        void* runner = GetKeyedService("runner", "ke_runner");
         if (runner == null) return (uint)Ke.ke_result.KE_RESULT_NOT_FOUND;
-        return (uint)runner->run(runner);
+        return RunnerBridge.FromRaw(runner).Run().TryGet(out _, out ResultError error) ? 0 : (uint)error;
     }
 
     public void Stop()

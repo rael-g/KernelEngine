@@ -19,11 +19,9 @@ internal static unsafe class Program
     public static PartSlots2 s_slots;
     public static Ke.ke_part s_part;
 
-    static uint AddTemplate(IAssembly assembly, delegate*<Ke.ke_composition_handle*, Ke.ke_result> create)
+    static uint AddTemplate(IAssembly assembly, Result<Ke.ke_composition_handle, ResultError> created)
     {
-        Ke.ke_composition_handle handle = default;
-        Ke.ke_result made = create(&handle);
-        if (made != Ke.ke_result.KE_OK) return (uint)made;
+        if (created.TryGet(out Ke.ke_composition_handle handle, out ResultError failure) is false) return (uint)failure;
         Result<Void, ResultError> composed = handle.Ref().Compose(assembly);
         handle.Dispose();
         return composed.TryGet(out _, out ResultError error) ? 0 : (uint)error;
@@ -31,16 +29,12 @@ internal static unsafe class Program
 
     static uint Compose(IAssembly assembly)
     {
-        uint made = AddTemplate(assembly, &Ke.ke_composition_template_desktop_create);
-        if (made == 0) made = AddTemplate(assembly, &Ke.ke_composition_template_physics2d_create);
+        uint made = AddTemplate(assembly, KernelEngine.Api.CompositionTemplateDesktopCreate());
+        if (made == 0) made = AddTemplate(assembly, KernelEngine.Api.CompositionTemplatePhysics2dCreate());
         s_slots[0] = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_slots[1] = new Ke.ke_part_slot { name = "physics", contract = "ke_physics_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots), slot_count = 2, create = &PongCreate };
-        if (made == 0)
-        {
-            Ke.ke_assembly* raw = AssemblyBridge.RawTable(assembly);
-            made = (uint)raw->add_part(raw, (Ke.ke_part*)Unsafe.AsPointer(ref s_part));
-        }
+        if (made == 0 && assembly.AddPart(in s_part).TryGet(out _, out ResultError added) is false) made = (uint)added;
         if (made == 0 && assembly.AddInstance("pong_nodes", "pong_nodes", null).TryGet(out _, out ResultError error) is false) made = (uint)error;
         return made;
     }
