@@ -15,7 +15,7 @@ pub const ke_text = ?[*:0]const u8;
 
 pub const KE_SOUND_MAX_PATH = 256;
 /// The name the `sound` component is registered under.
-pub const KE_COMPONENT_NAME_SOUND = "sound";
+pub const KE_PART_NAME_SOUND = "sound";
 
 pub const ke_sound_release = c_uint;
 /// The entity stays when the sound ends, ready to play again.

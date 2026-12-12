@@ -35,9 +35,9 @@ test "every record is laid out as the header lays it out" {
 
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_HIERARCHY, abi.c.KE_COMPONENT_NAME_HIERARCHY);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_NAME, abi.c.KE_COMPONENT_NAME_NAME);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_EVENT_TARGET, abi.c.KE_COMPONENT_NAME_EVENT_TARGET);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_HIERARCHY, abi.c.KE_PART_NAME_HIERARCHY);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_NAME, abi.c.KE_PART_NAME_NAME);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_EVENT_TARGET, abi.c.KE_PART_NAME_EVENT_TARGET);
 }
 
 extern const layout_values: [11]c_ulonglong;

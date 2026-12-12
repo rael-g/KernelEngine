@@ -13,11 +13,11 @@ pub const ke_node_ref = ke_entity;
 pub const ke_text = ?[*:0]const u8;
 
 /// The name the `transform` component is registered under.
-pub const KE_COMPONENT_NAME_TRANSFORM = "transform";
+pub const KE_PART_NAME_TRANSFORM = "transform";
 /// The name the `transform2d` component is registered under.
-pub const KE_COMPONENT_NAME_TRANSFORM2D = "transform2d";
+pub const KE_PART_NAME_TRANSFORM2D = "transform2d";
 /// The name the `world_transform` component is registered under.
-pub const KE_COMPONENT_NAME_WORLD_TRANSFORM = "world_transform";
+pub const KE_PART_NAME_WORLD_TRANSFORM = "world_transform";
 
 /// An entity's authored 3D pose.
 pub const ke_node3d = extern struct {

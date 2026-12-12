@@ -10,5 +10,5 @@ public static class AudioComponentsConstants
     public const int SoundMaxPath = 256;
 
     /// <summary>The name the `sound` component is registered under.</summary>
-    public const string ComponentNameSound = "sound";
+    public const string PartNameSound = "sound";
 }

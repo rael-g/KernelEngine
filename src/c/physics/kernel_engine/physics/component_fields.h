@@ -46,15 +46,15 @@ static const ke_component_field ke_kinematic_body2d_fields[] = {
 };
 
 /// How `ke_static_body2d` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_static_body2d_desc = { KE_COMPONENT_NAME_STATIC_BODY2D, sizeof(ke_static_body2d), alignof(ke_static_body2d), ke_static_body2d_fields };
+static const ke_component_desc ke_static_body2d_desc = { KE_PART_NAME_STATIC_BODY2D, sizeof(ke_static_body2d), alignof(ke_static_body2d), ke_static_body2d_fields };
 
 /// How `ke_rigidbody2d` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_rigidbody2d_desc = { KE_COMPONENT_NAME_RIGIDBODY2D, sizeof(ke_rigidbody2d), alignof(ke_rigidbody2d), ke_rigidbody2d_fields };
+static const ke_component_desc ke_rigidbody2d_desc = { KE_PART_NAME_RIGIDBODY2D, sizeof(ke_rigidbody2d), alignof(ke_rigidbody2d), ke_rigidbody2d_fields };
 
 /// How `ke_kinematic_body2d` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_kinematic_body2d_desc = { KE_COMPONENT_NAME_KINEMATIC_BODY2D, sizeof(ke_kinematic_body2d), alignof(ke_kinematic_body2d), ke_kinematic_body2d_fields };
+static const ke_component_desc ke_kinematic_body2d_desc = { KE_PART_NAME_KINEMATIC_BODY2D, sizeof(ke_kinematic_body2d), alignof(ke_kinematic_body2d), ke_kinematic_body2d_fields };
 
 /// How `ke_body2d_runtime_component` is registered: its name, size, alignment, and no field table.
-static const ke_component_desc ke_body2d_runtime_component_desc = { KE_COMPONENT_NAME_BODY2D_RUNTIME, sizeof(ke_body2d_runtime_component), alignof(ke_body2d_runtime_component), NULL };
+static const ke_component_desc ke_body2d_runtime_component_desc = { KE_PART_NAME_BODY2D_RUNTIME, sizeof(ke_body2d_runtime_component), alignof(ke_body2d_runtime_component), NULL };
 
 #endif

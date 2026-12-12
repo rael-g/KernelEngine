@@ -1,3 +1,4 @@
+ke_part_id ann.id
 ke_event_id ann.id
 ke_node_type_id ann.id
 ke_node_component.data ann.sequence(count: size)
@@ -36,8 +37,8 @@ ke_node_types.spawn.components ann.sequence(count: component_count)
 ke_node_types.spawn.out_node ann.out
 ke_node_types.find_type.name ann.text
 ke_node_types.find_type.out_type ann.out
-ke_node_types.find_component.name ann.text
-ke_node_types.find_component.out_component ann.out
+ke_node_types.find_part.name ann.text
+ke_node_types.find_part.out_part ann.out
 ke_node_types.initial ann.borrowed(scope: owner)
 ke_node_types.raise.data ann.sequence(count: size)
 ke_node_types.set_text.field ann.inout

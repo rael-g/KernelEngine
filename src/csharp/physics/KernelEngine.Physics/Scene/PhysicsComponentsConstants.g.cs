@@ -16,14 +16,14 @@ public static class PhysicsComponentsConstants
     public const string PhysicsEventCollisionExit = "physics2d.collision_exit";
 
     /// <summary>The name the `static_body2d` component is registered under.</summary>
-    public const string ComponentNameStaticBody2D = "static_body2d";
+    public const string PartNameStaticBody2D = "static_body2d";
 
     /// <summary>The name the `rigidbody2d` component is registered under.</summary>
-    public const string ComponentNameRigidbody2D = "rigidbody2d";
+    public const string PartNameRigidbody2D = "rigidbody2d";
 
     /// <summary>The name the `kinematic_body2d` component is registered under.</summary>
-    public const string ComponentNameKinematicBody2D = "kinematic_body2d";
+    public const string PartNameKinematicBody2D = "kinematic_body2d";
 
     /// <summary>The name the `body2d_runtime` component is registered under.</summary>
-    public const string ComponentNameBody2DRuntime = "body2d_runtime";
+    public const string PartNameBody2DRuntime = "body2d_runtime";
 }

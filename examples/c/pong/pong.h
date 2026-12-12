@@ -36,7 +36,11 @@ typedef struct pong_game
 {
     ke_node_types  *types;
     ke_physics_2d  *physics;
-    ke_sdk_parts    parts;
+    ke_part_id      node2d;
+    ke_part_id      rigidbody2d;
+    ke_part_id      kinematic_body2d;
+    ke_part_id      label;
+    ke_part_id      sound;
     ke_node_type_id sound_type;
     ke_event_id     goal_scored;
     ke_event_id     serve_requested;

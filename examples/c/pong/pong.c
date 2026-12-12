@@ -76,14 +76,14 @@ static ke_result play(ke_node_ctx *ctx, const pong_game *game, ke_entity parent,
     sound.volume = volume;
     sound.playing = true;
     sound.release = KE_SOUND_RELEASE_WHEN_DONE;
-    const ke_node_component given[] = { { game->parts.sound, &sound, sizeof sound } };
+    const ke_node_component given[] = { { game->sound, &sound, sizeof sound } };
     ke_entity node = KE_ENTITY_INVALID;
     return ctx->spawn(ctx, game->sound_type, "Sound", parent, given, KE_COUNT(given), &node);
 }
 
 static ke_result show(ke_node_ctx *ctx, const pong_game *game, ke_entity parent, const char *child, const char *text)
 {
-    return ke_sdk_label_textf(ctx, &game->parts, ctx->child(ctx, parent, child), "%s", text);
+    return ke_sdk_label_textf(ctx, game->label, ctx->child(ctx, parent, child), "%s", text);
 }
 
 static ke_result match_update(ke_node_ctx *ctx, void *user_data, float dt)
@@ -129,8 +129,8 @@ static ke_result paddle_fixed_update(ke_node_ctx *ctx, void *user_data, float dt
     while (ctx->next(ctx, &node))
     {
         pong_paddle *paddle = node.fields;
-        ke_kinematic_body2d *body = ctx->part(ctx, node.self, game->parts.kinematic_body2d, sizeof *body);
-        const ke_node2d *pose = ctx->part(ctx, node.self, game->parts.node2d, sizeof *pose);
+        ke_kinematic_body2d *body = ctx->part(ctx, node.self, game->kinematic_body2d, sizeof *body);
+        const ke_node2d *pose = ctx->part(ctx, node.self, game->node2d, sizeof *pose);
         float vy = ctx->axis(ctx, &paddle->move_action) * paddle->speed;
         float max_y = PONG_FIELD_HALF_HEIGHT - PONG_WALL_HALF_THICKNESS - paddle->half_height;
         if (vy > 0 && pose->position.y >= max_y) vy = 0;
@@ -147,7 +147,7 @@ static ke_result ball_on_serve_requested(ke_node_ctx *ctx, void *user_data)
     while (ctx->next(ctx, &node))
     {
         pong_ball *ball = node.fields;
-        ke_rigidbody2d *body = ctx->part(ctx, node.self, game->parts.rigidbody2d, sizeof *body);
+        ke_rigidbody2d *body = ctx->part(ctx, node.self, game->rigidbody2d, sizeof *body);
         float dir_x = ball->serves % 2 == 0 ? 1.0f : -1.0f;
         ball->serves++;
         float dir_y = ((float)rand() / (float)RAND_MAX - 0.5f) * PONG_SERVE_SPREAD;
@@ -166,8 +166,8 @@ static ke_result ball_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
     while (ctx->next(ctx, &node))
     {
         pong_ball *ball = node.fields;
-        ke_rigidbody2d *body = ctx->part(ctx, node.self, game->parts.rigidbody2d, sizeof *body);
-        ke_node2d *pose = ctx->part(ctx, node.self, game->parts.node2d, sizeof *pose);
+        ke_rigidbody2d *body = ctx->part(ctx, node.self, game->rigidbody2d, sizeof *body);
+        ke_node2d *pose = ctx->part(ctx, node.self, game->node2d, sizeof *pose);
         bool bounced = ball->last_velocity.x != 0 && (body->linear_velocity.x > 0) != (ball->last_velocity.x > 0);
         ball->last_velocity = body->linear_velocity;
         if (bounced) KE_TRY(play(ctx, game, node.self, ball->hit_sound, ball->hit_volume));
@@ -198,8 +198,8 @@ static ke_result scoreboard_on_score_changed(ke_node_ctx *ctx, void *user_data)
     while (ctx->next(ctx, &node))
     {
         const pong_score_changed *score = node.event;
-        KE_TRY(ke_sdk_label_textf(ctx, &game->parts, ctx->child(ctx, node.self, "ScoreLeft"), "%d", score->left));
-        KE_TRY(ke_sdk_label_textf(ctx, &game->parts, ctx->child(ctx, node.self, "ScoreRight"), "%d", score->right));
+        KE_TRY(ke_sdk_label_textf(ctx, game->label, ctx->child(ctx, node.self, "ScoreLeft"), "%d", score->left));
+        KE_TRY(ke_sdk_label_textf(ctx, game->label, ctx->child(ctx, node.self, "ScoreRight"), "%d", score->right));
         KE_TRY(show(ctx, game, node.self, "ScoreHint", PONG_LAUNCH_HINT));
     }
     return KE_OK;
@@ -271,8 +271,12 @@ ke_result pong_register(pong_game *game)
 {
     KE_TRY(make_shapes(game->physics));
     ke_node_types *types = game->types;
-    KE_TRY(ke_sdk_find_parts(types, &game->parts));
-    KE_TRY(types->find_type(types, KE_COMPONENT_NAME_SOUND, &game->sound_type));
+    KE_TRY(types->find_part(types, KE_PART_NAME_TRANSFORM2D, &game->node2d));
+    KE_TRY(types->find_part(types, KE_PART_NAME_RIGIDBODY2D, &game->rigidbody2d));
+    KE_TRY(types->find_part(types, KE_PART_NAME_KINEMATIC_BODY2D, &game->kinematic_body2d));
+    KE_TRY(types->find_part(types, KE_PART_NAME_LABEL, &game->label));
+    KE_TRY(types->find_part(types, KE_PART_NAME_SOUND, &game->sound));
+    KE_TRY(types->find_type(types, KE_PART_NAME_SOUND, &game->sound_type));
     KE_TRY(types->register_event(types, &pong_goal_scored_desc, &game->goal_scored));
     KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = PONG_SERVE_REQUESTED }, &game->serve_requested));
     KE_TRY(types->register_event(types, &pong_score_changed_desc, &game->score_changed));

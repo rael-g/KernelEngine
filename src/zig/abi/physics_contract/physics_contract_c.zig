@@ -19,13 +19,13 @@ pub const KE_PHYSICS_EVENT_COLLISION_ENTER = "physics2d.collision_enter";
 /// The name of the event raised to a body when a contact with another body ends.
 pub const KE_PHYSICS_EVENT_COLLISION_EXIT = "physics2d.collision_exit";
 /// The name the `static_body2d` component is registered under.
-pub const KE_COMPONENT_NAME_STATIC_BODY2D = "static_body2d";
+pub const KE_PART_NAME_STATIC_BODY2D = "static_body2d";
 /// The name the `rigidbody2d` component is registered under.
-pub const KE_COMPONENT_NAME_RIGIDBODY2D = "rigidbody2d";
+pub const KE_PART_NAME_RIGIDBODY2D = "rigidbody2d";
 /// The name the `kinematic_body2d` component is registered under.
-pub const KE_COMPONENT_NAME_KINEMATIC_BODY2D = "kinematic_body2d";
+pub const KE_PART_NAME_KINEMATIC_BODY2D = "kinematic_body2d";
 /// The name the `body2d_runtime` component is registered under.
-pub const KE_COMPONENT_NAME_BODY2D_RUNTIME = "body2d_runtime";
+pub const KE_PART_NAME_BODY2D_RUNTIME = "body2d_runtime";
 
 /// How a body is protected from tunnelling through thin shapes at speed.
 pub const ke_collision_detection_2d = c_uint;

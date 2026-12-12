@@ -1086,7 +1086,7 @@ ke_node_types size=96 align=8
   register_event 16
   spawn 24
   find_type 32
-  find_component 40
+  find_part 40
   initial 48
   carries 56
   handles 64

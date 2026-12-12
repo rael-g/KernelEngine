@@ -98,7 +98,7 @@ static uint32_t     frames_seen;
 static int32_t      left_now;
 static int32_t      right_now;
 static int          scores_seen;
-static ke_component_id match_component;
+static ke_part_id match_component;
 
 static ke_entity find_node(ke_node_ctx *ctx, ke_entity parent, const char *name)
 {
@@ -187,7 +187,7 @@ static void spawn_probe(ke_assembly *a)
     ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
     static const ke_node_handler handlers[] = { KE_HANDLER(pong_score_changed, probe_on), { 0 } };
     const ke_node_type_desc probe = { .name = "test.probe", .handlers = handlers, .update = probe_update };
-    check("match component", types->find_component(types, "pong.match", &match_component));
+    check("match component", types->find_part(types, "pong.match", &match_component));
     ke_node_type_id type = KE_COMPONENT_INVALID;
     check("register the probe", types->register_type(types, &probe, &type));
     ke_entity node = KE_ENTITY_INVALID;

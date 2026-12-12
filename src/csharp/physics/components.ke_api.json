@@ -2961,25 +2961,25 @@
       "doc": "The name of the event raised to a body when a contact with another body ends."
     },
     {
-      "name": "KE_COMPONENT_NAME_STATIC_BODY2D",
+      "name": "KE_PART_NAME_STATIC_BODY2D",
       "type": "const char *",
       "value": "\u0022static_body2d\u0022",
       "doc": "The name the \u0060static_body2d\u0060 component is registered under."
     },
     {
-      "name": "KE_COMPONENT_NAME_RIGIDBODY2D",
+      "name": "KE_PART_NAME_RIGIDBODY2D",
       "type": "const char *",
       "value": "\u0022rigidbody2d\u0022",
       "doc": "The name the \u0060rigidbody2d\u0060 component is registered under."
     },
     {
-      "name": "KE_COMPONENT_NAME_KINEMATIC_BODY2D",
+      "name": "KE_PART_NAME_KINEMATIC_BODY2D",
       "type": "const char *",
       "value": "\u0022kinematic_body2d\u0022",
       "doc": "The name the \u0060kinematic_body2d\u0060 component is registered under."
     },
     {
-      "name": "KE_COMPONENT_NAME_BODY2D_RUNTIME",
+      "name": "KE_PART_NAME_BODY2D_RUNTIME",
       "type": "const char *",
       "value": "\u0022body2d_runtime\u0022",
       "doc": "The name the \u0060body2d_runtime\u0060 component is registered under."

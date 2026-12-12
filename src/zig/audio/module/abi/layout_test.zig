@@ -36,6 +36,7 @@ test "every record is laid out as the header lays it out" {
     if (@hasDecl(c, "ke_node_ref")) try expectSameLayout(abi.c.ke_node_ref, c.ke_node_ref);
     if (@hasDecl(c, "ke_node_type_id")) try expectSameLayout(abi.c.ke_node_type_id, c.ke_node_type_id);
     if (@hasDecl(c, "ke_node_update_fn")) try expectSameLayout(abi.c.ke_node_update_fn, c.ke_node_update_fn);
+    if (@hasDecl(c, "ke_part_id")) try expectSameLayout(abi.c.ke_part_id, c.ke_part_id);
     if (@hasDecl(c, "ke_query_id")) try expectSameLayout(abi.c.ke_query_id, c.ke_query_id);
     if (@hasDecl(c, "ke_removal_tracker")) try expectSameLayout(abi.c.ke_removal_tracker, c.ke_removal_tracker);
     if (@hasDecl(c, "ke_schedule_condition_fn")) try expectSameLayout(abi.c.ke_schedule_condition_fn, c.ke_schedule_condition_fn);

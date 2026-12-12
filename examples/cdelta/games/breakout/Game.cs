@@ -140,7 +140,10 @@ internal struct NodeTypeDescs
 
 internal struct Game
 {
-    public Ke.ke_sdk_parts Parts;
+    public uint Node2d;
+    public uint Rigidbody2d;
+    public uint KinematicBody2d;
+    public uint Label;
     public uint CollisionEnter;
     public uint BrickSpawned;
     public uint BrickBroken;
@@ -237,7 +240,7 @@ internal static unsafe class Breakout
 
     static void Show(INodeCtx ctx, ulong target, byte* text)
     {
-        var label = (Ke.ke_label*)Part(ctx, target, State()->Parts.label, (nuint)sizeof(Ke.ke_label));
+        var label = (Ke.ke_label*)Part(ctx, target, State()->Label, (nuint)sizeof(Ke.ke_label));
         if (label == null) return;
         Ke.ke_node_ctx* raw = NodeCtxBridge.RawTable(ctx);
         raw->set_text(raw, &label->text, text);
@@ -357,8 +360,8 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var paddle = (Paddle*)cursor.fields;
-            var body = (Ke.ke_kinematic_body2d*)Part(ctx, cursor.self, State()->Parts.kinematic_body2d, (nuint)sizeof(Ke.ke_kinematic_body2d));
-            var pose = (Ke.ke_node2d*)Part(ctx, cursor.self, State()->Parts.node2d, (nuint)sizeof(Ke.ke_node2d));
+            var body = (Ke.ke_kinematic_body2d*)Part(ctx, cursor.self, State()->KinematicBody2d, (nuint)sizeof(Ke.ke_kinematic_body2d));
+            var pose = (Ke.ke_node2d*)Part(ctx, cursor.self, State()->Node2d, (nuint)sizeof(Ke.ke_node2d));
             float vx = ctx.Axis(in paddle->MoveAction) * paddle->Speed;
             float maxX = FieldHalfWidth - paddle->HalfWidth;
             if (vx > 0 && pose->position.x >= maxX) vx = 0;
@@ -384,7 +387,7 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_rigidbody2d*)Part(ctx, cursor.self, State()->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
+            var body = (Ke.ke_rigidbody2d*)Part(ctx, cursor.self, State()->Rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
             float dirX = (ball->Serves % 2 == 0 ? 1.0f : -1.0f) * ServeSpread;
             float length = C.sqrtf(dirX * dirX + 1.0f);
             ball->Serves++;
@@ -402,12 +405,12 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_rigidbody2d*)Part(ctx, cursor.self, State()->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
-            var pose = (Ke.ke_node2d*)Part(ctx, cursor.self, State()->Parts.node2d, (nuint)sizeof(Ke.ke_node2d));
+            var body = (Ke.ke_rigidbody2d*)Part(ctx, cursor.self, State()->Rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
+            var pose = (Ke.ke_node2d*)Part(ctx, cursor.self, State()->Node2d, (nuint)sizeof(Ke.ke_node2d));
             if (ball->Waiting)
             {
                 ulong paddle = ball->Paddle;
-                var rest = (Ke.ke_node2d*)Part(ctx, paddle, State()->Parts.node2d, (nuint)sizeof(Ke.ke_node2d));
+                var rest = (Ke.ke_node2d*)Part(ctx, paddle, State()->Node2d, (nuint)sizeof(Ke.ke_node2d));
                 if (rest != null) pose->position = new Ke.ke_vec2 { x = rest->position.x, y = rest->position.y + BallRestHeight + BallRadius };
                 body->linear_velocity = new Ke.ke_vec2 { x = 0.0f, y = 0.0f };
                 continue;
@@ -559,10 +562,12 @@ internal static unsafe class Breakout
         Ke.ke_result made = MakeShapes(physics);
         if (made != Ke.ke_result.KE_OK) return made;
         Game* game = State();
-        if (!types.FindComponent(Ke.KE_PHYSICS_EVENT_COLLISION_ENTER).TryGet(out uint collision, out ResultError missing)) return (Ke.ke_result)(uint)missing;
+        if (!types.FindPart(Ke.KE_PHYSICS_EVENT_COLLISION_ENTER).TryGet(out uint collision, out ResultError missing)) return (Ke.ke_result)(uint)missing;
         game->CollisionEnter = collision;
-        made = Ke.ke_sdk_find_parts(NodeTypesBridge.RawTable(types), &game->Parts);
-        if (made != Ke.ke_result.KE_OK) return made;
+        if (!types.FindPart(Ke.KE_PART_NAME_TRANSFORM2D).TryGet(out game->Node2d, out missing)) return (Ke.ke_result)(uint)missing;
+        if (!types.FindPart(Ke.KE_PART_NAME_RIGIDBODY2D).TryGet(out game->Rigidbody2d, out missing)) return (Ke.ke_result)(uint)missing;
+        if (!types.FindPart(Ke.KE_PART_NAME_KINEMATIC_BODY2D).TryGet(out game->KinematicBody2d, out missing)) return (Ke.ke_result)(uint)missing;
+        if (!types.FindPart(Ke.KE_PART_NAME_LABEL).TryGet(out game->Label, out missing)) return (Ke.ke_result)(uint)missing;
         s_matchInitial.Launch.name = "Launch";
         s_controllerInitial.Quit.name = "Quit";
         s_menuInitial.Launch.name = "Launch";

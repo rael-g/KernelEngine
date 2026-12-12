@@ -221,7 +221,7 @@ internal static unsafe class Program
         handlers[1] = default;
         var probe = new Ke.ke_node_type_desc { name = "test.probe", handlers = handlers, update = &ProbeUpdate };
         uint brickComponent = 0;
-        Check("brick component", nodes.FindComponent("breakout.brick"), &brickComponent);
+        Check("brick component", nodes.FindPart("breakout.brick"), &brickComponent);
         s_brickComponent = brickComponent;
         uint type = 0;
         Check("register the probe", nodes.RegisterType(in probe), &type);

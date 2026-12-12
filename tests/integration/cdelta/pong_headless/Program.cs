@@ -213,7 +213,7 @@ internal static unsafe class Program
         handlers[1] = default;
         var probe = new Ke.ke_node_type_desc { name = "test.probe", handlers = handlers, update = &ProbeUpdate };
         uint matchComponent = 0;
-        Check("match component", types->find_component(types, "pong.match", &matchComponent));
+        Check("match component", types->find_part(types, "pong.match", &matchComponent));
         s_matchComponent = matchComponent;
         uint type = (uint)KernelEngine.Api.ComponentInvalid;
         Check("register the probe", types->register_type(types, &probe, &type));

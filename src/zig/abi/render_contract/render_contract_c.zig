@@ -16,21 +16,21 @@ pub const ke_node_ref = ke_entity;
 pub const ke_text = ?[*:0]const u8;
 
 /// The name the `camera` component is registered under.
-pub const KE_COMPONENT_NAME_CAMERA = "camera";
+pub const KE_PART_NAME_CAMERA = "camera";
 /// The name the `directional_light` component is registered under.
-pub const KE_COMPONENT_NAME_DIRECTIONAL_LIGHT = "directional_light";
+pub const KE_PART_NAME_DIRECTIONAL_LIGHT = "directional_light";
 /// The name the `point_light` component is registered under.
-pub const KE_COMPONENT_NAME_POINT_LIGHT = "point_light";
+pub const KE_PART_NAME_POINT_LIGHT = "point_light";
 /// The name the `spot_light` component is registered under.
-pub const KE_COMPONENT_NAME_SPOT_LIGHT = "spot_light";
+pub const KE_PART_NAME_SPOT_LIGHT = "spot_light";
 /// The name the `ambient_light` component is registered under.
-pub const KE_COMPONENT_NAME_AMBIENT_LIGHT = "ambient_light";
+pub const KE_PART_NAME_AMBIENT_LIGHT = "ambient_light";
 /// The name the `skybox` component is registered under.
-pub const KE_COMPONENT_NAME_SKYBOX = "skybox";
+pub const KE_PART_NAME_SKYBOX = "skybox";
 /// The name the `mesh` component is registered under.
-pub const KE_COMPONENT_NAME_MESH = "mesh";
+pub const KE_PART_NAME_MESH = "mesh";
 /// The name the `sprite2d` component is registered under.
-pub const KE_COMPONENT_NAME_SPRITE2D = "sprite2d";
+pub const KE_PART_NAME_SPRITE2D = "sprite2d";
 
 /// Scene node that drives the per-frame view/projection. The first entity with a Camera in the
 /// ECS becomes the active camera.

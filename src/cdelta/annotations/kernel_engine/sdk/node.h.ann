@@ -1,3 +1,3 @@
-ke_sdk_find_parts.out_parts ann.out
 ke_sdk_vset_textf.field ann.inout
 ke_sdk_vset_textf.format ann.text
+ke_sdk_label_textf.format ann.text

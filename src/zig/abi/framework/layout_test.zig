@@ -46,6 +46,7 @@ test "every record is laid out as the header lays it out" {
     if (@hasDecl(c, "ke_node_ref")) try expectSameLayout(abi.c.ke_node_ref, c.ke_node_ref);
     if (@hasDecl(c, "ke_node_type_id")) try expectSameLayout(abi.c.ke_node_type_id, c.ke_node_type_id);
     if (@hasDecl(c, "ke_node_update_fn")) try expectSameLayout(abi.c.ke_node_update_fn, c.ke_node_update_fn);
+    if (@hasDecl(c, "ke_part_id")) try expectSameLayout(abi.c.ke_part_id, c.ke_part_id);
     if (@hasDecl(c, "ke_query_id")) try expectSameLayout(abi.c.ke_query_id, c.ke_query_id);
     if (@hasDecl(c, "ke_removal_tracker")) try expectSameLayout(abi.c.ke_removal_tracker, c.ke_removal_tracker);
     if (@hasDecl(c, "ke_text")) try expectSameLayout(abi.c.ke_text, c.ke_text);
@@ -54,7 +55,7 @@ test "every record is laid out as the header lays it out" {
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
     try std.testing.expectEqual(@as(i128, c.KE_SCENE_SLOT_MAX_PATH), @as(i128, abi.c.KE_SCENE_SLOT_MAX_PATH));
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_SCENE_SLOT, abi.c.KE_COMPONENT_NAME_SCENE_SLOT);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_SCENE_SLOT, abi.c.KE_PART_NAME_SCENE_SLOT);
 }
 
 extern const layout_values: [83]c_ulonglong;
@@ -127,7 +128,7 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node_types, "register_event"),
         @offsetOf(abi.c.ke_node_types, "spawn"),
         @offsetOf(abi.c.ke_node_types, "find_type"),
-        @offsetOf(abi.c.ke_node_types, "find_component"),
+        @offsetOf(abi.c.ke_node_types, "find_part"),
         @offsetOf(abi.c.ke_node_types, "initial"),
         @offsetOf(abi.c.ke_node_types, "carries"),
         @offsetOf(abi.c.ke_node_types, "handles"),

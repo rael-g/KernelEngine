@@ -14,7 +14,7 @@ extern "C"
 #define KE_SCENE_SLOT_MAX_PATH 256
 
     /// The name the scene slot's component and node type are registered under.
-#define KE_COMPONENT_NAME_SCENE_SLOT "scene_slot"
+#define KE_PART_NAME_SCENE_SLOT "scene_slot"
 
     /// A node whose children are the scene file it names. Writing @ref path replaces them: on the
     /// first update once its files are read, the slot's children are destroyed and the file at @ref path is instantiated

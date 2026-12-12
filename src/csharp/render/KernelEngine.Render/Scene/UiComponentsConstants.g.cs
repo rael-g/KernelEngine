@@ -13,8 +13,8 @@ public static class UiComponentsConstants
     public const int LabelMaxGlyphs = 256;
 
     /// <summary>The name the `ui_quad` component is registered under.</summary>
-    public const string ComponentNameUiQuad = "ui_quad";
+    public const string PartNameUiQuad = "ui_quad";
 
     /// <summary>The name the `label` component is registered under.</summary>
-    public const string ComponentNameLabel = "label";
+    public const string PartNameLabel = "label";
 }

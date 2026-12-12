@@ -22,9 +22,9 @@ public interface INodeCtx : IDisposable
     bool TryNext(out NodeCursor outCursor);
     /// <summary>A part of any node, the current node's or another's: its fields or one its type names in `with`.</summary>
     /// <param name="node">The node; KE_ENTITY_INVALID answers NULL.</param>
-    /// <param name="part">The part's id, found once with the node types' find_component.</param>
+    /// <param name="part">The part's id, found once with the node types' find_part.</param>
     /// <param name="size">The size of the part's struct.</param>
-    ref T Part<T>(Entity node, ComponentId part, nuint size) where T : unmanaged;
+    ref T Part<T>(Entity node, PartId part, nuint size) where T : unmanaged;
     /// <summary>Replaces the text a field holds with a copy of text, which the node owns and the framework frees with the node or at the next replacement.</summary>
     /// <param name="field">A `ke_text` field of a part of the current node or of another.</param>
     /// <param name="text">Copied.</param>

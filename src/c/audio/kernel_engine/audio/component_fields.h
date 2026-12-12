@@ -21,6 +21,6 @@ static const ke_component_field ke_sound_fields[] = {
 };
 
 /// How `ke_sound` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_sound_desc = { KE_COMPONENT_NAME_SOUND, sizeof(ke_sound), alignof(ke_sound), ke_sound_fields };
+static const ke_component_desc ke_sound_desc = { KE_PART_NAME_SOUND, sizeof(ke_sound), alignof(ke_sound), ke_sound_fields };
 
 #endif

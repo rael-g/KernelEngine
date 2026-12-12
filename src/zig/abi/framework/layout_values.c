@@ -67,7 +67,7 @@ const unsigned long long layout_values[] = {
     offsetof(ke_node_types, register_event),
     offsetof(ke_node_types, spawn),
     offsetof(ke_node_types, find_type),
-    offsetof(ke_node_types, find_component),
+    offsetof(ke_node_types, find_part),
     offsetof(ke_node_types, initial),
     offsetof(ke_node_types, carries),
     offsetof(ke_node_types, handles),

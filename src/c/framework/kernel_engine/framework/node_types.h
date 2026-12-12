@@ -13,6 +13,9 @@ extern "C"
 {
 #endif
 
+    /// [id] A part of a node, found by name with `find_part`: the same integer as a component id.
+    typedef ke_component_id ke_part_id;
+
     /// [id] An event type registered with `register_event`: the same integer as a component id.
     typedef ke_component_id ke_event_id;
 
@@ -129,11 +132,11 @@ extern "C"
 
         /// A part of any node, the current node's or another's: its fields or one its type names in `with`.
         /// @param node The node; KE_ENTITY_INVALID answers NULL.
-        /// @param part The part's id, found once with the node types' find_component.
+        /// @param part The part's id, found once with the node types' find_part.
         /// @param size The size of the part's struct.
         /// @return [typed] The part's memory on @p node; NULL for a node without the part, or a
         ///         @p size that is not the part's (logged).
-        void *(*part)(ke_node_ctx *self, ke_entity node, ke_component_id part, size_t size);
+        void *(*part)(ke_node_ctx *self, ke_entity node, ke_part_id part, size_t size);
 
         /// Replaces the text a field holds with a copy of @p text, which the node owns and the
         /// framework frees with the node or at the next replacement.
@@ -316,23 +319,22 @@ extern "C"
         ///         KE_RESULT_NOT_FOUND for a name no type was registered under.
         ke_result (*find_type)(struct ke_node_types *self, const char *name, ke_node_type_id *out_type);
 
-        /// The id of the component registered under @p name, an engine component named by its
-        /// `KE_COMPONENT_NAME_*` constant or one the game registered.
+        /// The id of the part registered under @p name, an engine part named by its `KE_PART_NAME_*`
+        /// constant or one the game registered.
         /// @param name [utf8]
-        /// @param out_component [out] Receives the id; KE_COMPONENT_INVALID when none has the name.
-        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p name or @p out_component;
-        ///         KE_RESULT_NOT_FOUND for a name no component was registered under.
-        ke_result (*find_component)(struct ke_node_types *self, const char *name, ke_component_id *out_component);
+        /// @param out_part [out] Receives the id; KE_COMPONENT_INVALID when none has the name.
+        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p name or @p out_part;
+        ///         KE_RESULT_NOT_FOUND for a name no part was registered under.
+        ke_result (*find_part)(struct ke_node_types *self, const char *name, ke_part_id *out_part);
 
-        /// The bytes a node of @p type is born with in @p component.
-        /// @return [borrowed] The component's registered size of bytes, valid while the node types
-        ///         live; NULL when the type was never registered or does not carry the component.
-        const void *(*initial)(struct ke_node_types *self, ke_node_type_id type, ke_component_id component);
+        /// The bytes a node of @p type is born with in @p part.
+        /// @return [borrowed] The part's registered size of bytes, valid while the node types
+        ///         live; NULL when the type was never registered or does not carry the part.
+        const void *(*initial)(struct ke_node_types *self, ke_node_type_id type, ke_part_id part);
 
-        /// Whether a node of @p type carries @p component: its fields or one its type names in
-        /// `with`.
+        /// Whether a node of @p type carries @p part: its fields or one its type names in `with`.
         /// @return false for a type never registered.
-        bool (*carries)(struct ke_node_types *self, ke_node_type_id type, ke_component_id component);
+        bool (*carries)(struct ke_node_types *self, ke_node_type_id type, ke_part_id part);
 
         /// Whether the type of @p node has a handler for @p event.
         /// @return false for a node that is not of a registered type or an event never registered.

@@ -30,7 +30,7 @@ pub const NodeCtx = struct {
                 }
             }.call,
             .part = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: c.ke_entity, a1: c.ke_component_id, a2: usize) callconv(.c) ?*anyopaque {
+                fn call(self: ?*c.ke_node_ctx, a0: c.ke_entity, a1: c.ke_part_id, a2: usize) callconv(.c) ?*anyopaque {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*anyopaque)));
                     return T.part(state, a0, a1, a2);
                 }
@@ -149,7 +149,7 @@ pub const NodeCtx = struct {
 
     /// A part of any node, the current node's or another's: its fields or one its type names in
     /// `with`.
-    pub fn part(self: NodeCtx, node: c.ke_entity, part_: c.ke_component_id, size: usize) ?*anyopaque {
+    pub fn part(self: NodeCtx, node: c.ke_entity, part_: c.ke_part_id, size: usize) ?*anyopaque {
         return self.ptr.part.?(self.ptr, node, part_, size);
     }
 
@@ -287,22 +287,22 @@ pub const NodeTypes = struct {
                     return abi_result.c.KE_OK;
                 }
             }.call,
-            .find_component = &struct {
-                fn call(self: ?*c.ke_node_types, a0: ?[*:0]const u8, a1: ?*c.ke_component_id) callconv(.c) abi_result.c.ke_result {
+            .find_part = &struct {
+                fn call(self: ?*c.ke_node_types, a0: ?[*:0]const u8, a1: ?*c.ke_part_id) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    const value = T.findComponent(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
+                    const value = T.findPart(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
                     (a1 orelse return resultOf(error.Failed)).* = value;
                     return abi_result.c.KE_OK;
                 }
             }.call,
             .initial = &struct {
-                fn call(self: ?*c.ke_node_types, a0: c.ke_node_type_id, a1: c.ke_component_id) callconv(.c) ?*const anyopaque {
+                fn call(self: ?*c.ke_node_types, a0: c.ke_node_type_id, a1: c.ke_part_id) callconv(.c) ?*const anyopaque {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*const anyopaque)));
                     return T.initial(state, a0, a1);
                 }
             }.call,
             .carries = &struct {
-                fn call(self: ?*c.ke_node_types, a0: c.ke_node_type_id, a1: c.ke_component_id) callconv(.c) bool {
+                fn call(self: ?*c.ke_node_types, a0: c.ke_node_type_id, a1: c.ke_part_id) callconv(.c) bool {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(bool)));
                     return T.carries(state, a0, a1);
                 }
@@ -371,22 +371,22 @@ pub const NodeTypes = struct {
         return written;
     }
 
-    /// The id of the component registered under name, an engine component named by its
-    /// `KE_COMPONENT_NAME_*` constant or one the game registered.
-    pub fn findComponent(self: NodeTypes, name_: [:0]const u8) Error!c.ke_component_id {
-        var written: c.ke_component_id = undefined;
-        try checkResult(self.ptr.find_component.?(self.ptr, name_.ptr, &written));
+    /// The id of the part registered under name, an engine part named by its `KE_PART_NAME_*`
+    /// constant or one the game registered.
+    pub fn findPart(self: NodeTypes, name_: [:0]const u8) Error!c.ke_part_id {
+        var written: c.ke_part_id = undefined;
+        try checkResult(self.ptr.find_part.?(self.ptr, name_.ptr, &written));
         return written;
     }
 
-    /// The bytes a node of type is born with in component.
-    pub fn initial(self: NodeTypes, @"type": c.ke_node_type_id, component: c.ke_component_id) ?*const anyopaque {
-        return self.ptr.initial.?(self.ptr, @"type", component);
+    /// The bytes a node of type is born with in part.
+    pub fn initial(self: NodeTypes, @"type": c.ke_node_type_id, part: c.ke_part_id) ?*const anyopaque {
+        return self.ptr.initial.?(self.ptr, @"type", part);
     }
 
-    /// Whether a node of type carries component: its fields or one its type names in `with`.
-    pub fn carries(self: NodeTypes, @"type": c.ke_node_type_id, component: c.ke_component_id) bool {
-        return self.ptr.carries.?(self.ptr, @"type", component);
+    /// Whether a node of type carries part: its fields or one its type names in `with`.
+    pub fn carries(self: NodeTypes, @"type": c.ke_node_type_id, part: c.ke_part_id) bool {
+        return self.ptr.carries.?(self.ptr, @"type", part);
     }
 
     /// Whether the type of node has a handler for event.

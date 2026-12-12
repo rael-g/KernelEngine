@@ -1920,6 +1920,7 @@
     "ke_entity",
     "ke_component_id",
     "ke_removal_tracker",
+    "ke_part_id",
     "ke_event_id",
     "ke_node_type_id"
   ],
@@ -1932,6 +1933,7 @@
     "ke_query_id": "uint64_t",
     "ke_removal_tracker": "uint64_t",
     "ke_defer_fn": "ke_result (*)(ke_ecs *, void *)",
+    "ke_part_id": "ke_component_id",
     "ke_event_id": "ke_component_id",
     "ke_node_type_id": "ke_component_id",
     "ke_node_update_fn": "ke_result (*)(ke_node_ctx *, void *, float)",
@@ -1946,7 +1948,7 @@
       "doc": "The longest path a scene slot holds, its terminator included."
     },
     {
-      "name": "KE_COMPONENT_NAME_SCENE_SLOT",
+      "name": "KE_PART_NAME_SCENE_SLOT",
       "type": "const char *",
       "value": "\u0022scene_slot\u0022",
       "doc": "The name the scene slot\u0027s component and node type are registered under."

@@ -10,3 +10,6 @@ public readonly record struct EventId(ComponentId Value);
 
 /// <summary>A <c>ke_node_type_id</c>.</summary>
 public readonly record struct NodeTypeId(ComponentId Value);
+
+/// <summary>A <c>ke_part_id</c>.</summary>
+public readonly record struct PartId(ComponentId Value);

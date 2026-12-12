@@ -1927,13 +1927,13 @@
       "value": "256"
     },
     {
-      "name": "KE_COMPONENT_NAME_UI_QUAD",
+      "name": "KE_PART_NAME_UI_QUAD",
       "type": "const char *",
       "value": "\u0022ui_quad\u0022",
       "doc": "The name the \u0060ui_quad\u0060 component is registered under."
     },
     {
-      "name": "KE_COMPONENT_NAME_LABEL",
+      "name": "KE_PART_NAME_LABEL",
       "type": "const char *",
       "value": "\u0022label\u0022",
       "doc": "The name the \u0060label\u0060 component is registered under."

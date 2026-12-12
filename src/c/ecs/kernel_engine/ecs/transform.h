@@ -42,10 +42,10 @@ extern "C"
 #endif
 
 /// The name the `transform` component is registered under.
-#define KE_COMPONENT_NAME_TRANSFORM "transform"
+#define KE_PART_NAME_TRANSFORM "transform"
 /// The name the `transform2d` component is registered under.
-#define KE_COMPONENT_NAME_TRANSFORM2D "transform2d"
+#define KE_PART_NAME_TRANSFORM2D "transform2d"
 /// The name the `world_transform` component is registered under.
-#define KE_COMPONENT_NAME_WORLD_TRANSFORM "world_transform"
+#define KE_PART_NAME_WORLD_TRANSFORM "world_transform"
 
 #endif

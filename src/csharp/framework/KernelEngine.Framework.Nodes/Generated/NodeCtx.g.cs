@@ -131,10 +131,10 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
 
     /// <summary>A part of any node, the current node's or another's: its fields or one its type names in `with`.</summary>
     /// <param name="node">The node; KE_ENTITY_INVALID answers NULL.</param>
-    /// <param name="part">The part's id, found once with the node types' find_component.</param>
+    /// <param name="part">The part's id, found once with the node types' find_part.</param>
     /// <param name="size">The size of the part's struct.</param>
     /// <exception cref="InvalidOperationException">The call answered no memory.</exception>
-    public ref T Part<T>(Entity node, ComponentId part, nuint size) where T : unmanaged
+    public ref T Part<T>(Entity node, PartId part, nuint size) where T : unmanaged
     {
         var at = Handle->part(Handle, node, part, size);
         if (at == null) throw new InvalidOperationException("part answered no memory");

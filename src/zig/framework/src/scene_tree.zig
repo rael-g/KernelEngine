@@ -804,13 +804,13 @@ pub const Fixture = struct {
 
     fn hierarchyOf(self: *Fixture, e: abi_ecs.c.ke_entity) ?*abi_framework_components.c.ke_hierarchy_component {
         var meta: abi_ecs.c.ke_component_meta = undefined;
-        if (!fakeComponentLookup(&self.ecs.vtable, abi_framework_components.c.KE_COMPONENT_NAME_HIERARCHY, &meta)) return null;
+        if (!fakeComponentLookup(&self.ecs.vtable, abi_framework_components.c.KE_PART_NAME_HIERARCHY, &meta)) return null;
         return @ptrCast(@alignCast(fakeComponentGet(&self.ecs.vtable, e, meta.cid)));
     }
 
     fn transformOf(self: *Fixture, e: abi_ecs.c.ke_entity) ?*abi_spatial.c.ke_node3d {
         var meta: abi_ecs.c.ke_component_meta = undefined;
-        if (!fakeComponentLookup(&self.ecs.vtable, abi_spatial_contract.c.KE_COMPONENT_NAME_TRANSFORM, &meta)) return null;
+        if (!fakeComponentLookup(&self.ecs.vtable, abi_spatial_contract.c.KE_PART_NAME_TRANSFORM, &meta)) return null;
         if (fakeComponentGet(&self.ecs.vtable, e, meta.cid)) |existing| {
             return @ptrCast(@alignCast(existing));
         }
@@ -827,7 +827,7 @@ pub const Fixture = struct {
 
     fn worldOf(self: *Fixture, e: abi_ecs.c.ke_entity) ?*abi_spatial.c.ke_world_transform_component {
         var meta: abi_ecs.c.ke_component_meta = undefined;
-        if (!fakeComponentLookup(&self.ecs.vtable, abi_spatial_contract.c.KE_COMPONENT_NAME_WORLD_TRANSFORM, &meta)) return null;
+        if (!fakeComponentLookup(&self.ecs.vtable, abi_spatial_contract.c.KE_PART_NAME_WORLD_TRANSFORM, &meta)) return null;
         return @ptrCast(@alignCast(fakeComponentGet(&self.ecs.vtable, e, meta.cid)));
     }
 };
@@ -1335,9 +1335,9 @@ test "a tree registers each transform with the field table its header generates"
     defer f.deinit();
 
     for (f.ecs.components[0..f.ecs.component_count]) |comp| {
-        if (std.mem.eql(u8, comp.name, abi_spatial_contract.c.KE_COMPONENT_NAME_TRANSFORM))
+        if (std.mem.eql(u8, comp.name, abi_spatial_contract.c.KE_PART_NAME_TRANSFORM))
             try testing.expectEqual(@as([*c]const abi_ecs.c.ke_component_field, &abi_spatial_contract.c.ke_node3d_fields), comp.fields);
-        if (std.mem.eql(u8, comp.name, abi_spatial_contract.c.KE_COMPONENT_NAME_TRANSFORM2D))
+        if (std.mem.eql(u8, comp.name, abi_spatial_contract.c.KE_PART_NAME_TRANSFORM2D))
             try testing.expectEqual(@as([*c]const abi_ecs.c.ke_component_field, &abi_spatial_contract.c.ke_node2d_fields), comp.fields);
     }
 }
@@ -1347,7 +1347,7 @@ test "a tree whose component the ecs refuses is not created and fails with the e
     try f.init();
     defer f.deinit();
 
-    f.ecs.refused = abi_framework_components.c.KE_COMPONENT_NAME_NAME;
+    f.ecs.refused = abi_framework_components.c.KE_PART_NAME_NAME;
     var h: abi_scene_tree.c.ke_scene_tree_handle = undefined;
     try testing.expectEqual(R.code(error.InvalidArgument), ke_scene_tree_create(&f.ecs.vtable, &h));
     try testing.expect(h.ref == null);

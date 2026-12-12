@@ -94,7 +94,11 @@ internal struct Handlers3
 internal unsafe struct Game
 {
     public Ke.ke_node_types* Types;
-    public Ke.ke_sdk_parts Parts;
+    public uint Node2d;
+    public uint Rigidbody2d;
+    public uint KinematicBody2d;
+    public uint Label;
+    public uint Sound;
     public uint SoundType;
     public uint GoalScored;
     public uint ServeRequested;
@@ -172,7 +176,7 @@ internal static unsafe class Pong
         sound.volume = volume;
         sound.playing = true;
         sound.release = Ke.ke_sound_release.KE_SOUND_RELEASE_WHEN_DONE;
-        Ke.ke_node_component given = new Ke.ke_node_component { component = game->Parts.sound, data = &sound, size = (nuint)sizeof(Ke.ke_sound) };
+        Ke.ke_node_component given = new Ke.ke_node_component { component = game->Sound, data = &sound, size = (nuint)sizeof(Ke.ke_sound) };
         ulong node = 0;
         return raw->spawn(raw, game->SoundType, "Sound", parent, &given, 1, &node);
     }
@@ -180,7 +184,7 @@ internal static unsafe class Pong
     static void Show(Ke.ke_node_ctx* raw, Game* game, ulong parent, byte* child, byte* text)
     {
         ulong target = raw->child(raw, parent, child);
-        var label = (Ke.ke_label*)Part(raw, target, game->Parts.label, (nuint)sizeof(Ke.ke_label));
+        var label = (Ke.ke_label*)Part(raw, target, game->Label, (nuint)sizeof(Ke.ke_label));
         if (label != null) raw->set_text(raw, &label->text, text);
     }
 
@@ -243,8 +247,8 @@ internal static unsafe class Pong
         while (ctx.Next(out cursor))
         {
             var paddle = (Paddle*)cursor.fields;
-            var body = (Ke.ke_kinematic_body2d*)Part(raw, cursor.self, game->Parts.kinematic_body2d, (nuint)sizeof(Ke.ke_kinematic_body2d));
-            var pose = (Ke.ke_node2d*)Part(raw, cursor.self, game->Parts.node2d, (nuint)sizeof(Ke.ke_node2d));
+            var body = (Ke.ke_kinematic_body2d*)Part(raw, cursor.self, game->KinematicBody2d, (nuint)sizeof(Ke.ke_kinematic_body2d));
+            var pose = (Ke.ke_node2d*)Part(raw, cursor.self, game->Node2d, (nuint)sizeof(Ke.ke_node2d));
             float vy = ctx.Axis(in paddle->MoveAction) * paddle->Speed;
             float maxY = FieldHalfHeight - WallHalfThickness - paddle->HalfHeight;
             if (vy > 0 && pose->position.y >= maxY) vy = 0;
@@ -262,7 +266,7 @@ internal static unsafe class Pong
         while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_rigidbody2d*)Part(raw, cursor.self, game->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
+            var body = (Ke.ke_rigidbody2d*)Part(raw, cursor.self, game->Rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
             float dirX = ball->Serves % 2 == 0 ? 1.0f : -1.0f;
             ball->Serves++;
             float dirY = ((float)C.rand() / (float)C.RAND_MAX - 0.5f) * ServeSpread;
@@ -281,8 +285,8 @@ internal static unsafe class Pong
         while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_rigidbody2d*)Part(raw, cursor.self, game->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
-            var pose = (Ke.ke_node2d*)Part(raw, cursor.self, game->Parts.node2d, (nuint)sizeof(Ke.ke_node2d));
+            var body = (Ke.ke_rigidbody2d*)Part(raw, cursor.self, game->Rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
+            var pose = (Ke.ke_node2d*)Part(raw, cursor.self, game->Node2d, (nuint)sizeof(Ke.ke_node2d));
             bool bounced = ball->LastVelocity.x != 0 && (body->linear_velocity.x > 0) != (ball->LastVelocity.x > 0);
             ball->LastVelocity = body->linear_velocity;
             if (bounced)
@@ -378,8 +382,12 @@ internal static unsafe class Pong
         s_game.ServeRequested = serveId;
         s_game.ScoreChanged = scoreId;
         if (made != Ke.ke_result.KE_OK) return made;
-        made = Ke.ke_sdk_find_parts(types, (Ke.ke_sdk_parts*)Unsafe.AsPointer(ref s_game.Parts));
-        if (made == Ke.ke_result.KE_OK) made = types->find_type(types, Ke.KE_COMPONENT_NAME_SOUND, (uint*)Unsafe.AsPointer(ref s_game.SoundType));
+        made = types->find_part(types, Ke.KE_PART_NAME_TRANSFORM2D, (uint*)Unsafe.AsPointer(ref s_game.Node2d));
+        if (made == Ke.ke_result.KE_OK) made = types->find_part(types, Ke.KE_PART_NAME_RIGIDBODY2D, (uint*)Unsafe.AsPointer(ref s_game.Rigidbody2d));
+        if (made == Ke.ke_result.KE_OK) made = types->find_part(types, Ke.KE_PART_NAME_KINEMATIC_BODY2D, (uint*)Unsafe.AsPointer(ref s_game.KinematicBody2d));
+        if (made == Ke.ke_result.KE_OK) made = types->find_part(types, Ke.KE_PART_NAME_LABEL, (uint*)Unsafe.AsPointer(ref s_game.Label));
+        if (made == Ke.ke_result.KE_OK) made = types->find_part(types, Ke.KE_PART_NAME_SOUND, (uint*)Unsafe.AsPointer(ref s_game.Sound));
+        if (made == Ke.ke_result.KE_OK) made = types->find_type(types, Ke.KE_PART_NAME_SOUND, (uint*)Unsafe.AsPointer(ref s_game.SoundType));
         if (made != Ke.ke_result.KE_OK) return made;
 
         s_matchFields[0] = Field("score_sound", Ke.ke_variant_type.KE_VARIANT_NAME, Ke.OffsetOf<Match>("ScoreSound"), (nuint)sizeof(byte*));

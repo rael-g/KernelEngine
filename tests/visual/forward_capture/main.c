@@ -226,19 +226,19 @@ int main(int argc, char **argv)
                                                     KE_ALPHA_MODE_OPAQUE, 0.5f, 1.5f, 0.05f, NULL, &mat));
 
     ke_component_id transform_cid = KE_COMPONENT_INVALID;
-    ke_result registered_transform_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_COMPONENT_NAME_TRANSFORM, .size = sizeof(ke_node3d), .alignment = _Alignof(ke_node3d), .fields = ke_node3d_fields }, &transform_cid);
+    ke_result registered_transform_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_PART_NAME_TRANSFORM, .size = sizeof(ke_node3d), .alignment = _Alignof(ke_node3d), .fields = ke_node3d_fields }, &transform_cid);
     if (registered_transform_cid != KE_OK) die_result("component_register", registered_transform_cid);
     ke_component_id world_cid = KE_COMPONENT_INVALID;
-    ke_result registered_world_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_COMPONENT_NAME_WORLD_TRANSFORM, .size = sizeof(ke_world_transform_component), .alignment = _Alignof(ke_world_transform_component) }, &world_cid);
+    ke_result registered_world_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_PART_NAME_WORLD_TRANSFORM, .size = sizeof(ke_world_transform_component), .alignment = _Alignof(ke_world_transform_component) }, &world_cid);
     if (registered_world_cid != KE_OK) die_result("component_register", registered_world_cid);
     ke_component_id camera_cid = KE_COMPONENT_INVALID;
-    ke_result registered_camera_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_COMPONENT_NAME_CAMERA, .size = sizeof(ke_camera), .alignment = _Alignof(ke_camera), .fields = ke_camera_fields }, &camera_cid);
+    ke_result registered_camera_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_PART_NAME_CAMERA, .size = sizeof(ke_camera), .alignment = _Alignof(ke_camera), .fields = ke_camera_fields }, &camera_cid);
     if (registered_camera_cid != KE_OK) die_result("component_register", registered_camera_cid);
     ke_component_id mesh_cid = KE_COMPONENT_INVALID;
-    ke_result registered_mesh_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_COMPONENT_NAME_MESH, .size = sizeof(ke_mesh), .alignment = _Alignof(ke_mesh), .fields = ke_mesh_fields }, &mesh_cid);
+    ke_result registered_mesh_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_PART_NAME_MESH, .size = sizeof(ke_mesh), .alignment = _Alignof(ke_mesh), .fields = ke_mesh_fields }, &mesh_cid);
     if (registered_mesh_cid != KE_OK) die_result("component_register", registered_mesh_cid);
     ke_component_id light_cid = KE_COMPONENT_INVALID;
-    ke_result registered_light_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_COMPONENT_NAME_DIRECTIONAL_LIGHT, .size = sizeof(ke_directional_light), .alignment = _Alignof(ke_directional_light), .fields = ke_directional_light_fields }, &light_cid);
+    ke_result registered_light_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_PART_NAME_DIRECTIONAL_LIGHT, .size = sizeof(ke_directional_light), .alignment = _Alignof(ke_directional_light), .fields = ke_directional_light_fields }, &light_cid);
     if (registered_light_cid != KE_OK) die_result("component_register", registered_light_cid);
 
     const ke_mat4 identity = { .m = { 1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1 } };

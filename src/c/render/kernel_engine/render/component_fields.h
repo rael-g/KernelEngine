@@ -89,27 +89,27 @@ static const ke_component_field ke_sprite2d_fields[] = {
 };
 
 /// How `ke_camera` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_camera_desc = { KE_COMPONENT_NAME_CAMERA, sizeof(ke_camera), alignof(ke_camera), ke_camera_fields };
+static const ke_component_desc ke_camera_desc = { KE_PART_NAME_CAMERA, sizeof(ke_camera), alignof(ke_camera), ke_camera_fields };
 
 /// How `ke_directional_light` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_directional_light_desc = { KE_COMPONENT_NAME_DIRECTIONAL_LIGHT, sizeof(ke_directional_light), alignof(ke_directional_light), ke_directional_light_fields };
+static const ke_component_desc ke_directional_light_desc = { KE_PART_NAME_DIRECTIONAL_LIGHT, sizeof(ke_directional_light), alignof(ke_directional_light), ke_directional_light_fields };
 
 /// How `ke_point_light` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_point_light_desc = { KE_COMPONENT_NAME_POINT_LIGHT, sizeof(ke_point_light), alignof(ke_point_light), ke_point_light_fields };
+static const ke_component_desc ke_point_light_desc = { KE_PART_NAME_POINT_LIGHT, sizeof(ke_point_light), alignof(ke_point_light), ke_point_light_fields };
 
 /// How `ke_spot_light` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_spot_light_desc = { KE_COMPONENT_NAME_SPOT_LIGHT, sizeof(ke_spot_light), alignof(ke_spot_light), ke_spot_light_fields };
+static const ke_component_desc ke_spot_light_desc = { KE_PART_NAME_SPOT_LIGHT, sizeof(ke_spot_light), alignof(ke_spot_light), ke_spot_light_fields };
 
 /// How `ke_ambient_light` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_ambient_light_desc = { KE_COMPONENT_NAME_AMBIENT_LIGHT, sizeof(ke_ambient_light), alignof(ke_ambient_light), ke_ambient_light_fields };
+static const ke_component_desc ke_ambient_light_desc = { KE_PART_NAME_AMBIENT_LIGHT, sizeof(ke_ambient_light), alignof(ke_ambient_light), ke_ambient_light_fields };
 
 /// How `ke_mesh` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_mesh_desc = { KE_COMPONENT_NAME_MESH, sizeof(ke_mesh), alignof(ke_mesh), ke_mesh_fields };
+static const ke_component_desc ke_mesh_desc = { KE_PART_NAME_MESH, sizeof(ke_mesh), alignof(ke_mesh), ke_mesh_fields };
 
 /// How `ke_sprite2d` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_sprite2d_desc = { KE_COMPONENT_NAME_SPRITE2D, sizeof(ke_sprite2d), alignof(ke_sprite2d), ke_sprite2d_fields };
+static const ke_component_desc ke_sprite2d_desc = { KE_PART_NAME_SPRITE2D, sizeof(ke_sprite2d), alignof(ke_sprite2d), ke_sprite2d_fields };
 
 /// How `ke_skybox` is registered: its name, size, alignment, and no field table.
-static const ke_component_desc ke_skybox_desc = { KE_COMPONENT_NAME_SKYBOX, sizeof(ke_skybox), alignof(ke_skybox), NULL };
+static const ke_component_desc ke_skybox_desc = { KE_PART_NAME_SKYBOX, sizeof(ke_skybox), alignof(ke_skybox), NULL };
 
 #endif

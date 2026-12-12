@@ -33,16 +33,16 @@ public interface INodeTypes : IDisposable
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     NodeTypeId FindType(string name);
-    /// <summary>The id of the component registered under name, an engine component named by its `KE_COMPONENT_NAME_*` constant or one the game registered.</summary>
+    /// <summary>The id of the part registered under name, an engine part named by its `KE_PART_NAME_*` constant or one the game registered.</summary>
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    ComponentId FindComponent(string name);
-    /// <summary>The bytes a node of type is born with in component.</summary>
-    /// <returns>The component's registered size of bytes, valid while the node types live; NULL when the type was never registered or does not carry the component.</returns>
-    nint Initial(NodeTypeId type, ComponentId component);
-    /// <summary>Whether a node of type carries component: its fields or one its type names in `with`.</summary>
+    PartId FindPart(string name);
+    /// <summary>The bytes a node of type is born with in part.</summary>
+    /// <returns>The part's registered size of bytes, valid while the node types live; NULL when the type was never registered or does not carry the part.</returns>
+    nint Initial(NodeTypeId type, PartId part);
+    /// <summary>Whether a node of type carries part: its fields or one its type names in `with`.</summary>
     /// <returns>false for a type never registered.</returns>
-    bool Carries(NodeTypeId type, ComponentId component);
+    bool Carries(NodeTypeId type, PartId part);
     /// <summary>Whether the type of node has a handler for event.</summary>
     /// <returns>false for a node that is not of a registered type or an event never registered.</returns>
     bool Handles(Entity node, EventId @event);

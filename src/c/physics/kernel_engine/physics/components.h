@@ -117,12 +117,12 @@ extern "C"
 /// The name of the event raised to a body when a contact with another body ends.
 #define KE_PHYSICS_EVENT_COLLISION_EXIT "physics2d.collision_exit"
 /// The name the `static_body2d` component is registered under.
-#define KE_COMPONENT_NAME_STATIC_BODY2D "static_body2d"
+#define KE_PART_NAME_STATIC_BODY2D "static_body2d"
 /// The name the `rigidbody2d` component is registered under.
-#define KE_COMPONENT_NAME_RIGIDBODY2D "rigidbody2d"
+#define KE_PART_NAME_RIGIDBODY2D "rigidbody2d"
 /// The name the `kinematic_body2d` component is registered under.
-#define KE_COMPONENT_NAME_KINEMATIC_BODY2D "kinematic_body2d"
+#define KE_PART_NAME_KINEMATIC_BODY2D "kinematic_body2d"
 /// The name the `body2d_runtime` component is registered under.
-#define KE_COMPONENT_NAME_BODY2D_RUNTIME "body2d_runtime"
+#define KE_PART_NAME_BODY2D_RUNTIME "body2d_runtime"
 
 #endif

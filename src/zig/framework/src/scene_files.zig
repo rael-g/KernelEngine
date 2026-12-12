@@ -410,8 +410,8 @@ fn open(self: ?*abi_framework.c.ke_scene_files, commands_in: ?*abi_ecs.c.ke_ecs_
     @memcpy(slot.path[0..path.len], path);
     var type_cid: Cid = abi_ecs.c.KE_COMPONENT_INVALID;
     var slot_cid: Cid = abi_ecs.c.KE_COMPONENT_INVALID;
-    var rc = s.types.find_type.?(s.types, abi_framework.c.KE_COMPONENT_NAME_SCENE_SLOT, &type_cid);
-    if (rc == R.ok) rc = s.types.find_component.?(s.types, abi_framework.c.KE_COMPONENT_NAME_SCENE_SLOT, &slot_cid);
+    var rc = s.types.find_type.?(s.types, abi_framework.c.KE_PART_NAME_SCENE_SLOT, &type_cid);
+    if (rc == R.ok) rc = s.types.find_part.?(s.types, abi_framework.c.KE_PART_NAME_SCENE_SLOT, &slot_cid);
     if (rc != R.ok) return rc;
     const given = [_]abi_framework.c.ke_node_component{.{ .component = slot_cid, .data = &slot, .size = @sizeOf(abi_framework.c.ke_scene_slot_component) }};
     var node: Entity = invalid;
@@ -567,7 +567,7 @@ export fn ke_scene_files_create(
         s.opener = id;
     }
     var slot_desc = std.mem.zeroes(abi_framework.c.ke_node_type_desc);
-    slot_desc.name = abi_framework.c.KE_COMPONENT_NAME_SCENE_SLOT;
+    slot_desc.name = abi_framework.c.KE_PART_NAME_SCENE_SLOT;
     slot_desc.fields_size = @sizeOf(Slot);
     slot_desc.fields_alignment = @alignOf(Slot);
     slot_desc.fields = &slot_fields[0];
@@ -933,11 +933,11 @@ test "a missing file is not found and an entry without a name is refused" {
 var opened_path: [64]u8 = .{0} ** 64;
 
 fn findSlot(args: zsub.For(abi_framework.c.ke_node_types).Args(.find_type)) abi_result.c.ke_result {
-    args[2].?.* = if (std.mem.eql(u8, std.mem.span(args[1].?), abi_framework.c.KE_COMPONENT_NAME_SCENE_SLOT)) 70 else abi_ecs.c.KE_COMPONENT_INVALID;
+    args[2].?.* = if (std.mem.eql(u8, std.mem.span(args[1].?), abi_framework.c.KE_PART_NAME_SCENE_SLOT)) 70 else abi_ecs.c.KE_COMPONENT_INVALID;
     return if (args[2].?.* == 70) R.ok else R.code(error.NotFound);
 }
 
-fn findSlotComponent(args: zsub.For(abi_framework.c.ke_node_types).Args(.find_component)) abi_result.c.ke_result {
+fn findSlotPart(args: zsub.For(abi_framework.c.ke_node_types).Args(.find_part)) abi_result.c.ke_result {
     args[2].?.* = 71;
     return R.ok;
 }
@@ -955,7 +955,7 @@ test "open spawns a scene slot at the root holding the path, and refuses one lon
     try f.init();
     defer f.deinit();
     _ = f.types.when(.find_type).does(findSlot);
-    _ = f.types.when(.find_component).does(findSlotComponent);
+    _ = f.types.when(.find_part).does(findSlotPart);
     _ = f.types.when(.spawn).does(recordOpen);
     var slot: Entity = invalid;
     try R.check(f.files.ref.?.open.?(f.files.ref, f.commands.api(), "res://scenes/Menu.scene.toml", &slot));
@@ -978,7 +978,7 @@ test "with a first scene, a system in the hook's set opens it on its first run o
     try f.prepare();
     _ = f.first.when(.register_system).does(keepFirst);
     _ = f.types.when(.find_type).does(findSlot);
-    _ = f.types.when(.find_component).does(findSlotComponent);
+    _ = f.types.when(.find_part).does(findSlotPart);
     _ = f.types.when(.spawn).does(recordOpen);
     const pairs = [_]settings_schema.Pair{.{ .key = "first_scene", .value = .{ .string = "res://scenes/Menu.scene.toml" } }};
     f.settings = settings_schema.Fixed.init(&pairs);

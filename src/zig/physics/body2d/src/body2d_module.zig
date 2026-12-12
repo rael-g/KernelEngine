@@ -176,8 +176,8 @@ fn spawnBody(comptime kind: BodyKind, m: *Module, entity: abi_ecs.c.ke_entity, b
 
 /// Looks up the two collision events once the node types hold them.
 fn ensureEvents(m: *Module) void {
-    if (m.enter_event == abi_ecs.c.KE_COMPONENT_INVALID) _ = m.types.find_component.?(m.types, abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_ENTER, &m.enter_event);
-    if (m.exit_event == abi_ecs.c.KE_COMPONENT_INVALID) _ = m.types.find_component.?(m.types, abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_EXIT, &m.exit_event);
+    if (m.enter_event == abi_ecs.c.KE_COMPONENT_INVALID) _ = m.types.find_part.?(m.types, abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_ENTER, &m.enter_event);
+    if (m.exit_event == abi_ecs.c.KE_COMPONENT_INVALID) _ = m.types.find_part.?(m.types, abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_EXIT, &m.exit_event);
 }
 
 /// Whether the node's type lists either collision event, which is what turns its contacts on.
@@ -439,7 +439,7 @@ var shared_types_ready = false;
 fn typesForTests() !*abi_framework.c.ke_node_types {
     if (!shared_types_ready) {
         try shared_types.init();
-        _ = shared_types.when(.find_component).returns(R.code(error.NotFound));
+        _ = shared_types.when(.find_part).returns(R.code(error.NotFound));
         _ = shared_types.when(.handles).returns(false);
         shared_types_ready = true;
     }
@@ -876,7 +876,7 @@ const Raised = struct {
     var events: [4]abi_ecs.c.ke_component_id = undefined;
     var collisions: [4]abi_physics_components.c.ke_collision2d = undefined;
 
-    fn find(args: zsub.For(abi_framework.c.ke_node_types).Args(.find_component)) abi_result.c.ke_result {
+    fn find(args: zsub.For(abi_framework.c.ke_node_types).Args(.find_part)) abi_result.c.ke_result {
         const name = std.mem.span(args[1].?);
         args[2].?.* = if (std.mem.eql(u8, name, abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_ENTER)) 71 else 72;
         return R.ok;
@@ -902,7 +902,7 @@ test "a contact that begins is raised to both bodies whose type lists the event,
     var types: TypesSub = undefined;
     try types.init();
     defer types.deinit();
-    _ = types.when(.find_component).does(&Raised.find);
+    _ = types.when(.find_part).does(&Raised.find);
     _ = types.when(.handles).returns(true);
     _ = types.when(.raise).does(&Raised.raise);
     var physics = FakeWorld.api();
@@ -945,7 +945,7 @@ test "a contact whose bodies' types list no collision event raises nothing" {
     var types: TypesSub = undefined;
     try types.init();
     defer types.deinit();
-    _ = types.when(.find_component).does(&Raised.find);
+    _ = types.when(.find_part).does(&Raised.find);
     _ = types.when(.handles).returns(false);
     _ = types.when(.raise).does(&Raised.raise);
     var physics = FakeWorld.api();

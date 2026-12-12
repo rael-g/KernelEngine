@@ -10,5 +10,5 @@ public static class SceneFilesConstants
     public const int SceneSlotMaxPath = 256;
 
     /// <summary>The name the scene slot's component and node type are registered under.</summary>
-    public const string ComponentNameSceneSlot = "scene_slot";
+    public const string PartNameSceneSlot = "scene_slot";
 }

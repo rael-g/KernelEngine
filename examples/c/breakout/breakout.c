@@ -181,8 +181,8 @@ static ke_result paddle_fixed_update(ke_node_ctx *ctx, void *user_data, float dt
     while (ctx->next(ctx, &node))
     {
         breakout_paddle *paddle = node.fields;
-        ke_kinematic_body2d *body = ctx->part(ctx, node.self, game->parts.kinematic_body2d, sizeof *body);
-        const ke_node2d *pose = ctx->part(ctx, node.self, game->parts.node2d, sizeof *pose);
+        ke_kinematic_body2d *body = ctx->part(ctx, node.self, game->kinematic_body2d, sizeof *body);
+        const ke_node2d *pose = ctx->part(ctx, node.self, game->node2d, sizeof *pose);
         float vx = ctx->axis(ctx, &paddle->move_action) * paddle->speed;
         float max_x = BREAKOUT_FIELD_HALF_WIDTH - paddle->half_width;
         if (vx > 0 && pose->position.x >= max_x) vx = 0;
@@ -199,7 +199,7 @@ static ke_result ball_on_serve_requested(ke_node_ctx *ctx, void *user_data)
     while (ctx->next(ctx, &node))
     {
         breakout_ball *ball = node.fields;
-        ke_rigidbody2d *body = ctx->part(ctx, node.self, game->parts.rigidbody2d, sizeof *body);
+        ke_rigidbody2d *body = ctx->part(ctx, node.self, game->rigidbody2d, sizeof *body);
         float dir_x = (ball->serves % 2 == 0 ? 1.0f : -1.0f) * BREAKOUT_SERVE_SPREAD;
         float length = sqrtf(dir_x * dir_x + 1.0f);
         ball->serves++;
@@ -229,11 +229,11 @@ static ke_result ball_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
     while (ctx->next(ctx, &node))
     {
         breakout_ball *ball = node.fields;
-        ke_rigidbody2d *body = ctx->part(ctx, node.self, game->parts.rigidbody2d, sizeof *body);
-        ke_node2d *pose = ctx->part(ctx, node.self, game->parts.node2d, sizeof *pose);
+        ke_rigidbody2d *body = ctx->part(ctx, node.self, game->rigidbody2d, sizeof *body);
+        ke_node2d *pose = ctx->part(ctx, node.self, game->node2d, sizeof *pose);
         if (ball->waiting)
         {
-            const ke_node2d *rest = ctx->part(ctx, ball->paddle, game->parts.node2d, sizeof *rest);
+            const ke_node2d *rest = ctx->part(ctx, ball->paddle, game->node2d, sizeof *rest);
             if (rest) pose->position = (ke_vec2){ rest->position.x, rest->position.y + BREAKOUT_BALL_REST_HEIGHT + BREAKOUT_BALL_RADIUS };
             body->linear_velocity = (ke_vec2){ 0.0f, 0.0f };
             continue;
@@ -317,10 +317,10 @@ static ke_result hud_on_score_changed(ke_node_ctx *ctx, void *user_data)
     {
         const breakout_hud *hud = node.fields;
         const breakout_score_changed *changed = node.event;
-        KE_TRY(ke_sdk_label_textf(ctx, &game->parts, hud->score, "Score %d", changed->score));
-        KE_TRY(ke_sdk_label_textf(ctx, &game->parts, hud->lives, "Lives %d", changed->lives));
-        KE_TRY(ke_sdk_label_textf(ctx, &game->parts, hud->level, "Level %d", changed->level));
-        KE_TRY(ke_sdk_label_textf(ctx, &game->parts, hud->hint, "%s", hints[changed->state]));
+        KE_TRY(ke_sdk_label_textf(ctx, game->label, hud->score, "Score %d", changed->score));
+        KE_TRY(ke_sdk_label_textf(ctx, game->label, hud->lives, "Lives %d", changed->lives));
+        KE_TRY(ke_sdk_label_textf(ctx, game->label, hud->level, "Level %d", changed->level));
+        KE_TRY(ke_sdk_label_textf(ctx, game->label, hud->hint, "%s", hints[changed->state]));
     }
     return KE_OK;
 }
@@ -414,7 +414,10 @@ ke_result breakout_register(breakout_game *game)
 {
     ke_node_types *types = game->types;
     KE_TRY(make_shapes(game->physics));
-    KE_TRY(ke_sdk_find_parts(types, &game->parts));
+    KE_TRY(types->find_part(types, KE_PART_NAME_TRANSFORM2D, &game->node2d));
+    KE_TRY(types->find_part(types, KE_PART_NAME_RIGIDBODY2D, &game->rigidbody2d));
+    KE_TRY(types->find_part(types, KE_PART_NAME_KINEMATIC_BODY2D, &game->kinematic_body2d));
+    KE_TRY(types->find_part(types, KE_PART_NAME_LABEL, &game->label));
     KE_TRY(register_events(types, game));
 
     const ke_node_type_desc descs[] = {

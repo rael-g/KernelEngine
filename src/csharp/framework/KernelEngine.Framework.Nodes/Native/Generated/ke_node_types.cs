@@ -32,14 +32,14 @@ public unsafe partial struct ke_node_types
     [NativeTypeName("ke_result (*)(struct ke_node_types *, const char *, ke_node_type_id *)")]
     public delegate* unmanaged[Cdecl]<ke_node_types*, sbyte*, global::KernelEngine.Framework.Nodes.NodeTypeId*, KernelEngine.Result.Native.Result> find_type;
 
-    [NativeTypeName("ke_result (*)(struct ke_node_types *, const char *, ke_component_id *)")]
-    public delegate* unmanaged[Cdecl]<ke_node_types*, sbyte*, global::KernelEngine.Ecs.ComponentId*, KernelEngine.Result.Native.Result> find_component;
+    [NativeTypeName("ke_result (*)(struct ke_node_types *, const char *, ke_part_id *)")]
+    public delegate* unmanaged[Cdecl]<ke_node_types*, sbyte*, global::KernelEngine.Framework.Nodes.PartId*, KernelEngine.Result.Native.Result> find_part;
 
-    [NativeTypeName("const void *(*)(struct ke_node_types *, ke_node_type_id, ke_component_id)")]
-    public delegate* unmanaged[Cdecl]<ke_node_types*, global::KernelEngine.Framework.Nodes.NodeTypeId, global::KernelEngine.Ecs.ComponentId, void*> initial;
+    [NativeTypeName("const void *(*)(struct ke_node_types *, ke_node_type_id, ke_part_id)")]
+    public delegate* unmanaged[Cdecl]<ke_node_types*, global::KernelEngine.Framework.Nodes.NodeTypeId, global::KernelEngine.Framework.Nodes.PartId, void*> initial;
 
-    [NativeTypeName("bool (*)(struct ke_node_types *, ke_node_type_id, ke_component_id)")]
-    public delegate* unmanaged[Cdecl]<ke_node_types*, global::KernelEngine.Framework.Nodes.NodeTypeId, global::KernelEngine.Ecs.ComponentId, bool> carries;
+    [NativeTypeName("bool (*)(struct ke_node_types *, ke_node_type_id, ke_part_id)")]
+    public delegate* unmanaged[Cdecl]<ke_node_types*, global::KernelEngine.Framework.Nodes.NodeTypeId, global::KernelEngine.Framework.Nodes.PartId, bool> carries;
 
     [NativeTypeName("bool (*)(struct ke_node_types *, ke_entity, ke_event_id)")]
     public delegate* unmanaged[Cdecl]<ke_node_types*, global::KernelEngine.Ecs.Entity, global::KernelEngine.Framework.Nodes.EventId, bool> handles;

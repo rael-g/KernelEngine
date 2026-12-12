@@ -26,8 +26,8 @@ public unsafe partial struct ke_node_ctx
     [NativeTypeName("bool (*)(ke_node_ctx *, ke_node_cursor *)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, NodeCursor*, bool> next;
 
-    [NativeTypeName("void *(*)(ke_node_ctx *, ke_entity, ke_component_id, size_t)")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::KernelEngine.Ecs.Entity, global::KernelEngine.Ecs.ComponentId, nuint, void*> part;
+    [NativeTypeName("void *(*)(ke_node_ctx *, ke_entity, ke_part_id, size_t)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::KernelEngine.Ecs.Entity, global::KernelEngine.Framework.Nodes.PartId, nuint, void*> part;
 
     [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_text *, const char *)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, sbyte**, sbyte*, KernelEngine.Result.Native.Result> set_text;

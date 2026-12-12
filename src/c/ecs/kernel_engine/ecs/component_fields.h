@@ -28,12 +28,12 @@ static const ke_component_field ke_node2d_fields[] = {
 };
 
 /// How `ke_node3d` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_node3d_desc = { KE_COMPONENT_NAME_TRANSFORM, sizeof(ke_node3d), alignof(ke_node3d), ke_node3d_fields };
+static const ke_component_desc ke_node3d_desc = { KE_PART_NAME_TRANSFORM, sizeof(ke_node3d), alignof(ke_node3d), ke_node3d_fields };
 
 /// How `ke_node2d` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_node2d_desc = { KE_COMPONENT_NAME_TRANSFORM2D, sizeof(ke_node2d), alignof(ke_node2d), ke_node2d_fields };
+static const ke_component_desc ke_node2d_desc = { KE_PART_NAME_TRANSFORM2D, sizeof(ke_node2d), alignof(ke_node2d), ke_node2d_fields };
 
 /// How `ke_world_transform_component` is registered: its name, size, alignment, and no field table.
-static const ke_component_desc ke_world_transform_component_desc = { KE_COMPONENT_NAME_WORLD_TRANSFORM, sizeof(ke_world_transform_component), alignof(ke_world_transform_component), NULL };
+static const ke_component_desc ke_world_transform_component_desc = { KE_PART_NAME_WORLD_TRANSFORM, sizeof(ke_world_transform_component), alignof(ke_world_transform_component), NULL };
 
 #endif

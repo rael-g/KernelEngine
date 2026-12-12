@@ -100,7 +100,7 @@ static frame_sample samples[FRAME_CAPACITY];
 static uint32_t     frames_seen;
 static breakout_score_changed latest;
 static int          announcements;
-static ke_component_id brick_component;
+static ke_part_id brick_component;
 
 static ke_entity find_node(ke_node_ctx *ctx, ke_entity parent, const char *name)
 {
@@ -110,7 +110,7 @@ static ke_entity find_node(ke_node_ctx *ctx, ke_entity parent, const char *name)
     return found;
 }
 
-static int32_t count_nodes(ke_node_ctx *ctx, ke_entity parent, ke_component_id component)
+static int32_t count_nodes(ke_node_ctx *ctx, ke_entity parent, ke_part_id component)
 {
     int32_t count = 0;
     for (ke_entity c = ctx->first_child(ctx, parent); c != KE_ENTITY_INVALID; c = ctx->next_sibling(ctx, c))
@@ -136,7 +136,7 @@ static ke_result probe_update(ke_node_ctx *ctx, void *user_data, float dt)
     (void)dt;
     ke_node_cursor cursor;
     (void)user_data;
-    ke_component_id brick = KE_COMPONENT_INVALID;
+    ke_part_id brick = KE_COMPONENT_INVALID;
     while (ctx->next(ctx, &cursor))
     {
         if (frames_seen >= FRAME_CAPACITY) return KE_OK;
@@ -197,7 +197,7 @@ static void spawn_probe(ke_assembly *a)
     ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
     static const ke_node_handler handlers[] = { KE_HANDLER(breakout_score_changed, probe_on), { 0 } };
     const ke_node_type_desc probe = { .name = "test.probe", .handlers = handlers, .update = probe_update };
-    check("brick component", types->find_component(types, "breakout.brick", &brick_component));
+    check("brick component", types->find_part(types, "breakout.brick", &brick_component));
     ke_node_type_id type = KE_COMPONENT_INVALID;
     check("register the probe", types->register_type(types, &probe, &type));
     ke_entity node = KE_ENTITY_INVALID;

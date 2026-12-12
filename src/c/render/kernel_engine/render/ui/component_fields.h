@@ -37,9 +37,9 @@ static const ke_component_field ke_label_fields[] = {
 };
 
 /// How `ke_ui_quad` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_ui_quad_desc = { KE_COMPONENT_NAME_UI_QUAD, sizeof(ke_ui_quad), alignof(ke_ui_quad), ke_ui_quad_fields };
+static const ke_component_desc ke_ui_quad_desc = { KE_PART_NAME_UI_QUAD, sizeof(ke_ui_quad), alignof(ke_ui_quad), ke_ui_quad_fields };
 
 /// How `ke_label` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_label_desc = { KE_COMPONENT_NAME_LABEL, sizeof(ke_label), alignof(ke_label), ke_label_fields };
+static const ke_component_desc ke_label_desc = { KE_PART_NAME_LABEL, sizeof(ke_label), alignof(ke_label), ke_label_fields };
 
 #endif

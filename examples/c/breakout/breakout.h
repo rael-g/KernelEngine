@@ -42,7 +42,10 @@ typedef struct breakout_game
 {
     ke_node_types  *types;
     ke_physics_2d  *physics;
-    ke_sdk_parts    parts;
+    ke_part_id      node2d;
+    ke_part_id      rigidbody2d;
+    ke_part_id      kinematic_body2d;
+    ke_part_id      label;
     ke_event_id     brick_spawned;
     ke_event_id     brick_broken;
     ke_event_id     ball_lost;

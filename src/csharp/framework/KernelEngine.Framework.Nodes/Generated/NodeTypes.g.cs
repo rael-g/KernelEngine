@@ -211,10 +211,10 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
         }
     }
 
-    /// <summary>The id of the component registered under name, an engine component named by its `KE_COMPONENT_NAME_*` constant or one the game registered.</summary>
+    /// <summary>The id of the part registered under name, an engine part named by its `KE_PART_NAME_*` constant or one the game registered.</summary>
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public ComponentId FindComponent(string name)
+    public PartId FindPart(string name)
     {
         var nameText = name ?? "";
         var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
@@ -222,24 +222,24 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
         nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
         fixed (byte* namePtr = nameBytes)
         {
-            ComponentId resultOut = default;
-            NativeResult.ThrowIfFailed(DrainRaised(Handle->find_component(Handle, (sbyte*)namePtr, &resultOut)), "find_component");
+            PartId resultOut = default;
+            NativeResult.ThrowIfFailed(DrainRaised(Handle->find_part(Handle, (sbyte*)namePtr, &resultOut)), "find_part");
             return resultOut;
         }
     }
 
-    /// <summary>The bytes a node of type is born with in component.</summary>
-    /// <returns>The component's registered size of bytes, valid while the node types live; NULL when the type was never registered or does not carry the component.</returns>
-    public nint Initial(NodeTypeId type, ComponentId component)
+    /// <summary>The bytes a node of type is born with in part.</summary>
+    /// <returns>The part's registered size of bytes, valid while the node types live; NULL when the type was never registered or does not carry the part.</returns>
+    public nint Initial(NodeTypeId type, PartId part)
     {
-        return (nint)Handle->initial(Handle, type, component);
+        return (nint)Handle->initial(Handle, type, part);
     }
 
-    /// <summary>Whether a node of type carries component: its fields or one its type names in `with`.</summary>
+    /// <summary>Whether a node of type carries part: its fields or one its type names in `with`.</summary>
     /// <returns>false for a type never registered.</returns>
-    public bool Carries(NodeTypeId type, ComponentId component)
+    public bool Carries(NodeTypeId type, PartId part)
     {
-        return Handle->carries(Handle, type, component);
+        return Handle->carries(Handle, type, part);
     }
 
     /// <summary>Whether the type of node has a handler for event.</summary>

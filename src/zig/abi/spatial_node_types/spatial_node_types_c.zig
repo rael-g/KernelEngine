@@ -11,6 +11,7 @@ pub const ke_event_id = ke_component_id;
 pub const ke_name = ?[*:0]const u8;
 pub const ke_node_ref = ke_entity;
 pub const ke_node_type_id = ke_component_id;
+pub const ke_part_id = ke_component_id;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_text = ?[*:0]const u8;

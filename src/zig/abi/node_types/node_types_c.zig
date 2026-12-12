@@ -10,6 +10,7 @@ pub const ke_event_id = ke_component_id;
 pub const ke_name = ?[*:0]const u8;
 pub const ke_node_ref = ke_entity;
 pub const ke_node_type_id = ke_component_id;
+pub const ke_part_id = ke_component_id;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_text = ?[*:0]const u8;
@@ -139,7 +140,7 @@ pub const ke_node_ctx = extern struct {
     next: ?*const fn (?*ke_node_ctx, ?*ke_node_cursor) callconv(.c) bool = null,
     /// A part of any node, the current node's or another's: its fields or one its type names in
     /// `with`.
-    part: ?*const fn (?*ke_node_ctx, ke_entity, ke_component_id, usize) callconv(.c) ?*anyopaque = null,
+    part: ?*const fn (?*ke_node_ctx, ke_entity, ke_part_id, usize) callconv(.c) ?*anyopaque = null,
     /// Replaces the text a field holds with a copy of text, which the node owns and the framework
     /// frees with the node or at the next replacement.
     set_text: ?*const fn (?*ke_node_ctx, ?*ke_text, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,
@@ -202,13 +203,13 @@ pub const ke_node_types = extern struct {
     spawn: ?*const fn (?*ke_node_types, ?*abi_ecs.c.ke_ecs_commands, ke_node_type_id, ?[*:0]const u8, ke_entity, ?[*]const ke_node_component, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
     /// The id of the type registered under name.
     find_type: ?*const fn (?*ke_node_types, ?[*:0]const u8, ?*ke_node_type_id) callconv(.c) abi_result.c.ke_result = null,
-    /// The id of the component registered under name, an engine component named by its
-    /// `KE_COMPONENT_NAME_*` constant or one the game registered.
-    find_component: ?*const fn (?*ke_node_types, ?[*:0]const u8, ?*ke_component_id) callconv(.c) abi_result.c.ke_result = null,
-    /// The bytes a node of type is born with in component.
-    initial: ?*const fn (?*ke_node_types, ke_node_type_id, ke_component_id) callconv(.c) ?*const anyopaque = null,
-    /// Whether a node of type carries component: its fields or one its type names in `with`.
-    carries: ?*const fn (?*ke_node_types, ke_node_type_id, ke_component_id) callconv(.c) bool = null,
+    /// The id of the part registered under name, an engine part named by its `KE_PART_NAME_*`
+    /// constant or one the game registered.
+    find_part: ?*const fn (?*ke_node_types, ?[*:0]const u8, ?*ke_part_id) callconv(.c) abi_result.c.ke_result = null,
+    /// The bytes a node of type is born with in part.
+    initial: ?*const fn (?*ke_node_types, ke_node_type_id, ke_part_id) callconv(.c) ?*const anyopaque = null,
+    /// Whether a node of type carries part: its fields or one its type names in `with`.
+    carries: ?*const fn (?*ke_node_types, ke_node_type_id, ke_part_id) callconv(.c) bool = null,
     /// Whether the type of node has a handler for event.
     handles: ?*const fn (?*ke_node_types, ke_entity, ke_event_id) callconv(.c) bool = null,
     /// Records data as an event of type event into commands, for a system that is not a behaviour;

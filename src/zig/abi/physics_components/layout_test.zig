@@ -46,10 +46,10 @@ test "every constant is the header's value" {
     try std.testing.expectEqual(@as(i128, c.KE_PHYSICS_SHAPE_SET_NAME_MAX), @as(i128, abi.c.KE_PHYSICS_SHAPE_SET_NAME_MAX));
     try std.testing.expectEqualStrings(c.KE_PHYSICS_EVENT_COLLISION_ENTER, abi.c.KE_PHYSICS_EVENT_COLLISION_ENTER);
     try std.testing.expectEqualStrings(c.KE_PHYSICS_EVENT_COLLISION_EXIT, abi.c.KE_PHYSICS_EVENT_COLLISION_EXIT);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_STATIC_BODY2D, abi.c.KE_COMPONENT_NAME_STATIC_BODY2D);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_RIGIDBODY2D, abi.c.KE_COMPONENT_NAME_RIGIDBODY2D);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_KINEMATIC_BODY2D, abi.c.KE_COMPONENT_NAME_KINEMATIC_BODY2D);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_BODY2D_RUNTIME, abi.c.KE_COMPONENT_NAME_BODY2D_RUNTIME);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_STATIC_BODY2D, abi.c.KE_PART_NAME_STATIC_BODY2D);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_RIGIDBODY2D, abi.c.KE_PART_NAME_RIGIDBODY2D);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_KINEMATIC_BODY2D, abi.c.KE_PART_NAME_KINEMATIC_BODY2D);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_BODY2D_RUNTIME, abi.c.KE_PART_NAME_BODY2D_RUNTIME);
 }
 
 extern const layout_values: [31]c_ulonglong;

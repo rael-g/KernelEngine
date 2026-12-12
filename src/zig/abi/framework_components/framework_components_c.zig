@@ -10,9 +10,9 @@ pub const ke_name = ?[*:0]const u8;
 pub const ke_node_ref = ke_entity;
 pub const ke_text = ?[*:0]const u8;
 
-pub const KE_COMPONENT_NAME_HIERARCHY = "hierarchy";
-pub const KE_COMPONENT_NAME_NAME = "name";
-pub const KE_COMPONENT_NAME_EVENT_TARGET = "event_target";
+pub const KE_PART_NAME_HIERARCHY = "hierarchy";
+pub const KE_PART_NAME_NAME = "name";
+pub const KE_PART_NAME_EVENT_TARGET = "event_target";
 
 pub const ke_hierarchy_component = extern struct {
     parent: ke_entity = std.mem.zeroes(ke_entity),
