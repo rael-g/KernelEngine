@@ -1,0 +1,3 @@
+[runner]
+frames = 6
+dt = 0.015625

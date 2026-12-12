@@ -44,36 +44,32 @@
     .fields_size = sizeof(type), .fields_alignment = _Alignof(type), .fields = type##_fields
 
 /**
- * Declares a component once. A list is a macro taking the struct and four entry macros,
- * `#define LIST(S, F, FA, P, PA)`, and expanding to one entry per member, each carrying the struct:
- * `F(S, type, member)` a member a scene file may set, `FA(S, type, member, count)` an array of them,
- * `P(S, type, member)` and `PA(S, type, member, count)` state no file sets.
+ * Declares a component once. A list is a macro taking the struct and two entry macros,
+ * `#define LIST(S, F, P)`, and expanding to one entry per member, each carrying the struct:
+ * `F(S, type, member)` a member a scene file may set, `P(S, type, member)` state no file sets.
  */
 
 /** Defines the struct @p name with every member of @p list, in order. */
-#define KE_STRUCT(name, list)                                                         \
-    typedef struct name                                                               \
-    {                                                                                 \
-        list(name, KE_STRUCT_MEMBER, KE_STRUCT_ARRAY, KE_STRUCT_MEMBER, KE_STRUCT_ARRAY) \
+#define KE_STRUCT(name, list)                          \
+    typedef struct name                                \
+    {                                                  \
+        list(name, KE_STRUCT_MEMBER, KE_STRUCT_MEMBER) \
     } name
 
 /**
- * Defines the `ke_component_field` table `<name>_fields` of the struct @p name from the `F` and
- * `FA` entries of @p list, ending with a zeroed entry; the `P` and `PA` entries are not in it.
+ * Defines the `ke_component_field` table `<name>_fields` of the struct @p name from the `F` entries of
+ * @p list, ending with a zeroed entry; the `P` entries are not in it.
  */
-#define KE_FIELD_TABLE(name, list)                                                    \
-    static const ke_component_field name##_fields[] = {                               \
-        list(name, KE_TABLE_ENTRY, KE_TABLE_ENTRY_ARRAY, KE_TABLE_SKIP, KE_TABLE_SKIP_ARRAY) \
-        { 0 }                                                                         \
+#define KE_FIELD_TABLE(name, list)                            \
+    static const ke_component_field name##_fields[] = {       \
+        list(name, KE_TABLE_ENTRY, KE_TABLE_SKIP)             \
+        { 0 }                                                 \
     }
 
 /** @cond */
 #define KE_STRUCT_MEMBER(S, type, member) type member;
-#define KE_STRUCT_ARRAY(S, type, member, count) type member[count];
 #define KE_TABLE_ENTRY(S, type, member) KE_FIELD(S, type, member),
-#define KE_TABLE_ENTRY_ARRAY(S, type, member, count) KE_FIELD(S, type, member),
 #define KE_TABLE_SKIP(S, type, member)
-#define KE_TABLE_SKIP_ARRAY(S, type, member, count)
 /** @endcond */
 
 #endif

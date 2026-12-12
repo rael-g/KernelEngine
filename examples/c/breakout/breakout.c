@@ -22,7 +22,7 @@
 #define BREAKOUT_MENU_SCENE "res://scenes/Menu.scene.toml"
 #define BREAKOUT_MAIN_SCENE "res://scenes/Main.scene.toml"
 
-#define BREAKOUT_MATCH(S, F, FA, P, PA) \
+#define BREAKOUT_MATCH(S, F, P) \
     F(S, ke_action_ref, launch) \
     F(S, int32_t, lives) \
     P(S, int32_t, score) \
@@ -32,20 +32,20 @@ KE_STRUCT(breakout_match, BREAKOUT_MATCH);
 KE_FIELD_TABLE(breakout_match, BREAKOUT_MATCH);
 static const breakout_match breakout_match_initial = { .launch = { .name = "Launch" }, .lives = 3 };
 
-#define BREAKOUT_CONTROLLER(S, F, FA, P, PA) \
+#define BREAKOUT_CONTROLLER(S, F, P) \
     F(S, ke_action_ref, quit)
 KE_STRUCT(breakout_controller, BREAKOUT_CONTROLLER);
 KE_FIELD_TABLE(breakout_controller, BREAKOUT_CONTROLLER);
 static const breakout_controller breakout_controller_initial = { .quit = { .name = "Quit" } };
 
-#define BREAKOUT_MENU(S, F, FA, P, PA) \
+#define BREAKOUT_MENU(S, F, P) \
     F(S, ke_action_ref, launch) \
     F(S, ke_action_ref, quit)
 KE_STRUCT(breakout_menu, BREAKOUT_MENU);
 KE_FIELD_TABLE(breakout_menu, BREAKOUT_MENU);
 static const breakout_menu breakout_menu_initial = { .launch = { .name = "Launch" }, .quit = { .name = "Quit" } };
 
-#define BREAKOUT_PADDLE(S, F, FA, P, PA) \
+#define BREAKOUT_PADDLE(S, F, P) \
     F(S, ke_action_ref, move_action) \
     F(S, float, speed) \
     F(S, float, half_width)
@@ -53,7 +53,7 @@ KE_STRUCT(breakout_paddle, BREAKOUT_PADDLE);
 KE_FIELD_TABLE(breakout_paddle, BREAKOUT_PADDLE);
 static const breakout_paddle breakout_paddle_initial = { .speed = 10.0f, .half_width = BREAKOUT_PADDLE_HALF_WIDTH };
 
-#define BREAKOUT_BALL(S, F, FA, P, PA) \
+#define BREAKOUT_BALL(S, F, P) \
     F(S, float, initial_speed) \
     F(S, ke_node_ref, paddle) \
     P(S, bool, waiting) \
@@ -62,7 +62,7 @@ KE_STRUCT(breakout_ball, BREAKOUT_BALL);
 KE_FIELD_TABLE(breakout_ball, BREAKOUT_BALL);
 static const breakout_ball breakout_ball_initial = { .initial_speed = 8.0f, .waiting = true };
 
-#define BREAKOUT_LEVEL(S, F, FA, P, PA) \
+#define BREAKOUT_LEVEL(S, F, P) \
     F(S, int32_t, number) \
     F(S, ke_name, next_scene) \
     P(S, int32_t, bricks_left)
@@ -70,7 +70,7 @@ KE_STRUCT(breakout_level, BREAKOUT_LEVEL);
 KE_FIELD_TABLE(breakout_level, BREAKOUT_LEVEL);
 static const breakout_level breakout_level_initial = { .number = 1 };
 
-#define BREAKOUT_HUD(S, F, FA, P, PA) \
+#define BREAKOUT_HUD(S, F, P) \
     F(S, ke_node_ref, score) \
     F(S, ke_node_ref, lives) \
     F(S, ke_node_ref, level) \

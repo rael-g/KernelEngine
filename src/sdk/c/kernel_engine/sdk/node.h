@@ -8,6 +8,7 @@
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 /**
  * @file
@@ -39,23 +40,34 @@
 /** The `ke_node_handler` of the function @p function for the event declared with KE_EVENT as @p type. */
 #define KE_HANDLER(type, function) { type##_name, (function), sizeof(type) }
 
+/** The bytes of stack ke_sdk_vset_textf formats into; a longer text takes a block of the heap for the call. */
+#define KE_SDK_TEXT_STACK_SIZE 256
+
 /**
  * Replaces the text of @p field with the text @p format writes of @p args, as the node context's set_text does.
  * @param field  [inout] A `ke_text` field of a part.
  * @param format [utf8] A printf format.
- * @return KE_OK; KE_RESULT_INVALID_ARGUMENT when the format fails; the code of set_text.
+ * @return KE_OK; KE_RESULT_INVALID_ARGUMENT when the format fails; KE_RESULT_OUT_OF_MEMORY when a long text
+ *         finds no memory; the code of set_text.
  */
 static inline ke_result ke_sdk_vset_textf(ke_node_ctx *ctx, ke_text *field, const char *format, va_list args)
 {
+    char stack[KE_SDK_TEXT_STACK_SIZE];
     va_list sizing;
     va_copy(sizing, args);
-    const int length = vsnprintf(NULL, 0, format, sizing);
+    const int length = vsnprintf(stack, sizeof stack, format, sizing);
     va_end(sizing);
     if (length < 0)
         return KE_RESULT_INVALID_ARGUMENT;
-    char text[(size_t)length + 1];
-    vsnprintf(text, sizeof text, format, args);
-    return ctx->set_text(ctx, field, text);
+    if ((size_t)length < sizeof stack)
+        return ctx->set_text(ctx, field, stack);
+    char *text = malloc((size_t)length + 1);
+    if (!text)
+        return KE_RESULT_OUT_OF_MEMORY;
+    vsnprintf(text, (size_t)length + 1, format, args);
+    const ke_result result = ctx->set_text(ctx, field, text);
+    free(text);
+    return result;
 }
 
 /** As ke_sdk_vset_textf, with the arguments of the format following it. */

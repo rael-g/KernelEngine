@@ -14,6 +14,7 @@
 #include <kernel_engine/physics/body2d/physics_body2d_parts.h>
 #include <kernel_engine/physics/box2d/physics_2d_box2d_parts.h>
 #include <kernel_engine/physics/node_types.h>
+#include <kernel_engine/render/ui/node_types.h>
 #include <kernel_engine/render/scene/render_scene_parts.h>
 #include <kernel_engine/render/ui/render_ui_parts.h>
 #include <kernel_engine/runner/headless/runner_headless_parts.h>
@@ -48,6 +49,8 @@ typedef struct frame_sample
     int32_t inner_tag;
     int32_t other_tag;
     bool    inner_under_root;
+    bool    short_text_read;
+    bool    long_text_read;
 } frame_sample;
 
 static frame_sample samples[FRAME_CAPACITY];
@@ -169,7 +172,7 @@ static bool never_pressed(bool (*pressed)(const frame_sample *))
     return true;
 }
 
-#define INPUT_PROBE(S, F, FA, P, PA) \
+#define INPUT_PROBE(S, F, P) \
     F(S, ke_action_ref, move) \
     F(S, ke_action_ref, confirm) \
     F(S, ke_action_ref, fire) \
@@ -396,7 +399,7 @@ typedef struct marker
 
 static const ke_component_field marker_fields[] = { KE_FIELD(marker, int32_t, tag), { 0 } };
 
-#define SWITCHER(S, F, FA, P, PA) \
+#define SWITCHER(S, F, P) \
     F(S, ke_action_ref, change)
 
 KE_STRUCT(switcher, SWITCHER);
@@ -485,6 +488,49 @@ static int verify_scenes(void)
     return failures;
 }
 
+enum { LONG_TEXT_LENGTH = 600, SHORT_TEXT_SET = 0, LONG_TEXT_SET = 1, SHORT_TEXT_READ = 1, LONG_TEXT_READ = 2 };
+
+static const int SHORT_TEXT_NUMBER = 7;
+static char      long_text[LONG_TEXT_LENGTH + 1];
+static ke_part_id label_part;
+
+static ke_result texter_update(ke_node_ctx *ctx, void *user_data, float dt)
+{
+    (void)dt;
+    (void)user_data;
+    ke_node_cursor cursor;
+    while (ctx->next(ctx, &cursor))
+    {
+        const uint32_t frame = frames_seen;
+        frame_sample *sample = next_sample();
+        if (!sample) return KE_OK;
+        ke_label *label = ctx->part(ctx, cursor.self, label_part, sizeof *label);
+        if (!label) return KE_RESULT_NOT_FOUND;
+        sample->short_text_read = frame == SHORT_TEXT_READ && label->text && strcmp(label->text, "Score 7") == 0;
+        sample->long_text_read = frame == LONG_TEXT_READ && label->text && strcmp(label->text, long_text) == 0;
+        if (frame == SHORT_TEXT_SET) KE_TRY(ke_sdk_set_textf(ctx, &label->text, "Score %d", SHORT_TEXT_NUMBER));
+        if (frame == LONG_TEXT_SET) KE_TRY(ke_sdk_set_textf(ctx, &label->text, "%s", long_text));
+    }
+    return KE_OK;
+}
+
+static int run_text(ke_assembly *a)
+{
+    ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
+    memset(long_text, 'x', LONG_TEXT_LENGTH);
+    check("label part", types->find_part(types, KE_PART_NAME_LABEL, &label_part));
+    const ke_node_type_desc texter = { .name = "test.texter", .with = ke_label_node_with, .update = texter_update };
+    spawn_at_startup(a, register_node(types, &texter), "Texter");
+    return 0;
+}
+
+static int verify_text(void)
+{
+    expect(frames_seen > LONG_TEXT_READ && samples[SHORT_TEXT_READ].short_text_read, "a text that fits the stack is formatted into the field", SHORT_TEXT_READ, SHORT_TEXT_READ);
+    expect(frames_seen > LONG_TEXT_READ && samples[LONG_TEXT_READ].long_text_read, "a text longer than the stack is formatted into the field whole", LONG_TEXT_READ, LONG_TEXT_READ);
+    return failures;
+}
+
 typedef struct scenario
 {
     const char *name;
@@ -497,6 +543,7 @@ static const scenario scenarios[] = {
     { "input", false, run_input, verify_input },
     { "physics", true, run_physics, verify_physics },
     { "scenes", false, run_scenes, verify_scenes },
+    { "text", false, run_text, verify_text },
 };
 
 int main(int argc, char **argv)
@@ -506,7 +553,7 @@ int main(int argc, char **argv)
         if (strcmp(argv[1], scenarios[i].name) == 0) chosen = &scenarios[i];
     if (!chosen)
     {
-        fprintf(stderr, "usage: engine_headless <input|physics|scenes>\n");
+        fprintf(stderr, "usage: engine_headless <input|physics|scenes|text>\n");
         return 2;
     }
 

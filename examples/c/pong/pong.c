@@ -20,7 +20,7 @@
 #define PONG_MAIN_SCENE "res://scenes/Main.scene.toml"
 #define PONG_LAUNCH_HINT "Press Space to launch"
 
-#define PONG_CONTROLLER(S, F, FA, P, PA) \
+#define PONG_CONTROLLER(S, F, P) \
     F(S, ke_action_ref, quit)
 
 KE_STRUCT(pong_controller, PONG_CONTROLLER);
@@ -28,7 +28,7 @@ KE_FIELD_TABLE(pong_controller, PONG_CONTROLLER);
 
 static const pong_controller pong_controller_initial = { .quit = { .name = "Quit" } };
 
-#define PONG_MENU(S, F, FA, P, PA) \
+#define PONG_MENU(S, F, P) \
     F(S, ke_action_ref, launch) \
     F(S, ke_action_ref, quit)
 
@@ -37,7 +37,7 @@ KE_FIELD_TABLE(pong_menu, PONG_MENU);
 
 static const pong_menu pong_menu_initial = { .launch = { .name = "Launch" }, .quit = { .name = "Quit" } };
 
-#define PONG_PADDLE(S, F, FA, P, PA) \
+#define PONG_PADDLE(S, F, P) \
     F(S, ke_action_ref, move_action) \
     F(S, float, speed) \
     F(S, float, half_height)
@@ -48,7 +48,7 @@ static const pong_paddle pong_paddle_initial = { .speed = 7.0f, .half_height = 0
 
 KE_FIELD_TABLE(pong_paddle, PONG_PADDLE);
 
-#define PONG_BALL(S, F, FA, P, PA) \
+#define PONG_BALL(S, F, P) \
     F(S, ke_name, hit_sound) \
     F(S, float, hit_volume) \
     F(S, float, initial_speed) \
