@@ -13,6 +13,6 @@ pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
-pub const TransformComponent = c.ke_transform_component;
-pub const Transform2dComponent = c.ke_transform2d_component;
+pub const Node3d = c.ke_node3d;
+pub const Node2d = c.ke_node2d;
 pub const WorldTransformComponent = c.ke_world_transform_component;

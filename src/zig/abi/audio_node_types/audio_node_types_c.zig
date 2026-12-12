@@ -36,8 +36,8 @@ pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopa
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
-pub const ke_sound_node_initial: abi_audio_components.c.ke_sound_component = .{ .volume = 1.0, .pitch = 1.0 };
+pub const ke_sound_node_initial: abi_audio_components.c.ke_sound = .{ .volume = 1.0, .pitch = 1.0 };
 
-pub const ke_sound_node_with: [2]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_audio_components.c.ke_sound_component_desc), .initial = @ptrCast(&ke_sound_node_initial), .initial_size = @sizeOf(abi_audio_components.c.ke_sound_component) }, .{ .component = @ptrCast(&abi_spatial.c.ke_transform_component_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_transform_component) } };
+pub const ke_sound_node_with: [2]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_audio_components.c.ke_sound_desc), .initial = @ptrCast(&ke_sound_node_initial), .initial_size = @sizeOf(abi_audio_components.c.ke_sound) }, .{ .component = @ptrCast(&abi_spatial.c.ke_node3d_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_node3d) } };
 
 pub const ke_audio_node_types: [1]abi_framework.c.ke_node_type_desc = .{ .{ .name = "sound", .with = @ptrCast(&ke_sound_node_with), .with_count = 2 } };

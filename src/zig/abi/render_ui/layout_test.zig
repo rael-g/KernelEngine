@@ -25,6 +25,8 @@ test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
     try expectSameLayout(abi.c.ke_render_ui, translated("ke_render_ui"));
     try expectSameLayout(abi.c.ke_render_ui_handle, translated("ke_render_ui_handle"));
+    if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
+    if (@hasDecl(c, "ke_text")) try expectSameLayout(abi.c.ke_text, c.ke_text);
 }
 
 extern const layout_values: [7]c_ulonglong;

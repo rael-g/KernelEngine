@@ -17,22 +17,22 @@ namespace KernelEngine.Render.Nodes;
 public static class RenderNodeTypes
 {
     /// <summary>The value of <c>ke_ambient_light_node_initial</c>.</summary>
-    public static AmbientLightComponent AmbientLightNodeInitial
+    public static AmbientLight AmbientLightNodeInitial
     {
         get
         {
-            var value = new AmbientLightComponent();
+            var value = new AmbientLight();
             value.Color = new System.Numerics.Vector3(0.05f, 0.05f, 0.05f);
             return value;
         }
     }
 
     /// <summary>The value of <c>ke_camera_node_initial</c>.</summary>
-    public static CameraComponent CameraNodeInitial
+    public static Camera CameraNodeInitial
     {
         get
         {
-            var value = new CameraComponent();
+            var value = new Camera();
             value.Fov = 60.0f;
             value.NearPlane = 0.1f;
             value.FarPlane = 1000.0f;
@@ -43,11 +43,11 @@ public static class RenderNodeTypes
     }
 
     /// <summary>The value of <c>ke_directional_light_node_initial</c>.</summary>
-    public static DirectionalLightComponent DirectionalLightNodeInitial
+    public static DirectionalLight DirectionalLightNodeInitial
     {
         get
         {
-            var value = new DirectionalLightComponent();
+            var value = new DirectionalLight();
             value.Direction = new System.Numerics.Vector3(0.2f, 1.0f, 0.5f);
             value.Color = new System.Numerics.Vector3(1.0f, 1.0f, 1.0f);
             value.Intensity = 1.0f;
@@ -57,11 +57,11 @@ public static class RenderNodeTypes
     }
 
     /// <summary>The value of <c>ke_mesh_node_initial</c>.</summary>
-    public static MeshComponent MeshNodeInitial
+    public static Mesh MeshNodeInitial
     {
         get
         {
-            var value = new MeshComponent();
+            var value = new Mesh();
             value.BaseColor = new System.Numerics.Vector4(1.0f, 1.0f, 1.0f, 1.0f);
             value.Roughness = 1.0f;
             value.AlphaMode = AlphaMode.Opaque;
@@ -74,11 +74,11 @@ public static class RenderNodeTypes
     }
 
     /// <summary>The value of <c>ke_point_light_node_initial</c>.</summary>
-    public static PointLightComponent PointLightNodeInitial
+    public static PointLight PointLightNodeInitial
     {
         get
         {
-            var value = new PointLightComponent();
+            var value = new PointLight();
             value.Color = new System.Numerics.Vector3(1.0f, 1.0f, 1.0f);
             value.Intensity = 1.0f;
             value.Radius = 10.0f;
@@ -87,11 +87,11 @@ public static class RenderNodeTypes
     }
 
     /// <summary>The value of <c>ke_spot_light_node_initial</c>.</summary>
-    public static SpotLightComponent SpotLightNodeInitial
+    public static SpotLight SpotLightNodeInitial
     {
         get
         {
-            var value = new SpotLightComponent();
+            var value = new SpotLight();
             value.Direction = new System.Numerics.Vector3(0.0f, -1.0f, 0.0f);
             value.Color = new System.Numerics.Vector3(1.0f, 1.0f, 1.0f);
             value.Intensity = 1.0f;
@@ -103,11 +103,11 @@ public static class RenderNodeTypes
     }
 
     /// <summary>The value of <c>ke_sprite2d_node_initial</c>.</summary>
-    public static Sprite2DComponent Sprite2DNodeInitial
+    public static Sprite2D Sprite2DNodeInitial
     {
         get
         {
-            var value = new Sprite2DComponent();
+            var value = new Sprite2D();
             value.Region = new System.Numerics.Vector4(0.0f, 0.0f, 1.0f, 1.0f);
             value.Size = new System.Numerics.Vector2(1.0f, 1.0f);
             value.Pivot = new System.Numerics.Vector2(0.5f, 0.5f);
@@ -120,50 +120,50 @@ public static class RenderNodeTypes
 
     /// <summary>The entries of <c>ke_ambient_light_node_with</c>.</summary>
     public static NodeWith[] AmbientLightNodeWith => [
-        new() { Component = global::KernelEngine.Render.RenderComponents.AmbientLightComponentDesc, Initial = Bytes(AmbientLightNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.TransformComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
+        new() { Component = global::KernelEngine.Render.RenderComponents.AmbientLightDesc, Initial = Bytes(AmbientLightNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node3DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
     ];
 
     /// <summary>The entries of <c>ke_camera_node_with</c>.</summary>
     public static NodeWith[] CameraNodeWith => [
-        new() { Component = global::KernelEngine.Render.RenderComponents.CameraComponentDesc, Initial = Bytes(CameraNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.TransformComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
+        new() { Component = global::KernelEngine.Render.RenderComponents.CameraDesc, Initial = Bytes(CameraNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node3DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
     ];
 
     /// <summary>The entries of <c>ke_directional_light_node_with</c>.</summary>
     public static NodeWith[] DirectionalLightNodeWith => [
-        new() { Component = global::KernelEngine.Render.RenderComponents.DirectionalLightComponentDesc, Initial = Bytes(DirectionalLightNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.TransformComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
+        new() { Component = global::KernelEngine.Render.RenderComponents.DirectionalLightDesc, Initial = Bytes(DirectionalLightNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node3DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
     ];
 
     /// <summary>The entries of <c>ke_mesh_node_with</c>.</summary>
     public static NodeWith[] MeshNodeWith => [
-        new() { Component = global::KernelEngine.Render.RenderComponents.MeshComponentDesc, Initial = Bytes(MeshNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.TransformComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
+        new() { Component = global::KernelEngine.Render.RenderComponents.MeshDesc, Initial = Bytes(MeshNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node3DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
     ];
 
     /// <summary>The entries of <c>ke_point_light_node_with</c>.</summary>
     public static NodeWith[] PointLightNodeWith => [
-        new() { Component = global::KernelEngine.Render.RenderComponents.PointLightComponentDesc, Initial = Bytes(PointLightNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.TransformComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
+        new() { Component = global::KernelEngine.Render.RenderComponents.PointLightDesc, Initial = Bytes(PointLightNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node3DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
     ];
 
     /// <summary>The entries of <c>ke_skybox_node_with</c>.</summary>
     public static NodeWith[] SkyboxNodeWith => [
-        new() { Component = global::KernelEngine.Render.RenderComponents.SkyboxComponentDesc },
-        new() { Component = global::KernelEngine.Common.Spatial.TransformComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
+        new() { Component = global::KernelEngine.Render.RenderComponents.SkyboxDesc },
+        new() { Component = global::KernelEngine.Common.Spatial.Node3DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
     ];
 
     /// <summary>The entries of <c>ke_spot_light_node_with</c>.</summary>
     public static NodeWith[] SpotLightNodeWith => [
-        new() { Component = global::KernelEngine.Render.RenderComponents.SpotLightComponentDesc, Initial = Bytes(SpotLightNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.TransformComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
+        new() { Component = global::KernelEngine.Render.RenderComponents.SpotLightDesc, Initial = Bytes(SpotLightNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node3DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
     ];
 
     /// <summary>The entries of <c>ke_sprite2d_node_with</c>.</summary>
     public static NodeWith[] Sprite2DNodeWith => [
-        new() { Component = global::KernelEngine.Render.RenderComponents.Sprite2DComponentDesc, Initial = Bytes(Sprite2DNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.Transform2DComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.Transform2DNodeInitial) },
+        new() { Component = global::KernelEngine.Render.RenderComponents.Sprite2DDesc, Initial = Bytes(Sprite2DNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node2DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.Transform2DNodeInitial) },
     ];
 
     /// <summary>Makes the call of <c>register_type</c> once for each entry of <c>ke_render_node_types</c>.</summary>

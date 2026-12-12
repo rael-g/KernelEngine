@@ -653,28 +653,28 @@ ke_physics_2d_handle size=16 align=8
   destroy 8
 
 [physics_components]
-ke_static_body2d_component size=72 align=4
+ke_static_body2d size=16 align=8
   shapes 0
-  collision_layer 64
-  collision_mask 68
-ke_rigidbody2d_component size=112 align=4
+  collision_layer 8
+  collision_mask 12
+ke_rigidbody2d size=56 align=8
   shapes 0
-  collision_layer 64
-  collision_mask 68
-  linear_velocity 72
-  angular_velocity 80
-  impulse 84
-  gravity_scale 92
-  linear_damping 96
-  angular_damping 100
-  freeze_rotation 104
-  collision_detection 108
-ke_kinematic_body2d_component size=84 align=4
+  collision_layer 8
+  collision_mask 12
+  linear_velocity 16
+  angular_velocity 24
+  impulse 28
+  gravity_scale 36
+  linear_damping 40
+  angular_damping 44
+  freeze_rotation 48
+  collision_detection 52
+ke_kinematic_body2d size=32 align=8
   shapes 0
-  collision_layer 64
-  collision_mask 68
-  linear_velocity 72
-  angular_velocity 80
+  collision_layer 8
+  collision_mask 12
+  linear_velocity 16
+  angular_velocity 24
 ke_collision2d size=24 align=8
   other 0
   normal 8
@@ -685,15 +685,15 @@ ke_body2d_runtime_component size=12 align=4
   attached 8
 
 [audio_components]
-ke_sound_component size=280 align=4
+ke_sound size=32 align=8
   path 0
-  volume 256
-  pitch 260
-  loop 264
-  playing 265
-  release 268
-  clip 272
-  voice 276
+  volume 8
+  pitch 12
+  loop 16
+  playing 17
+  release 20
+  clip 24
+  voice 28
 
 [text]
 ke_glyph_metrics size=40 align=4
@@ -906,11 +906,11 @@ ke_asset_resolver_handle size=16 align=8
   destroy 8
 
 [spatial]
-ke_transform_component size=40 align=4
+ke_node3d size=40 align=4
   position 0
   rotation 12
   scale 28
-ke_transform2d_component size=24 align=4
+ke_node2d size=24 align=4
   position 0
   rotation 8
   scale 12
@@ -939,56 +939,56 @@ ke_scene_tree_handle size=16 align=8
   destroy 8
 
 [render_components]
-ke_camera_component size=24 align=4
+ke_camera size=24 align=4
   fov 0
   near_plane 4
   far_plane 8
   orthographic_size 12
   orthographic 16
   cull_mask 20
-ke_directional_light_component size=40 align=4
+ke_directional_light size=40 align=4
   direction 0
   color 12
   intensity 24
   ambient 28
-ke_point_light_component size=20 align=4
+ke_point_light size=20 align=4
   color 0
   intensity 12
   radius 16
-ke_spot_light_component size=40 align=4
+ke_spot_light size=40 align=4
   direction 0
   color 12
   intensity 24
   range 28
   inner_angle 32
   outer_angle 36
-ke_ambient_light_component size=12 align=4
+ke_ambient_light size=12 align=4
   color 0
-ke_skybox_component size=4 align=4
+ke_skybox size=4 align=4
   cubemap 0
-ke_mesh_component size=80 align=4
+ke_mesh size=56 align=8
   mesh 0
   material 4
   primitive 8
-  base_color 40
-  roughness 56
+  base_color 16
+  roughness 32
+  alpha_mode 36
+  alpha_cutoff 40
+  ior 44
+  distortion_strength 48
+  layers 52
+ke_sprite2d size=80 align=8
+  texture 0
+  region 8
+  size 24
+  pivot 32
+  flip_h 40
+  flip_v 41
+  color 44
   alpha_mode 60
   alpha_cutoff 64
-  ior 68
-  distortion_strength 72
-  layers 76
-ke_sprite2d_component size=196 align=4
-  texture 0
-  region 128
-  size 144
-  pivot 152
-  flip_h 160
-  flip_v 161
-  color 164
-  alpha_mode 180
-  alpha_cutoff 184
-  texture_handle 188
-  attached 192
+  texture_handle 68
+  attached 72
 
 [ui_components]
 ke_ui_font_handle size=4 align=4
@@ -1002,7 +1002,7 @@ ke_label_glyph_quad size=32 align=4
   v0 20
   u1 24
   v1 28
-ke_ui_quad_component size=52 align=4
+ke_ui_quad size=52 align=4
   texture_bits 0
   dst_x 4
   dst_y 8
@@ -1013,16 +1013,16 @@ ke_ui_quad_component size=52 align=4
   u1 28
   v1 32
   color 36
-ke_label_component size=8620 align=4
+ke_label size=8256 align=8
   font 0
-  font_size 128
-  font_handle 132
-  anchor 136
-  offset 144
-  color 152
-  text 168
-  glyph_count 424
-  glyphs 428
+  font_size 8
+  font_handle 12
+  anchor 16
+  offset 24
+  color 32
+  text 48
+  glyph_count 56
+  glyphs 60
 
 [node_types]
 ke_node_component size=24 align=8

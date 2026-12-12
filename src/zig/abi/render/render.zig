@@ -538,19 +538,19 @@ pub const RenderCamera = struct {
                 }
             }.call,
             .projection = &struct {
-                fn call(self: ?*c.ke_render_camera, a0: ?*const abi_render_components.c.ke_camera_component, a1: f32, a2: ?*abi_math.c.ke_mat4) callconv(.c) void {
+                fn call(self: ?*c.ke_render_camera, a0: ?*const abi_render_components.c.ke_camera, a1: f32, a2: ?*abi_math.c.ke_mat4) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.projection(state, a0, a1, a2);
                 }
             }.call,
             .perspective_projection = &struct {
-                fn call(self: ?*c.ke_render_camera, a0: ?*const abi_render_components.c.ke_camera_component, a1: f32, a2: ?*abi_math.c.ke_mat4) callconv(.c) void {
+                fn call(self: ?*c.ke_render_camera, a0: ?*const abi_render_components.c.ke_camera, a1: f32, a2: ?*abi_math.c.ke_mat4) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.perspectiveProjection(state, a0, a1, a2);
                 }
             }.call,
             .perspective_frustum = &struct {
-                fn call(self: ?*c.ke_render_camera, a0: ?*const abi_render_components.c.ke_camera_component, a1: f32, a2: ?*c.ke_camera_frustum) callconv(.c) void {
+                fn call(self: ?*c.ke_render_camera, a0: ?*const abi_render_components.c.ke_camera, a1: f32, a2: ?*c.ke_camera_frustum) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.perspectiveFrustum(state, a0, a1, a2);
                 }
@@ -570,19 +570,19 @@ pub const RenderCamera = struct {
 
     /// The projection the camera describes. `orthographic` picks the kind, `orthographic_size` is
     /// half the visible height, and `fov` is the vertical field of view in degrees.
-    pub fn projection(self: RenderCamera, camera: ?*const abi_render_components.c.ke_camera_component, aspect: f32, out_proj: ?*abi_math.c.ke_mat4) void {
+    pub fn projection(self: RenderCamera, camera: ?*const abi_render_components.c.ke_camera, aspect: f32, out_proj: ?*abi_math.c.ke_mat4) void {
         return self.ptr.projection.?(self.ptr, camera, aspect, out_proj);
     }
 
     /// A perspective projection from the camera's field of view, whatever its `orthographic` flag
     /// says.
-    pub fn perspectiveProjection(self: RenderCamera, camera: ?*const abi_render_components.c.ke_camera_component, aspect: f32, out_proj: ?*abi_math.c.ke_mat4) void {
+    pub fn perspectiveProjection(self: RenderCamera, camera: ?*const abi_render_components.c.ke_camera, aspect: f32, out_proj: ?*abi_math.c.ke_mat4) void {
         return self.ptr.perspective_projection.?(self.ptr, camera, aspect, out_proj);
     }
 
     /// The perspective frustum the camera's field of view describes, whatever its `orthographic`
     /// flag says.
-    pub fn perspectiveFrustum(self: RenderCamera, camera: ?*const abi_render_components.c.ke_camera_component, aspect: f32, out_frustum: ?*c.ke_camera_frustum) void {
+    pub fn perspectiveFrustum(self: RenderCamera, camera: ?*const abi_render_components.c.ke_camera, aspect: f32, out_frustum: ?*c.ke_camera_frustum) void {
         return self.ptr.perspective_frustum.?(self.ptr, camera, aspect, out_frustum);
     }
 

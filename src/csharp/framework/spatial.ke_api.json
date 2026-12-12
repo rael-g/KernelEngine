@@ -242,7 +242,7 @@
       "external": true
     },
     {
-      "name": "ke_transform_component",
+      "name": "ke_node3d",
       "doc": "An entity\u0027s authored 3D pose.",
       "tags": [
         "table",
@@ -275,7 +275,7 @@
       ]
     },
     {
-      "name": "ke_transform2d_component",
+      "name": "ke_node2d",
       "doc": "An entity\u0027s authored 2D pose, read and written as one unit.",
       "tags": [
         "table",
@@ -627,7 +627,7 @@
   },
   "data": [
     {
-      "name": "ke_transform_component_fields",
+      "name": "ke_node3d_fields",
       "type": "ke_component_field[3]",
       "readonly": true,
       "value": {
@@ -648,11 +648,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform_component, position"
+                "text": "ke_node3d, position"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform_component-\u003Eposition"
+                "text": "ke_node3d-\u003Eposition"
               },
               {
                 "kind": "List",
@@ -698,11 +698,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform_component, rotation"
+                "text": "ke_node3d, rotation"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform_component-\u003Erotation"
+                "text": "ke_node3d-\u003Erotation"
               },
               {
                 "kind": "List",
@@ -766,11 +766,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform_component, scale"
+                "text": "ke_node3d, scale"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform_component-\u003Escale"
+                "text": "ke_node3d-\u003Escale"
               },
               {
                 "kind": "List",
@@ -820,7 +820,7 @@
       }
     },
     {
-      "name": "ke_transform2d_component_fields",
+      "name": "ke_node2d_fields",
       "type": "ke_component_field[4]",
       "readonly": true,
       "value": {
@@ -841,11 +841,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform2d_component, position"
+                "text": "ke_node2d, position"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform2d_component-\u003Eposition"
+                "text": "ke_node2d-\u003Eposition"
               },
               {
                 "kind": "List",
@@ -891,11 +891,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform2d_component, rotation"
+                "text": "ke_node2d, rotation"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform2d_component-\u003Erotation"
+                "text": "ke_node2d-\u003Erotation"
               },
               {
                 "kind": "List",
@@ -941,11 +941,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform2d_component, scale"
+                "text": "ke_node2d, scale"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform2d_component-\u003Escale"
+                "text": "ke_node2d-\u003Escale"
               },
               {
                 "kind": "List",
@@ -1001,11 +1001,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform2d_component, depth"
+                "text": "ke_node2d, depth"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform2d_component-\u003Edepth"
+                "text": "ke_node2d-\u003Edepth"
               },
               {
                 "kind": "List",
@@ -1041,7 +1041,7 @@
       }
     },
     {
-      "name": "ke_transform_component_desc",
+      "name": "ke_node3d_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -1054,25 +1054,25 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_transform_component"
+            "text": "ke_node3d"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_transform_component"
+            "text": "ke_node3d"
           },
           {
             "kind": "Name",
-            "text": "ke_transform_component_fields"
+            "text": "ke_node3d_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_transform_component_fields"
+            "text": "ke_node3d_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_transform2d_component_desc",
+      "name": "ke_node2d_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -1085,19 +1085,19 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_transform2d_component"
+            "text": "ke_node2d"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_transform2d_component"
+            "text": "ke_node2d"
           },
           {
             "kind": "Name",
-            "text": "ke_transform2d_component_fields"
+            "text": "ke_node2d_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_transform2d_component_fields"
+            "text": "ke_node2d_fields"
           }
         ]
       }

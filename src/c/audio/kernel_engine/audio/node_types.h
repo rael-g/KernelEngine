@@ -5,10 +5,10 @@
 #include <kernel_engine/framework/spatial_node_types.h>
 
 /// A sound node is born at full volume and its recorded pitch.
-static const ke_sound_component ke_sound_node_initial = { .volume = 1.0f, .pitch = 1.0f };
+static const ke_sound ke_sound_node_initial = { .volume = 1.0f, .pitch = 1.0f };
 
 /// The components of the sound node type and how they are born.
-static const ke_node_with ke_sound_node_with[] = { { &ke_sound_component_desc, &ke_sound_node_initial, sizeof ke_sound_node_initial }, { &ke_transform_component_desc, &ke_transform_node_initial, sizeof ke_transform_node_initial } };
+static const ke_node_with ke_sound_node_with[] = { { &ke_sound_desc, &ke_sound_node_initial, sizeof ke_sound_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial, sizeof ke_transform_node_initial } };
 
 /// The node types audio's components make, for a host to register through `register_type`.
 static const ke_node_type_desc ke_audio_node_types[] = {

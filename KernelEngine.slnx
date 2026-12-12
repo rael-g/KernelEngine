@@ -6,18 +6,11 @@
   </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/csharp/">
-    <Project Path="src/csharp/asset/KernelEngine.Asset/KernelEngine.Asset.csproj" />
-    <Project Path="src/csharp/asset/KernelEngine.Asset.Assimp/KernelEngine.Asset.Assimp.csproj" />
-    <Project Path="src/csharp/asset/KernelEngine.Asset.StbImage/KernelEngine.Asset.StbImage.csproj" />
     <Project Path="src/csharp/configuration/KernelEngine.Configuration/KernelEngine.Configuration.csproj" />
-    <Project Path="src/csharp/framework/KernelEngine.Framework/KernelEngine.Framework.csproj" />
     <Project Path="src/csharp/logger/KernelEngine.Logger/KernelEngine.Logger.csproj" />
-    <Project Path="src/csharp/render/KernelEngine.View/KernelEngine.View.csproj" />
     <Project Path="src/csharp/input/KernelEngine.Input/KernelEngine.Input.csproj" />
     <Project Path="src/csharp/ecs/KernelEngine.Ecs/KernelEngine.Ecs.csproj" />
     <Project Path="src/csharp/ecs/KernelEngine.Ecs.Flecs/KernelEngine.Ecs.Flecs.csproj" />
-    <Project Path="src/csharp/render/KernelEngine.Render/KernelEngine.Render.csproj" />
-    <Project Path="src/csharp/render/KernelEngine.Render.Native/KernelEngine.Render.Native.csproj" />
     <Project Path="src/csharp/result/KernelEngine.Result/KernelEngine.Result.csproj" />
     <Project Path="src/csharp/scheduling/KernelEngine.Scheduler/KernelEngine.Scheduler.csproj" />
     <Project Path="src/csharp/scheduling/KernelEngine.Schedule/KernelEngine.Schedule.csproj" />
@@ -32,9 +25,6 @@
     <Project Path="src/csharp/scheduling/KernelEngine.Runner.Headless/KernelEngine.Runner.Headless.csproj" />
     <Project Path="src/csharp/scheduling/KernelEngine.Runner.Window/KernelEngine.Runner.Window.csproj" />
     <Project Path="src/csharp/render/KernelEngine.Extraction/KernelEngine.Extraction.csproj" />
-    <Project Path="src/csharp/render/KernelEngine.RenderGraph/KernelEngine.RenderGraph.csproj" />
-    <Project Path="src/csharp/render/KernelEngine.RenderGraph.Simple/KernelEngine.RenderGraph.Simple.csproj" />
-    <Project Path="src/csharp/render/KernelEngine.Render.Frame/KernelEngine.Render.Frame.csproj" />
     <Project Path="src/csharp/tasks/KernelEngine.Job/KernelEngine.Job.csproj" />
     <Project Path="src/csharp/tasks/KernelEngine.Job.Enki/KernelEngine.Job.Enki.csproj" />
     <Project Path="src/csharp/tasks/KernelEngine.Job.Inline/KernelEngine.Job.Inline.csproj" />
@@ -54,8 +44,6 @@
     <Project Path="src/csharp/input/KernelEngine.Input.Abstractions/KernelEngine.Input.Abstractions.csproj" />
     <Project Path="src/csharp/logger/KernelEngine.Logger.Abstractions/KernelEngine.Logger.Abstractions.csproj" />
     <Project Path="src/csharp/logger/KernelEngine.Logger.Interop/KernelEngine.Logger.Interop.csproj" />
-    <Project Path="src/csharp/physics/KernelEngine.Physics.Abstractions/KernelEngine.Physics.Abstractions.csproj" />
-    <Project Path="src/csharp/render/KernelEngine.Render.Abstractions/KernelEngine.Render.Abstractions.csproj" />
     <Project Path="src/csharp/scheduling/KernelEngine.Scheduler.Abstractions/KernelEngine.Scheduler.Abstractions.csproj" />
     <Project Path="src/csharp/scheduling/KernelEngine.Schedule.Abstractions/KernelEngine.Schedule.Abstractions.csproj" />
     <Project Path="src/csharp/asset/KernelEngine.Text.StbTrueType/KernelEngine.Text.StbTrueType.csproj" />

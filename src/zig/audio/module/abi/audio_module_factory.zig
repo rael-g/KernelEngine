@@ -21,9 +21,9 @@ pub fn audioModuleSetLogCallback(callback: c.ke_log_callback, ctx: ?*anyopaque) 
     return c.ke_audio_module_set_log_callback(callback, ctx);
 }
 
-/// Creates the module that loads, plays and releases the clip of every ke_sound_component, its
-/// system registered in post_update_set of post_update. Destroying the module unregisters the
-/// system, stops every voice and releases every clip it holds.
+/// Creates the module that loads, plays and releases the clip of every ke_sound, its system
+/// registered in post_update_set of post_update. Destroying the module unregisters the system,
+/// stops every voice and releases every clip it holds.
 pub fn soundCreate(ecs: ?*abi_ecs.c.ke_ecs, audio: ?*abi_audio.c.ke_audio, post_update: ?*abi_schedule.c.ke_schedule, post_update_set: c.ke_schedule_set_id) Error!abi_part.c.ke_owner {
     var written: abi_part.c.ke_owner = undefined;
     try checkResult(c.ke_sound_create(ecs, audio, post_update, post_update_set, &written));

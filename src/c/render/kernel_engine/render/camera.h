@@ -58,7 +58,7 @@ extern "C"
          * @param out_proj [out] Receives the projection matrix.
          */
         void (*projection)(struct ke_render_camera    *self,
-                           const ke_camera_component  *camera,
+                           const ke_camera  *camera,
                            float                       aspect,
                            ke_mat4                    *out_proj);
 
@@ -70,7 +70,7 @@ extern "C"
          * @param out_proj [out] Receives the projection matrix.
          */
         void (*perspective_projection)(struct ke_render_camera   *self,
-                                       const ke_camera_component *camera,
+                                       const ke_camera *camera,
                                        float                      aspect,
                                        ke_mat4                   *out_proj);
 
@@ -82,7 +82,7 @@ extern "C"
          * @param out_frustum [out] Receives the frustum.
          */
         void (*perspective_frustum)(struct ke_render_camera   *self,
-                                    const ke_camera_component *camera,
+                                    const ke_camera *camera,
                                     float                      aspect,
                                     ke_camera_frustum         *out_frustum);
     } ke_render_camera;

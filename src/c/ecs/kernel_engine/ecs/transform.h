@@ -11,23 +11,23 @@ extern "C"
     /// [table]
     /// [node:Node3D,value]
     /// An entity's authored 3D pose.
-    typedef struct ke_transform_component
+    typedef struct ke_node3d
     {
         ke_vec3 position;
         ke_quat rotation; ///< [default:0 0 0 1]
         ke_vec3 scale; ///< [default:1 1 1]
-    } ke_transform_component;
+    } ke_node3d;
 
     /// [table]
     /// [node:Node2D]
     /// An entity's authored 2D pose, read and written as one unit.
-    typedef struct ke_transform2d_component
+    typedef struct ke_node2d
     {
         ke_vec2 position;
         float   rotation; ///< Radians, CCW positive.
         ke_vec2 scale; ///< [default:1 1]
         float   depth; ///< Where the plane sits along Z.
-    } ke_transform2d_component;
+    } ke_node2d;
 
     /// [value]
     /// An entity's place in world space, composed down the hierarchy. Written by

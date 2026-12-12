@@ -59,9 +59,9 @@ pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque
 /// to stderr, where they go until this is called. Called once, before the library logs.
 pub extern fn ke_audio_module_set_log_callback(callback: ke_log_callback, ctx: ?*anyopaque) void;
 
-/// Creates the module that loads, plays and releases the clip of every ke_sound_component, its
-/// system registered in post_update_set of post_update. Destroying the module unregisters the
-/// system, stops every voice and releases every clip it holds.
+/// Creates the module that loads, plays and releases the clip of every ke_sound, its system
+/// registered in post_update_set of post_update. Destroying the module unregisters the system,
+/// stops every voice and releases every clip it holds.
 pub extern fn ke_sound_create(ecs: ?*abi_ecs.c.ke_ecs, audio: ?*abi_audio.c.ke_audio, post_update: ?*abi_schedule.c.ke_schedule, post_update_set: ke_schedule_set_id, out_module: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
 
 /// Gives the parts ke_audio_module contains: `sound`, providing nothing, with the slots `ecs`,

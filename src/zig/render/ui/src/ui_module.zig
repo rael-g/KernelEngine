@@ -45,7 +45,7 @@ const UiBatch = struct {
     vertex_count: u32,
 };
 
-const UiQuadComponent = abi_ui_components.c.ke_ui_quad_component;
+const UiQuadComponent = abi_ui_components.c.ke_ui_quad;
 
 /// One entry of `fonts`. `key` and `glyphs` are copies owned by the state and freed by
 /// `destroyState`. `atlas` is stored as the caller gave it and is not owned here.
@@ -158,8 +158,8 @@ fn findGlyph(glyphs: []const abi_text.c.ke_glyph_metrics, codepoint: u32) ?abi_t
 
 /// Called by `labelShapeSystem` for each label. It writes the glyph quads into the label component
 /// itself: when it returns, `glyph_count` is the number of those quads that `system` will draw.
-fn shapeLabel(ui: *UiState, l_ptr: [*c]abi_ui_components.c.ke_label_component, bb_w: u32, bb_h: u32) void {
-    const l: *abi_ui_components.c.ke_label_component = @ptrCast(l_ptr);
+fn shapeLabel(ui: *UiState, l_ptr: [*c]abi_ui_components.c.ke_label, bb_w: u32, bb_h: u32) void {
+    const l: *abi_ui_components.c.ke_label = @ptrCast(l_ptr);
     l.glyph_count = 0;
 
     const font_idx = l.font_handle.bits & abi_render_handles.c.KE_HANDLE_INDEX_MASK;
@@ -167,7 +167,7 @@ fn shapeLabel(ui: *UiState, l_ptr: [*c]abi_ui_components.c.ke_label_component, b
         return;
     const font = &ui.fonts.items[font_idx];
 
-    const text = std.mem.sliceTo(&l.text, 0);
+    const text = std.mem.span(l.text orelse return);
     if (text.len == 0) return;
 
     var text_width: f32 = 0;
@@ -293,7 +293,7 @@ fn labelShapeSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _:
 
     var s: usize = 0;
     while (s < segc) : (s += 1) {
-        const labels: [*c]abi_ui_components.c.ke_label_component = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
+        const labels: [*c]abi_ui_components.c.ke_label = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
         var i: usize = 0;
         while (i < segs.?[s].count) : (i += 1) {
             shapeLabel(ui, labels + i, bw, bh);
@@ -354,7 +354,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
 
     s = 0;
     while (emitted and s < label_segc) : (s += 1) {
-        const labels: [*c]const abi_ui_components.c.ke_label_component = @ptrCast(@alignCast(label_segs.?[s].columns.?[0]));
+        const labels: [*c]const abi_ui_components.c.ke_label = @ptrCast(@alignCast(label_segs.?[s].columns.?[0]));
         var i: usize = 0;
         while (i < label_segs.?[s].count) : (i += 1) {
             const l = labels[i];
@@ -567,9 +567,9 @@ export fn ke_render_ui_create(
 
 fn registerUi(e: *abi_ecs.c.ke_ecs, quad: *abi_ecs.c.ke_component_id, label: *abi_ecs.c.ke_component_id) R.Error!void {
     quad.* = abi_ecs.c.KE_COMPONENT_INVALID;
-    try R.check(e.component_register.?(e, &abi_render_contract.c.ke_ui_quad_component_desc, quad));
+    try R.check(e.component_register.?(e, &abi_render_contract.c.ke_ui_quad_desc, quad));
     label.* = abi_ecs.c.KE_COMPONENT_INVALID;
-    try R.check(e.component_register.?(e, &abi_render_contract.c.ke_label_component_desc, label));
+    try R.check(e.component_register.?(e, &abi_render_contract.c.ke_label_desc, label));
 }
 
 fn register(ui: *UiState, main: *abi_ecs.c.ke_ecs, render: *abi_ecs.c.ke_ecs, extraction: *abi_extraction.c.ke_extraction, service: *abi_render.c.ke_render_service, device: *abi_render_gpu.c.ke_gpu_device, frame: *abi_render_frame.c.ke_render_frame) R.Error!void {

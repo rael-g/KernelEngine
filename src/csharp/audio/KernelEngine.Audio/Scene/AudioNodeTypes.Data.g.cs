@@ -16,11 +16,11 @@ namespace KernelEngine.Audio;
 public static class AudioNodeTypes
 {
     /// <summary>The value of <c>ke_sound_node_initial</c>.</summary>
-    public static SoundComponent SoundNodeInitial
+    public static Sound SoundNodeInitial
     {
         get
         {
-            var value = new SoundComponent();
+            var value = new Sound();
             value.Volume = 1.0f;
             value.Pitch = 1.0f;
             return value;
@@ -29,8 +29,8 @@ public static class AudioNodeTypes
 
     /// <summary>The entries of <c>ke_sound_node_with</c>.</summary>
     public static NodeWith[] SoundNodeWith => [
-        new() { Component = global::KernelEngine.Audio.AudioComponents.SoundComponentDesc, Initial = Bytes(SoundNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.TransformComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
+        new() { Component = global::KernelEngine.Audio.AudioComponents.SoundDesc, Initial = Bytes(SoundNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node3DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
     ];
 
     /// <summary>Makes the call of <c>register_type</c> once for each entry of <c>ke_audio_node_types</c>.</summary>

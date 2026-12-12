@@ -123,7 +123,7 @@ fn lightDirOf(ctx: ?*abi_schedule.c.ke_schedule_ctx) ?zm.Vec {
     var segc: usize = 0;
     const segs = ctx.?.view.?(ctx, 0, &segc);
     if (segc == 0 or segs.?[0].count == 0) return null;
-    const dl: *const abi_render_components.c.ke_directional_light_component = @ptrCast(@alignCast(segs.?[0].columns.?[0]));
+    const dl: *const abi_render_components.c.ke_directional_light = @ptrCast(@alignCast(segs.?[0].columns.?[0]));
     return zm.f32x4(dl.direction.x, dl.direction.y, dl.direction.z, 0.0);
 }
 
@@ -210,7 +210,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
     var slot: u32 = 0;
     var s: usize = 0;
     while (s < segc) : (s += 1) {
-        const meshes: [*c]const abi_render_components.c.ke_mesh_component = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
+        const meshes: [*c]const abi_render_components.c.ke_mesh = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
         const wts: [*c]const abi_spatial.c.ke_world_transform_component = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
         var i: usize = 0;
         while (i < segs.?[s].count) : (i += 1) {
@@ -408,7 +408,7 @@ fn testComponentIds(_: ?*abi_render.c.ke_render_scene_resolve) callconv(.c) ?*co
 
 var test_scene: abi_render.c.ke_render_scene_resolve = .{ .handle = null, .component_ids = testComponentIds, .render_component_ids = testComponentIds };
 
-var test_light = std.mem.zeroInit(abi_render_components.c.ke_directional_light_component, .{ .direction = .{ .x = 0, .y = -1, .z = 0 } });
+var test_light = std.mem.zeroInit(abi_render_components.c.ke_directional_light, .{ .direction = .{ .x = 0, .y = -1, .z = 0 } });
 var light_columns = [_]?*anyopaque{@ptrCast(&test_light)};
 var light_segment: abi_ecs.c.ke_ecs_segment = .{ .entities = null, .count = 1, .columns = &light_columns, .column_count = 1 };
 

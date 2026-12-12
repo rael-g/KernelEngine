@@ -15,45 +15,45 @@ namespace KernelEngine.Common;
 /// <summary>The constants the Spatial header defines.</summary>
 public static class Spatial
 {
-    /// <summary>The entries of <c>ke_transform_component_fields</c>.</summary>
-    public static ComponentField[] TransformComponentFields => [
-        new() { Name = "position", Type = VariantType.Vec3, Offset = (uint)OffsetOf(static (ref TransformComponent at) => ref at.Position), Size = (uint)SizeOf(static (ref TransformComponent at) => ref at.Position), DefaultValue = VariantValue0() },
-        new() { Name = "rotation", Type = VariantType.Quat, Offset = (uint)OffsetOf(static (ref TransformComponent at) => ref at.Rotation), Size = (uint)SizeOf(static (ref TransformComponent at) => ref at.Rotation), DefaultValue = VariantValue1() },
-        new() { Name = "scale", Type = VariantType.Vec3, Offset = (uint)OffsetOf(static (ref TransformComponent at) => ref at.Scale), Size = (uint)SizeOf(static (ref TransformComponent at) => ref at.Scale), DefaultValue = VariantValue2() },
+    /// <summary>The entries of <c>ke_node3d_fields</c>.</summary>
+    public static ComponentField[] Node3DFields => [
+        new() { Name = "position", Type = VariantType.Vec3, Offset = (uint)OffsetOf(static (ref Node3D at) => ref at.Position), Size = (uint)SizeOf(static (ref Node3D at) => ref at.Position), DefaultValue = VariantValue0() },
+        new() { Name = "rotation", Type = VariantType.Quat, Offset = (uint)OffsetOf(static (ref Node3D at) => ref at.Rotation), Size = (uint)SizeOf(static (ref Node3D at) => ref at.Rotation), DefaultValue = VariantValue1() },
+        new() { Name = "scale", Type = VariantType.Vec3, Offset = (uint)OffsetOf(static (ref Node3D at) => ref at.Scale), Size = (uint)SizeOf(static (ref Node3D at) => ref at.Scale), DefaultValue = VariantValue2() },
     ];
 
-    /// <summary>The entries of <c>ke_transform2d_component_fields</c>.</summary>
-    public static ComponentField[] Transform2DComponentFields => [
-        new() { Name = "position", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref Transform2DComponent at) => ref at.Position), Size = (uint)SizeOf(static (ref Transform2DComponent at) => ref at.Position), DefaultValue = VariantValue3() },
-        new() { Name = "rotation", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Transform2DComponent at) => ref at.Rotation), Size = (uint)SizeOf(static (ref Transform2DComponent at) => ref at.Rotation), DefaultValue = VariantValue4() },
-        new() { Name = "scale", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref Transform2DComponent at) => ref at.Scale), Size = (uint)SizeOf(static (ref Transform2DComponent at) => ref at.Scale), DefaultValue = VariantValue5() },
-        new() { Name = "depth", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Transform2DComponent at) => ref at.Depth), Size = (uint)SizeOf(static (ref Transform2DComponent at) => ref at.Depth), DefaultValue = VariantValue6() },
+    /// <summary>The entries of <c>ke_node2d_fields</c>.</summary>
+    public static ComponentField[] Node2DFields => [
+        new() { Name = "position", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref Node2D at) => ref at.Position), Size = (uint)SizeOf(static (ref Node2D at) => ref at.Position), DefaultValue = VariantValue3() },
+        new() { Name = "rotation", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Node2D at) => ref at.Rotation), Size = (uint)SizeOf(static (ref Node2D at) => ref at.Rotation), DefaultValue = VariantValue4() },
+        new() { Name = "scale", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref Node2D at) => ref at.Scale), Size = (uint)SizeOf(static (ref Node2D at) => ref at.Scale), DefaultValue = VariantValue5() },
+        new() { Name = "depth", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Node2D at) => ref at.Depth), Size = (uint)SizeOf(static (ref Node2D at) => ref at.Depth), DefaultValue = VariantValue6() },
     ];
 
-    /// <summary>The value of <c>ke_transform_component_desc</c>.</summary>
-    public static ComponentDesc TransformComponentDesc
+    /// <summary>The value of <c>ke_node3d_desc</c>.</summary>
+    public static ComponentDesc Node3DDesc
     {
         get
         {
             var value = new ComponentDesc();
             value.Name = "transform";
-            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<TransformComponent>();
-            value.Alignment = (nuint)AlignOf<TransformComponent>();
-            value.Fields = TransformComponentFields;
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Node3D>();
+            value.Alignment = (nuint)AlignOf<Node3D>();
+            value.Fields = Node3DFields;
             return value;
         }
     }
 
-    /// <summary>The value of <c>ke_transform2d_component_desc</c>.</summary>
-    public static ComponentDesc Transform2DComponentDesc
+    /// <summary>The value of <c>ke_node2d_desc</c>.</summary>
+    public static ComponentDesc Node2DDesc
     {
         get
         {
             var value = new ComponentDesc();
             value.Name = "transform2d";
-            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Transform2DComponent>();
-            value.Alignment = (nuint)AlignOf<Transform2DComponent>();
-            value.Fields = Transform2DComponentFields;
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Node2D>();
+            value.Alignment = (nuint)AlignOf<Node2D>();
+            value.Fields = Node2DFields;
             return value;
         }
     }

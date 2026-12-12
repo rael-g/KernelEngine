@@ -40,7 +40,7 @@ pub fn publish(ctx: ?*abi_schedule.c.ke_schedule_ctx, st: *State, dt: f32) void 
     var cam_segc: usize = 0;
     const cam_segs = ctx.?.view.?(ctx, camera_query, &cam_segc);
     if (cam_segc != 0 and cam_segs.?[0].count != 0) {
-        const cam: *const abi_render_components.c.ke_camera_component = @ptrCast(@alignCast(cam_segs.?[0].columns.?[0]));
+        const cam: *const abi_render_components.c.ke_camera = @ptrCast(@alignCast(cam_segs.?[0].columns.?[0]));
         const cam_wt: *const abi_spatial.c.ke_world_transform_component = @ptrCast(@alignCast(cam_segs.?[0].columns.?[1]));
         const aspect = if (bh != 0) @as(f32, @floatFromInt(bw)) / @as(f32, @floatFromInt(bh)) else 1.0;
         var view_m: abi_math.c.ke_mat4 = undefined;
@@ -65,7 +65,7 @@ pub fn publish(ctx: ?*abi_schedule.c.ke_schedule_ctx, st: *State, dt: f32) void 
     var li_segc: usize = 0;
     const li_segs = ctx.?.view.?(ctx, light_query, &li_segc);
     if (li_segc != 0 and li_segs.?[0].count != 0) {
-        const d: *const abi_render_components.c.ke_directional_light_component = @ptrCast(@alignCast(li_segs.?[0].columns.?[0]));
+        const d: *const abi_render_components.c.ke_directional_light = @ptrCast(@alignCast(li_segs.?[0].columns.?[0]));
         lighting.direction = .{ d.direction.x, d.direction.y, d.direction.z, 1.0 };
         lighting.color = .{ d.color.x, d.color.y, d.color.z, d.intensity };
         lighting.ambient = .{ d.ambient.x, d.ambient.y, d.ambient.z, 0.0 };
@@ -73,7 +73,7 @@ pub fn publish(ctx: ?*abi_schedule.c.ke_schedule_ctx, st: *State, dt: f32) void 
     var am_segc: usize = 0;
     const am_segs = ctx.?.view.?(ctx, ambient_query, &am_segc);
     if (am_segc != 0 and am_segs.?[0].count != 0) {
-        const al: *const abi_render_components.c.ke_ambient_light_component = @ptrCast(@alignCast(am_segs.?[0].columns.?[0]));
+        const al: *const abi_render_components.c.ke_ambient_light = @ptrCast(@alignCast(am_segs.?[0].columns.?[0]));
         lighting.ambient = .{ al.color.x, al.color.y, al.color.z, 0.0 };
     }
     core.*.set_lighting.?(core, &lighting);

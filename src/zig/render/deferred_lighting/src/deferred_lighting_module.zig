@@ -128,7 +128,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
     var sky_segc: usize = 0;
     const sky_segs = ctx.?.view.?(ctx, 1, &sky_segc);
     dl.env_cubemap = if (sky_segc != 0 and sky_segs.?[0].count != 0)
-        (@as(*const abi_render_components.c.ke_skybox_component, @ptrCast(@alignCast(sky_segs.?[0].columns.?[0])))).cubemap
+        (@as(*const abi_render_components.c.ke_skybox, @ptrCast(@alignCast(sky_segs.?[0].columns.?[0])))).cubemap
     else
         .{ .bits = abi_render_handles.c.KE_HANDLE_NONE };
     dl.depth = frame.depth.?(frame);
@@ -293,7 +293,7 @@ fn testComponentIds(_: ?*abi_render.c.ke_render_scene_resolve) callconv(.c) ?*co
 
 var test_scene: abi_render.c.ke_render_scene_resolve = .{ .handle = null, .component_ids = testComponentIds, .render_component_ids = testComponentIds };
 
-var test_camera_component = std.mem.zeroes(abi_render_components.c.ke_camera_component);
+var test_camera_component = std.mem.zeroes(abi_render_components.c.ke_camera);
 var camera_columns = [_]?*anyopaque{ @ptrCast(&test_camera_component), @ptrCast(&test_camera_component) };
 var camera_segment: abi_ecs.c.ke_ecs_segment = .{ .entities = null, .count = 1, .columns = &camera_columns, .column_count = 2 };
 

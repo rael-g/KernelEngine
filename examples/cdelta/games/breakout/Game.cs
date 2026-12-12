@@ -237,8 +237,10 @@ internal static unsafe class Breakout
 
     static void Show(INodeCtx ctx, ulong target, byte* text)
     {
-        var label = (Ke.ke_label_component*)Part(ctx, target, State()->Parts.label, (nuint)sizeof(Ke.ke_label_component));
-        if (label != null) CopyText(label->text, Ke.KE_LABEL_MAX_TEXT, text);
+        var label = (Ke.ke_label*)Part(ctx, target, State()->Parts.label, (nuint)sizeof(Ke.ke_label));
+        if (label == null) return;
+        Ke.ke_node_ctx* raw = NodeCtxBridge.RawTable(ctx);
+        raw->set_text(raw, &label->text, text);
     }
 
     static byte* Hint(int state)
@@ -355,8 +357,8 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var paddle = (Paddle*)cursor.fields;
-            var body = (Ke.ke_kinematic_body2d_component*)Part(ctx, cursor.self, State()->Parts.kinematic_body2d, (nuint)sizeof(Ke.ke_kinematic_body2d_component));
-            var pose = (Ke.ke_transform2d_component*)Part(ctx, cursor.self, State()->Parts.node2d, (nuint)sizeof(Ke.ke_transform2d_component));
+            var body = (Ke.ke_kinematic_body2d*)Part(ctx, cursor.self, State()->Parts.kinematic_body2d, (nuint)sizeof(Ke.ke_kinematic_body2d));
+            var pose = (Ke.ke_node2d*)Part(ctx, cursor.self, State()->Parts.node2d, (nuint)sizeof(Ke.ke_node2d));
             float vx = ctx.Axis(in paddle->MoveAction) * paddle->Speed;
             float maxX = FieldHalfWidth - paddle->HalfWidth;
             if (vx > 0 && pose->position.x >= maxX) vx = 0;
@@ -382,7 +384,7 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_rigidbody2d_component*)Part(ctx, cursor.self, State()->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d_component));
+            var body = (Ke.ke_rigidbody2d*)Part(ctx, cursor.self, State()->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
             float dirX = (ball->Serves % 2 == 0 ? 1.0f : -1.0f) * ServeSpread;
             float length = C.sqrtf(dirX * dirX + 1.0f);
             ball->Serves++;
@@ -400,12 +402,12 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_rigidbody2d_component*)Part(ctx, cursor.self, State()->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d_component));
-            var pose = (Ke.ke_transform2d_component*)Part(ctx, cursor.self, State()->Parts.node2d, (nuint)sizeof(Ke.ke_transform2d_component));
+            var body = (Ke.ke_rigidbody2d*)Part(ctx, cursor.self, State()->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
+            var pose = (Ke.ke_node2d*)Part(ctx, cursor.self, State()->Parts.node2d, (nuint)sizeof(Ke.ke_node2d));
             if (ball->Waiting)
             {
                 ulong paddle = ball->Paddle;
-                var rest = (Ke.ke_transform2d_component*)Part(ctx, paddle, State()->Parts.node2d, (nuint)sizeof(Ke.ke_transform2d_component));
+                var rest = (Ke.ke_node2d*)Part(ctx, paddle, State()->Parts.node2d, (nuint)sizeof(Ke.ke_node2d));
                 if (rest != null) pose->position = new Ke.ke_vec2 { x = rest->position.x, y = rest->position.y + BallRestHeight + BallRadius };
                 body->linear_velocity = new Ke.ke_vec2 { x = 0.0f, y = 0.0f };
                 continue;

@@ -964,7 +964,7 @@
       "external": true
     },
     {
-      "name": "ke_transform_component",
+      "name": "ke_node3d",
       "doc": "An entity\u0027s authored 3D pose.",
       "tags": [
         "table",
@@ -998,7 +998,7 @@
       "external": true
     },
     {
-      "name": "ke_transform2d_component",
+      "name": "ke_node2d",
       "doc": "An entity\u0027s authored 2D pose, read and written as one unit.",
       "tags": [
         "table",
@@ -1053,7 +1053,7 @@
       "external": true
     },
     {
-      "name": "ke_static_body2d_component",
+      "name": "ke_static_body2d",
       "doc": "A body that never moves: floors, walls, bricks. It is destroyed with its node.",
       "tags": [
         "table",
@@ -1063,7 +1063,7 @@
       "fields": [
         {
           "name": "shapes",
-          "type": "char[64]",
+          "type": "ke_name",
           "tags": [
             "utf8"
           ],
@@ -1089,7 +1089,7 @@
       "external": true
     },
     {
-      "name": "ke_rigidbody2d_component",
+      "name": "ke_rigidbody2d",
       "doc": "A body driven by forces, collisions and gravity. Its pose is the node\u0027s transform, which the simulation writes each fixed step.",
       "tags": [
         "table",
@@ -1099,7 +1099,7 @@
       "fields": [
         {
           "name": "shapes",
-          "type": "char[64]",
+          "type": "ke_name",
           "tags": [
             "utf8"
           ],
@@ -1175,7 +1175,7 @@
       "external": true
     },
     {
-      "name": "ke_kinematic_body2d_component",
+      "name": "ke_kinematic_body2d",
       "doc": "A body moved by its velocity alone: forces and gravity do not act on it, and it pushes what it touches.",
       "tags": [
         "table",
@@ -1185,7 +1185,7 @@
       "fields": [
         {
           "name": "shapes",
-          "type": "char[64]",
+          "type": "ke_name",
           "tags": [
             "utf8"
           ],
@@ -3931,7 +3931,7 @@
   "data": [
     {
       "name": "ke_static_body2d_node_initial",
-      "type": "ke_static_body2d_component",
+      "type": "ke_static_body2d",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -3954,7 +3954,7 @@
     },
     {
       "name": "ke_rigidbody2d_node_initial",
-      "type": "ke_rigidbody2d_component",
+      "type": "ke_rigidbody2d",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -4009,7 +4009,7 @@
     },
     {
       "name": "ke_kinematic_body2d_node_initial",
-      "type": "ke_kinematic_body2d_component",
+      "type": "ke_kinematic_body2d",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -4081,7 +4081,7 @@
             "items": [
               {
                 "kind": "Name",
-                "text": "ke_static_body2d_component_desc"
+                "text": "ke_static_body2d_desc"
               },
               {
                 "kind": "Name",
@@ -4089,7 +4089,7 @@
               },
               {
                 "kind": "SizeOf",
-                "text": "const ke_static_body2d_component"
+                "text": "const ke_static_body2d"
               }
             ]
           },
@@ -4117,7 +4117,7 @@
             "items": [
               {
                 "kind": "Name",
-                "text": "ke_transform2d_component_desc"
+                "text": "ke_node2d_desc"
               },
               {
                 "kind": "Name",
@@ -4125,7 +4125,7 @@
               },
               {
                 "kind": "SizeOf",
-                "text": "const ke_transform2d_component"
+                "text": "const ke_node2d"
               }
             ]
           }
@@ -4146,7 +4146,7 @@
             "items": [
               {
                 "kind": "Name",
-                "text": "ke_rigidbody2d_component_desc"
+                "text": "ke_rigidbody2d_desc"
               },
               {
                 "kind": "Name",
@@ -4154,7 +4154,7 @@
               },
               {
                 "kind": "SizeOf",
-                "text": "const ke_rigidbody2d_component"
+                "text": "const ke_rigidbody2d"
               }
             ]
           },
@@ -4182,7 +4182,7 @@
             "items": [
               {
                 "kind": "Name",
-                "text": "ke_transform2d_component_desc"
+                "text": "ke_node2d_desc"
               },
               {
                 "kind": "Name",
@@ -4190,7 +4190,7 @@
               },
               {
                 "kind": "SizeOf",
-                "text": "const ke_transform2d_component"
+                "text": "const ke_node2d"
               }
             ]
           }
@@ -4211,7 +4211,7 @@
             "items": [
               {
                 "kind": "Name",
-                "text": "ke_kinematic_body2d_component_desc"
+                "text": "ke_kinematic_body2d_desc"
               },
               {
                 "kind": "Name",
@@ -4219,7 +4219,7 @@
               },
               {
                 "kind": "SizeOf",
-                "text": "const ke_kinematic_body2d_component"
+                "text": "const ke_kinematic_body2d"
               }
             ]
           },
@@ -4247,7 +4247,7 @@
             "items": [
               {
                 "kind": "Name",
-                "text": "ke_transform2d_component_desc"
+                "text": "ke_node2d_desc"
               },
               {
                 "kind": "Name",
@@ -4255,7 +4255,7 @@
               },
               {
                 "kind": "SizeOf",
-                "text": "const ke_transform2d_component"
+                "text": "const ke_node2d"
               }
             ]
           }

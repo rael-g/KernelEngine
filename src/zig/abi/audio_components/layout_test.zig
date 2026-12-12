@@ -23,7 +23,7 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_sound_component, translated("ke_sound_component"));
+    try expectSameLayout(abi.c.ke_sound, translated("ke_sound"));
     if (@hasDecl(c, "ke_audio_sound")) try expectSameLayout(abi.c.ke_audio_sound, c.ke_audio_sound);
     if (@hasDecl(c, "ke_audio_voice")) try expectSameLayout(abi.c.ke_audio_voice, c.ke_audio_voice);
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
@@ -50,15 +50,15 @@ extern const layout_values: [10]c_ulonglong;
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_sound_component),
-        @offsetOf(abi.c.ke_sound_component, "path"),
-        @offsetOf(abi.c.ke_sound_component, "volume"),
-        @offsetOf(abi.c.ke_sound_component, "pitch"),
-        @offsetOf(abi.c.ke_sound_component, "loop"),
-        @offsetOf(abi.c.ke_sound_component, "playing"),
-        @offsetOf(abi.c.ke_sound_component, "release"),
-        @offsetOf(abi.c.ke_sound_component, "clip"),
-        @offsetOf(abi.c.ke_sound_component, "voice"),
+        @sizeOf(abi.c.ke_sound),
+        @offsetOf(abi.c.ke_sound, "path"),
+        @offsetOf(abi.c.ke_sound, "volume"),
+        @offsetOf(abi.c.ke_sound, "pitch"),
+        @offsetOf(abi.c.ke_sound, "loop"),
+        @offsetOf(abi.c.ke_sound, "playing"),
+        @offsetOf(abi.c.ke_sound, "release"),
+        @offsetOf(abi.c.ke_sound, "clip"),
+        @offsetOf(abi.c.ke_sound, "voice"),
     };
     for (expected, 0..) |value, at| try std.testing.expectEqual(layout_values[at], value);
 }

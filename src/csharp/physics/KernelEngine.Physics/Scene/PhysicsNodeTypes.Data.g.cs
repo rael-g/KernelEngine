@@ -16,11 +16,11 @@ namespace KernelEngine.Physics;
 public static class PhysicsNodeTypes
 {
     /// <summary>The value of <c>ke_static_body2d_node_initial</c>.</summary>
-    public static StaticBody2DComponent StaticBody2DNodeInitial
+    public static StaticBody2D StaticBody2DNodeInitial
     {
         get
         {
-            var value = new StaticBody2DComponent();
+            var value = new StaticBody2D();
             value.CollisionLayer = 1u;
             value.CollisionMask = 4294967295u;
             return value;
@@ -28,11 +28,11 @@ public static class PhysicsNodeTypes
     }
 
     /// <summary>The value of <c>ke_rigidbody2d_node_initial</c>.</summary>
-    public static Rigidbody2DComponent Rigidbody2DNodeInitial
+    public static Rigidbody2D Rigidbody2DNodeInitial
     {
         get
         {
-            var value = new Rigidbody2DComponent();
+            var value = new Rigidbody2D();
             value.CollisionLayer = 1u;
             value.CollisionMask = 4294967295u;
             value.GravityScale = 1.0f;
@@ -41,11 +41,11 @@ public static class PhysicsNodeTypes
     }
 
     /// <summary>The value of <c>ke_kinematic_body2d_node_initial</c>.</summary>
-    public static KinematicBody2DComponent KinematicBody2DNodeInitial
+    public static KinematicBody2D KinematicBody2DNodeInitial
     {
         get
         {
-            var value = new KinematicBody2DComponent();
+            var value = new KinematicBody2D();
             value.CollisionLayer = 1u;
             value.CollisionMask = 4294967295u;
             return value;
@@ -65,23 +65,23 @@ public static class PhysicsNodeTypes
 
     /// <summary>The entries of <c>ke_static_body2d_node_with</c>.</summary>
     public static NodeWith[] StaticBody2DNodeWith => [
-        new() { Component = global::KernelEngine.Physics.PhysicsComponents.StaticBody2DComponentDesc, Initial = Bytes(StaticBody2DNodeInitial) },
+        new() { Component = global::KernelEngine.Physics.PhysicsComponents.StaticBody2DDesc, Initial = Bytes(StaticBody2DNodeInitial) },
         new() { Component = global::KernelEngine.Physics.PhysicsComponents.Body2DRuntimeComponentDesc, Initial = Bytes(Body2DRuntimeNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.Transform2DComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.Transform2DNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node2DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.Transform2DNodeInitial) },
     ];
 
     /// <summary>The entries of <c>ke_rigidbody2d_node_with</c>.</summary>
     public static NodeWith[] Rigidbody2DNodeWith => [
-        new() { Component = global::KernelEngine.Physics.PhysicsComponents.Rigidbody2DComponentDesc, Initial = Bytes(Rigidbody2DNodeInitial) },
+        new() { Component = global::KernelEngine.Physics.PhysicsComponents.Rigidbody2DDesc, Initial = Bytes(Rigidbody2DNodeInitial) },
         new() { Component = global::KernelEngine.Physics.PhysicsComponents.Body2DRuntimeComponentDesc, Initial = Bytes(Body2DRuntimeNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.Transform2DComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.Transform2DNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node2DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.Transform2DNodeInitial) },
     ];
 
     /// <summary>The entries of <c>ke_kinematic_body2d_node_with</c>.</summary>
     public static NodeWith[] KinematicBody2DNodeWith => [
-        new() { Component = global::KernelEngine.Physics.PhysicsComponents.KinematicBody2DComponentDesc, Initial = Bytes(KinematicBody2DNodeInitial) },
+        new() { Component = global::KernelEngine.Physics.PhysicsComponents.KinematicBody2DDesc, Initial = Bytes(KinematicBody2DNodeInitial) },
         new() { Component = global::KernelEngine.Physics.PhysicsComponents.Body2DRuntimeComponentDesc, Initial = Bytes(Body2DRuntimeNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.Transform2DComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.Transform2DNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node2DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.Transform2DNodeInitial) },
     ];
 
     /// <summary>Makes the call of <c>register_type</c> once for each entry of <c>ke_physics_node_types</c>.</summary>

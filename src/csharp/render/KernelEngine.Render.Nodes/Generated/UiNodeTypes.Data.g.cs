@@ -17,11 +17,11 @@ namespace KernelEngine.Render.Nodes;
 public static class UiNodeTypes
 {
     /// <summary>The value of <c>ke_label_node_initial</c>.</summary>
-    public static LabelComponent LabelNodeInitial
+    public static Label LabelNodeInitial
     {
         get
         {
-            var value = new LabelComponent();
+            var value = new Label();
             value.FontSize = 32.0f;
             value.Color[0] = 1.0f;
             value.Color[1] = 1.0f;
@@ -33,8 +33,8 @@ public static class UiNodeTypes
 
     /// <summary>The entries of <c>ke_label_node_with</c>.</summary>
     public static NodeWith[] LabelNodeWith => [
-        new() { Component = global::KernelEngine.Render.UiComponents.LabelComponentDesc, Initial = Bytes(LabelNodeInitial) },
-        new() { Component = global::KernelEngine.Common.Spatial.TransformComponentDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
+        new() { Component = global::KernelEngine.Render.UiComponents.LabelDesc, Initial = Bytes(LabelNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node3DDesc, Initial = Bytes(global::KernelEngine.Framework.Nodes.SpatialNodeTypes.TransformNodeInitial) },
     ];
 
     /// <summary>Makes the call of <c>register_type</c> once for each entry of <c>ke_ui_node_types</c>.</summary>

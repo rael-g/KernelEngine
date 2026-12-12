@@ -14,11 +14,11 @@ namespace KernelEngine.Framework.Nodes;
 public static class SpatialNodeTypes
 {
     /// <summary>The value of <c>ke_transform_node_initial</c>.</summary>
-    public static TransformComponent TransformNodeInitial
+    public static Node3D TransformNodeInitial
     {
         get
         {
-            var value = new TransformComponent();
+            var value = new Node3D();
             value.Rotation = new System.Numerics.Quaternion(0.0f, 0.0f, 0.0f, 1.0f);
             value.Scale = new System.Numerics.Vector3(1.0f, 1.0f, 1.0f);
             return value;
@@ -26,11 +26,11 @@ public static class SpatialNodeTypes
     }
 
     /// <summary>The value of <c>ke_transform2d_node_initial</c>.</summary>
-    public static Transform2DComponent Transform2DNodeInitial
+    public static Node2D Transform2DNodeInitial
     {
         get
         {
-            var value = new Transform2DComponent();
+            var value = new Node2D();
             value.Scale = new System.Numerics.Vector2(1.0f, 1.0f);
             return value;
         }
@@ -38,12 +38,12 @@ public static class SpatialNodeTypes
 
     /// <summary>The entries of <c>ke_transform2d_node_with</c>.</summary>
     public static NodeWith[] Transform2DNodeWith => [
-        new() { Component = global::KernelEngine.Common.Spatial.Transform2DComponentDesc, Initial = Bytes(Transform2DNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node2DDesc, Initial = Bytes(Transform2DNodeInitial) },
     ];
 
     /// <summary>The entries of <c>ke_transform_node_with</c>.</summary>
     public static NodeWith[] TransformNodeWith => [
-        new() { Component = global::KernelEngine.Common.Spatial.TransformComponentDesc, Initial = Bytes(TransformNodeInitial) },
+        new() { Component = global::KernelEngine.Common.Spatial.Node3DDesc, Initial = Bytes(TransformNodeInitial) },
     ];
 
     /// <summary>Makes the call of <c>register_type</c> once for each entry of <c>ke_spatial_node_types</c>.</summary>

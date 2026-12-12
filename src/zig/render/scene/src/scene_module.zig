@@ -81,16 +81,16 @@ fn registerComponent(e: *abi_ecs.c.ke_ecs, desc: *const abi_ecs.c.ke_component_d
 }
 
 fn registerIds(e: *abi_ecs.c.ke_ecs, ids: *abi_render.c.ke_render_scene_component_ids) R.Error!void {
-    ids.mesh = try registerComponent(e, &abi_render_contract.c.ke_mesh_component_desc);
+    ids.mesh = try registerComponent(e, &abi_render_contract.c.ke_mesh_desc);
     ids.world_transform = try registerComponent(e, &abi_spatial_contract.c.ke_world_transform_component_desc);
-    ids.camera = try registerComponent(e, &abi_render_contract.c.ke_camera_component_desc);
-    ids.directional_light = try registerComponent(e, &abi_render_contract.c.ke_directional_light_component_desc);
-    ids.point_light = try registerComponent(e, &abi_render_contract.c.ke_point_light_component_desc);
-    ids.spot_light = try registerComponent(e, &abi_render_contract.c.ke_spot_light_component_desc);
-    ids.ambient_light = try registerComponent(e, &abi_render_contract.c.ke_ambient_light_component_desc);
-    ids.skybox = try registerComponent(e, &abi_render_contract.c.ke_skybox_component_desc);
-    ids.sprite2d = try registerComponent(e, &abi_render_contract.c.ke_sprite2d_component_desc);
-    ids.label = try registerComponent(e, &abi_render_contract.c.ke_label_component_desc);
+    ids.camera = try registerComponent(e, &abi_render_contract.c.ke_camera_desc);
+    ids.directional_light = try registerComponent(e, &abi_render_contract.c.ke_directional_light_desc);
+    ids.point_light = try registerComponent(e, &abi_render_contract.c.ke_point_light_desc);
+    ids.spot_light = try registerComponent(e, &abi_render_contract.c.ke_spot_light_desc);
+    ids.ambient_light = try registerComponent(e, &abi_render_contract.c.ke_ambient_light_desc);
+    ids.skybox = try registerComponent(e, &abi_render_contract.c.ke_skybox_desc);
+    ids.sprite2d = try registerComponent(e, &abi_render_contract.c.ke_sprite2d_desc);
+    ids.label = try registerComponent(e, &abi_render_contract.c.ke_label_desc);
 }
 
 /// The components every pair of the render world carries when its entity has them, and those whose

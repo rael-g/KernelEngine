@@ -45,7 +45,7 @@ const PerObject = extern struct {
 /// A selected mesh and its world transform, as pointers into the query columns rather than copies.
 /// They are valid only for the body that collected them.
 const Draw = struct {
-    mesh: *const abi_render_components.c.ke_mesh_component,
+    mesh: *const abi_render_components.c.ke_mesh,
     world: *const abi_spatial.c.ke_world_transform_component,
 };
 
@@ -55,7 +55,7 @@ const Objects = @import("object_uniforms").ObjectUniforms(PerObject);
 /// contents of `out` with every draw of the body, and returns false when the list cannot grow.
 fn collectDraws(
     core: *abi_render.c.ke_render_service,
-    cam: *const abi_render_components.c.ke_camera_component,
+    cam: *const abi_render_components.c.ke_camera,
     segs: [*]const abi_ecs.c.ke_ecs_segment,
     seg_count: usize,
     out: *std.ArrayList(Draw),
@@ -63,7 +63,7 @@ fn collectDraws(
     out.clearRetainingCapacity();
     var s: usize = 0;
     while (s < seg_count) : (s += 1) {
-        const meshes: [*c]const abi_render_components.c.ke_mesh_component = @ptrCast(@alignCast(segs[s].columns.?[0]));
+        const meshes: [*c]const abi_render_components.c.ke_mesh = @ptrCast(@alignCast(segs[s].columns.?[0]));
         const wts: [*c]const abi_spatial.c.ke_world_transform_component = @ptrCast(@alignCast(segs[s].columns.?[1]));
         var i: usize = 0;
         while (i < segs[s].count) : (i += 1) {
@@ -200,7 +200,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
     const cam_segs = ctx.?.view.?(ctx, 0, &cam_segc);
     if (cam_segc == 0 or cam_segs.?[0].count == 0) return R.ok;
 
-    const cam: *const abi_render_components.c.ke_camera_component = @ptrCast(@alignCast(cam_segs.?[0].columns.?[0]));
+    const cam: *const abi_render_components.c.ke_camera = @ptrCast(@alignCast(cam_segs.?[0].columns.?[0]));
     const view_proj = zm.loadMat(core.*.frame_globals.?(core).?.view_proj[0..]);
 
     var segc: usize = 0;
@@ -418,14 +418,14 @@ fn opaqueService() abi_render.c.ke_render_service {
     return svc;
 }
 
-fn cameraSeeing(mask: u32) abi_render_components.c.ke_camera_component {
-    var cam = std.mem.zeroes(abi_render_components.c.ke_camera_component);
+fn cameraSeeing(mask: u32) abi_render_components.c.ke_camera {
+    var cam = std.mem.zeroes(abi_render_components.c.ke_camera);
     cam.cull_mask = mask;
     return cam;
 }
 
-fn meshOn(layers: u32) abi_render_components.c.ke_mesh_component {
-    var m = std.mem.zeroes(abi_render_components.c.ke_mesh_component);
+fn meshOn(layers: u32) abi_render_components.c.ke_mesh {
+    var m = std.mem.zeroes(abi_render_components.c.ke_mesh);
     m.layers = layers;
     m.material = .{ .bits = 7 };
     return m;
@@ -434,7 +434,7 @@ fn meshOn(layers: u32) abi_render_components.c.ke_mesh_component {
 var column_pool: [8][2]?*anyopaque = undefined;
 var column_pool_next: usize = 0;
 
-fn oneSegment(meshes: []const abi_render_components.c.ke_mesh_component, wts: []const abi_spatial.c.ke_world_transform_component) abi_ecs.c.ke_ecs_segment {
+fn oneSegment(meshes: []const abi_render_components.c.ke_mesh, wts: []const abi_spatial.c.ke_world_transform_component) abi_ecs.c.ke_ecs_segment {
     var seg = std.mem.zeroes(abi_ecs.c.ke_ecs_segment);
     const cols = &column_pool[column_pool_next % column_pool.len];
     column_pool_next += 1;
@@ -452,7 +452,7 @@ test "a mesh on a layer the camera's cull_mask omits is not drawn" {
     defer rig.deinit();
     var svc = opaqueService();
     const cam = cameraSeeing(0b010);
-    const meshes = [_]abi_render_components.c.ke_mesh_component{ meshOn(0b001), meshOn(0b010), meshOn(0b100) };
+    const meshes = [_]abi_render_components.c.ke_mesh{ meshOn(0b001), meshOn(0b010), meshOn(0b100) };
     const wts = [_]abi_spatial.c.ke_world_transform_component{std.mem.zeroes(abi_spatial.c.ke_world_transform_component)} ** 3;
     const segs = [_]abi_ecs.c.ke_ecs_segment{oneSegment(&meshes, &wts)};
 
@@ -470,7 +470,7 @@ test "a camera that names no layer draws nothing into the gbuffer" {
     defer rig.deinit();
     var svc = opaqueService();
     const cam = cameraSeeing(0);
-    const meshes = [_]abi_render_components.c.ke_mesh_component{ meshOn(0b001), meshOn(0b010) };
+    const meshes = [_]abi_render_components.c.ke_mesh{ meshOn(0b001), meshOn(0b010) };
     const wts = [_]abi_spatial.c.ke_world_transform_component{std.mem.zeroes(abi_spatial.c.ke_world_transform_component)} ** 2;
     const segs = [_]abi_ecs.c.ke_ecs_segment{oneSegment(&meshes, &wts)};
 
@@ -488,7 +488,7 @@ test "a blending mesh the camera can see is left to the forward pass" {
     const cam = cameraSeeing(0b001);
     var blended = meshOn(0b001);
     blended.material = .{ .bits = 0 };
-    const meshes = [_]abi_render_components.c.ke_mesh_component{ blended, meshOn(0b001) };
+    const meshes = [_]abi_render_components.c.ke_mesh{ blended, meshOn(0b001) };
     const wts = [_]abi_spatial.c.ke_world_transform_component{std.mem.zeroes(abi_spatial.c.ke_world_transform_component)} ** 2;
     const segs = [_]abi_ecs.c.ke_ecs_segment{oneSegment(&meshes, &wts)};
 
@@ -506,7 +506,7 @@ test "every visible mesh is collected, however many there are" {
     defer rig.deinit();
     var svc = opaqueService();
     const cam = cameraSeeing(0b001);
-    const meshes = [_]abi_render_components.c.ke_mesh_component{meshOn(0b001)} ** 600;
+    const meshes = [_]abi_render_components.c.ke_mesh{meshOn(0b001)} ** 600;
     const wts = [_]abi_spatial.c.ke_world_transform_component{std.mem.zeroes(abi_spatial.c.ke_world_transform_component)} ** 600;
     const segs = [_]abi_ecs.c.ke_ecs_segment{oneSegment(&meshes, &wts)};
 
@@ -522,9 +522,9 @@ test "meshes are gathered across every segment the query returned" {
     defer rig.deinit();
     var svc = opaqueService();
     const cam = cameraSeeing(0b001);
-    const a_meshes = [_]abi_render_components.c.ke_mesh_component{meshOn(0b001)};
+    const a_meshes = [_]abi_render_components.c.ke_mesh{meshOn(0b001)};
     const a_wts = [_]abi_spatial.c.ke_world_transform_component{std.mem.zeroes(abi_spatial.c.ke_world_transform_component)};
-    const b_meshes = [_]abi_render_components.c.ke_mesh_component{ meshOn(0b001), meshOn(0b010) };
+    const b_meshes = [_]abi_render_components.c.ke_mesh{ meshOn(0b001), meshOn(0b010) };
     const b_wts = [_]abi_spatial.c.ke_world_transform_component{std.mem.zeroes(abi_spatial.c.ke_world_transform_component)} ** 2;
     const segs = [_]abi_ecs.c.ke_ecs_segment{ oneSegment(&a_meshes, &a_wts), oneSegment(&b_meshes, &b_wts) };
 
@@ -536,7 +536,7 @@ test "meshes are gathered across every segment the query returned" {
 
 const zsub = @import("zsub");
 
-var test_camera_component = std.mem.zeroes(abi_render_components.c.ke_camera_component);
+var test_camera_component = std.mem.zeroes(abi_render_components.c.ke_camera);
 var camera_columns = [_]?*anyopaque{ @ptrCast(&test_camera_component), @ptrCast(&test_camera_component) };
 var camera_segment: abi_ecs.c.ke_ecs_segment = .{ .entities = null, .count = 1, .columns = &camera_columns, .column_count = 2 };
 

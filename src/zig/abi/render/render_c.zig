@@ -252,13 +252,13 @@ pub const ke_render_camera = extern struct {
     view_rotation: ?*const fn (?*ke_render_camera, ?*const abi_math.c.ke_mat4, ?*abi_math.c.ke_mat4) callconv(.c) void = null,
     /// The projection the camera describes. `orthographic` picks the kind, `orthographic_size` is
     /// half the visible height, and `fov` is the vertical field of view in degrees.
-    projection: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera_component, f32, ?*abi_math.c.ke_mat4) callconv(.c) void = null,
+    projection: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera, f32, ?*abi_math.c.ke_mat4) callconv(.c) void = null,
     /// A perspective projection from the camera's field of view, whatever its `orthographic` flag
     /// says.
-    perspective_projection: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera_component, f32, ?*abi_math.c.ke_mat4) callconv(.c) void = null,
+    perspective_projection: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera, f32, ?*abi_math.c.ke_mat4) callconv(.c) void = null,
     /// The perspective frustum the camera's field of view describes, whatever its `orthographic`
     /// flag says.
-    perspective_frustum: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera_component, f32, ?*ke_camera_frustum) callconv(.c) void = null,
+    perspective_frustum: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera, f32, ?*ke_camera_frustum) callconv(.c) void = null,
 };
 
 /// Owning wrapper: `ref` borrows for the lifetime, `destroy` ends it.

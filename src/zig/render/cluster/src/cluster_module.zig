@@ -191,7 +191,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
         const segs = ctx.?.view.?(ctx, 0, &segc);
         var s: usize = 0;
         while (s < segc) : (s += 1) {
-            const pls: [*c]const abi_render_components.c.ke_point_light_component = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
+            const pls: [*c]const abi_render_components.c.ke_point_light = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
             const wts: [*c]const abi_spatial.c.ke_world_transform_component = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
             point_total += segs.?[s].count;
             var i: usize = 0;
@@ -255,7 +255,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
     var cam_segc: usize = 0;
     const cam_segs = ctx.?.view.?(ctx, 2, &cam_segc);
     if (cam_segc == 0 or cam_segs.?[0].count == 0) return R.ok;
-    const cam: *const abi_render_components.c.ke_camera_component = @ptrCast(@alignCast(cam_segs.?[0].columns.?[0]));
+    const cam: *const abi_render_components.c.ke_camera = @ptrCast(@alignCast(cam_segs.?[0].columns.?[0]));
 
     var bw: u32 = 0;
     var bh: u32 = 0;
@@ -505,7 +505,7 @@ fn testComponentIds(_: ?*abi_render.c.ke_render_scene_resolve) callconv(.c) ?*co
 
 var test_scene: abi_render.c.ke_render_scene_resolve = .{ .handle = null, .component_ids = testComponentIds, .render_component_ids = testComponentIds };
 
-var test_camera_component = std.mem.zeroes(abi_render_components.c.ke_camera_component);
+var test_camera_component = std.mem.zeroes(abi_render_components.c.ke_camera);
 var camera_columns = [_]?*anyopaque{ @ptrCast(&test_camera_component), @ptrCast(&test_camera_component) };
 var camera_segment: abi_ecs.c.ke_ecs_segment = .{ .entities = null, .count = 1, .columns = &camera_columns, .column_count = 2 };
 

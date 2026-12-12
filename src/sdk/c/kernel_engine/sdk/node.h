@@ -155,4 +155,23 @@ static inline ke_result ke_sdk_set_textf(ke_node_ctx *ctx, ke_text *field, const
     return result;
 }
 
+/**
+ * Replaces the text of the label of @p label with the text @p format writes, as ke_sdk_set_textf does.
+ * @param parts [borrowed] The ids found by ke_sdk_find_parts.
+ * @param label The node holding the label part.
+ * @param format [utf8] A printf format.
+ * @return KE_OK; KE_RESULT_NOT_FOUND for a node without a label; the code of ke_sdk_vset_textf.
+ */
+static inline ke_result ke_sdk_label_textf(ke_node_ctx *ctx, const ke_sdk_parts *parts, ke_entity label, const char *format, ...)
+{
+    ke_label *part = KE_PART(ctx, label, parts->label, ke_label);
+    if (!part)
+        return KE_RESULT_NOT_FOUND;
+    va_list args;
+    va_start(args, format);
+    const ke_result result = ke_sdk_vset_textf(ctx, &part->text, format, args);
+    va_end(args);
+    return result;
+}
+
 #endif

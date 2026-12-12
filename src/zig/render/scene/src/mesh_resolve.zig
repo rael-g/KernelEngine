@@ -153,10 +153,12 @@ fn uvSphere(core: *abi_render.c.ke_render_service, out: *abi_render_handles.c.ke
 /// under a key that names the shape, so components of one shape share one upload. Leaves the
 /// component alone when it has a mesh or names no primitive, and stores no handle for a name
 /// that is none of the built-in shapes or a shape whose upload fails.
-fn resolveMesh(core: *abi_render.c.ke_render_service, m: [*c]abi_render_components.c.ke_mesh_component) void {
-    const mc: *abi_render_components.c.ke_mesh_component = @ptrCast(m);
-    if (mc.mesh.bits != abi_render_handles.c.KE_HANDLE_NONE or mc.primitive[0] == 0) return;
-    const name = std.mem.sliceTo(&mc.primitive, 0);
+fn resolveMesh(core: *abi_render.c.ke_render_service, m: [*c]abi_render_components.c.ke_mesh) void {
+    const mc: *abi_render_components.c.ke_mesh = @ptrCast(m);
+    if (mc.mesh.bits != abi_render_handles.c.KE_HANDLE_NONE) return;
+    const named = mc.primitive orelse return;
+    if (named[0] == 0) return;
+    const name = std.mem.span(named);
     const shapes = .{ .{ "quad", quad }, .{ "plane", plane }, .{ "cube", cube }, .{ "sphere", uvSphere } };
     inline for (shapes) |shape| {
         if (std.mem.eql(u8, name, shape[0])) {
@@ -168,8 +170,8 @@ fn resolveMesh(core: *abi_render.c.ke_render_service, m: [*c]abi_render_componen
 
 /// The key spells every value this call varies, so a material's key changes whenever one of the
 /// values that shade it does. The textures passed are always none.
-fn resolveMaterial(core: *abi_render.c.ke_render_service, m: [*c]abi_render_components.c.ke_mesh_component) void {
-    const mc: *abi_render_components.c.ke_mesh_component = @ptrCast(m);
+fn resolveMaterial(core: *abi_render.c.ke_render_service, m: [*c]abi_render_components.c.ke_mesh) void {
+    const mc: *abi_render_components.c.ke_mesh = @ptrCast(m);
     if (mc.material.bits != abi_render_handles.c.KE_HANDLE_NONE) return;
     const bc = mc.base_color;
 
@@ -208,7 +210,7 @@ pub fn system(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32) 
     const segs = ctx.?.view.?(ctx, 0, &segc);
     var s: usize = 0;
     while (s < segc) : (s += 1) {
-        const meshes: [*c]abi_render_components.c.ke_mesh_component = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
+        const meshes: [*c]abi_render_components.c.ke_mesh = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
         var i: usize = 0;
         while (i < segs.?[s].count) : (i += 1) {
             resolveMesh(core, meshes + i);
@@ -304,9 +306,9 @@ fn recordingService() abi_render.c.ke_render_service {
     return svc;
 }
 
-fn meshNamed(primitive: []const u8) abi_render_components.c.ke_mesh_component {
-    var m = std.mem.zeroes(abi_render_components.c.ke_mesh_component);
-    @memcpy(m.primitive[0..primitive.len], primitive);
+fn meshNamed(primitive: [*:0]const u8) abi_render_components.c.ke_mesh {
+    var m = std.mem.zeroes(abi_render_components.c.ke_mesh);
+    m.primitive = primitive;
     return m;
 }
 
@@ -381,7 +383,7 @@ test "a primitive nobody implements resolves to no mesh rather than a wrong one"
 test "a mesh naming no primitive is left alone" {
     Recorder.reset();
     var svc = recordingService();
-    var m = std.mem.zeroes(abi_render_components.c.ke_mesh_component);
+    var m = std.mem.zeroes(abi_render_components.c.ke_mesh);
     resolveMesh(&svc, &m);
     try testing.expectEqual(@as(u32, 0), Recorder.mesh_calls);
 }
@@ -399,7 +401,7 @@ test "a mesh that already carries a handle is not uploaded again" {
 test "a mesh without a material gets one built from the values authored on it" {
     Recorder.reset();
     var svc = recordingService();
-    var m = std.mem.zeroes(abi_render_components.c.ke_mesh_component);
+    var m = std.mem.zeroes(abi_render_components.c.ke_mesh);
     m.base_color = .{ .x = 1, .y = 0, .z = 0, .w = 1 };
     m.roughness = 0.25;
     m.alpha_mode = abi_render_material.c.KE_ALPHA_MODE_BLEND;
@@ -413,14 +415,14 @@ test "a mesh without a material gets one built from the values authored on it" {
 test "the material cache key is spelled out of every value that changes the shading" {
     Recorder.reset();
     var svc = recordingService();
-    var m = std.mem.zeroes(abi_render_components.c.ke_mesh_component);
+    var m = std.mem.zeroes(abi_render_components.c.ke_mesh);
     m.roughness = 0.25;
     resolveMaterial(&svc, &m);
     var first: [192]u8 = undefined;
     const first_len = Recorder.material_key_len;
     @memcpy(first[0..first_len], Recorder.materialKey());
 
-    var other = std.mem.zeroes(abi_render_components.c.ke_mesh_component);
+    var other = std.mem.zeroes(abi_render_components.c.ke_mesh);
     other.roughness = 0.75;
     resolveMaterial(&svc, &other);
     try testing.expect(!std.mem.eql(u8, first[0..first_len], Recorder.materialKey()));
@@ -429,7 +431,7 @@ test "the material cache key is spelled out of every value that changes the shad
 test "a mesh that already carries a material keeps it" {
     Recorder.reset();
     var svc = recordingService();
-    var m = std.mem.zeroes(abi_render_components.c.ke_mesh_component);
+    var m = std.mem.zeroes(abi_render_components.c.ke_mesh);
     m.material = .{ .bits = 8 };
     resolveMaterial(&svc, &m);
     try testing.expectEqual(@as(u32, 0), Recorder.material_calls);

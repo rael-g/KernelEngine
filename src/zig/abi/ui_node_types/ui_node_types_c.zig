@@ -35,8 +35,8 @@ pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopa
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
-pub const ke_label_node_initial: abi_ui_components.c.ke_label_component = .{ .font_size = 32.0, .color = .{ 1.0, 1.0, 1.0, 1.0 } };
+pub const ke_label_node_initial: abi_ui_components.c.ke_label = .{ .font_size = 32.0, .color = .{ 1.0, 1.0, 1.0, 1.0 } };
 
-pub const ke_label_node_with: [2]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_render_contract.c.ke_label_component_desc), .initial = @ptrCast(&ke_label_node_initial), .initial_size = @sizeOf(abi_ui_components.c.ke_label_component) }, .{ .component = @ptrCast(&abi_spatial.c.ke_transform_component_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_transform_component) } };
+pub const ke_label_node_with: [2]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_render_contract.c.ke_label_desc), .initial = @ptrCast(&ke_label_node_initial), .initial_size = @sizeOf(abi_ui_components.c.ke_label) }, .{ .component = @ptrCast(&abi_spatial.c.ke_node3d_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_node3d) } };
 
 pub const ke_ui_node_types: [1]abi_framework.c.ke_node_type_desc = .{ .{ .name = "label", .with = @ptrCast(&ke_label_node_with), .with_count = 2 } };

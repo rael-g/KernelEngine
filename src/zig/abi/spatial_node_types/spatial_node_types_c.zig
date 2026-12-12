@@ -32,12 +32,12 @@ pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopa
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
-pub const ke_transform_node_initial: abi_spatial.c.ke_transform_component = .{ .rotation = .{ .x = 0.0, .y = 0.0, .z = 0.0, .w = 1.0 }, .scale = .{ .x = 1.0, .y = 1.0, .z = 1.0 } };
+pub const ke_transform_node_initial: abi_spatial.c.ke_node3d = .{ .rotation = .{ .x = 0.0, .y = 0.0, .z = 0.0, .w = 1.0 }, .scale = .{ .x = 1.0, .y = 1.0, .z = 1.0 } };
 
-pub const ke_transform2d_node_initial: abi_spatial.c.ke_transform2d_component = .{ .scale = .{ .x = 1.0, .y = 1.0 } };
+pub const ke_transform2d_node_initial: abi_spatial.c.ke_node2d = .{ .scale = .{ .x = 1.0, .y = 1.0 } };
 
-pub const ke_transform2d_node_with: [1]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_spatial.c.ke_transform2d_component_desc), .initial = @ptrCast(&ke_transform2d_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_transform2d_component) } };
+pub const ke_transform2d_node_with: [1]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_spatial.c.ke_node2d_desc), .initial = @ptrCast(&ke_transform2d_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_node2d) } };
 
-pub const ke_transform_node_with: [1]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_spatial.c.ke_transform_component_desc), .initial = @ptrCast(&ke_transform_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_transform_component) } };
+pub const ke_transform_node_with: [1]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_spatial.c.ke_node3d_desc), .initial = @ptrCast(&ke_transform_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_node3d) } };
 
 pub const ke_spatial_node_types: [3]abi_framework.c.ke_node_type_desc = .{ .{ .name = "node" }, .{ .name = "transform2d", .with = @ptrCast(&ke_transform2d_node_with), .with_count = 1 }, .{ .name = "transform", .with = @ptrCast(&ke_transform_node_with), .with_count = 1 } };

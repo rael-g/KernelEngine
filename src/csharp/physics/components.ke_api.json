@@ -946,7 +946,7 @@
       "external": true
     },
     {
-      "name": "ke_transform_component",
+      "name": "ke_node3d",
       "doc": "An entity\u0027s authored 3D pose.",
       "tags": [
         "table",
@@ -980,7 +980,7 @@
       "external": true
     },
     {
-      "name": "ke_transform2d_component",
+      "name": "ke_node2d",
       "doc": "An entity\u0027s authored 2D pose, read and written as one unit.",
       "tags": [
         "table",
@@ -1035,7 +1035,7 @@
       "external": true
     },
     {
-      "name": "ke_static_body2d_component",
+      "name": "ke_static_body2d",
       "doc": "A body that never moves: floors, walls, bricks. It is destroyed with its node.",
       "tags": [
         "table",
@@ -1045,7 +1045,7 @@
       "fields": [
         {
           "name": "shapes",
-          "type": "char[64]",
+          "type": "ke_name",
           "tags": [
             "utf8"
           ],
@@ -1070,7 +1070,7 @@
       ]
     },
     {
-      "name": "ke_rigidbody2d_component",
+      "name": "ke_rigidbody2d",
       "doc": "A body driven by forces, collisions and gravity. Its pose is the node\u0027s transform, which the simulation writes each fixed step.",
       "tags": [
         "table",
@@ -1080,7 +1080,7 @@
       "fields": [
         {
           "name": "shapes",
-          "type": "char[64]",
+          "type": "ke_name",
           "tags": [
             "utf8"
           ],
@@ -1155,7 +1155,7 @@
       ]
     },
     {
-      "name": "ke_kinematic_body2d_component",
+      "name": "ke_kinematic_body2d",
       "doc": "A body moved by its velocity alone: forces and gravity do not act on it, and it pushes what it touches.",
       "tags": [
         "table",
@@ -1165,7 +1165,7 @@
       "fields": [
         {
           "name": "shapes",
-          "type": "char[64]",
+          "type": "ke_name",
           "tags": [
             "utf8"
           ],
@@ -1746,7 +1746,7 @@
   },
   "data": [
     {
-      "name": "ke_static_body2d_component_fields",
+      "name": "ke_static_body2d_fields",
       "type": "ke_component_field[3]",
       "readonly": true,
       "value": {
@@ -1763,15 +1763,15 @@
               },
               {
                 "kind": "Name",
-                "text": "KE_VARIANT_STRING"
+                "text": "KE_VARIANT_NAME"
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_static_body2d_component, shapes"
+                "text": "ke_static_body2d, shapes"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_static_body2d_component-\u003Eshapes"
+                "text": "ke_name"
               },
               {
                 "kind": "List",
@@ -1817,11 +1817,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_static_body2d_component, collision_layer"
+                "text": "ke_static_body2d, collision_layer"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_static_body2d_component-\u003Ecollision_layer"
+                "text": "ke_static_body2d-\u003Ecollision_layer"
               },
               {
                 "kind": "List",
@@ -1867,11 +1867,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_static_body2d_component, collision_mask"
+                "text": "ke_static_body2d, collision_mask"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_static_body2d_component-\u003Ecollision_mask"
+                "text": "ke_static_body2d-\u003Ecollision_mask"
               },
               {
                 "kind": "List",
@@ -1907,7 +1907,7 @@
       }
     },
     {
-      "name": "ke_rigidbody2d_component_fields",
+      "name": "ke_rigidbody2d_fields",
       "type": "ke_component_field[11]",
       "readonly": true,
       "value": {
@@ -1924,15 +1924,15 @@
               },
               {
                 "kind": "Name",
-                "text": "KE_VARIANT_STRING"
+                "text": "KE_VARIANT_NAME"
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_rigidbody2d_component, shapes"
+                "text": "ke_rigidbody2d, shapes"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_rigidbody2d_component-\u003Eshapes"
+                "text": "ke_name"
               },
               {
                 "kind": "List",
@@ -1978,11 +1978,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_rigidbody2d_component, collision_layer"
+                "text": "ke_rigidbody2d, collision_layer"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_rigidbody2d_component-\u003Ecollision_layer"
+                "text": "ke_rigidbody2d-\u003Ecollision_layer"
               },
               {
                 "kind": "List",
@@ -2028,11 +2028,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_rigidbody2d_component, collision_mask"
+                "text": "ke_rigidbody2d, collision_mask"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_rigidbody2d_component-\u003Ecollision_mask"
+                "text": "ke_rigidbody2d-\u003Ecollision_mask"
               },
               {
                 "kind": "List",
@@ -2078,11 +2078,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_rigidbody2d_component, linear_velocity"
+                "text": "ke_rigidbody2d, linear_velocity"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_rigidbody2d_component-\u003Elinear_velocity"
+                "text": "ke_rigidbody2d-\u003Elinear_velocity"
               },
               {
                 "kind": "List",
@@ -2128,11 +2128,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_rigidbody2d_component, angular_velocity"
+                "text": "ke_rigidbody2d, angular_velocity"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_rigidbody2d_component-\u003Eangular_velocity"
+                "text": "ke_rigidbody2d-\u003Eangular_velocity"
               },
               {
                 "kind": "List",
@@ -2178,11 +2178,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_rigidbody2d_component, impulse"
+                "text": "ke_rigidbody2d, impulse"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_rigidbody2d_component-\u003Eimpulse"
+                "text": "ke_rigidbody2d-\u003Eimpulse"
               },
               {
                 "kind": "List",
@@ -2228,11 +2228,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_rigidbody2d_component, gravity_scale"
+                "text": "ke_rigidbody2d, gravity_scale"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_rigidbody2d_component-\u003Egravity_scale"
+                "text": "ke_rigidbody2d-\u003Egravity_scale"
               },
               {
                 "kind": "List",
@@ -2278,11 +2278,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_rigidbody2d_component, linear_damping"
+                "text": "ke_rigidbody2d, linear_damping"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_rigidbody2d_component-\u003Elinear_damping"
+                "text": "ke_rigidbody2d-\u003Elinear_damping"
               },
               {
                 "kind": "List",
@@ -2328,11 +2328,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_rigidbody2d_component, angular_damping"
+                "text": "ke_rigidbody2d, angular_damping"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_rigidbody2d_component-\u003Eangular_damping"
+                "text": "ke_rigidbody2d-\u003Eangular_damping"
               },
               {
                 "kind": "List",
@@ -2378,11 +2378,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_rigidbody2d_component, freeze_rotation"
+                "text": "ke_rigidbody2d, freeze_rotation"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_rigidbody2d_component-\u003Efreeze_rotation"
+                "text": "ke_rigidbody2d-\u003Efreeze_rotation"
               },
               {
                 "kind": "List",
@@ -2428,11 +2428,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_rigidbody2d_component, collision_detection"
+                "text": "ke_rigidbody2d, collision_detection"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_rigidbody2d_component-\u003Ecollision_detection"
+                "text": "ke_rigidbody2d-\u003Ecollision_detection"
               },
               {
                 "kind": "List",
@@ -2478,7 +2478,7 @@
       }
     },
     {
-      "name": "ke_kinematic_body2d_component_fields",
+      "name": "ke_kinematic_body2d_fields",
       "type": "ke_component_field[5]",
       "readonly": true,
       "value": {
@@ -2495,15 +2495,15 @@
               },
               {
                 "kind": "Name",
-                "text": "KE_VARIANT_STRING"
+                "text": "KE_VARIANT_NAME"
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_kinematic_body2d_component, shapes"
+                "text": "ke_kinematic_body2d, shapes"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_kinematic_body2d_component-\u003Eshapes"
+                "text": "ke_name"
               },
               {
                 "kind": "List",
@@ -2549,11 +2549,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_kinematic_body2d_component, collision_layer"
+                "text": "ke_kinematic_body2d, collision_layer"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_kinematic_body2d_component-\u003Ecollision_layer"
+                "text": "ke_kinematic_body2d-\u003Ecollision_layer"
               },
               {
                 "kind": "List",
@@ -2599,11 +2599,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_kinematic_body2d_component, collision_mask"
+                "text": "ke_kinematic_body2d, collision_mask"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_kinematic_body2d_component-\u003Ecollision_mask"
+                "text": "ke_kinematic_body2d-\u003Ecollision_mask"
               },
               {
                 "kind": "List",
@@ -2649,11 +2649,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_kinematic_body2d_component, linear_velocity"
+                "text": "ke_kinematic_body2d, linear_velocity"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_kinematic_body2d_component-\u003Elinear_velocity"
+                "text": "ke_kinematic_body2d-\u003Elinear_velocity"
               },
               {
                 "kind": "List",
@@ -2699,11 +2699,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_kinematic_body2d_component, angular_velocity"
+                "text": "ke_kinematic_body2d, angular_velocity"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_kinematic_body2d_component-\u003Eangular_velocity"
+                "text": "ke_kinematic_body2d-\u003Eangular_velocity"
               },
               {
                 "kind": "List",
@@ -2739,7 +2739,7 @@
       }
     },
     {
-      "name": "ke_static_body2d_component_desc",
+      "name": "ke_static_body2d_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -2752,25 +2752,25 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_static_body2d_component"
+            "text": "ke_static_body2d"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_static_body2d_component"
+            "text": "ke_static_body2d"
           },
           {
             "kind": "Name",
-            "text": "ke_static_body2d_component_fields"
+            "text": "ke_static_body2d_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_static_body2d_component_fields"
+            "text": "ke_static_body2d_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_rigidbody2d_component_desc",
+      "name": "ke_rigidbody2d_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -2783,25 +2783,25 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_rigidbody2d_component"
+            "text": "ke_rigidbody2d"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_rigidbody2d_component"
+            "text": "ke_rigidbody2d"
           },
           {
             "kind": "Name",
-            "text": "ke_rigidbody2d_component_fields"
+            "text": "ke_rigidbody2d_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_rigidbody2d_component_fields"
+            "text": "ke_rigidbody2d_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_kinematic_body2d_component_desc",
+      "name": "ke_kinematic_body2d_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -2814,19 +2814,19 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_kinematic_body2d_component"
+            "text": "ke_kinematic_body2d"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_kinematic_body2d_component"
+            "text": "ke_kinematic_body2d"
           },
           {
             "kind": "Name",
-            "text": "ke_kinematic_body2d_component_fields"
+            "text": "ke_kinematic_body2d_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_kinematic_body2d_component_fields"
+            "text": "ke_kinematic_body2d_fields"
           }
         ]
       }

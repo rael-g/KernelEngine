@@ -45,11 +45,11 @@ fn hierarchyOf(s: *State, e: abi_ecs.c.ke_entity) ?*const abi_framework_componen
     return @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, e, s.hierarchy_cid)));
 }
 
-fn transformOf(s: *State, e: abi_ecs.c.ke_entity) ?*const abi_spatial.c.ke_transform_component {
+fn transformOf(s: *State, e: abi_ecs.c.ke_entity) ?*const abi_spatial.c.ke_node3d {
     return @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, e, s.transform_cid)));
 }
 
-fn transform2dOf(s: *State, e: abi_ecs.c.ke_entity) ?*const abi_spatial.c.ke_transform2d_component {
+fn transform2dOf(s: *State, e: abi_ecs.c.ke_entity) ?*const abi_spatial.c.ke_node2d {
     return @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, e, s.transform2d_cid)));
 }
 
@@ -160,8 +160,8 @@ export fn ke_scene_hierarchy_create(
 }
 
 fn create(ecs: *abi_ecs.c.ke_ecs, post_update: *abi_schedule.c.ke_schedule, post_update_set: abi_schedule.c.ke_schedule_set_id) R.Error!abi_part.c.ke_owner {
-    const transform_cid = try scene_tree.registerComponent(ecs, &abi_spatial_contract.c.ke_transform_component_desc);
-    const transform2d_cid = try scene_tree.registerComponent(ecs, &abi_spatial_contract.c.ke_transform2d_component_desc);
+    const transform_cid = try scene_tree.registerComponent(ecs, &abi_spatial_contract.c.ke_node3d_desc);
+    const transform2d_cid = try scene_tree.registerComponent(ecs, &abi_spatial_contract.c.ke_node2d_desc);
     const world_transform_cid = try scene_tree.registerComponent(ecs, &abi_spatial_contract.c.ke_world_transform_component_desc);
     const hierarchy_cid = try scene_tree.registerComponent(ecs, &abi_framework_components.c.ke_hierarchy_component_desc);
 

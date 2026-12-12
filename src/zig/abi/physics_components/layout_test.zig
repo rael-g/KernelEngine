@@ -23,9 +23,9 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_static_body2d_component, translated("ke_static_body2d_component"));
-    try expectSameLayout(abi.c.ke_rigidbody2d_component, translated("ke_rigidbody2d_component"));
-    try expectSameLayout(abi.c.ke_kinematic_body2d_component, translated("ke_kinematic_body2d_component"));
+    try expectSameLayout(abi.c.ke_static_body2d, translated("ke_static_body2d"));
+    try expectSameLayout(abi.c.ke_rigidbody2d, translated("ke_rigidbody2d"));
+    try expectSameLayout(abi.c.ke_kinematic_body2d, translated("ke_kinematic_body2d"));
     try expectSameLayout(abi.c.ke_collision2d, translated("ke_collision2d"));
     try expectSameLayout(abi.c.ke_body2d_runtime_component, translated("ke_body2d_runtime_component"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
@@ -57,28 +57,28 @@ extern const layout_values: [31]c_ulonglong;
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_static_body2d_component),
-        @offsetOf(abi.c.ke_static_body2d_component, "shapes"),
-        @offsetOf(abi.c.ke_static_body2d_component, "collision_layer"),
-        @offsetOf(abi.c.ke_static_body2d_component, "collision_mask"),
-        @sizeOf(abi.c.ke_rigidbody2d_component),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "shapes"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "collision_layer"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "collision_mask"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "linear_velocity"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "angular_velocity"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "impulse"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "gravity_scale"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "linear_damping"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "angular_damping"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "freeze_rotation"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "collision_detection"),
-        @sizeOf(abi.c.ke_kinematic_body2d_component),
-        @offsetOf(abi.c.ke_kinematic_body2d_component, "shapes"),
-        @offsetOf(abi.c.ke_kinematic_body2d_component, "collision_layer"),
-        @offsetOf(abi.c.ke_kinematic_body2d_component, "collision_mask"),
-        @offsetOf(abi.c.ke_kinematic_body2d_component, "linear_velocity"),
-        @offsetOf(abi.c.ke_kinematic_body2d_component, "angular_velocity"),
+        @sizeOf(abi.c.ke_static_body2d),
+        @offsetOf(abi.c.ke_static_body2d, "shapes"),
+        @offsetOf(abi.c.ke_static_body2d, "collision_layer"),
+        @offsetOf(abi.c.ke_static_body2d, "collision_mask"),
+        @sizeOf(abi.c.ke_rigidbody2d),
+        @offsetOf(abi.c.ke_rigidbody2d, "shapes"),
+        @offsetOf(abi.c.ke_rigidbody2d, "collision_layer"),
+        @offsetOf(abi.c.ke_rigidbody2d, "collision_mask"),
+        @offsetOf(abi.c.ke_rigidbody2d, "linear_velocity"),
+        @offsetOf(abi.c.ke_rigidbody2d, "angular_velocity"),
+        @offsetOf(abi.c.ke_rigidbody2d, "impulse"),
+        @offsetOf(abi.c.ke_rigidbody2d, "gravity_scale"),
+        @offsetOf(abi.c.ke_rigidbody2d, "linear_damping"),
+        @offsetOf(abi.c.ke_rigidbody2d, "angular_damping"),
+        @offsetOf(abi.c.ke_rigidbody2d, "freeze_rotation"),
+        @offsetOf(abi.c.ke_rigidbody2d, "collision_detection"),
+        @sizeOf(abi.c.ke_kinematic_body2d),
+        @offsetOf(abi.c.ke_kinematic_body2d, "shapes"),
+        @offsetOf(abi.c.ke_kinematic_body2d, "collision_layer"),
+        @offsetOf(abi.c.ke_kinematic_body2d, "collision_mask"),
+        @offsetOf(abi.c.ke_kinematic_body2d, "linear_velocity"),
+        @offsetOf(abi.c.ke_kinematic_body2d, "angular_velocity"),
         @sizeOf(abi.c.ke_collision2d),
         @offsetOf(abi.c.ke_collision2d, "other"),
         @offsetOf(abi.c.ke_collision2d, "normal"),

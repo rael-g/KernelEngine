@@ -15,26 +15,26 @@ namespace KernelEngine.Audio;
 /// <summary>The constants the AudioComponents header defines.</summary>
 public static class AudioComponents
 {
-    /// <summary>The entries of <c>ke_sound_component_fields</c>.</summary>
-    public static ComponentField[] SoundComponentFields => [
-        new() { Name = "path", Type = VariantType.String, Offset = (uint)OffsetOf(static (ref SoundComponent at) => ref at.PathBytes), Size = (uint)SizeOf(static (ref SoundComponent at) => ref at.PathBytes), DefaultValue = VariantValue0() },
-        new() { Name = "volume", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref SoundComponent at) => ref at.Volume), Size = (uint)SizeOf(static (ref SoundComponent at) => ref at.Volume), DefaultValue = VariantValue1() },
-        new() { Name = "pitch", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref SoundComponent at) => ref at.Pitch), Size = (uint)SizeOf(static (ref SoundComponent at) => ref at.Pitch), DefaultValue = VariantValue2() },
-        new() { Name = "loop", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref SoundComponent at) => ref at.Loop), Size = (uint)SizeOf(static (ref SoundComponent at) => ref at.Loop), DefaultValue = VariantValue3() },
-        new() { Name = "playing", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref SoundComponent at) => ref at.Playing), Size = (uint)SizeOf(static (ref SoundComponent at) => ref at.Playing), DefaultValue = VariantValue4() },
-        new() { Name = "release", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref SoundComponent at) => ref at.Release), Size = (uint)SizeOf(static (ref SoundComponent at) => ref at.Release), DefaultValue = VariantValue5() },
+    /// <summary>The entries of <c>ke_sound_fields</c>.</summary>
+    public static ComponentField[] SoundFields => [
+        new() { Name = "path", Type = VariantType.Name, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Path), Size = (uint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<char *>(), DefaultValue = VariantValue0() },
+        new() { Name = "volume", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Volume), Size = (uint)SizeOf(static (ref Sound at) => ref at.Volume), DefaultValue = VariantValue1() },
+        new() { Name = "pitch", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Pitch), Size = (uint)SizeOf(static (ref Sound at) => ref at.Pitch), DefaultValue = VariantValue2() },
+        new() { Name = "loop", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Loop), Size = (uint)SizeOf(static (ref Sound at) => ref at.Loop), DefaultValue = VariantValue3() },
+        new() { Name = "playing", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Playing), Size = (uint)SizeOf(static (ref Sound at) => ref at.Playing), DefaultValue = VariantValue4() },
+        new() { Name = "release", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Release), Size = (uint)SizeOf(static (ref Sound at) => ref at.Release), DefaultValue = VariantValue5() },
     ];
 
-    /// <summary>The value of <c>ke_sound_component_desc</c>.</summary>
-    public static ComponentDesc SoundComponentDesc
+    /// <summary>The value of <c>ke_sound_desc</c>.</summary>
+    public static ComponentDesc SoundDesc
     {
         get
         {
             var value = new ComponentDesc();
             value.Name = "sound";
-            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<SoundComponent>();
-            value.Alignment = (nuint)AlignOf<SoundComponent>();
-            value.Fields = SoundComponentFields;
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Sound>();
+            value.Alignment = (nuint)AlignOf<Sound>();
+            value.Fields = SoundFields;
             return value;
         }
     }

@@ -398,7 +398,7 @@
       "external": true
     },
     {
-      "name": "ke_transform_component",
+      "name": "ke_node3d",
       "doc": "An entity\u0027s authored 3D pose.",
       "tags": [
         "table",
@@ -432,7 +432,7 @@
       "external": true
     },
     {
-      "name": "ke_transform2d_component",
+      "name": "ke_node2d",
       "doc": "An entity\u0027s authored 2D pose, read and written as one unit.",
       "tags": [
         "table",
@@ -485,432 +485,6 @@
         }
       ],
       "external": true
-    },
-    {
-      "name": "ke_camera_component",
-      "doc": "Scene node that drives the per-frame view/projection. The first entity with a Camera in the ECS becomes the active camera.",
-      "tags": [
-        "table",
-        "node:Camera",
-        "base:Node3D",
-        "value"
-      ],
-      "fields": [
-        {
-          "name": "fov",
-          "type": "float",
-          "tags": [
-            "default:60"
-          ],
-          "doc": null
-        },
-        {
-          "name": "near_plane",
-          "type": "float",
-          "tags": [
-            "default:0.1"
-          ],
-          "doc": null
-        },
-        {
-          "name": "far_plane",
-          "type": "float",
-          "tags": [
-            "default:1000"
-          ],
-          "doc": null
-        },
-        {
-          "name": "orthographic_size",
-          "type": "float",
-          "tags": [
-            "default:5"
-          ],
-          "doc": null
-        },
-        {
-          "name": "orthographic",
-          "type": "uint8_t",
-          "tags": [
-            "bool"
-          ],
-          "doc": null
-        },
-        {
-          "name": "cull_mask",
-          "type": "uint32_t",
-          "tags": [
-            "default:4294967295"
-          ],
-          "doc": "Which of the 32 view layers this camera draws. A renderable is skipped unless one of its own layer bits is set here."
-        }
-      ]
-    },
-    {
-      "name": "ke_directional_light_component",
-      "doc": "Directional light node. Its properties give the light\u0027s direction, color, intensity and ambient term.",
-      "tags": [
-        "table",
-        "node:DirectionalLight",
-        "base:Node3D",
-        "value"
-      ],
-      "fields": [
-        {
-          "name": "direction",
-          "type": "ke_vec3",
-          "tags": [
-            "default:0.2 1 0.5"
-          ],
-          "doc": null
-        },
-        {
-          "name": "color",
-          "type": "ke_vec3",
-          "tags": [
-            "default:1 1 1"
-          ],
-          "doc": "Linear RGB."
-        },
-        {
-          "name": "intensity",
-          "type": "float",
-          "tags": [
-            "default:1"
-          ],
-          "doc": null
-        },
-        {
-          "name": "ambient",
-          "type": "ke_vec3",
-          "tags": [
-            "default:0.2 0.2 0.2"
-          ],
-          "doc": null
-        }
-      ]
-    },
-    {
-      "name": "ke_point_light_component",
-      "doc": "Point light node \u2014 emits light in all directions from this entity\u0027s world position.",
-      "tags": [
-        "table",
-        "node:PointLight",
-        "base:Node3D"
-      ],
-      "fields": [
-        {
-          "name": "color",
-          "type": "ke_vec3",
-          "tags": [
-            "default:1 1 1"
-          ],
-          "doc": "Linear RGB."
-        },
-        {
-          "name": "intensity",
-          "type": "float",
-          "tags": [
-            "default:1"
-          ],
-          "doc": null
-        },
-        {
-          "name": "radius",
-          "type": "float",
-          "tags": [
-            "default:10"
-          ],
-          "doc": null
-        }
-      ]
-    },
-    {
-      "name": "ke_spot_light_component",
-      "doc": "Spot light node \u2014 emits a cone of light from this entity\u0027s world position.",
-      "tags": [
-        "table",
-        "node:SpotLight",
-        "base:Node3D"
-      ],
-      "fields": [
-        {
-          "name": "direction",
-          "type": "ke_vec3",
-          "tags": [
-            "default:0 -1 0"
-          ],
-          "doc": null
-        },
-        {
-          "name": "color",
-          "type": "ke_vec3",
-          "tags": [
-            "default:1 1 1"
-          ],
-          "doc": "Linear RGB."
-        },
-        {
-          "name": "intensity",
-          "type": "float",
-          "tags": [
-            "default:1"
-          ],
-          "doc": null
-        },
-        {
-          "name": "range",
-          "type": "float",
-          "tags": [
-            "default:20"
-          ],
-          "doc": null
-        },
-        {
-          "name": "inner_angle",
-          "type": "float",
-          "tags": [
-            "default:25"
-          ],
-          "doc": null
-        },
-        {
-          "name": "outer_angle",
-          "type": "float",
-          "tags": [
-            "default:35"
-          ],
-          "doc": null
-        }
-      ]
-    },
-    {
-      "name": "ke_ambient_light_component",
-      "doc": "Scene-wide ambient light node. First entity with this component wins.",
-      "tags": [
-        "table",
-        "node:AmbientLight",
-        "base:Node3D"
-      ],
-      "fields": [
-        {
-          "name": "color",
-          "type": "ke_vec3",
-          "tags": [
-            "default:0.05 0.05 0.05"
-          ],
-          "doc": null
-        }
-      ]
-    },
-    {
-      "name": "ke_skybox_component",
-      "doc": "Environment cubemap driving both the skybox and image-based lighting. Only the first entity carrying one wins per frame.",
-      "tags": [
-        "node:Skybox",
-        "base:Node3D"
-      ],
-      "fields": [
-        {
-          "name": "cubemap",
-          "type": "ke_texture_handle",
-          "tags": [
-            "name:cubemap_handle"
-          ],
-          "doc": null
-        }
-      ]
-    },
-    {
-      "name": "ke_mesh_component",
-      "doc": "Renders a mesh with a material. \u0060mesh\u0060 and \u0060material\u0060 double as output: the engine fills them, at KE_PHASE_UPDATE, whenever \u0060primitive\u0060 names a known shape and/or the surface fields below have not already resolved to a valid handle. A caller holding real handles writes them and leaves \u0060primitive\u0060 empty; the engine only acts where a handle is still invalid.",
-      "tags": [
-        "table",
-        "node:MeshRenderer",
-        "base:Node3D",
-        "value"
-      ],
-      "fields": [
-        {
-          "name": "mesh",
-          "type": "ke_mesh_handle",
-          "tags": [
-            "name:mesh_handle"
-          ],
-          "doc": null
-        },
-        {
-          "name": "material",
-          "type": "ke_material_handle",
-          "tags": [
-            "name:material_handle"
-          ],
-          "doc": null
-        },
-        {
-          "name": "primitive",
-          "type": "char[32]",
-          "tags": [
-            "name:mesh"
-          ],
-          "doc": "Resolved into \u0060mesh\u0060 by the engine; a node authoring \u0060mesh\u0060 directly would have the value overwritten."
-        },
-        {
-          "name": "base_color",
-          "type": "ke_vec4",
-          "tags": [
-            "default:1 1 1 1",
-            "name:color"
-          ],
-          "doc": null
-        },
-        {
-          "name": "roughness",
-          "type": "float",
-          "tags": [
-            "default:1"
-          ],
-          "doc": null
-        },
-        {
-          "name": "alpha_mode",
-          "type": "ke_alpha_mode",
-          "tags": [
-            "default:KE_ALPHA_MODE_OPAQUE"
-          ],
-          "doc": null
-        },
-        {
-          "name": "alpha_cutoff",
-          "type": "float",
-          "tags": [
-            "default:0.5"
-          ],
-          "doc": null
-        },
-        {
-          "name": "ior",
-          "type": "float",
-          "tags": [
-            "default:1.5"
-          ],
-          "doc": null
-        },
-        {
-          "name": "distortion_strength",
-          "type": "float",
-          "tags": [
-            "default:0.05"
-          ],
-          "doc": null
-        },
-        {
-          "name": "layers",
-          "type": "uint32_t",
-          "tags": [
-            "default:1"
-          ],
-          "doc": "Which of the 32 view layers this renderable occupies. A camera draws it only when its cull_mask names one of these bits."
-        }
-      ]
-    },
-    {
-      "name": "ke_sprite2d_component",
-      "doc": "A textured quad in the plane, resolved into geometry and a material by the engine.",
-      "tags": [
-        "table",
-        "node:Sprite2D",
-        "base:Node2D"
-      ],
-      "fields": [
-        {
-          "name": "texture",
-          "type": "char[128]",
-          "tags": [],
-          "doc": "Image to sample. Empty draws the plain tinted quad."
-        },
-        {
-          "name": "region",
-          "type": "ke_vec4",
-          "tags": [
-            "default:0 0 1 1"
-          ],
-          "doc": "Rectangle of the image to draw, normalized: x, y, width, height."
-        },
-        {
-          "name": "size",
-          "type": "ke_vec2",
-          "tags": [
-            "default:1 1"
-          ],
-          "doc": "Size in world units, multiplying the node\u0027s scale."
-        },
-        {
-          "name": "pivot",
-          "type": "ke_vec2",
-          "tags": [
-            "default:0.5 0.5"
-          ],
-          "doc": "Point of the quad the node\u0027s origin sits on, normalized; 0,0 is the bottom-left corner."
-        },
-        {
-          "name": "flip_h",
-          "type": "uint8_t",
-          "tags": [
-            "bool"
-          ],
-          "doc": null
-        },
-        {
-          "name": "flip_v",
-          "type": "uint8_t",
-          "tags": [
-            "bool"
-          ],
-          "doc": null
-        },
-        {
-          "name": "color",
-          "type": "ke_vec4",
-          "tags": [
-            "default:1 1 1 1"
-          ],
-          "doc": "Multiplies the sampled image. Linear RGBA."
-        },
-        {
-          "name": "alpha_mode",
-          "type": "ke_alpha_mode",
-          "tags": [
-            "default:KE_ALPHA_MODE_OPAQUE"
-          ],
-          "doc": null
-        },
-        {
-          "name": "alpha_cutoff",
-          "type": "float",
-          "tags": [
-            "default:0.5"
-          ],
-          "doc": null
-        },
-        {
-          "name": "texture_handle",
-          "type": "ke_texture_handle",
-          "tags": [
-            "internal"
-          ],
-          "doc": "The image resolved from \u0060texture\u0060."
-        },
-        {
-          "name": "attached",
-          "type": "uint8_t",
-          "tags": [
-            "internal",
-            "bool"
-          ],
-          "doc": "Whether the quad this sprite draws through has been attached."
-        }
-      ]
     },
     {
       "name": "ke_variant",
@@ -1047,6 +621,432 @@
         }
       ],
       "external": true
+    },
+    {
+      "name": "ke_camera",
+      "doc": "Scene node that drives the per-frame view/projection. The first entity with a Camera in the ECS becomes the active camera.",
+      "tags": [
+        "table",
+        "node:Camera",
+        "base:Node3D",
+        "value"
+      ],
+      "fields": [
+        {
+          "name": "fov",
+          "type": "float",
+          "tags": [
+            "default:60"
+          ],
+          "doc": null
+        },
+        {
+          "name": "near_plane",
+          "type": "float",
+          "tags": [
+            "default:0.1"
+          ],
+          "doc": null
+        },
+        {
+          "name": "far_plane",
+          "type": "float",
+          "tags": [
+            "default:1000"
+          ],
+          "doc": null
+        },
+        {
+          "name": "orthographic_size",
+          "type": "float",
+          "tags": [
+            "default:5"
+          ],
+          "doc": null
+        },
+        {
+          "name": "orthographic",
+          "type": "uint8_t",
+          "tags": [
+            "bool"
+          ],
+          "doc": null
+        },
+        {
+          "name": "cull_mask",
+          "type": "uint32_t",
+          "tags": [
+            "default:4294967295"
+          ],
+          "doc": "Which of the 32 view layers this camera draws. A renderable is skipped unless one of its own layer bits is set here."
+        }
+      ]
+    },
+    {
+      "name": "ke_directional_light",
+      "doc": "Directional light node. Its properties give the light\u0027s direction, color, intensity and ambient term.",
+      "tags": [
+        "table",
+        "node:DirectionalLight",
+        "base:Node3D",
+        "value"
+      ],
+      "fields": [
+        {
+          "name": "direction",
+          "type": "ke_vec3",
+          "tags": [
+            "default:0.2 1 0.5"
+          ],
+          "doc": null
+        },
+        {
+          "name": "color",
+          "type": "ke_vec3",
+          "tags": [
+            "default:1 1 1"
+          ],
+          "doc": "Linear RGB."
+        },
+        {
+          "name": "intensity",
+          "type": "float",
+          "tags": [
+            "default:1"
+          ],
+          "doc": null
+        },
+        {
+          "name": "ambient",
+          "type": "ke_vec3",
+          "tags": [
+            "default:0.2 0.2 0.2"
+          ],
+          "doc": null
+        }
+      ]
+    },
+    {
+      "name": "ke_point_light",
+      "doc": "Point light node \u2014 emits light in all directions from this entity\u0027s world position.",
+      "tags": [
+        "table",
+        "node:PointLight",
+        "base:Node3D"
+      ],
+      "fields": [
+        {
+          "name": "color",
+          "type": "ke_vec3",
+          "tags": [
+            "default:1 1 1"
+          ],
+          "doc": "Linear RGB."
+        },
+        {
+          "name": "intensity",
+          "type": "float",
+          "tags": [
+            "default:1"
+          ],
+          "doc": null
+        },
+        {
+          "name": "radius",
+          "type": "float",
+          "tags": [
+            "default:10"
+          ],
+          "doc": null
+        }
+      ]
+    },
+    {
+      "name": "ke_spot_light",
+      "doc": "Spot light node \u2014 emits a cone of light from this entity\u0027s world position.",
+      "tags": [
+        "table",
+        "node:SpotLight",
+        "base:Node3D"
+      ],
+      "fields": [
+        {
+          "name": "direction",
+          "type": "ke_vec3",
+          "tags": [
+            "default:0 -1 0"
+          ],
+          "doc": null
+        },
+        {
+          "name": "color",
+          "type": "ke_vec3",
+          "tags": [
+            "default:1 1 1"
+          ],
+          "doc": "Linear RGB."
+        },
+        {
+          "name": "intensity",
+          "type": "float",
+          "tags": [
+            "default:1"
+          ],
+          "doc": null
+        },
+        {
+          "name": "range",
+          "type": "float",
+          "tags": [
+            "default:20"
+          ],
+          "doc": null
+        },
+        {
+          "name": "inner_angle",
+          "type": "float",
+          "tags": [
+            "default:25"
+          ],
+          "doc": null
+        },
+        {
+          "name": "outer_angle",
+          "type": "float",
+          "tags": [
+            "default:35"
+          ],
+          "doc": null
+        }
+      ]
+    },
+    {
+      "name": "ke_ambient_light",
+      "doc": "Scene-wide ambient light node. First entity with this component wins.",
+      "tags": [
+        "table",
+        "node:AmbientLight",
+        "base:Node3D"
+      ],
+      "fields": [
+        {
+          "name": "color",
+          "type": "ke_vec3",
+          "tags": [
+            "default:0.05 0.05 0.05"
+          ],
+          "doc": null
+        }
+      ]
+    },
+    {
+      "name": "ke_skybox",
+      "doc": "Environment cubemap driving both the skybox and image-based lighting. Only the first entity carrying one wins per frame.",
+      "tags": [
+        "node:Skybox",
+        "base:Node3D"
+      ],
+      "fields": [
+        {
+          "name": "cubemap",
+          "type": "ke_texture_handle",
+          "tags": [
+            "name:cubemap_handle"
+          ],
+          "doc": null
+        }
+      ]
+    },
+    {
+      "name": "ke_mesh",
+      "doc": "Renders a mesh with a material. \u0060mesh\u0060 and \u0060material\u0060 double as output: the engine fills them, at KE_PHASE_UPDATE, whenever \u0060primitive\u0060 names a known shape and/or the surface fields below have not already resolved to a valid handle. A caller holding real handles writes them and leaves \u0060primitive\u0060 empty; the engine only acts where a handle is still invalid.",
+      "tags": [
+        "table",
+        "node:MeshRenderer",
+        "base:Node3D",
+        "value"
+      ],
+      "fields": [
+        {
+          "name": "mesh",
+          "type": "ke_mesh_handle",
+          "tags": [
+            "name:mesh_handle"
+          ],
+          "doc": null
+        },
+        {
+          "name": "material",
+          "type": "ke_material_handle",
+          "tags": [
+            "name:material_handle"
+          ],
+          "doc": null
+        },
+        {
+          "name": "primitive",
+          "type": "ke_name",
+          "tags": [
+            "name:mesh"
+          ],
+          "doc": "Resolved into \u0060mesh\u0060 by the engine; a node authoring \u0060mesh\u0060 directly would have the value overwritten."
+        },
+        {
+          "name": "base_color",
+          "type": "ke_vec4",
+          "tags": [
+            "default:1 1 1 1",
+            "name:color"
+          ],
+          "doc": null
+        },
+        {
+          "name": "roughness",
+          "type": "float",
+          "tags": [
+            "default:1"
+          ],
+          "doc": null
+        },
+        {
+          "name": "alpha_mode",
+          "type": "ke_alpha_mode",
+          "tags": [
+            "default:KE_ALPHA_MODE_OPAQUE"
+          ],
+          "doc": null
+        },
+        {
+          "name": "alpha_cutoff",
+          "type": "float",
+          "tags": [
+            "default:0.5"
+          ],
+          "doc": null
+        },
+        {
+          "name": "ior",
+          "type": "float",
+          "tags": [
+            "default:1.5"
+          ],
+          "doc": null
+        },
+        {
+          "name": "distortion_strength",
+          "type": "float",
+          "tags": [
+            "default:0.05"
+          ],
+          "doc": null
+        },
+        {
+          "name": "layers",
+          "type": "uint32_t",
+          "tags": [
+            "default:1"
+          ],
+          "doc": "Which of the 32 view layers this renderable occupies. A camera draws it only when its cull_mask names one of these bits."
+        }
+      ]
+    },
+    {
+      "name": "ke_sprite2d",
+      "doc": "A textured quad in the plane, resolved into geometry and a material by the engine.",
+      "tags": [
+        "table",
+        "node:Sprite2D",
+        "base:Node2D"
+      ],
+      "fields": [
+        {
+          "name": "texture",
+          "type": "ke_name",
+          "tags": [],
+          "doc": "Image to sample. Empty draws the plain tinted quad."
+        },
+        {
+          "name": "region",
+          "type": "ke_vec4",
+          "tags": [
+            "default:0 0 1 1"
+          ],
+          "doc": "Rectangle of the image to draw, normalized: x, y, width, height."
+        },
+        {
+          "name": "size",
+          "type": "ke_vec2",
+          "tags": [
+            "default:1 1"
+          ],
+          "doc": "Size in world units, multiplying the node\u0027s scale."
+        },
+        {
+          "name": "pivot",
+          "type": "ke_vec2",
+          "tags": [
+            "default:0.5 0.5"
+          ],
+          "doc": "Point of the quad the node\u0027s origin sits on, normalized; 0,0 is the bottom-left corner."
+        },
+        {
+          "name": "flip_h",
+          "type": "uint8_t",
+          "tags": [
+            "bool"
+          ],
+          "doc": null
+        },
+        {
+          "name": "flip_v",
+          "type": "uint8_t",
+          "tags": [
+            "bool"
+          ],
+          "doc": null
+        },
+        {
+          "name": "color",
+          "type": "ke_vec4",
+          "tags": [
+            "default:1 1 1 1"
+          ],
+          "doc": "Multiplies the sampled image. Linear RGBA."
+        },
+        {
+          "name": "alpha_mode",
+          "type": "ke_alpha_mode",
+          "tags": [
+            "default:KE_ALPHA_MODE_OPAQUE"
+          ],
+          "doc": null
+        },
+        {
+          "name": "alpha_cutoff",
+          "type": "float",
+          "tags": [
+            "default:0.5"
+          ],
+          "doc": null
+        },
+        {
+          "name": "texture_handle",
+          "type": "ke_texture_handle",
+          "tags": [
+            "internal"
+          ],
+          "doc": "The image resolved from \u0060texture\u0060."
+        },
+        {
+          "name": "attached",
+          "type": "uint8_t",
+          "tags": [
+            "internal",
+            "bool"
+          ],
+          "doc": "Whether the quad this sprite draws through has been attached."
+        }
+      ]
     },
     {
       "name": "ke_component_field",
@@ -1212,7 +1212,7 @@
   },
   "data": [
     {
-      "name": "ke_camera_component_fields",
+      "name": "ke_camera_fields",
       "type": "ke_component_field[6]",
       "readonly": true,
       "value": {
@@ -1233,11 +1233,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_camera_component, fov"
+                "text": "ke_camera, fov"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_camera_component-\u003Efov"
+                "text": "ke_camera-\u003Efov"
               },
               {
                 "kind": "List",
@@ -1283,11 +1283,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_camera_component, near_plane"
+                "text": "ke_camera, near_plane"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_camera_component-\u003Enear_plane"
+                "text": "ke_camera-\u003Enear_plane"
               },
               {
                 "kind": "List",
@@ -1333,11 +1333,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_camera_component, far_plane"
+                "text": "ke_camera, far_plane"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_camera_component-\u003Efar_plane"
+                "text": "ke_camera-\u003Efar_plane"
               },
               {
                 "kind": "List",
@@ -1383,11 +1383,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_camera_component, orthographic_size"
+                "text": "ke_camera, orthographic_size"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_camera_component-\u003Eorthographic_size"
+                "text": "ke_camera-\u003Eorthographic_size"
               },
               {
                 "kind": "List",
@@ -1433,11 +1433,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_camera_component, orthographic"
+                "text": "ke_camera, orthographic"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_camera_component-\u003Eorthographic"
+                "text": "ke_camera-\u003Eorthographic"
               },
               {
                 "kind": "List",
@@ -1483,11 +1483,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_camera_component, cull_mask"
+                "text": "ke_camera, cull_mask"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_camera_component-\u003Ecull_mask"
+                "text": "ke_camera-\u003Ecull_mask"
               },
               {
                 "kind": "List",
@@ -1523,7 +1523,7 @@
       }
     },
     {
-      "name": "ke_directional_light_component_fields",
+      "name": "ke_directional_light_fields",
       "type": "ke_component_field[4]",
       "readonly": true,
       "value": {
@@ -1544,11 +1544,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_directional_light_component, direction"
+                "text": "ke_directional_light, direction"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_directional_light_component-\u003Edirection"
+                "text": "ke_directional_light-\u003Edirection"
               },
               {
                 "kind": "List",
@@ -1608,11 +1608,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_directional_light_component, color"
+                "text": "ke_directional_light, color"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_directional_light_component-\u003Ecolor"
+                "text": "ke_directional_light-\u003Ecolor"
               },
               {
                 "kind": "List",
@@ -1672,11 +1672,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_directional_light_component, intensity"
+                "text": "ke_directional_light, intensity"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_directional_light_component-\u003Eintensity"
+                "text": "ke_directional_light-\u003Eintensity"
               },
               {
                 "kind": "List",
@@ -1722,11 +1722,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_directional_light_component, ambient"
+                "text": "ke_directional_light, ambient"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_directional_light_component-\u003Eambient"
+                "text": "ke_directional_light-\u003Eambient"
               },
               {
                 "kind": "List",
@@ -1776,7 +1776,7 @@
       }
     },
     {
-      "name": "ke_point_light_component_fields",
+      "name": "ke_point_light_fields",
       "type": "ke_component_field[3]",
       "readonly": true,
       "value": {
@@ -1797,11 +1797,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_point_light_component, color"
+                "text": "ke_point_light, color"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_point_light_component-\u003Ecolor"
+                "text": "ke_point_light-\u003Ecolor"
               },
               {
                 "kind": "List",
@@ -1861,11 +1861,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_point_light_component, intensity"
+                "text": "ke_point_light, intensity"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_point_light_component-\u003Eintensity"
+                "text": "ke_point_light-\u003Eintensity"
               },
               {
                 "kind": "List",
@@ -1911,11 +1911,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_point_light_component, radius"
+                "text": "ke_point_light, radius"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_point_light_component-\u003Eradius"
+                "text": "ke_point_light-\u003Eradius"
               },
               {
                 "kind": "List",
@@ -1951,7 +1951,7 @@
       }
     },
     {
-      "name": "ke_spot_light_component_fields",
+      "name": "ke_spot_light_fields",
       "type": "ke_component_field[6]",
       "readonly": true,
       "value": {
@@ -1972,11 +1972,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_spot_light_component, direction"
+                "text": "ke_spot_light, direction"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_spot_light_component-\u003Edirection"
+                "text": "ke_spot_light-\u003Edirection"
               },
               {
                 "kind": "List",
@@ -2036,11 +2036,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_spot_light_component, color"
+                "text": "ke_spot_light, color"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_spot_light_component-\u003Ecolor"
+                "text": "ke_spot_light-\u003Ecolor"
               },
               {
                 "kind": "List",
@@ -2100,11 +2100,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_spot_light_component, intensity"
+                "text": "ke_spot_light, intensity"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_spot_light_component-\u003Eintensity"
+                "text": "ke_spot_light-\u003Eintensity"
               },
               {
                 "kind": "List",
@@ -2150,11 +2150,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_spot_light_component, range"
+                "text": "ke_spot_light, range"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_spot_light_component-\u003Erange"
+                "text": "ke_spot_light-\u003Erange"
               },
               {
                 "kind": "List",
@@ -2200,11 +2200,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_spot_light_component, inner_angle"
+                "text": "ke_spot_light, inner_angle"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_spot_light_component-\u003Einner_angle"
+                "text": "ke_spot_light-\u003Einner_angle"
               },
               {
                 "kind": "List",
@@ -2250,11 +2250,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_spot_light_component, outer_angle"
+                "text": "ke_spot_light, outer_angle"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_spot_light_component-\u003Eouter_angle"
+                "text": "ke_spot_light-\u003Eouter_angle"
               },
               {
                 "kind": "List",
@@ -2290,7 +2290,7 @@
       }
     },
     {
-      "name": "ke_ambient_light_component_fields",
+      "name": "ke_ambient_light_fields",
       "type": "ke_component_field[1]",
       "readonly": true,
       "value": {
@@ -2311,11 +2311,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_ambient_light_component, color"
+                "text": "ke_ambient_light, color"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_ambient_light_component-\u003Ecolor"
+                "text": "ke_ambient_light-\u003Ecolor"
               },
               {
                 "kind": "List",
@@ -2365,7 +2365,7 @@
       }
     },
     {
-      "name": "ke_mesh_component_fields",
+      "name": "ke_mesh_fields",
       "type": "ke_component_field[8]",
       "readonly": true,
       "value": {
@@ -2382,15 +2382,15 @@
               },
               {
                 "kind": "Name",
-                "text": "KE_VARIANT_STRING"
+                "text": "KE_VARIANT_NAME"
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_mesh_component, primitive"
+                "text": "ke_mesh, primitive"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_mesh_component-\u003Eprimitive"
+                "text": "ke_name"
               },
               {
                 "kind": "List",
@@ -2436,11 +2436,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_mesh_component, base_color"
+                "text": "ke_mesh, base_color"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_mesh_component-\u003Ebase_color"
+                "text": "ke_mesh-\u003Ebase_color"
               },
               {
                 "kind": "List",
@@ -2504,11 +2504,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_mesh_component, roughness"
+                "text": "ke_mesh, roughness"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_mesh_component-\u003Eroughness"
+                "text": "ke_mesh-\u003Eroughness"
               },
               {
                 "kind": "List",
@@ -2554,11 +2554,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_mesh_component, alpha_mode"
+                "text": "ke_mesh, alpha_mode"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_mesh_component-\u003Ealpha_mode"
+                "text": "ke_mesh-\u003Ealpha_mode"
               },
               {
                 "kind": "List",
@@ -2618,11 +2618,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_mesh_component, alpha_cutoff"
+                "text": "ke_mesh, alpha_cutoff"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_mesh_component-\u003Ealpha_cutoff"
+                "text": "ke_mesh-\u003Ealpha_cutoff"
               },
               {
                 "kind": "List",
@@ -2668,11 +2668,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_mesh_component, ior"
+                "text": "ke_mesh, ior"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_mesh_component-\u003Eior"
+                "text": "ke_mesh-\u003Eior"
               },
               {
                 "kind": "List",
@@ -2718,11 +2718,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_mesh_component, distortion_strength"
+                "text": "ke_mesh, distortion_strength"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_mesh_component-\u003Edistortion_strength"
+                "text": "ke_mesh-\u003Edistortion_strength"
               },
               {
                 "kind": "List",
@@ -2768,11 +2768,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_mesh_component, layers"
+                "text": "ke_mesh, layers"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_mesh_component-\u003Elayers"
+                "text": "ke_mesh-\u003Elayers"
               },
               {
                 "kind": "List",
@@ -2808,7 +2808,7 @@
       }
     },
     {
-      "name": "ke_sprite2d_component_fields",
+      "name": "ke_sprite2d_fields",
       "type": "ke_component_field[10]",
       "readonly": true,
       "value": {
@@ -2825,15 +2825,15 @@
               },
               {
                 "kind": "Name",
-                "text": "KE_VARIANT_STRING"
+                "text": "KE_VARIANT_NAME"
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sprite2d_component, texture"
+                "text": "ke_sprite2d, texture"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sprite2d_component-\u003Etexture"
+                "text": "ke_name"
               },
               {
                 "kind": "List",
@@ -2879,11 +2879,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sprite2d_component, region"
+                "text": "ke_sprite2d, region"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sprite2d_component-\u003Eregion"
+                "text": "ke_sprite2d-\u003Eregion"
               },
               {
                 "kind": "List",
@@ -2947,11 +2947,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sprite2d_component, size"
+                "text": "ke_sprite2d, size"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sprite2d_component-\u003Esize"
+                "text": "ke_sprite2d-\u003Esize"
               },
               {
                 "kind": "List",
@@ -3007,11 +3007,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sprite2d_component, pivot"
+                "text": "ke_sprite2d, pivot"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sprite2d_component-\u003Epivot"
+                "text": "ke_sprite2d-\u003Epivot"
               },
               {
                 "kind": "List",
@@ -3067,11 +3067,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sprite2d_component, flip_h"
+                "text": "ke_sprite2d, flip_h"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sprite2d_component-\u003Eflip_h"
+                "text": "ke_sprite2d-\u003Eflip_h"
               },
               {
                 "kind": "List",
@@ -3117,11 +3117,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sprite2d_component, flip_v"
+                "text": "ke_sprite2d, flip_v"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sprite2d_component-\u003Eflip_v"
+                "text": "ke_sprite2d-\u003Eflip_v"
               },
               {
                 "kind": "List",
@@ -3167,11 +3167,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sprite2d_component, color"
+                "text": "ke_sprite2d, color"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sprite2d_component-\u003Ecolor"
+                "text": "ke_sprite2d-\u003Ecolor"
               },
               {
                 "kind": "List",
@@ -3235,11 +3235,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sprite2d_component, alpha_mode"
+                "text": "ke_sprite2d, alpha_mode"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sprite2d_component-\u003Ealpha_mode"
+                "text": "ke_sprite2d-\u003Ealpha_mode"
               },
               {
                 "kind": "List",
@@ -3299,11 +3299,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sprite2d_component, alpha_cutoff"
+                "text": "ke_sprite2d, alpha_cutoff"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sprite2d_component-\u003Ealpha_cutoff"
+                "text": "ke_sprite2d-\u003Ealpha_cutoff"
               },
               {
                 "kind": "List",
@@ -3349,11 +3349,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sprite2d_component, attached"
+                "text": "ke_sprite2d, attached"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sprite2d_component-\u003Eattached"
+                "text": "ke_sprite2d-\u003Eattached"
               },
               {
                 "kind": "List",
@@ -3389,7 +3389,7 @@
       }
     },
     {
-      "name": "ke_camera_component_desc",
+      "name": "ke_camera_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -3402,25 +3402,25 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_camera_component"
+            "text": "ke_camera"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_camera_component"
+            "text": "ke_camera"
           },
           {
             "kind": "Name",
-            "text": "ke_camera_component_fields"
+            "text": "ke_camera_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_camera_component_fields"
+            "text": "ke_camera_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_directional_light_component_desc",
+      "name": "ke_directional_light_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -3433,25 +3433,25 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_directional_light_component"
+            "text": "ke_directional_light"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_directional_light_component"
+            "text": "ke_directional_light"
           },
           {
             "kind": "Name",
-            "text": "ke_directional_light_component_fields"
+            "text": "ke_directional_light_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_directional_light_component_fields"
+            "text": "ke_directional_light_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_point_light_component_desc",
+      "name": "ke_point_light_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -3464,25 +3464,25 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_point_light_component"
+            "text": "ke_point_light"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_point_light_component"
+            "text": "ke_point_light"
           },
           {
             "kind": "Name",
-            "text": "ke_point_light_component_fields"
+            "text": "ke_point_light_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_point_light_component_fields"
+            "text": "ke_point_light_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_spot_light_component_desc",
+      "name": "ke_spot_light_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -3495,25 +3495,25 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_spot_light_component"
+            "text": "ke_spot_light"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_spot_light_component"
+            "text": "ke_spot_light"
           },
           {
             "kind": "Name",
-            "text": "ke_spot_light_component_fields"
+            "text": "ke_spot_light_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_spot_light_component_fields"
+            "text": "ke_spot_light_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_ambient_light_component_desc",
+      "name": "ke_ambient_light_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -3526,25 +3526,25 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_ambient_light_component"
+            "text": "ke_ambient_light"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_ambient_light_component"
+            "text": "ke_ambient_light"
           },
           {
             "kind": "Name",
-            "text": "ke_ambient_light_component_fields"
+            "text": "ke_ambient_light_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_ambient_light_component_fields"
+            "text": "ke_ambient_light_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_mesh_component_desc",
+      "name": "ke_mesh_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -3557,25 +3557,25 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_mesh_component"
+            "text": "ke_mesh"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_mesh_component"
+            "text": "ke_mesh"
           },
           {
             "kind": "Name",
-            "text": "ke_mesh_component_fields"
+            "text": "ke_mesh_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_mesh_component_fields"
+            "text": "ke_mesh_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_sprite2d_component_desc",
+      "name": "ke_sprite2d_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -3588,25 +3588,25 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_sprite2d_component"
+            "text": "ke_sprite2d"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_sprite2d_component"
+            "text": "ke_sprite2d"
           },
           {
             "kind": "Name",
-            "text": "ke_sprite2d_component_fields"
+            "text": "ke_sprite2d_fields"
           },
           {
             "kind": "CountOf",
-            "text": "ke_sprite2d_component_fields"
+            "text": "ke_sprite2d_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_skybox_component_desc",
+      "name": "ke_skybox_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -3619,11 +3619,11 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_skybox_component"
+            "text": "ke_skybox"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_skybox_component"
+            "text": "ke_skybox"
           },
           {
             "kind": "Number",

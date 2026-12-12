@@ -10,7 +10,7 @@ consume it. How a part works inside is on the generated page of its file. Plugin
 |---|---|---|---|
 | shadow | shadow | the directional light, meshes with a world transform, `ke_view_space`, the settings of the map's shape | the map and the light buffer, published in the frame |
 | cluster | cluster | point and spot lights, the camera, `ke_view_space` | its light buffers and grid, published in the frame |
-| skybox | skybox | the `ke_skybox_component`, the frame's depth | the background, drawn into the frame's color |
+| skybox | skybox | the `ke_skybox`, the frame's depth | the background, drawn into the frame's color |
 | deferred lighting | deferred_lighting | the published gbuffer, the frame's depth, the hand-offs above, the directional and ambient lights | the frame's color |
 | forward | forward | blended meshes, the frame's color, the hand-offs above, the lights | the frame's color |
 

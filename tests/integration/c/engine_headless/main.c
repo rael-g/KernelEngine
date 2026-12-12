@@ -278,9 +278,9 @@ static ke_result physics_probe_update(ke_node_ctx *ctx, void *user_data, float d
         ke_entity free_body = find_node(ctx, root, "Free");
         ke_entity lander = find_node(ctx, root, "Lander");
         const faller *counted = ctx->part(ctx, free_body, faller_component, sizeof(faller));
-        const ke_transform2d_component *free_pose = KE_PART(ctx, free_body, parts.node2d, ke_transform2d_component);
-        const ke_rigidbody2d_component *free_motion = KE_PART(ctx, free_body, parts.rigidbody2d, ke_rigidbody2d_component);
-        const ke_transform2d_component *lander_pose = KE_PART(ctx, lander, parts.node2d, ke_transform2d_component);
+        const ke_node2d *free_pose = KE_PART(ctx, free_body, parts.node2d, ke_node2d);
+        const ke_rigidbody2d *free_motion = KE_PART(ctx, free_body, parts.rigidbody2d, ke_rigidbody2d);
+        const ke_node2d *lander_pose = KE_PART(ctx, lander, parts.node2d, ke_node2d);
         sample->steps = counted ? counted->steps : -1;
         sample->free_y = free_pose ? free_pose->position.y : NAN;
         sample->free_vy = free_motion ? free_motion->linear_velocity.y : NAN;
@@ -296,7 +296,7 @@ static void spawn_body(ke_node_types *types, ke_ecs_commands *commands, ke_entit
     check("transform2d", types->find_component(types, KE_COMPONENT_NAME_TRANSFORM2D, &transform_id));
     check(body_component, types->find_component(types, body_component, &body_id));
 
-    ke_transform2d_component pose = ke_transform2d_node_initial;
+    ke_node2d pose = ke_transform2d_node_initial;
     pose.position = position;
     const ke_node_component components[] = { { transform_id, &pose, sizeof pose }, { body_id, body, body_size } };
     ke_entity node = KE_ENTITY_INVALID;
@@ -346,16 +346,16 @@ static int run_physics(ke_assembly *a)
     check("node type", types->find_type(types, "node", &stage_type));
     ke_entity stage = KE_ENTITY_INVALID;
     check("stage", types->spawn(types, commands, stage_type, "Stage", KE_ENTITY_INVALID, NULL, 0, &stage));
-    ke_rigidbody2d_component free_body = ke_rigidbody2d_node_initial;
-    strcpy(free_body.shapes, "test.box");
+    ke_rigidbody2d free_body = ke_rigidbody2d_node_initial;
+    free_body.shapes = "test.box";
     free_body.collision_mask = 0;
     spawn_body(types, commands, stage, faller_type, "Free", (ke_vec2){ 5.0f, FREE_START_Y }, KE_COMPONENT_NAME_RIGIDBODY2D, &free_body, sizeof free_body);
-    ke_rigidbody2d_component lander_body = ke_rigidbody2d_node_initial;
-    strcpy(lander_body.shapes, "test.box");
+    ke_rigidbody2d lander_body = ke_rigidbody2d_node_initial;
+    lander_body.shapes = "test.box";
     lander_body.collision_mask = ALL_LAYERS;
     spawn_body(types, commands, stage, faller_type, "Lander", (ke_vec2){ 0.0f, 5.0f }, KE_COMPONENT_NAME_RIGIDBODY2D, &lander_body, sizeof lander_body);
-    ke_static_body2d_component floor_body = ke_static_body2d_node_initial;
-    strcpy(floor_body.shapes, "test.floor");
+    ke_static_body2d floor_body = ke_static_body2d_node_initial;
+    floor_body.shapes = "test.floor";
     floor_body.collision_mask = ALL_LAYERS;
     spawn_body(types, commands, stage, floor_type, "Floor", (ke_vec2){ 0.0f, 0.0f }, KE_COMPONENT_NAME_STATIC_BODY2D, &floor_body, sizeof floor_body);
 

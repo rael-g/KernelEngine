@@ -18,4 +18,4 @@ pub const SoundRelease = enum(c.ke_sound_release) {
     _,
 };
 
-pub const SoundComponent = c.ke_sound_component;
+pub const Sound = c.ke_sound;

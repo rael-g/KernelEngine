@@ -166,12 +166,12 @@ internal static unsafe class Pong
 
     static Ke.ke_result Play(Ke.ke_node_ctx* raw, Game* game, ulong parent, byte* path, float volume)
     {
-        Ke.ke_sound_component sound = Ke.ke_sound_node_initial;
-        CopyText(sound.path, Ke.KE_SOUND_MAX_PATH, path);
+        Ke.ke_sound sound = Ke.ke_sound_node_initial;
+        sound.path = path;
         sound.volume = volume;
         sound.playing = true;
         sound.release = Ke.ke_sound_release.KE_SOUND_RELEASE_WHEN_DONE;
-        Ke.ke_node_component given = new Ke.ke_node_component { component = game->Parts.sound, data = &sound, size = (nuint)sizeof(Ke.ke_sound_component) };
+        Ke.ke_node_component given = new Ke.ke_node_component { component = game->Parts.sound, data = &sound, size = (nuint)sizeof(Ke.ke_sound) };
         ulong node = 0;
         return raw->spawn(raw, game->SoundType, "Sound", parent, &given, 1, &node);
     }
@@ -179,8 +179,8 @@ internal static unsafe class Pong
     static void Show(Ke.ke_node_ctx* raw, Game* game, ulong parent, byte* child, byte* text)
     {
         ulong target = raw->child(raw, parent, child);
-        var label = (Ke.ke_label_component*)Part(raw, target, game->Parts.label, (nuint)sizeof(Ke.ke_label_component));
-        if (label != null) CopyText(label->text, Ke.KE_LABEL_MAX_TEXT, text);
+        var label = (Ke.ke_label*)Part(raw, target, game->Parts.label, (nuint)sizeof(Ke.ke_label));
+        if (label != null) raw->set_text(raw, &label->text, text);
     }
 
     static Ke.ke_result MatchUpdate(Ke.ke_node_ctx* raw, void* userData, float dt)
@@ -242,8 +242,8 @@ internal static unsafe class Pong
         while (ctx.Next(out cursor))
         {
             var paddle = (Paddle*)cursor.fields;
-            var body = (Ke.ke_kinematic_body2d_component*)Part(raw, cursor.self, game->Parts.kinematic_body2d, (nuint)sizeof(Ke.ke_kinematic_body2d_component));
-            var pose = (Ke.ke_transform2d_component*)Part(raw, cursor.self, game->Parts.node2d, (nuint)sizeof(Ke.ke_transform2d_component));
+            var body = (Ke.ke_kinematic_body2d*)Part(raw, cursor.self, game->Parts.kinematic_body2d, (nuint)sizeof(Ke.ke_kinematic_body2d));
+            var pose = (Ke.ke_node2d*)Part(raw, cursor.self, game->Parts.node2d, (nuint)sizeof(Ke.ke_node2d));
             float vy = ctx.Axis(in paddle->MoveAction) * paddle->Speed;
             float maxY = FieldHalfHeight - WallHalfThickness - paddle->HalfHeight;
             if (vy > 0 && pose->position.y >= maxY) vy = 0;
@@ -261,7 +261,7 @@ internal static unsafe class Pong
         while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_rigidbody2d_component*)Part(raw, cursor.self, game->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d_component));
+            var body = (Ke.ke_rigidbody2d*)Part(raw, cursor.self, game->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
             float dirX = ball->Serves % 2 == 0 ? 1.0f : -1.0f;
             ball->Serves++;
             float dirY = ((float)C.rand() / (float)C.RAND_MAX - 0.5f) * ServeSpread;
@@ -280,8 +280,8 @@ internal static unsafe class Pong
         while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_rigidbody2d_component*)Part(raw, cursor.self, game->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d_component));
-            var pose = (Ke.ke_transform2d_component*)Part(raw, cursor.self, game->Parts.node2d, (nuint)sizeof(Ke.ke_transform2d_component));
+            var body = (Ke.ke_rigidbody2d*)Part(raw, cursor.self, game->Parts.rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
+            var pose = (Ke.ke_node2d*)Part(raw, cursor.self, game->Parts.node2d, (nuint)sizeof(Ke.ke_node2d));
             bool bounced = ball->LastVelocity.x != 0 && (body->linear_velocity.x > 0) != (ball->LastVelocity.x > 0);
             ball->LastVelocity = body->linear_velocity;
             if (bounced)

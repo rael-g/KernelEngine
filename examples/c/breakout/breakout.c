@@ -97,14 +97,6 @@ KE_SIGNAL(breakout_ball_lost, "breakout.ball_lost");
 KE_SIGNAL(breakout_game_won, "breakout.game_won");
 KE_SIGNAL(breakout_serve_requested, "breakout.serve_requested");
 
-static ke_result label_text(ke_node_ctx *ctx, const breakout_game *game, ke_entity label, const char *text)
-{
-    ke_label_component *part = KE_PART(ctx, label, game->parts.label, ke_label_component);
-    if (!part) return KE_RESULT_NOT_FOUND;
-    snprintf(part->text, sizeof part->text, "%s", text);
-    return KE_OK;
-}
-
 static ke_result announce(ke_node_ctx *ctx, const breakout_game *game, const breakout_match *match)
 {
     const breakout_score_changed changed = { .score = match->score, .lives = match->lives, .level = match->level, .state = match->state };
@@ -187,8 +179,8 @@ static ke_result paddle_fixed_update(ke_node_ctx *ctx, void *user_data, float dt
     while (ctx->next(ctx, &node))
     {
         breakout_paddle *paddle = node.fields;
-        ke_kinematic_body2d_component *body = KE_PART(ctx, node.self, game->parts.kinematic_body2d, ke_kinematic_body2d_component);
-        const ke_transform2d_component *pose = KE_PART(ctx, node.self, game->parts.node2d, ke_transform2d_component);
+        ke_kinematic_body2d *body = KE_PART(ctx, node.self, game->parts.kinematic_body2d, ke_kinematic_body2d);
+        const ke_node2d *pose = KE_PART(ctx, node.self, game->parts.node2d, ke_node2d);
         float vx = ctx->axis(ctx, &paddle->move_action) * paddle->speed;
         float max_x = BREAKOUT_FIELD_HALF_WIDTH - paddle->half_width;
         if (vx > 0 && pose->position.x >= max_x) vx = 0;
@@ -205,7 +197,7 @@ static ke_result ball_on_serve_requested(ke_node_ctx *ctx, void *user_data)
     while (ctx->next(ctx, &node))
     {
         breakout_ball *ball = node.fields;
-        ke_rigidbody2d_component *body = KE_PART(ctx, node.self, game->parts.rigidbody2d, ke_rigidbody2d_component);
+        ke_rigidbody2d *body = KE_PART(ctx, node.self, game->parts.rigidbody2d, ke_rigidbody2d);
         float dir_x = (ball->serves % 2 == 0 ? 1.0f : -1.0f) * BREAKOUT_SERVE_SPREAD;
         float length = sqrtf(dir_x * dir_x + 1.0f);
         ball->serves++;
@@ -235,11 +227,11 @@ static ke_result ball_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
     while (ctx->next(ctx, &node))
     {
         breakout_ball *ball = node.fields;
-        ke_rigidbody2d_component *body = KE_PART(ctx, node.self, game->parts.rigidbody2d, ke_rigidbody2d_component);
-        ke_transform2d_component *pose = KE_PART(ctx, node.self, game->parts.node2d, ke_transform2d_component);
+        ke_rigidbody2d *body = KE_PART(ctx, node.self, game->parts.rigidbody2d, ke_rigidbody2d);
+        ke_node2d *pose = KE_PART(ctx, node.self, game->parts.node2d, ke_node2d);
         if (ball->waiting)
         {
-            const ke_transform2d_component *rest = KE_PART(ctx, ball->paddle, game->parts.node2d, ke_transform2d_component);
+            const ke_node2d *rest = KE_PART(ctx, ball->paddle, game->parts.node2d, ke_node2d);
             if (rest) pose->position = (ke_vec2){ rest->position.x, rest->position.y + BREAKOUT_BALL_REST_HEIGHT + BREAKOUT_BALL_RADIUS };
             body->linear_velocity = (ke_vec2){ 0.0f, 0.0f };
             continue;
@@ -323,14 +315,10 @@ static ke_result hud_on_score_changed(ke_node_ctx *ctx, void *user_data)
     {
         breakout_hud *hud = node.fields;
         const breakout_score_changed *changed = breakout_score_changed_of(&node);
-        char text[KE_LABEL_MAX_TEXT];
-        snprintf(text, sizeof text, "Score %d", changed->score);
-        KE_TRY(label_text(ctx, game, hud->score, text));
-        snprintf(text, sizeof text, "Lives %d", changed->lives);
-        KE_TRY(label_text(ctx, game, hud->lives, text));
-        snprintf(text, sizeof text, "Level %d", changed->level);
-        KE_TRY(label_text(ctx, game, hud->level, text));
-        KE_TRY(label_text(ctx, game, hud->hint, hints[changed->state]));
+        KE_TRY(ke_sdk_label_textf(ctx, &game->parts, hud->score, "Score %d", changed->score));
+        KE_TRY(ke_sdk_label_textf(ctx, &game->parts, hud->lives, "Lives %d", changed->lives));
+        KE_TRY(ke_sdk_label_textf(ctx, &game->parts, hud->level, "Level %d", changed->level));
+        KE_TRY(ke_sdk_label_textf(ctx, &game->parts, hud->hint, "%s", hints[changed->state]));
     }
     return KE_OK;
 }
