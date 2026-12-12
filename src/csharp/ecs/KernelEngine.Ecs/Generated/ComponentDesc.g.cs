@@ -12,8 +12,8 @@ public partial struct ComponentDesc
 {
     /// <summary>Unique component name.</summary>
     public string? Name;
-    /// <summary>The type's field layout, normally its field table; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone.</summary>
-    public ReadOnlyMemory<ComponentField> Fields;
+    /// <summary>The type's field layout, normally its field table, ending with a zeroed entry; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone.</summary>
+    public ComponentField Fields;
     /// <summary>Bytes per entity; 0 registers a tag (no storage).</summary>
     public nuint Size;
     /// <summary>A power of two for a sized component; ignored for a tag of size 0.</summary>

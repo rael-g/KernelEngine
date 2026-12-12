@@ -20,8 +20,8 @@ pub const CollisionDetection2d = enum(c.ke_collision_detection_2d) {
     _,
 };
 
-pub const StaticBody2dComponent = c.ke_static_body2d_component;
-pub const Rigidbody2dComponent = c.ke_rigidbody2d_component;
-pub const KinematicBody2dComponent = c.ke_kinematic_body2d_component;
+pub const StaticBody2d = c.ke_static_body2d;
+pub const Rigidbody2d = c.ke_rigidbody2d;
+pub const KinematicBody2d = c.ke_kinematic_body2d;
 pub const Collision2d = c.ke_collision2d;
 pub const Body2dRuntimeComponent = c.ke_body2d_runtime_component;

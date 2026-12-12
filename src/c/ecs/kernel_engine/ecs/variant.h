@@ -24,7 +24,19 @@ extern "C"
         KE_VARIANT_TABLE  = 9,
         /// An entity of the world the component lives in: the only place a component holds one.
         KE_VARIANT_ENTITY = 10,
+        /// A `ke_name`: an interned, immutable string, written by the string that names it and compared by address.
+        KE_VARIANT_NAME   = 11,
+        /// A `ke_text`: a string the framework owns per node, written only through the node context's `set_text`.
+        KE_VARIANT_TEXT   = 12,
+        /// A `ke_node_ref`: a node of the world, written in a file as a path from the node that holds it.
+        KE_VARIANT_NODE   = 13,
     } ke_variant_type;
+
+    /// [utf8] An interned, immutable string: two names with the same characters are the same pointer.
+    typedef const char *ke_name;
+
+    /// [utf8] A string owned by the node that holds it, replaced only through the node context's `set_text`.
+    typedef const char *ke_text;
 
     struct ke_variant_table;
 

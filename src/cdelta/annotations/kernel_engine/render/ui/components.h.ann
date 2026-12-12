@@ -1,1 +1,1 @@
-ke_label_component.font_size ann.default(value: 32)
+ke_label.font_size ann.default(value: 32)

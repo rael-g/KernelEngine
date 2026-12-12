@@ -1,4 +1,3 @@
-ke_sdk_get.component ann.text
-ke_sdk_spawn.type ann.text
-ke_sdk_spawn.name ann.text
-ke_sdk_spawn.data ann.sequence(count: size)
+ke_sdk_vset_textf.field ann.inout
+ke_sdk_vset_textf.format ann.text
+ke_sdk_label_textf.format ann.text

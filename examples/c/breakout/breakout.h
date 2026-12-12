@@ -3,6 +3,8 @@
 
 #include <kernel_engine/framework/node_types.h>
 #include <kernel_engine/physics/physics_2d.h>
+#include <kernel_engine/sdk/field.h>
+#include <kernel_engine/sdk/node.h>
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -24,20 +26,33 @@ typedef struct breakout_score_changed
     int32_t        level;
     breakout_state state;
 } breakout_score_changed;
+#define BREAKOUT_SCORE_CHANGED "breakout.score_changed"
+
+/** The fields of a brick node: the points it is worth and whether it was already broken. */
+#define BREAKOUT_BRICK(S, F, P) \
+    F(S, int32_t, points) \
+    P(S, bool, broken)
+
+KE_STRUCT(breakout_brick, BREAKOUT_BRICK);
+KE_FIELD_TABLE(breakout_brick, BREAKOUT_BRICK);
+static const breakout_brick breakout_brick_initial = { .points = 10 };
 
 /** What Breakout's node types are given: the node types they register into, the physics their shape sets are made in, and the ids of their events. */
 typedef struct breakout_game
 {
     ke_node_types  *types;
     ke_physics_2d  *physics;
-    ke_component_id collision_enter;
-    ke_component_id brick_spawned;
-    ke_component_id brick_broken;
-    ke_component_id ball_lost;
-    ke_component_id level_started;
-    ke_component_id game_won;
-    ke_component_id serve_requested;
-    ke_component_id score_changed;
+    ke_part_id      node2d;
+    ke_part_id      rigidbody2d;
+    ke_part_id      kinematic_body2d;
+    ke_part_id      label;
+    ke_event_id     brick_spawned;
+    ke_event_id     brick_broken;
+    ke_event_id     ball_lost;
+    ke_event_id     level_started;
+    ke_event_id     game_won;
+    ke_event_id     serve_requested;
+    ke_event_id     score_changed;
 } breakout_game;
 
 /**

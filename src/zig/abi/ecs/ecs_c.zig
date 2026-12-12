@@ -8,8 +8,11 @@ pub const ke_ecs_snapshot = opaque {};
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
+pub const ke_text = ?[*:0]const u8;
 
 pub const KE_QUERY_INVALID: ke_query_id = 0;
 pub const KE_ENTITY_INVALID = 0;
@@ -53,11 +56,9 @@ pub const ke_component_desc = extern struct {
     size: usize = std.mem.zeroes(usize),
     /// A power of two for a sized component; ignored for a tag of size 0.
     alignment: usize = std.mem.zeroes(usize),
-    /// The type's field layout, normally its field table; copied with every name it reaches, so it
-    /// only has to live for the call. NULL registers the size alone.
-    fields: ?[*]const ke_component_field = std.mem.zeroes(?[*]const ke_component_field),
-    /// Entries in `fields`; 0 when `fields` is NULL.
-    field_count: u32 = std.mem.zeroes(u32),
+    /// The type's field layout, normally its field table, ending with a zeroed entry; copied with
+    /// every name it reaches, so it only has to live for the call. NULL registers the size alone.
+    fields: ?*const ke_component_field = std.mem.zeroes(?*const ke_component_field),
 };
 
 pub const ke_component_meta = extern struct {

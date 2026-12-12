@@ -26,6 +26,8 @@ test "every record is laid out as the header lays it out" {
     try expectSameLayout(abi.c.ke_variant, translated("ke_variant"));
     try expectSameLayout(abi.c.ke_variant_table_entry, translated("ke_variant_table_entry"));
     try expectSameLayout(abi.c.ke_variant_table, translated("ke_variant_table"));
+    if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
+    if (@hasDecl(c, "ke_text")) try expectSameLayout(abi.c.ke_text, c.ke_text);
 }
 
 test "every enum value is the header's value" {
@@ -41,6 +43,9 @@ test "every enum value is the header's value" {
     try std.testing.expectEqual(@as(i64, c.KE_VARIANT_QUAT), @as(i64, abi.c.KE_VARIANT_QUAT));
     try std.testing.expectEqual(@as(i64, c.KE_VARIANT_TABLE), @as(i64, abi.c.KE_VARIANT_TABLE));
     try std.testing.expectEqual(@as(i64, c.KE_VARIANT_ENTITY), @as(i64, abi.c.KE_VARIANT_ENTITY));
+    try std.testing.expectEqual(@as(i64, c.KE_VARIANT_NAME), @as(i64, abi.c.KE_VARIANT_NAME));
+    try std.testing.expectEqual(@as(i64, c.KE_VARIANT_TEXT), @as(i64, abi.c.KE_VARIANT_TEXT));
+    try std.testing.expectEqual(@as(i64, c.KE_VARIANT_NODE), @as(i64, abi.c.KE_VARIANT_NODE));
 }
 
 extern const layout_values: [10]c_ulonglong;

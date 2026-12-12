@@ -160,22 +160,6 @@
       "external": true
     },
     {
-      "name": "ke_sound_release",
-      "doc": null,
-      "values": [
-        {
-          "name": "KE_SOUND_RELEASE_KEEP",
-          "value": 0,
-          "doc": "The entity stays when the sound ends, ready to play again."
-        },
-        {
-          "name": "KE_SOUND_RELEASE_WHEN_DONE",
-          "value": 1,
-          "doc": "The entity is destroyed when the sound ends."
-        }
-      ]
-    },
-    {
       "name": "ke_variant_type",
       "doc": null,
       "values": [
@@ -233,9 +217,40 @@
           "name": "KE_VARIANT_ENTITY",
           "value": 10,
           "doc": "An entity of the world the component lives in: the only place a component holds one."
+        },
+        {
+          "name": "KE_VARIANT_NAME",
+          "value": 11,
+          "doc": "A \u0060ke_name\u0060: an interned, immutable string, written by the string that names it and compared by address."
+        },
+        {
+          "name": "KE_VARIANT_TEXT",
+          "value": 12,
+          "doc": "A \u0060ke_text\u0060: a string the framework owns per node, written only through the node context\u0027s \u0060set_text\u0060."
+        },
+        {
+          "name": "KE_VARIANT_NODE",
+          "value": 13,
+          "doc": "A \u0060ke_node_ref\u0060: a node of the world, written in a file as a path from the node that holds it."
         }
       ],
       "external": true
+    },
+    {
+      "name": "ke_sound_release",
+      "doc": null,
+      "values": [
+        {
+          "name": "KE_SOUND_RELEASE_KEEP",
+          "value": 0,
+          "doc": "The entity stays when the sound ends, ready to play again."
+        },
+        {
+          "name": "KE_SOUND_RELEASE_WHEN_DONE",
+          "value": 1,
+          "doc": "The entity is destroyed when the sound ends."
+        }
+      ]
     }
   ],
   "structs": [
@@ -402,7 +417,7 @@
       "external": true
     },
     {
-      "name": "ke_transform_component",
+      "name": "ke_node3d",
       "doc": "An entity\u0027s authored 3D pose.",
       "tags": [
         "table",
@@ -436,7 +451,7 @@
       "external": true
     },
     {
-      "name": "ke_transform2d_component",
+      "name": "ke_node2d",
       "doc": "An entity\u0027s authored 2D pose, read and written as one unit.",
       "tags": [
         "table",
@@ -489,73 +504,6 @@
         }
       ],
       "external": true
-    },
-    {
-      "name": "ke_sound_component",
-      "doc": "One playback of an audio clip. The sound plays while playing is set: setting it starts the clip from its beginning, clearing it stops the clip, and the clip reaching its end clears it. Two sounds of the same clip play at once, each on its own. The clip is loaded on the first update that sees the component and released on the first update in which the entity no longer holds it.",
-      "tags": [
-        "table",
-        "node:Sound",
-        "base:Node3D"
-      ],
-      "fields": [
-        {
-          "name": "path",
-          "type": "char[256]",
-          "tags": [],
-          "doc": "Path to the audio file, resolved against the project\u0027s base directory."
-        },
-        {
-          "name": "volume",
-          "type": "float",
-          "tags": [
-            "default:1"
-          ],
-          "doc": "Linear gain, 0..1."
-        },
-        {
-          "name": "pitch",
-          "type": "float",
-          "tags": [
-            "default:1"
-          ],
-          "doc": "Playback rate; 1 is the recorded pitch."
-        },
-        {
-          "name": "loop",
-          "type": "bool",
-          "tags": [],
-          "doc": "Plays the clip again from its beginning each time it ends, until playing is cleared."
-        },
-        {
-          "name": "playing",
-          "type": "bool",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "release",
-          "type": "ke_sound_release",
-          "tags": [],
-          "doc": "What happens to the entity when the clip ends."
-        },
-        {
-          "name": "clip",
-          "type": "ke_audio_sound",
-          "tags": [
-            "internal"
-          ],
-          "doc": "The loaded clip, assigned when the component is reconciled. Callers do not write it."
-        },
-        {
-          "name": "voice",
-          "type": "ke_audio_voice",
-          "tags": [
-            "internal"
-          ],
-          "doc": "The playback in progress, assigned while the clip plays. Callers do not write it."
-        }
-      ]
     },
     {
       "name": "ke_variant",
@@ -694,6 +642,73 @@
       "external": true
     },
     {
+      "name": "ke_sound",
+      "doc": "One playback of an audio clip. The sound plays while playing is set: setting it starts the clip from its beginning, clearing it stops the clip, and the clip reaching its end clears it. Two sounds of the same clip play at once, each on its own. The clip is loaded on the first update that sees the component and released on the first update in which the entity no longer holds it.",
+      "tags": [
+        "table",
+        "node:Sound",
+        "base:Node3D"
+      ],
+      "fields": [
+        {
+          "name": "path",
+          "type": "ke_name",
+          "tags": [],
+          "doc": "Path to the audio file, resolved against the project\u0027s base directory."
+        },
+        {
+          "name": "volume",
+          "type": "float",
+          "tags": [
+            "default:1"
+          ],
+          "doc": "Linear gain, 0..1."
+        },
+        {
+          "name": "pitch",
+          "type": "float",
+          "tags": [
+            "default:1"
+          ],
+          "doc": "Playback rate; 1 is the recorded pitch."
+        },
+        {
+          "name": "loop",
+          "type": "bool",
+          "tags": [],
+          "doc": "Plays the clip again from its beginning each time it ends, until playing is cleared."
+        },
+        {
+          "name": "playing",
+          "type": "bool",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "release",
+          "type": "ke_sound_release",
+          "tags": [],
+          "doc": "What happens to the entity when the clip ends."
+        },
+        {
+          "name": "clip",
+          "type": "ke_audio_sound",
+          "tags": [
+            "internal"
+          ],
+          "doc": "The loaded clip, assigned when the component is reconciled. Callers do not write it."
+        },
+        {
+          "name": "voice",
+          "type": "ke_audio_voice",
+          "tags": [
+            "internal"
+          ],
+          "doc": "The playback in progress, assigned while the clip plays. Callers do not write it."
+        }
+      ]
+    },
+    {
       "name": "ke_component_field",
       "doc": "One field of a component: where it lies, what a scene writes into it, and the names an integer field may be written as.",
       "tags": [
@@ -785,16 +800,9 @@
           "type": "const ke_component_field *",
           "tags": [
             "borrowed",
-            "optional",
-            "array_of:field_count"
+            "optional"
           ],
-          "doc": "The type\u0027s field layout, normally its field table; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone."
-        },
-        {
-          "name": "field_count",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": "Entries in \u0060fields\u0060; 0 when \u0060fields\u0060 is NULL."
+          "doc": "The type\u0027s field layout, normally its field table, ending with a zeroed entry; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone."
         }
       ],
       "external": true
@@ -1030,13 +1038,16 @@
   "type_aliases": {
     "ke_audio_sound": "uint32_t",
     "ke_audio_voice": "uint32_t",
+    "ke_name": "const char *",
+    "ke_text": "const char *",
     "ke_entity": "uint64_t",
+    "ke_node_ref": "ke_entity",
     "ke_component_id": "uint32_t"
   },
   "data": [
     {
-      "name": "ke_sound_component_fields",
-      "type": "ke_component_field[6]",
+      "name": "ke_sound_fields",
+      "type": "ke_component_field[7]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -1052,15 +1063,15 @@
               },
               {
                 "kind": "Name",
-                "text": "KE_VARIANT_STRING"
+                "text": "KE_VARIANT_NAME"
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound_component, path"
+                "text": "ke_sound, path"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sound_component-\u003Epath"
+                "text": "ke_name"
               },
               {
                 "kind": "List",
@@ -1106,11 +1117,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound_component, volume"
+                "text": "ke_sound, volume"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sound_component-\u003Evolume"
+                "text": "ke_sound-\u003Evolume"
               },
               {
                 "kind": "List",
@@ -1156,11 +1167,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound_component, pitch"
+                "text": "ke_sound, pitch"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sound_component-\u003Epitch"
+                "text": "ke_sound-\u003Epitch"
               },
               {
                 "kind": "List",
@@ -1206,11 +1217,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound_component, loop"
+                "text": "ke_sound, loop"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sound_component-\u003Eloop"
+                "text": "ke_sound-\u003Eloop"
               },
               {
                 "kind": "List",
@@ -1256,11 +1267,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound_component, playing"
+                "text": "ke_sound, playing"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sound_component-\u003Eplaying"
+                "text": "ke_sound-\u003Eplaying"
               },
               {
                 "kind": "List",
@@ -1306,11 +1317,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound_component, release"
+                "text": "ke_sound, release"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sound_component-\u003Erelease"
+                "text": "ke_sound-\u003Erelease"
               },
               {
                 "kind": "List",
@@ -1351,12 +1362,46 @@
                 "text": "2"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
-      "name": "ke_sound_component_desc",
+      "name": "ke_sound_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -1369,19 +1414,15 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_sound_component"
+            "text": "ke_sound"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_sound_component"
+            "text": "ke_sound"
           },
           {
             "kind": "Name",
-            "text": "ke_sound_component_fields"
-          },
-          {
-            "kind": "CountOf",
-            "text": "ke_sound_component_fields"
+            "text": "ke_sound_fields"
           }
         ]
       }
@@ -1394,7 +1435,7 @@
       "value": "256"
     },
     {
-      "name": "KE_COMPONENT_NAME_SOUND",
+      "name": "KE_PART_NAME_SOUND",
       "type": "const char *",
       "value": "\u0022sound\u0022",
       "doc": "The name the \u0060sound\u0060 component is registered under."

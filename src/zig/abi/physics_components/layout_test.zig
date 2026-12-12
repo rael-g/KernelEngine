@@ -23,13 +23,16 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_static_body2d_component, translated("ke_static_body2d_component"));
-    try expectSameLayout(abi.c.ke_rigidbody2d_component, translated("ke_rigidbody2d_component"));
-    try expectSameLayout(abi.c.ke_kinematic_body2d_component, translated("ke_kinematic_body2d_component"));
+    try expectSameLayout(abi.c.ke_static_body2d, translated("ke_static_body2d"));
+    try expectSameLayout(abi.c.ke_rigidbody2d, translated("ke_rigidbody2d"));
+    try expectSameLayout(abi.c.ke_kinematic_body2d, translated("ke_kinematic_body2d"));
     try expectSameLayout(abi.c.ke_collision2d, translated("ke_collision2d"));
     try expectSameLayout(abi.c.ke_body2d_runtime_component, translated("ke_body2d_runtime_component"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
+    if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
+    if (@hasDecl(c, "ke_node_ref")) try expectSameLayout(abi.c.ke_node_ref, c.ke_node_ref);
+    if (@hasDecl(c, "ke_text")) try expectSameLayout(abi.c.ke_text, c.ke_text);
 }
 
 test "every enum value is the header's value" {
@@ -43,10 +46,10 @@ test "every constant is the header's value" {
     try std.testing.expectEqual(@as(i128, c.KE_PHYSICS_SHAPE_SET_NAME_MAX), @as(i128, abi.c.KE_PHYSICS_SHAPE_SET_NAME_MAX));
     try std.testing.expectEqualStrings(c.KE_PHYSICS_EVENT_COLLISION_ENTER, abi.c.KE_PHYSICS_EVENT_COLLISION_ENTER);
     try std.testing.expectEqualStrings(c.KE_PHYSICS_EVENT_COLLISION_EXIT, abi.c.KE_PHYSICS_EVENT_COLLISION_EXIT);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_STATIC_BODY2D, abi.c.KE_COMPONENT_NAME_STATIC_BODY2D);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_RIGIDBODY2D, abi.c.KE_COMPONENT_NAME_RIGIDBODY2D);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_KINEMATIC_BODY2D, abi.c.KE_COMPONENT_NAME_KINEMATIC_BODY2D);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_BODY2D_RUNTIME, abi.c.KE_COMPONENT_NAME_BODY2D_RUNTIME);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_STATIC_BODY2D, abi.c.KE_PART_NAME_STATIC_BODY2D);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_RIGIDBODY2D, abi.c.KE_PART_NAME_RIGIDBODY2D);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_KINEMATIC_BODY2D, abi.c.KE_PART_NAME_KINEMATIC_BODY2D);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_BODY2D_RUNTIME, abi.c.KE_PART_NAME_BODY2D_RUNTIME);
 }
 
 extern const layout_values: [31]c_ulonglong;
@@ -54,28 +57,28 @@ extern const layout_values: [31]c_ulonglong;
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_static_body2d_component),
-        @offsetOf(abi.c.ke_static_body2d_component, "shapes"),
-        @offsetOf(abi.c.ke_static_body2d_component, "collision_layer"),
-        @offsetOf(abi.c.ke_static_body2d_component, "collision_mask"),
-        @sizeOf(abi.c.ke_rigidbody2d_component),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "shapes"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "collision_layer"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "collision_mask"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "linear_velocity"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "angular_velocity"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "impulse"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "gravity_scale"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "linear_damping"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "angular_damping"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "freeze_rotation"),
-        @offsetOf(abi.c.ke_rigidbody2d_component, "collision_detection"),
-        @sizeOf(abi.c.ke_kinematic_body2d_component),
-        @offsetOf(abi.c.ke_kinematic_body2d_component, "shapes"),
-        @offsetOf(abi.c.ke_kinematic_body2d_component, "collision_layer"),
-        @offsetOf(abi.c.ke_kinematic_body2d_component, "collision_mask"),
-        @offsetOf(abi.c.ke_kinematic_body2d_component, "linear_velocity"),
-        @offsetOf(abi.c.ke_kinematic_body2d_component, "angular_velocity"),
+        @sizeOf(abi.c.ke_static_body2d),
+        @offsetOf(abi.c.ke_static_body2d, "shapes"),
+        @offsetOf(abi.c.ke_static_body2d, "collision_layer"),
+        @offsetOf(abi.c.ke_static_body2d, "collision_mask"),
+        @sizeOf(abi.c.ke_rigidbody2d),
+        @offsetOf(abi.c.ke_rigidbody2d, "shapes"),
+        @offsetOf(abi.c.ke_rigidbody2d, "collision_layer"),
+        @offsetOf(abi.c.ke_rigidbody2d, "collision_mask"),
+        @offsetOf(abi.c.ke_rigidbody2d, "linear_velocity"),
+        @offsetOf(abi.c.ke_rigidbody2d, "angular_velocity"),
+        @offsetOf(abi.c.ke_rigidbody2d, "impulse"),
+        @offsetOf(abi.c.ke_rigidbody2d, "gravity_scale"),
+        @offsetOf(abi.c.ke_rigidbody2d, "linear_damping"),
+        @offsetOf(abi.c.ke_rigidbody2d, "angular_damping"),
+        @offsetOf(abi.c.ke_rigidbody2d, "freeze_rotation"),
+        @offsetOf(abi.c.ke_rigidbody2d, "collision_detection"),
+        @sizeOf(abi.c.ke_kinematic_body2d),
+        @offsetOf(abi.c.ke_kinematic_body2d, "shapes"),
+        @offsetOf(abi.c.ke_kinematic_body2d, "collision_layer"),
+        @offsetOf(abi.c.ke_kinematic_body2d, "collision_mask"),
+        @offsetOf(abi.c.ke_kinematic_body2d, "linear_velocity"),
+        @offsetOf(abi.c.ke_kinematic_body2d, "angular_velocity"),
         @sizeOf(abi.c.ke_collision2d),
         @offsetOf(abi.c.ke_collision2d, "other"),
         @offsetOf(abi.c.ke_collision2d, "normal"),

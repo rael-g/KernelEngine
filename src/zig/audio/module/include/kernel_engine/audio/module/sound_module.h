@@ -26,7 +26,7 @@ extern "C" {
 #endif
 
 /**
- * @brief Creates the module that loads, plays and releases the clip of every ke_sound_component, its system
+ * @brief Creates the module that loads, plays and releases the clip of every ke_sound, its system
  *        registered in @p post_update_set of @p post_update. Destroying the module unregisters the system, stops
  *        every voice and releases every clip it holds.
  * @param ecs [borrowed] Resolves the component id.

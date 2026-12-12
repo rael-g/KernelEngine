@@ -35,8 +35,11 @@ test "every record is laid out as the header lays it out" {
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_defer_fn")) try expectSameLayout(abi.c.ke_defer_fn, c.ke_defer_fn);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
+    if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
+    if (@hasDecl(c, "ke_node_ref")) try expectSameLayout(abi.c.ke_node_ref, c.ke_node_ref);
     if (@hasDecl(c, "ke_query_id")) try expectSameLayout(abi.c.ke_query_id, c.ke_query_id);
     if (@hasDecl(c, "ke_removal_tracker")) try expectSameLayout(abi.c.ke_removal_tracker, c.ke_removal_tracker);
+    if (@hasDecl(c, "ke_text")) try expectSameLayout(abi.c.ke_text, c.ke_text);
 }
 
 test "every enum value is the header's value" {
@@ -53,7 +56,7 @@ test "every constant is the header's value" {
     try std.testing.expectEqual(@as(i128, c.KE_COMPONENT_INVALID), @as(i128, abi.c.KE_COMPONENT_INVALID));
 }
 
-extern const layout_values: [77]c_ulonglong;
+extern const layout_values: [76]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -71,7 +74,6 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_component_desc, "size"),
         @offsetOf(abi.c.ke_component_desc, "alignment"),
         @offsetOf(abi.c.ke_component_desc, "fields"),
-        @offsetOf(abi.c.ke_component_desc, "field_count"),
         @sizeOf(abi.c.ke_component_meta),
         @offsetOf(abi.c.ke_component_meta, "cid"),
         @offsetOf(abi.c.ke_component_meta, "size"),

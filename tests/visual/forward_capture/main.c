@@ -226,45 +226,45 @@ int main(int argc, char **argv)
                                                     KE_ALPHA_MODE_OPAQUE, 0.5f, 1.5f, 0.05f, NULL, &mat));
 
     ke_component_id transform_cid = KE_COMPONENT_INVALID;
-    ke_result registered_transform_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_COMPONENT_NAME_TRANSFORM, .size = sizeof(ke_transform_component), .alignment = _Alignof(ke_transform_component), KE_COMPONENT_FIELDS(ke_transform_component_fields) }, &transform_cid);
+    ke_result registered_transform_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_PART_NAME_TRANSFORM, .size = sizeof(ke_node3d), .alignment = _Alignof(ke_node3d), .fields = ke_node3d_fields }, &transform_cid);
     if (registered_transform_cid != KE_OK) die_result("component_register", registered_transform_cid);
     ke_component_id world_cid = KE_COMPONENT_INVALID;
-    ke_result registered_world_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_COMPONENT_NAME_WORLD_TRANSFORM, .size = sizeof(ke_world_transform_component), .alignment = _Alignof(ke_world_transform_component) }, &world_cid);
+    ke_result registered_world_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_PART_NAME_WORLD_TRANSFORM, .size = sizeof(ke_world_transform_component), .alignment = _Alignof(ke_world_transform_component) }, &world_cid);
     if (registered_world_cid != KE_OK) die_result("component_register", registered_world_cid);
     ke_component_id camera_cid = KE_COMPONENT_INVALID;
-    ke_result registered_camera_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_COMPONENT_NAME_CAMERA, .size = sizeof(ke_camera_component), .alignment = _Alignof(ke_camera_component), KE_COMPONENT_FIELDS(ke_camera_component_fields) }, &camera_cid);
+    ke_result registered_camera_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_PART_NAME_CAMERA, .size = sizeof(ke_camera), .alignment = _Alignof(ke_camera), .fields = ke_camera_fields }, &camera_cid);
     if (registered_camera_cid != KE_OK) die_result("component_register", registered_camera_cid);
     ke_component_id mesh_cid = KE_COMPONENT_INVALID;
-    ke_result registered_mesh_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_COMPONENT_NAME_MESH, .size = sizeof(ke_mesh_component), .alignment = _Alignof(ke_mesh_component), KE_COMPONENT_FIELDS(ke_mesh_component_fields) }, &mesh_cid);
+    ke_result registered_mesh_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_PART_NAME_MESH, .size = sizeof(ke_mesh), .alignment = _Alignof(ke_mesh), .fields = ke_mesh_fields }, &mesh_cid);
     if (registered_mesh_cid != KE_OK) die_result("component_register", registered_mesh_cid);
     ke_component_id light_cid = KE_COMPONENT_INVALID;
-    ke_result registered_light_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_COMPONENT_NAME_DIRECTIONAL_LIGHT, .size = sizeof(ke_directional_light_component), .alignment = _Alignof(ke_directional_light_component), KE_COMPONENT_FIELDS(ke_directional_light_component_fields) }, &light_cid);
+    ke_result registered_light_cid = ecs.ref->component_register(ecs.ref, &(ke_component_desc){ .name = KE_PART_NAME_DIRECTIONAL_LIGHT, .size = sizeof(ke_directional_light), .alignment = _Alignof(ke_directional_light), .fields = ke_directional_light_fields }, &light_cid);
     if (registered_light_cid != KE_OK) die_result("component_register", registered_light_cid);
 
     const ke_mat4 identity = { .m = { 1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1 } };
 
     ke_entity cam = spawn_entity(ecs.ref);
-    ke_transform_component *cam_t = attach(ecs.ref, cam, transform_cid);
-    *cam_t = (ke_transform_component){ .position = { 1.5f, 1.5f, -3.0f }, .scale = { 1.0f, 1.0f, 1.0f } };
+    ke_node3d *cam_t = attach(ecs.ref, cam, transform_cid);
+    *cam_t = (ke_node3d){ .position = { 1.5f, 1.5f, -3.0f }, .scale = { 1.0f, 1.0f, 1.0f } };
     ke_world_transform_component *cam_w = attach(ecs.ref, cam, world_cid);
     *cam_w = (ke_world_transform_component){ .matrix = identity };
     cam_w->matrix.m[12] = 1.5f;
     cam_w->matrix.m[13] = 1.5f;
     cam_w->matrix.m[14] = -3.0f;
-    ke_camera_component *cam_c = attach(ecs.ref, cam, camera_cid);
-    *cam_c = (ke_camera_component){ .fov = 60.0f, .near_plane = 0.1f, .far_plane = 100.0f, .cull_mask = UINT32_MAX };
+    ke_camera *cam_c = attach(ecs.ref, cam, camera_cid);
+    *cam_c = (ke_camera){ .fov = 60.0f, .near_plane = 0.1f, .far_plane = 100.0f, .cull_mask = UINT32_MAX };
 
     ke_entity ent = spawn_entity(ecs.ref);
-    ke_transform_component *ent_t = attach(ecs.ref, ent, transform_cid);
-    *ent_t = (ke_transform_component){ .scale = { 1.0f, 1.0f, 1.0f } };
+    ke_node3d *ent_t = attach(ecs.ref, ent, transform_cid);
+    *ent_t = (ke_node3d){ .scale = { 1.0f, 1.0f, 1.0f } };
     ke_world_transform_component *ent_w = attach(ecs.ref, ent, world_cid);
     *ent_w = (ke_world_transform_component){ .matrix = identity };
-    ke_mesh_component *ent_m = attach(ecs.ref, ent, mesh_cid);
-    *ent_m = (ke_mesh_component){ .mesh = cube_h, .material = mat, .layers = 1 };
+    ke_mesh *ent_m = attach(ecs.ref, ent, mesh_cid);
+    *ent_m = (ke_mesh){ .mesh = cube_h, .material = mat, .layers = 1 };
 
     ke_entity sun = spawn_entity(ecs.ref);
-    ke_directional_light_component *sun_l = attach(ecs.ref, sun, light_cid);
-    *sun_l = (ke_directional_light_component){
+    ke_directional_light *sun_l = attach(ecs.ref, sun, light_cid);
+    *sun_l = (ke_directional_light){
         .direction = { -0.4f, -1.0f, -0.3f },
         .color = { 1.0f, 1.0f, 1.0f },
         .intensity = 3.0f,

@@ -1,8 +1,8 @@
 using System.Numerics;
-using System.Runtime.CompilerServices;
 
 using global::KernelEngine.Common;
 using global::KernelEngine.Ecs;
+using global::KernelEngine.Framework.Nodes;
 
 using KernelEngine.Asset.Native;
 using KernelEngine.Ecs.Native;
@@ -16,19 +16,8 @@ using KernelEngine.Settings.Native;
 
 namespace KernelEngine.Framework.Nodes.Native;
 
-public partial struct ActionRef
+public unsafe partial struct ActionRef
 {
-    [NativeTypeName("char[32]")]
-    public _NameBytes_e__FixedBuffer NameBytes;
-
-    [NativeTypeName("int32_t")]
-    public int Id;
-
-    public bool Resolved;
-
-    [InlineArray(32)]
-    public partial struct _NameBytes_e__FixedBuffer
-    {
-        public sbyte e0;
-    }
+    [NativeTypeName("ke_name")]
+    public sbyte* Name;
 }

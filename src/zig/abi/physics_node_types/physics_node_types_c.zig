@@ -9,8 +9,14 @@ const abi_spatial_node_types = @import("spatial_node_types");
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_event_id = ke_component_id;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
+pub const ke_node_type_id = ke_component_id;
+pub const ke_part_id = ke_component_id;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
+pub const ke_text = ?[*:0]const u8;
 
 /// The number of entries in `ke_physics_node_types`.
 pub const KE_PHYSICS_NODE_TYPE_COUNT = 3;
@@ -20,23 +26,29 @@ pub const KE_PHYSICS_NODE_TYPE_COUNT = 3;
 /// queue stops there: the operations recorded after it are dropped.
 pub const ke_defer_fn = ?*const fn (?*abi_ecs.c.ke_ecs, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
-/// One call of a behaviour over the nodes of its type. The body walks them with next, which
-/// fills a cursor with each node in turn; an on handler walks every pair of a node and an event,
-/// with the cursor's event pointing at the event.
-pub const ke_node_behaviour_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
+/// One call of the update or fixed_update of a type over its nodes. The body walks them with
+/// next, which fills a cursor with each node in turn.
+pub const ke_node_update_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
 
-pub const ke_static_body2d_node_initial: abi_physics_components.c.ke_static_body2d_component = .{ .collision_layer = 1, .collision_mask = 4294967295 };
+/// One call of the ready or exit of a type over its nodes, walked as `ke_node_update_fn`'s.
+pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
-pub const ke_rigidbody2d_node_initial: abi_physics_components.c.ke_rigidbody2d_component = .{ .collision_layer = 1, .collision_mask = 4294967295, .gravity_scale = 1.0 };
+/// One call of the handler of an event over every pair of a node of its type and an event raised
+/// for it; the cursor's `event` points at the event, NULL for an event without data.
+pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
-pub const ke_kinematic_body2d_node_initial: abi_physics_components.c.ke_kinematic_body2d_component = .{ .collision_layer = 1, .collision_mask = 4294967295 };
+pub const ke_static_body2d_node_initial: abi_physics_components.c.ke_static_body2d = .{ .collision_layer = 1, .collision_mask = 4294967295 };
+
+pub const ke_rigidbody2d_node_initial: abi_physics_components.c.ke_rigidbody2d = .{ .collision_layer = 1, .collision_mask = 4294967295, .gravity_scale = 1.0 };
+
+pub const ke_kinematic_body2d_node_initial: abi_physics_components.c.ke_kinematic_body2d = .{ .collision_layer = 1, .collision_mask = 4294967295 };
 
 pub const ke_body2d_runtime_node_initial: abi_physics_components.c.ke_body2d_runtime_component = .{ .body = .{ .bits = 0 } };
 
-pub const ke_static_body2d_node_with: [3]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_physics_components.c.ke_static_body2d_component_desc), .initial = @ptrCast(&ke_static_body2d_node_initial), .initial_size = @sizeOf(abi_physics_components.c.ke_static_body2d_component) }, .{ .component = @ptrCast(&abi_physics_components.c.ke_body2d_runtime_component_desc), .initial = @ptrCast(&ke_body2d_runtime_node_initial), .initial_size = @sizeOf(abi_physics_components.c.ke_body2d_runtime_component) }, .{ .component = @ptrCast(&abi_spatial.c.ke_transform2d_component_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform2d_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_transform2d_component) } };
+pub const ke_static_body2d_node_with: [4]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_physics_components.c.ke_static_body2d_desc), .initial = @ptrCast(&ke_static_body2d_node_initial) }, .{ .component = @ptrCast(&abi_physics_components.c.ke_body2d_runtime_component_desc), .initial = @ptrCast(&ke_body2d_runtime_node_initial) }, .{ .component = @ptrCast(&abi_spatial.c.ke_node2d_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform2d_node_initial) }, .{  } };
 
-pub const ke_rigidbody2d_node_with: [3]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_physics_components.c.ke_rigidbody2d_component_desc), .initial = @ptrCast(&ke_rigidbody2d_node_initial), .initial_size = @sizeOf(abi_physics_components.c.ke_rigidbody2d_component) }, .{ .component = @ptrCast(&abi_physics_components.c.ke_body2d_runtime_component_desc), .initial = @ptrCast(&ke_body2d_runtime_node_initial), .initial_size = @sizeOf(abi_physics_components.c.ke_body2d_runtime_component) }, .{ .component = @ptrCast(&abi_spatial.c.ke_transform2d_component_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform2d_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_transform2d_component) } };
+pub const ke_rigidbody2d_node_with: [4]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_physics_components.c.ke_rigidbody2d_desc), .initial = @ptrCast(&ke_rigidbody2d_node_initial) }, .{ .component = @ptrCast(&abi_physics_components.c.ke_body2d_runtime_component_desc), .initial = @ptrCast(&ke_body2d_runtime_node_initial) }, .{ .component = @ptrCast(&abi_spatial.c.ke_node2d_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform2d_node_initial) }, .{  } };
 
-pub const ke_kinematic_body2d_node_with: [3]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_physics_components.c.ke_kinematic_body2d_component_desc), .initial = @ptrCast(&ke_kinematic_body2d_node_initial), .initial_size = @sizeOf(abi_physics_components.c.ke_kinematic_body2d_component) }, .{ .component = @ptrCast(&abi_physics_components.c.ke_body2d_runtime_component_desc), .initial = @ptrCast(&ke_body2d_runtime_node_initial), .initial_size = @sizeOf(abi_physics_components.c.ke_body2d_runtime_component) }, .{ .component = @ptrCast(&abi_spatial.c.ke_transform2d_component_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform2d_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_transform2d_component) } };
+pub const ke_kinematic_body2d_node_with: [4]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_physics_components.c.ke_kinematic_body2d_desc), .initial = @ptrCast(&ke_kinematic_body2d_node_initial) }, .{ .component = @ptrCast(&abi_physics_components.c.ke_body2d_runtime_component_desc), .initial = @ptrCast(&ke_body2d_runtime_node_initial) }, .{ .component = @ptrCast(&abi_spatial.c.ke_node2d_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform2d_node_initial) }, .{  } };
 
-pub const ke_physics_node_types: [3]abi_framework.c.ke_node_type_desc = .{ .{ .name = "static_body2d", .with = @ptrCast(&ke_static_body2d_node_with), .with_count = 3 }, .{ .name = "rigidbody2d", .with = @ptrCast(&ke_rigidbody2d_node_with), .with_count = 3 }, .{ .name = "kinematic_body2d", .with = @ptrCast(&ke_kinematic_body2d_node_with), .with_count = 3 } };
+pub const ke_physics_node_types: [3]abi_framework.c.ke_node_type_desc = .{ .{ .name = "static_body2d", .with = @ptrCast(&ke_static_body2d_node_with) }, .{ .name = "rigidbody2d", .with = @ptrCast(&ke_rigidbody2d_node_with) }, .{ .name = "kinematic_body2d", .with = @ptrCast(&ke_kinematic_body2d_node_with) } };

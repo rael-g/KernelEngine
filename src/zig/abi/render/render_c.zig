@@ -24,9 +24,12 @@ pub const ke_gpu_texture = u64;
 pub const ke_gpu_texture_aspect = u32;
 pub const ke_gpu_texture_usage = u32;
 pub const ke_gpu_texture_view = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
 pub const ke_render_material_binding = u64;
 pub const ke_render_resource_set = u64;
 pub const ke_render_shader_layout = u64;
+pub const ke_text = ?[*:0]const u8;
 
 /// The gbuffer's base color.
 pub const KE_RENDER_RESOURCE_GBUFFER_ALBEDO = "gbuffer.albedo";
@@ -249,13 +252,13 @@ pub const ke_render_camera = extern struct {
     view_rotation: ?*const fn (?*ke_render_camera, ?*const abi_math.c.ke_mat4, ?*abi_math.c.ke_mat4) callconv(.c) void = null,
     /// The projection the camera describes. `orthographic` picks the kind, `orthographic_size` is
     /// half the visible height, and `fov` is the vertical field of view in degrees.
-    projection: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera_component, f32, ?*abi_math.c.ke_mat4) callconv(.c) void = null,
+    projection: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera, f32, ?*abi_math.c.ke_mat4) callconv(.c) void = null,
     /// A perspective projection from the camera's field of view, whatever its `orthographic` flag
     /// says.
-    perspective_projection: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera_component, f32, ?*abi_math.c.ke_mat4) callconv(.c) void = null,
+    perspective_projection: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera, f32, ?*abi_math.c.ke_mat4) callconv(.c) void = null,
     /// The perspective frustum the camera's field of view describes, whatever its `orthographic`
     /// flag says.
-    perspective_frustum: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera_component, f32, ?*ke_camera_frustum) callconv(.c) void = null,
+    perspective_frustum: ?*const fn (?*ke_render_camera, ?*const abi_render_components.c.ke_camera, f32, ?*ke_camera_frustum) callconv(.c) void = null,
 };
 
 /// Owning wrapper: `ref` borrows for the lifetime, `destroy` ends it.

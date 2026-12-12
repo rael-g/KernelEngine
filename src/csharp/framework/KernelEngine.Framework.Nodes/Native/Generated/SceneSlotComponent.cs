@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 
 using global::KernelEngine.Common;
 using global::KernelEngine.Ecs;
+using global::KernelEngine.Framework.Nodes;
 
 using KernelEngine.Asset.Native;
 using KernelEngine.Ecs.Native;

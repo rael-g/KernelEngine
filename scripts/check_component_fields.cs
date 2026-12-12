@@ -23,13 +23,13 @@ var nameMacros = new Dictionary<string, string>(StringComparer.Ordinal);
 foreach (var header in Directory.EnumerateFiles(Path.Combine(rootDir, "src"), "*.h", SearchOption.AllDirectories))
 {
     if (header.Contains(".zig-cache")) continue;
-    foreach (Match m in Regex.Matches(File.ReadAllText(header), @"#define\s+(KE_COMPONENT_NAME_\w+)\s+""([^""]+)"""))
+    foreach (Match m in Regex.Matches(File.ReadAllText(header), @"#define\s+(KE_PART_NAME_\w+)\s+""([^""]+)"""))
         nameMacros[m.Groups[1].Value] = m.Groups[2].Value;
 }
 
 string? TableFor(string spelledName)
 {
-    var literal = spelledName.StartsWith("KE_COMPONENT_NAME_", StringComparison.Ordinal)
+    var literal = spelledName.StartsWith("KE_PART_NAME_", StringComparison.Ordinal)
         ? nameMacros.GetValueOrDefault(spelledName)
         : spelledName;
     if (literal is null) return null;
@@ -38,7 +38,7 @@ string? TableFor(string spelledName)
 }
 
 var callSite = new Regex(
-    @"component_register\s*\.\?\s*\(\s*[^,]+,\s*(?<name>c\.KE_COMPONENT_NAME_\w+|""[^""]+"")\s*,(?<rest>[^;]*?)\)\s*;",
+    @"component_register\s*\.\?\s*\(\s*[^,]+,\s*(?<name>c\.KE_PART_NAME_\w+|""[^""]+"")\s*,(?<rest>[^;]*?)\)\s*;",
     RegexOptions.Singleline);
 
 var offenders = new List<string>();
@@ -54,7 +54,7 @@ foreach (var source in Directory.EnumerateFiles(Path.Combine(rootDir, "src", "zi
         var table = TableFor(spelled);
         if (table is null) continue;
 
-        var literal = spelled.StartsWith("KE_COMPONENT_NAME_", StringComparison.Ordinal)
+        var literal = spelled.StartsWith("KE_PART_NAME_", StringComparison.Ordinal)
             ? nameMacros[spelled]
             : spelled;
         if (excluded.ContainsKey(literal)) continue;

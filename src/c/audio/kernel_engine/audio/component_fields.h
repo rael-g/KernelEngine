@@ -8,18 +8,19 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/// The fields of `ke_sound_component` a scene or the game writes by name: each name, kind, place, size, default
+/// The fields of `ke_sound` a scene or the game writes by name: each name, kind, place, size, default
 /// and, for an enumeration, its value names.
-static const ke_component_field ke_sound_component_fields[] = {
-    { "path", KE_VARIANT_STRING, offsetof(ke_sound_component, path), sizeof(((ke_sound_component *)0)->path), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
-    { "volume", KE_VARIANT_FLOAT, offsetof(ke_sound_component, volume), sizeof(((ke_sound_component *)0)->volume), { KE_VARIANT_FLOAT, { .f = 1.0 } }, NULL, 0 },
-    { "pitch", KE_VARIANT_FLOAT, offsetof(ke_sound_component, pitch), sizeof(((ke_sound_component *)0)->pitch), { KE_VARIANT_FLOAT, { .f = 1.0 } }, NULL, 0 },
-    { "loop", KE_VARIANT_BOOL, offsetof(ke_sound_component, loop), sizeof(((ke_sound_component *)0)->loop), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
-    { "playing", KE_VARIANT_BOOL, offsetof(ke_sound_component, playing), sizeof(((ke_sound_component *)0)->playing), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
-    { "release", KE_VARIANT_INT, offsetof(ke_sound_component, release), sizeof(((ke_sound_component *)0)->release), { KE_VARIANT_NULL, { 0 } }, (const char *const[]){ "keep", "when_done" }, 2 },
+static const ke_component_field ke_sound_fields[] = {
+    { "path", KE_VARIANT_NAME, offsetof(ke_sound, path), sizeof(ke_name), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
+    { "volume", KE_VARIANT_FLOAT, offsetof(ke_sound, volume), sizeof(((ke_sound *)0)->volume), { KE_VARIANT_FLOAT, { .f = 1.0 } }, NULL, 0 },
+    { "pitch", KE_VARIANT_FLOAT, offsetof(ke_sound, pitch), sizeof(((ke_sound *)0)->pitch), { KE_VARIANT_FLOAT, { .f = 1.0 } }, NULL, 0 },
+    { "loop", KE_VARIANT_BOOL, offsetof(ke_sound, loop), sizeof(((ke_sound *)0)->loop), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
+    { "playing", KE_VARIANT_BOOL, offsetof(ke_sound, playing), sizeof(((ke_sound *)0)->playing), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
+    { "release", KE_VARIANT_INT, offsetof(ke_sound, release), sizeof(((ke_sound *)0)->release), { KE_VARIANT_NULL, { 0 } }, (const char *const[]){ "keep", "when_done" }, 2 },
+    { 0 },
 };
 
-/// How `ke_sound_component` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_sound_component_desc = { KE_COMPONENT_NAME_SOUND, sizeof(ke_sound_component), alignof(ke_sound_component), ke_sound_component_fields, (uint32_t)(sizeof ke_sound_component_fields / sizeof ke_sound_component_fields[0]) };
+/// How `ke_sound` is registered: its name, size, alignment and field table.
+static const ke_component_desc ke_sound_desc = { KE_PART_NAME_SOUND, sizeof(ke_sound), alignof(ke_sound), ke_sound_fields };
 
 #endif

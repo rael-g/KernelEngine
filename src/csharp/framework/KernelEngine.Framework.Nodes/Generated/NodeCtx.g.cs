@@ -129,22 +129,46 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         return found;
     }
 
-    /// <summary>One of the node's components: its fields or one its type names in `with`.</summary>
+    /// <summary>A part of any node, the current node's or another's: its fields or one its type names in `with`.</summary>
+    /// <param name="node">The node; KE_ENTITY_INVALID answers NULL.</param>
+    /// <param name="part">The part's id, found once with the node types' find_part.</param>
+    /// <param name="size">The size of the part's struct.</param>
     /// <exception cref="InvalidOperationException">The call answered no memory.</exception>
-    public ref T Get<T>(ComponentId cid) where T : unmanaged
+    public ref T Part<T>(Entity node, PartId part, nuint size) where T : unmanaged
     {
-        var at = Handle->get(Handle, cid);
-        if (at == null) throw new InvalidOperationException("get answered no memory");
+        var at = Handle->part(Handle, node, part, size);
+        if (at == null) throw new InvalidOperationException("part answered no memory");
         return ref *(T*)at;
     }
 
-    /// <summary>Any node's component, the current node's or another's.</summary>
-    /// <exception cref="InvalidOperationException">The call answered no memory.</exception>
-    public ref T Component<T>(Entity node, ComponentId cid) where T : unmanaged
+    /// <summary>Replaces the text a field holds with a copy of text, which the node owns and the framework frees with the node or at the next replacement.</summary>
+    /// <param name="field">A `ke_text` field of a part of the current node or of another.</param>
+    /// <param name="text">Copied.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    public void SetText(nint field, string text)
     {
-        var at = Handle->component(Handle, node, cid);
-        if (at == null) throw new InvalidOperationException("component answered no memory");
-        return ref *(T*)at;
+        var textText = text ?? "";
+        var textSize = System.Text.Encoding.UTF8.GetMaxByteCount(textText.Length) + 1;
+        Span<byte> textBytes = textSize <= 512 ? stackalloc byte[512] : new byte[textSize];
+        textBytes[System.Text.Encoding.UTF8.GetBytes(textText, textBytes)] = 0;
+        fixed (byte* textPtr = textBytes)
+        {
+            NativeResult.ThrowIfFailed(Handle->set_text(Handle, (sbyte**)field, (sbyte*)textPtr), "set_text");
+        }
+    }
+
+    /// <summary>The interned name for text: the same pointer for every call with the same characters, valid as long as the node types live.</summary>
+    /// <returns>The name; NULL for a null text or when memory is short.</returns>
+    public Name Name(string text)
+    {
+        var textText = text ?? "";
+        var textSize = System.Text.Encoding.UTF8.GetMaxByteCount(textText.Length) + 1;
+        Span<byte> textBytes = textSize <= 512 ? stackalloc byte[512] : new byte[textSize];
+        textBytes[System.Text.Encoding.UTF8.GetBytes(textText, textBytes)] = 0;
+        fixed (byte* textPtr = textBytes)
+        {
+            return new Name((nint)Handle->name(Handle, (sbyte*)textPtr));
+        }
     }
 
     /// <summary>The node's parent, KE_ENTITY_INVALID for a node at the root.</summary>
@@ -178,24 +202,16 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         return Handle->next_sibling(Handle, node);
     }
 
-    /// <summary>The nearest ancestor of node holding component, KE_ENTITY_INVALID when none does.</summary>
-    public Entity Ancestor(Entity node, ComponentId component)
-    {
-        return Handle->ancestor(Handle, node, component);
-    }
-
     /// <summary>The value of an axis action, 0 without input actions or for a name no map holds.</summary>
-    /// <param name="action">Resolved by name on its first read, and kept resolved.</param>
-    public float Axis(ref ActionRef action)
+    public float Axis(ActionRef action)
     {
-        return Handle->axis(Handle, (ActionRef*)Unsafe.AsPointer(ref action));
+        return Handle->axis(Handle, (ActionRef*)&action);
     }
 
     /// <summary>Whether a button action was pressed this tick, false without input actions or for a name no map holds.</summary>
-    /// <param name="action">Resolved by name on its first read, and kept resolved.</param>
-    public bool Pressed(ref ActionRef action)
+    public bool Pressed(ActionRef action)
     {
-        return Handle->pressed(Handle, (ActionRef*)Unsafe.AsPointer(ref action));
+        return Handle->pressed(Handle, (ActionRef*)&action);
     }
 
     /// <summary>Records a node of type named name under parent, its fields and the components its type names in `with` holding their initial values.</summary>
@@ -203,7 +219,7 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
     /// <param name="components">Components the node starts with in place of its type's initial values.</param>
     /// <returns>Usable as a reference at once; the node exists once the commands are applied.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public Entity Spawn(ComponentId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default)
+    public Entity Spawn(NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default)
     {
         var nameText = name ?? "";
         var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
@@ -236,7 +252,7 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         }
     }
 
-    /// <summary>Marks node and its descendants as leaving the tree: no behaviour but `exit_tree` visits them again, and they are removed once each has run its exit_tree.</summary>
+    /// <summary>Marks node and its descendants as leaving the tree: no behaviour but `exit` visits them again, and they are removed once each has run its exit.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     public void Destroy(Entity node)
     {
@@ -258,10 +274,10 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         }
     }
 
-    /// <summary>Records data as an event of type event. Every `on` handler of a type listing it receives it exactly once, in the first PostUpdate after the run that raised it, whichever behaviour raised it and whatever the order of the handlers inside a run; an event raised by an `on` handler reaches every `on` in the next PostUpdate. It is gone once every handler has read it.</summary>
-    /// <param name="data">Copied.</param>
+    /// <summary>Records data as an event of type event. Every handler of a type listing it receives it exactly once, in the first PostUpdate after the run that raised it, whichever behaviour raised it and whatever the order of the handlers inside a run; an event raised by a handler reaches every handler in the next PostUpdate. It is gone once every handler has read it.</summary>
+    /// <param name="data">Copied; NULL with size 0 for an event registered without data.</param>
     /// <exception cref="Exception">The native call failed.</exception>
-    public void Raise<TData>(ComponentId @event, in TData data) where TData : unmanaged
+    public void Raise<TData>(EventId @event, in TData data) where TData : unmanaged
     {
         fixed (TData* dataPtr = &data)
         {
@@ -275,36 +291,10 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         Handle->exit(Handle);
     }
 
-    /// <summary>Whether the button action named name was pressed this tick, false without input actions or for a name no map holds; the name is looked up once and its id kept.</summary>
-    public bool PressedNamed(string name)
-    {
-        var nameText = name ?? "";
-        var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
-        Span<byte> nameBytes = nameSize <= 512 ? stackalloc byte[512] : new byte[nameSize];
-        nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
-        fixed (byte* namePtr = nameBytes)
-        {
-            return Handle->pressed_named(Handle, (sbyte*)namePtr);
-        }
-    }
-
-    /// <summary>The value of the axis action named name, 0 without input actions or for a name no map holds; the name is looked up once and its id kept.</summary>
-    public float AxisNamed(string name)
-    {
-        var nameText = name ?? "";
-        var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
-        Span<byte> nameBytes = nameSize <= 512 ? stackalloc byte[512] : new byte[nameSize];
-        nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
-        fixed (byte* namePtr = nameBytes)
-        {
-            return Handle->axis_named(Handle, (sbyte*)namePtr);
-        }
-    }
-
     /// <summary>The id of the node type registered under name, as the node types' find_type answers it.</summary>
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public ComponentId FindType(string name)
+    public NodeTypeId FindType(string name)
     {
         var nameText = name ?? "";
         var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
@@ -312,34 +302,17 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
         fixed (byte* namePtr = nameBytes)
         {
-            ComponentId resultOut = default;
+            NodeTypeId resultOut = default;
             NativeResult.ThrowIfFailed(Handle->find_type(Handle, (sbyte*)namePtr, &resultOut), "find_type");
             return resultOut;
         }
     }
 
-    /// <summary>The id of the component registered under name, as the node types' find_component answers it.</summary>
-    /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
-    /// <exception cref="Exception">The native call failed.</exception>
-    public ComponentId FindComponent(string name)
-    {
-        var nameText = name ?? "";
-        var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
-        Span<byte> nameBytes = nameSize <= 512 ? stackalloc byte[512] : new byte[nameSize];
-        nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
-        fixed (byte* namePtr = nameBytes)
-        {
-            ComponentId resultOut = default;
-            NativeResult.ThrowIfFailed(Handle->find_component(Handle, (sbyte*)namePtr, &resultOut), "find_component");
-            return resultOut;
-        }
-    }
-
-    /// <summary>Records data as an event of type event addressed to node: only that node is paired with it by an `on` behaviour. Delivered and gone as `raise` says.</summary>
+    /// <summary>Records data as an event of type event addressed to node: only that node is paired with it by a handler. Delivered and gone as `raise` says.</summary>
     /// <param name="node">The addressee; KE_ENTITY_INVALID addresses every node, as `raise` does.</param>
     /// <param name="data">Copied.</param>
     /// <exception cref="Exception">The native call failed.</exception>
-    public void RaiseTo<TData>(ComponentId @event, Entity node, in TData data) where TData : unmanaged
+    public void RaiseTo<TData>(EventId @event, Entity node, in TData data) where TData : unmanaged
     {
         fixed (TData* dataPtr = &data)
         {

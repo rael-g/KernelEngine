@@ -1,14 +1,11 @@
 #include "breakout.h"
 
 #include <kernel_engine/physics/node_types.h>
-#include <kernel_engine/render/ui/component_fields.h>
+#include <kernel_engine/render/ui/components.h>
 #include <kernel_engine/sdk/field.h>
 #include <kernel_engine/sdk/node.h>
-#include <kernel_engine/ecs/component_fields.h>
 
 #include <math.h>
-#include <stddef.h>
-#include <stdio.h>
 
 #define BREAKOUT_FIELD_HALF_WIDTH 7.5f
 #define BREAKOUT_WALL_HALF_THICKNESS 0.25f
@@ -22,123 +19,81 @@
 #define BREAKOUT_BALL_REST_HEIGHT 0.3f
 #define BREAKOUT_LOST_Y -5.3f
 #define BREAKOUT_SERVE_SPREAD 0.3f
-#define BREAKOUT_PATH_MAX 128
-#define BREAKOUT_LABEL_MAX 32
 #define BREAKOUT_MENU_SCENE "res://scenes/Menu.scene.toml"
 #define BREAKOUT_MAIN_SCENE "res://scenes/Main.scene.toml"
 
-#define BREAKOUT_MATCH(S, F, FA, P, PA) \
+#define BREAKOUT_MATCH(S, F, P) \
+    F(S, ke_action_ref, launch) \
     F(S, int32_t, lives) \
     P(S, int32_t, score) \
     P(S, int32_t, level) \
     P(S, breakout_state, state)
-
 KE_STRUCT(breakout_match, BREAKOUT_MATCH);
-
-static const breakout_match breakout_match_initial = { .lives = 3 };
-
 KE_FIELD_TABLE(breakout_match, BREAKOUT_MATCH);
+static const breakout_match breakout_match_initial = { .launch = { .name = "Launch" }, .lives = 3 };
 
-#define BREAKOUT_PADDLE(S, F, FA, P, PA) \
+#define BREAKOUT_CONTROLLER(S, F, P) \
+    F(S, ke_action_ref, quit)
+KE_STRUCT(breakout_controller, BREAKOUT_CONTROLLER);
+KE_FIELD_TABLE(breakout_controller, BREAKOUT_CONTROLLER);
+static const breakout_controller breakout_controller_initial = { .quit = { .name = "Quit" } };
+
+#define BREAKOUT_MENU(S, F, P) \
+    F(S, ke_action_ref, launch) \
+    F(S, ke_action_ref, quit)
+KE_STRUCT(breakout_menu, BREAKOUT_MENU);
+KE_FIELD_TABLE(breakout_menu, BREAKOUT_MENU);
+static const breakout_menu breakout_menu_initial = { .launch = { .name = "Launch" }, .quit = { .name = "Quit" } };
+
+#define BREAKOUT_PADDLE(S, F, P) \
     F(S, ke_action_ref, move_action) \
     F(S, float, speed) \
     F(S, float, half_width)
-
 KE_STRUCT(breakout_paddle, BREAKOUT_PADDLE);
-
+KE_FIELD_TABLE(breakout_paddle, BREAKOUT_PADDLE);
 static const breakout_paddle breakout_paddle_initial = { .speed = 10.0f, .half_width = BREAKOUT_PADDLE_HALF_WIDTH };
 
-KE_FIELD_TABLE(breakout_paddle, BREAKOUT_PADDLE);
-
-#define BREAKOUT_BALL(S, F, FA, P, PA) \
+#define BREAKOUT_BALL(S, F, P) \
     F(S, float, initial_speed) \
+    F(S, ke_node_ref, paddle) \
     P(S, bool, waiting) \
     P(S, int32_t, serves)
-
 KE_STRUCT(breakout_ball, BREAKOUT_BALL);
-
+KE_FIELD_TABLE(breakout_ball, BREAKOUT_BALL);
 static const breakout_ball breakout_ball_initial = { .initial_speed = 8.0f, .waiting = true };
 
-KE_FIELD_TABLE(breakout_ball, BREAKOUT_BALL);
-
-#define BREAKOUT_BRICK(S, F, FA, P, PA) \
-    F(S, int32_t, points) \
-    P(S, bool, broken)
-
-KE_STRUCT(breakout_brick, BREAKOUT_BRICK);
-
-static const breakout_brick breakout_brick_initial = { .points = 10 };
-
-KE_FIELD_TABLE(breakout_brick, BREAKOUT_BRICK);
-
-#define BREAKOUT_LEVEL(S, F, FA, P, PA) \
+#define BREAKOUT_LEVEL(S, F, P) \
     F(S, int32_t, number) \
-    FA(S, char, next_scene, BREAKOUT_PATH_MAX) \
+    F(S, ke_name, next_scene) \
     P(S, int32_t, bricks_left)
-
 KE_STRUCT(breakout_level, BREAKOUT_LEVEL);
-
+KE_FIELD_TABLE(breakout_level, BREAKOUT_LEVEL);
 static const breakout_level breakout_level_initial = { .number = 1 };
 
-KE_FIELD_TABLE(breakout_level, BREAKOUT_LEVEL);
-
-typedef struct breakout_brick_spawned
-{
-    bool spawned;
-} breakout_brick_spawned;
+#define BREAKOUT_HUD(S, F, P) \
+    F(S, ke_node_ref, score) \
+    F(S, ke_node_ref, lives) \
+    F(S, ke_node_ref, level) \
+    F(S, ke_node_ref, hint)
+KE_STRUCT(breakout_hud, BREAKOUT_HUD);
+KE_FIELD_TABLE(breakout_hud, BREAKOUT_HUD);
 
 typedef struct breakout_brick_broken
 {
     int32_t points;
 } breakout_brick_broken;
-
-typedef struct breakout_ball_lost
-{
-    bool lost;
-} breakout_ball_lost;
+#define BREAKOUT_BRICK_BROKEN "breakout.brick_broken"
 
 typedef struct breakout_level_started
 {
     int32_t number;
 } breakout_level_started;
+#define BREAKOUT_LEVEL_STARTED "breakout.level_started"
 
-typedef struct breakout_game_won
-{
-    bool won;
-} breakout_game_won;
-
-typedef struct breakout_serve_requested
-{
-    bool requested;
-} breakout_serve_requested;
-
-static const ke_component_desc breakout_brick_spawned_params = KE_COMPONENT_UNTABLED(breakout_brick_spawned, "breakout.brick_spawned");
-static const ke_component_desc breakout_brick_broken_params = KE_COMPONENT_UNTABLED(breakout_brick_broken, "breakout.brick_broken");
-static const ke_component_desc breakout_ball_lost_params = KE_COMPONENT_UNTABLED(breakout_ball_lost, "breakout.ball_lost");
-static const ke_component_desc breakout_level_started_params = KE_COMPONENT_UNTABLED(breakout_level_started, "breakout.level_started");
-static const ke_component_desc breakout_game_won_params = KE_COMPONENT_UNTABLED(breakout_game_won, "breakout.game_won");
-static const ke_component_desc breakout_serve_requested_params = KE_COMPONENT_UNTABLED(breakout_serve_requested, "breakout.serve_requested");
-static const ke_component_desc breakout_score_changed_params = KE_COMPONENT_UNTABLED(breakout_score_changed, "breakout.score_changed");
-
-static ke_entity find_node(ke_node_ctx *ctx, ke_entity parent, const char *name)
-{
-    ke_entity found = ctx->child(ctx, parent, name);
-    for (ke_entity c = ctx->first_child(ctx, parent); found == KE_ENTITY_INVALID && c != KE_ENTITY_INVALID; c = ctx->next_sibling(ctx, c))
-        found = find_node(ctx, c, name);
-    return found;
-}
-
-static ke_entity root_of(ke_node_ctx *ctx, ke_entity node)
-{
-    for (ke_entity up = ctx->parent(ctx, node); up != KE_ENTITY_INVALID; up = ctx->parent(ctx, node)) node = up;
-    return node;
-}
-
-static void show(ke_node_ctx *ctx, ke_entity parent, const char *child, const char *text)
-{
-    ke_label_component *label = ke_sdk_get(ctx, ctx->child(ctx, parent, child), KE_COMPONENT_NAME_LABEL);
-    if (label) snprintf(label->text, sizeof label->text, "%s", text);
-}
+#define BREAKOUT_BRICK_SPAWNED "breakout.brick_spawned"
+#define BREAKOUT_BALL_LOST "breakout.ball_lost"
+#define BREAKOUT_GAME_WON "breakout.game_won"
+#define BREAKOUT_SERVE_REQUESTED "breakout.serve_requested"
 
 static ke_result announce(ke_node_ctx *ctx, const breakout_game *game, const breakout_match *match)
 {
@@ -149,52 +104,71 @@ static ke_result announce(ke_node_ctx *ctx, const breakout_game *game, const bre
 static ke_result match_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
     (void)dt;
+    const breakout_game *game = user_data;
     ke_node_cursor node;
-    breakout_game *game = user_data;
-    KE_FOR_EACH_NODE(ctx, node, breakout_match, match)
+    while (ctx->next(ctx, &node))
     {
-        if (ctx->pressed_named(ctx, "Quit")) return ctx->change_scene(ctx, BREAKOUT_MENU_SCENE);
-        if (match->state == BREAKOUT_STATE_SERVING && ctx->pressed_named(ctx, "Launch"))
-        {
-            match->state = BREAKOUT_STATE_PLAYING;
-            const breakout_serve_requested serve = { .requested = true };
-            ke_result raised = ctx->raise(ctx, game->serve_requested, &serve, sizeof serve);
-            if (raised == KE_OK) raised = announce(ctx, game, match);
-            if (raised != KE_OK) return raised;
-        }
+        breakout_match *match = node.fields;
+        if (match->state != BREAKOUT_STATE_SERVING || !ctx->pressed(ctx, &match->launch)) continue;
+        match->state = BREAKOUT_STATE_PLAYING;
+        KE_TRY(ctx->raise(ctx, game->serve_requested, NULL, 0));
+        KE_TRY(announce(ctx, game, match));
     }
     return KE_OK;
 }
 
-static ke_result match_on(ke_node_ctx *ctx, void *user_data, float dt)
+static ke_result match_on_brick_broken(ke_node_ctx *ctx, void *user_data)
 {
-    (void)dt;
+    const breakout_game *game = user_data;
     ke_node_cursor node;
-    breakout_game *game = user_data;
-    KE_FOR_EACH_NODE(ctx, node, breakout_match, match)
+    while (ctx->next(ctx, &node))
     {
-        if (node.event_type == game->brick_broken)
-        {
-            const breakout_brick_broken *broken = node.event;
-            match->score += broken->points;
-        }
-        else if (node.event_type == game->ball_lost)
-        {
-            match->lives--;
-            match->state = match->lives > 0 ? BREAKOUT_STATE_SERVING : BREAKOUT_STATE_GAME_OVER;
-        }
-        else if (node.event_type == game->level_started)
-        {
-            const breakout_level_started *started = node.event;
-            match->level = started->number;
-            match->state = BREAKOUT_STATE_SERVING;
-        }
-        else if (node.event_type == game->game_won)
-        {
-            match->state = BREAKOUT_STATE_WON;
-        }
-        ke_result raised = announce(ctx, game, match);
-        if (raised != KE_OK) return raised;
+        breakout_match *match = node.fields;
+        const breakout_brick_broken *broken = node.event;
+        match->score += broken->points;
+        KE_TRY(announce(ctx, game, match));
+    }
+    return KE_OK;
+}
+
+static ke_result match_on_ball_lost(ke_node_ctx *ctx, void *user_data)
+{
+    const breakout_game *game = user_data;
+    ke_node_cursor node;
+    while (ctx->next(ctx, &node))
+    {
+        breakout_match *match = node.fields;
+        match->lives--;
+        match->state = match->lives > 0 ? BREAKOUT_STATE_SERVING : BREAKOUT_STATE_GAME_OVER;
+        KE_TRY(announce(ctx, game, match));
+    }
+    return KE_OK;
+}
+
+static ke_result match_on_level_started(ke_node_ctx *ctx, void *user_data)
+{
+    const breakout_game *game = user_data;
+    ke_node_cursor node;
+    while (ctx->next(ctx, &node))
+    {
+        breakout_match *match = node.fields;
+        const breakout_level_started *started = node.event;
+        match->level = started->number;
+        match->state = BREAKOUT_STATE_SERVING;
+        KE_TRY(announce(ctx, game, match));
+    }
+    return KE_OK;
+}
+
+static ke_result match_on_game_won(ke_node_ctx *ctx, void *user_data)
+{
+    const breakout_game *game = user_data;
+    ke_node_cursor node;
+    while (ctx->next(ctx, &node))
+    {
+        breakout_match *match = node.fields;
+        match->state = BREAKOUT_STATE_WON;
+        KE_TRY(announce(ctx, game, match));
     }
     return KE_OK;
 }
@@ -202,12 +176,13 @@ static ke_result match_on(ke_node_ctx *ctx, void *user_data, float dt)
 static ke_result paddle_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
     (void)dt;
+    const breakout_game *game = user_data;
     ke_node_cursor node;
-    (void)user_data;
-    KE_FOR_EACH_NODE(ctx, node, breakout_paddle, paddle)
+    while (ctx->next(ctx, &node))
     {
-        ke_kinematic_body2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_KINEMATIC_BODY2D);
-        const ke_transform2d_component *pose = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_TRANSFORM2D);
+        breakout_paddle *paddle = node.fields;
+        ke_kinematic_body2d *body = ctx->part(ctx, node.self, game->kinematic_body2d, sizeof *body);
+        const ke_node2d *pose = ctx->part(ctx, node.self, game->node2d, sizeof *pose);
         float vx = ctx->axis(ctx, &paddle->move_action) * paddle->speed;
         float max_x = BREAKOUT_FIELD_HALF_WIDTH - paddle->half_width;
         if (vx > 0 && pose->position.x >= max_x) vx = 0;
@@ -217,19 +192,14 @@ static ke_result paddle_fixed_update(ke_node_ctx *ctx, void *user_data, float dt
     return KE_OK;
 }
 
-static ke_result ball_on(ke_node_ctx *ctx, void *user_data, float dt)
+static ke_result ball_on_serve_requested(ke_node_ctx *ctx, void *user_data)
 {
-    (void)dt;
+    const breakout_game *game = user_data;
     ke_node_cursor node;
-    breakout_game *game = user_data;
-    KE_FOR_EACH_NODE(ctx, node, breakout_ball, ball)
+    while (ctx->next(ctx, &node))
     {
-        if (node.event_type == game->level_started)
-        {
-            ball->waiting = true;
-            continue;
-        }
-        ke_rigidbody2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_RIGIDBODY2D);
+        breakout_ball *ball = node.fields;
+        ke_rigidbody2d *body = ctx->part(ctx, node.self, game->rigidbody2d, sizeof *body);
         float dir_x = (ball->serves % 2 == 0 ? 1.0f : -1.0f) * BREAKOUT_SERVE_SPREAD;
         float length = sqrtf(dir_x * dir_x + 1.0f);
         ball->serves++;
@@ -239,116 +209,131 @@ static ke_result ball_on(ke_node_ctx *ctx, void *user_data, float dt)
     return KE_OK;
 }
 
+static ke_result ball_on_level_started(ke_node_ctx *ctx, void *user_data)
+{
+    (void)user_data;
+    ke_node_cursor node;
+    while (ctx->next(ctx, &node))
+    {
+        breakout_ball *ball = node.fields;
+        ball->waiting = true;
+    }
+    return KE_OK;
+}
+
 static ke_result ball_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
     (void)dt;
+    const breakout_game *game = user_data;
     ke_node_cursor node;
-    breakout_game *game = user_data;
-    KE_FOR_EACH_NODE(ctx, node, breakout_ball, ball)
+    while (ctx->next(ctx, &node))
     {
-        ke_rigidbody2d_component *body = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_RIGIDBODY2D);
-        ke_transform2d_component *pose = ke_sdk_get(ctx, node.self, KE_COMPONENT_NAME_TRANSFORM2D);
+        breakout_ball *ball = node.fields;
+        ke_rigidbody2d *body = ctx->part(ctx, node.self, game->rigidbody2d, sizeof *body);
+        ke_node2d *pose = ctx->part(ctx, node.self, game->node2d, sizeof *pose);
         if (ball->waiting)
         {
-            ke_entity paddle = find_node(ctx, root_of(ctx, node.self), "Paddle");
-            const ke_transform2d_component *rest = ke_sdk_get(ctx, paddle, KE_COMPONENT_NAME_TRANSFORM2D);
+            const ke_node2d *rest = ctx->part(ctx, ball->paddle, game->node2d, sizeof *rest);
             if (rest) pose->position = (ke_vec2){ rest->position.x, rest->position.y + BREAKOUT_BALL_REST_HEIGHT + BREAKOUT_BALL_RADIUS };
             body->linear_velocity = (ke_vec2){ 0.0f, 0.0f };
             continue;
         }
         if (pose->position.y >= BREAKOUT_LOST_Y) continue;
         ball->waiting = true;
-        const breakout_ball_lost lost = { .lost = true };
-        ke_result raised = ctx->raise(ctx, game->ball_lost, &lost, sizeof lost);
-        if (raised != KE_OK) return raised;
+        KE_TRY(ctx->raise(ctx, game->ball_lost, NULL, 0));
     }
     return KE_OK;
 }
 
-static ke_result brick_ready(ke_node_ctx *ctx, void *user_data, float dt)
+static ke_result brick_ready(ke_node_ctx *ctx, void *user_data)
 {
-    (void)dt;
+    const breakout_game *game = user_data;
     ke_node_cursor node;
-    breakout_game *game = user_data;
-    KE_FOR_EACH_NODE(ctx, node, breakout_brick, brick)
-    {
-        (void)brick;
-        const breakout_brick_spawned spawned = { .spawned = true };
-        ke_result raised = ctx->raise(ctx, game->brick_spawned, &spawned, sizeof spawned);
-        if (raised != KE_OK) return raised;
-    }
+    while (ctx->next(ctx, &node)) KE_TRY(ctx->raise(ctx, game->brick_spawned, NULL, 0));
     return KE_OK;
 }
 
-static ke_result brick_on(ke_node_ctx *ctx, void *user_data, float dt)
+static ke_result brick_on_collision_enter(ke_node_ctx *ctx, void *user_data)
 {
-    (void)dt;
+    const breakout_game *game = user_data;
     ke_node_cursor node;
-    breakout_game *game = user_data;
-    KE_FOR_EACH_NODE(ctx, node, breakout_brick, brick)
+    while (ctx->next(ctx, &node))
     {
+        breakout_brick *brick = node.fields;
         if (brick->broken) continue;
         brick->broken = true;
         const breakout_brick_broken broken = { .points = brick->points };
-        ke_result raised = ctx->destroy(ctx, node.self);
-        if (raised == KE_OK) raised = ctx->raise(ctx, game->brick_broken, &broken, sizeof broken);
-        if (raised != KE_OK) return raised;
+        KE_TRY(ctx->destroy(ctx, node.self));
+        KE_TRY(ctx->raise(ctx, game->brick_broken, &broken, sizeof broken));
     }
     return KE_OK;
 }
 
-static ke_result level_ready(ke_node_ctx *ctx, void *user_data, float dt)
+static ke_result level_ready(ke_node_ctx *ctx, void *user_data)
 {
-    (void)dt;
+    const breakout_game *game = user_data;
     ke_node_cursor node;
-    breakout_game *game = user_data;
-    KE_FOR_EACH_NODE(ctx, node, breakout_level, level)
-    {
-        const breakout_level_started started = { .number = level->number };
-        ke_result raised = ctx->raise(ctx, game->level_started, &started, sizeof started);
-        if (raised != KE_OK) return raised;
-    }
-    return KE_OK;
-}
-
-static ke_result level_on(ke_node_ctx *ctx, void *user_data, float dt)
-{
-    (void)dt;
-    ke_node_cursor node;
-    breakout_game *game = user_data;
-    KE_FOR_EACH_NODE(ctx, node, breakout_level, level)
-    {
-        if (node.event_type == game->brick_spawned)
-        {
-            level->bricks_left++;
-            continue;
-        }
-        if (--level->bricks_left != 0) continue;
-        if (level->next_scene[0] != '\0') return ctx->change_scene(ctx, level->next_scene);
-        const breakout_game_won won = { .won = true };
-        ke_result raised = ctx->raise(ctx, game->game_won, &won, sizeof won);
-        if (raised != KE_OK) return raised;
-    }
-    return KE_OK;
-}
-
-static ke_result hud_on(ke_node_ctx *ctx, void *user_data, float dt)
-{
-    (void)dt;
-    ke_node_cursor node;
-    (void)user_data;
     while (ctx->next(ctx, &node))
     {
+        breakout_level *level = node.fields;
+        const breakout_level_started started = { .number = level->number };
+        KE_TRY(ctx->raise(ctx, game->level_started, &started, sizeof started));
+    }
+    return KE_OK;
+}
+
+static ke_result level_on_brick_spawned(ke_node_ctx *ctx, void *user_data)
+{
+    (void)user_data;
+    ke_node_cursor node;
+    while (ctx->next(ctx, &node))
+    {
+        breakout_level *level = node.fields;
+        level->bricks_left++;
+    }
+    return KE_OK;
+}
+
+static ke_result level_on_brick_broken(ke_node_ctx *ctx, void *user_data)
+{
+    const breakout_game *game = user_data;
+    ke_node_cursor node;
+    while (ctx->next(ctx, &node))
+    {
+        breakout_level *level = node.fields;
+        if (--level->bricks_left != 0) continue;
+        if (level->next_scene) return ctx->change_scene(ctx, level->next_scene);
+        KE_TRY(ctx->raise(ctx, game->game_won, NULL, 0));
+    }
+    return KE_OK;
+}
+
+static ke_result hud_on_score_changed(ke_node_ctx *ctx, void *user_data)
+{
+    static const char *const hints[] = { "Press Space to launch", "", "Game over - Escape to leave", "You win - Escape to leave" };
+    const breakout_game *game = user_data;
+    ke_node_cursor node;
+    while (ctx->next(ctx, &node))
+    {
+        const breakout_hud *hud = node.fields;
         const breakout_score_changed *changed = node.event;
-        char text[BREAKOUT_LABEL_MAX];
-        snprintf(text, sizeof text, "Score %d", changed->score);
-        show(ctx, node.self, "Score", text);
-        snprintf(text, sizeof text, "Lives %d", changed->lives);
-        show(ctx, node.self, "Lives", text);
-        snprintf(text, sizeof text, "Level %d", changed->level);
-        show(ctx, node.self, "Level", text);
-        static const char *const hints[] = { "Press Space to launch", "", "Game over - Escape to leave", "You win - Escape to leave" };
-        show(ctx, node.self, "Hint", hints[changed->state]);
+        KE_TRY(ke_sdk_label_textf(ctx, game->label, hud->score, "Score %d", changed->score));
+        KE_TRY(ke_sdk_label_textf(ctx, game->label, hud->lives, "Lives %d", changed->lives));
+        KE_TRY(ke_sdk_label_textf(ctx, game->label, hud->level, "Level %d", changed->level));
+        KE_TRY(ke_sdk_label_textf(ctx, game->label, hud->hint, "%s", hints[changed->state]));
+    }
+    return KE_OK;
+}
+
+static ke_result controller_update(ke_node_ctx *ctx, void *user_data, float dt)
+{
+    (void)dt;
+    (void)user_data;
+    ke_node_cursor node;
+    while (ctx->next(ctx, &node))
+    {
+        const breakout_controller *controller = node.fields;
+        if (ctx->pressed(ctx, &controller->quit)) return ctx->change_scene(ctx, BREAKOUT_MENU_SCENE);
     }
     return KE_OK;
 }
@@ -356,12 +341,13 @@ static ke_result hud_on(ke_node_ctx *ctx, void *user_data, float dt)
 static ke_result menu_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
     (void)dt;
-    ke_node_cursor node;
     (void)user_data;
+    ke_node_cursor node;
     while (ctx->next(ctx, &node))
     {
-        if (ctx->pressed_named(ctx, "Launch")) return ctx->change_scene(ctx, BREAKOUT_MAIN_SCENE);
-        if (ctx->pressed_named(ctx, "Quit")) ctx->exit(ctx);
+        const breakout_menu *menu = node.fields;
+        if (ctx->pressed(ctx, &menu->launch)) return ctx->change_scene(ctx, BREAKOUT_MAIN_SCENE);
+        if (ctx->pressed(ctx, &menu->quit)) ctx->exit(ctx);
     }
     return KE_OK;
 }
@@ -371,60 +357,83 @@ static ke_result make_shapes(ke_physics_2d *physics)
     const struct
     {
         const char *name;
-        ke_shape_kind_2d kind;
-        ke_vec2 half_extents;
-        float radius;
+        ke_shape_desc_2d shape;
     } shapes[] = {
-        { "breakout.ball", KE_SHAPE_KIND_2D_CIRCLE, { 0.0f, 0.0f }, BREAKOUT_BALL_RADIUS },
-        { "breakout.paddle", KE_SHAPE_KIND_2D_BOX, { BREAKOUT_PADDLE_HALF_WIDTH, BREAKOUT_PADDLE_HALF_HEIGHT }, 0.0f },
-        { "breakout.brick", KE_SHAPE_KIND_2D_BOX, { BREAKOUT_BRICK_HALF_WIDTH, BREAKOUT_BRICK_HALF_HEIGHT }, 0.0f },
-        { "breakout.wall_side", KE_SHAPE_KIND_2D_BOX, { BREAKOUT_WALL_HALF_THICKNESS, BREAKOUT_WALL_SIDE_HALF_HEIGHT }, 0.0f },
-        { "breakout.wall_top", KE_SHAPE_KIND_2D_BOX, { BREAKOUT_WALL_TOP_HALF_WIDTH, BREAKOUT_WALL_HALF_THICKNESS }, 0.0f },
+        { "breakout.ball", { .kind = KE_SHAPE_KIND_2D_CIRCLE, .radius = BREAKOUT_BALL_RADIUS, .bounciness = 1.0f, .density = 1.0f } },
+        { "breakout.paddle", { .kind = KE_SHAPE_KIND_2D_BOX, .half_extents = { BREAKOUT_PADDLE_HALF_WIDTH, BREAKOUT_PADDLE_HALF_HEIGHT }, .bounciness = 1.0f, .density = 1.0f } },
+        { "breakout.brick", { .kind = KE_SHAPE_KIND_2D_BOX, .half_extents = { BREAKOUT_BRICK_HALF_WIDTH, BREAKOUT_BRICK_HALF_HEIGHT }, .bounciness = 1.0f, .density = 1.0f } },
+        { "breakout.wall_side", { .kind = KE_SHAPE_KIND_2D_BOX, .half_extents = { BREAKOUT_WALL_HALF_THICKNESS, BREAKOUT_WALL_SIDE_HALF_HEIGHT }, .bounciness = 1.0f, .density = 1.0f } },
+        { "breakout.wall_top", { .kind = KE_SHAPE_KIND_2D_BOX, .half_extents = { BREAKOUT_WALL_TOP_HALF_WIDTH, BREAKOUT_WALL_HALF_THICKNESS }, .bounciness = 1.0f, .density = 1.0f } },
     };
-    for (size_t i = 0; i < sizeof shapes / sizeof shapes[0]; ++i)
+    for (uint32_t i = 0; i < KE_COUNT(shapes); ++i)
     {
-        const ke_shape_desc_2d shape = { .kind = shapes[i].kind, .half_extents = shapes[i].half_extents, .radius = shapes[i].radius, .friction = 0.0f, .bounciness = 1.0f, .density = 1.0f };
         ke_shape_set_2d set;
-        ke_result made = physics->create_shape_set(physics, shapes[i].name, &shape, 1, &set);
-        if (made != KE_OK) return made;
+        KE_TRY(physics->create_shape_set(physics, shapes[i].name, &shapes[i].shape, 1, &set));
     }
     return KE_OK;
 }
 
+static ke_result register_events(ke_node_types *types, breakout_game *game)
+{
+    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_BRICK_SPAWNED, .form = KE_EVENT_BROADCAST }, &game->brick_spawned));
+    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_BRICK_BROKEN, KE_EVENT_DATA(breakout_brick_broken), .form = KE_EVENT_BROADCAST }, &game->brick_broken));
+    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_BALL_LOST, .form = KE_EVENT_BROADCAST }, &game->ball_lost));
+    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_LEVEL_STARTED, KE_EVENT_DATA(breakout_level_started), .form = KE_EVENT_BROADCAST }, &game->level_started));
+    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_GAME_WON, .form = KE_EVENT_BROADCAST }, &game->game_won));
+    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_SERVE_REQUESTED, .form = KE_EVENT_BROADCAST }, &game->serve_requested));
+    return types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_SCORE_CHANGED, KE_EVENT_DATA(breakout_score_changed), .form = KE_EVENT_BROADCAST }, &game->score_changed);
+}
+
+static const ke_node_handler match_handlers[] = {
+    { BREAKOUT_BRICK_BROKEN, match_on_brick_broken, sizeof(breakout_brick_broken) },
+    { BREAKOUT_BALL_LOST, match_on_ball_lost, 0 },
+    { BREAKOUT_LEVEL_STARTED, match_on_level_started, sizeof(breakout_level_started) },
+    { BREAKOUT_GAME_WON, match_on_game_won, 0 },
+    { 0 },
+};
+static const ke_node_handler ball_handlers[] = {
+    { BREAKOUT_SERVE_REQUESTED, ball_on_serve_requested, 0 },
+    { BREAKOUT_LEVEL_STARTED, ball_on_level_started, sizeof(breakout_level_started) },
+    { 0 },
+};
+static const ke_node_handler brick_handlers[] = {
+    { KE_PHYSICS_EVENT_COLLISION_ENTER, brick_on_collision_enter, sizeof(ke_collision2d) },
+    { 0 },
+};
+static const ke_node_handler level_handlers[] = {
+    { BREAKOUT_BRICK_SPAWNED, level_on_brick_spawned, 0 },
+    { BREAKOUT_BRICK_BROKEN, level_on_brick_broken, sizeof(breakout_brick_broken) },
+    { 0 },
+};
+static const ke_node_handler hud_handlers[] = {
+    { BREAKOUT_SCORE_CHANGED, hud_on_score_changed, sizeof(breakout_score_changed) },
+    { 0 },
+};
+
 ke_result breakout_register(breakout_game *game)
 {
-    ke_result shaped = make_shapes(game->physics);
-    if (shaped != KE_OK) return shaped;
     ke_node_types *types = game->types;
-    ke_result made = types->find_component(types, KE_PHYSICS_EVENT_COLLISION_ENTER, &game->collision_enter);
-    if (made == KE_OK) made = types->register_event(types, &breakout_brick_spawned_params, &game->brick_spawned);
-    if (made == KE_OK) made = types->register_event(types, &breakout_brick_broken_params, &game->brick_broken);
-    if (made == KE_OK) made = types->register_event(types, &breakout_ball_lost_params, &game->ball_lost);
-    if (made == KE_OK) made = types->register_event(types, &breakout_level_started_params, &game->level_started);
-    if (made == KE_OK) made = types->register_event(types, &breakout_game_won_params, &game->game_won);
-    if (made == KE_OK) made = types->register_event(types, &breakout_serve_requested_params, &game->serve_requested);
-    if (made == KE_OK) made = types->register_event(types, &breakout_score_changed_params, &game->score_changed);
-    if (made != KE_OK) return made;
+    KE_TRY(make_shapes(game->physics));
+    KE_TRY(types->find_part(types, KE_PART_NAME_TRANSFORM2D, &game->node2d));
+    KE_TRY(types->find_part(types, KE_PART_NAME_RIGIDBODY2D, &game->rigidbody2d));
+    KE_TRY(types->find_part(types, KE_PART_NAME_KINEMATIC_BODY2D, &game->kinematic_body2d));
+    KE_TRY(types->find_part(types, KE_PART_NAME_LABEL, &game->label));
+    KE_TRY(register_events(types, game));
 
-    const ke_component_id match_events[] = { game->brick_broken, game->ball_lost, game->level_started, game->game_won };
-    const ke_component_id ball_events[] = { game->serve_requested, game->level_started };
-    const ke_component_id brick_events[] = { game->collision_enter };
-    const ke_component_id level_events[] = { game->brick_spawned, game->brick_broken };
-    const ke_component_id hud_events[] = { game->score_changed };
     const ke_node_type_desc descs[] = {
-        { .name = "breakout.match", KE_NODE_FIELDS(breakout_match, breakout_match_fields), .initial = &breakout_match_initial, .initial_size = sizeof breakout_match_initial, .update = match_update, KE_NODE_EVENTS(match_events), .on = match_on, .user_data = game },
-        { .name = "breakout.paddle", KE_NODE_FIELDS(breakout_paddle, breakout_paddle_fields), .initial = &breakout_paddle_initial, .initial_size = sizeof breakout_paddle_initial, KE_NODE_WITH(ke_kinematic_body2d_node_with), .fixed_update = paddle_fixed_update, .user_data = game },
-        { .name = "breakout.ball", KE_NODE_FIELDS(breakout_ball, breakout_ball_fields), .initial = &breakout_ball_initial, .initial_size = sizeof breakout_ball_initial, KE_NODE_WITH(ke_rigidbody2d_node_with), .fixed_update = ball_fixed_update, KE_NODE_EVENTS(ball_events), .on = ball_on, .user_data = game },
-        { .name = "breakout.brick", KE_NODE_FIELDS(breakout_brick, breakout_brick_fields), .initial = &breakout_brick_initial, .initial_size = sizeof breakout_brick_initial, KE_NODE_WITH(ke_static_body2d_node_with), .ready = brick_ready, KE_NODE_EVENTS(brick_events), .on = brick_on, .user_data = game },
-        { .name = "breakout.level", KE_NODE_FIELDS(breakout_level, breakout_level_fields), .initial = &breakout_level_initial, .initial_size = sizeof breakout_level_initial, .ready = level_ready, KE_NODE_EVENTS(level_events), .on = level_on, .user_data = game },
-        { .name = "breakout.hud", KE_NODE_EVENTS(hud_events), .on = hud_on, .user_data = game },
-        { .name = "breakout.menu_controller", .update = menu_update, .user_data = game },
+        { .name = "breakout.match", KE_NODE_FIELDS(breakout_match), .initial = &breakout_match_initial, .update = match_update, .handlers = match_handlers, .user_data = game },
+        { .name = "breakout.paddle", KE_NODE_FIELDS(breakout_paddle), .initial = &breakout_paddle_initial, .with = ke_kinematic_body2d_node_with, .fixed_update = paddle_fixed_update, .user_data = game },
+        { .name = "breakout.ball", KE_NODE_FIELDS(breakout_ball), .initial = &breakout_ball_initial, .with = ke_rigidbody2d_node_with, .fixed_update = ball_fixed_update, .handlers = ball_handlers, .user_data = game },
+        { .name = "breakout.brick", KE_NODE_FIELDS(breakout_brick), .initial = &breakout_brick_initial, .with = ke_static_body2d_node_with, .ready = brick_ready, .handlers = brick_handlers, .user_data = game },
+        { .name = "breakout.level", KE_NODE_FIELDS(breakout_level), .initial = &breakout_level_initial, .ready = level_ready, .handlers = level_handlers, .user_data = game },
+        { .name = "breakout.hud", KE_NODE_FIELDS(breakout_hud), .handlers = hud_handlers, .user_data = game },
+        { .name = "breakout.controller", KE_NODE_FIELDS(breakout_controller), .initial = &breakout_controller_initial, .update = controller_update, .user_data = game },
+        { .name = "breakout.menu_controller", KE_NODE_FIELDS(breakout_menu), .initial = &breakout_menu_initial, .update = menu_update, .user_data = game },
     };
-    for (size_t i = 0; i < sizeof descs / sizeof descs[0]; ++i)
+    for (uint32_t i = 0; i < KE_COUNT(descs); ++i)
     {
-        ke_component_id type = KE_COMPONENT_INVALID;
-        ke_result registered = types->register_type(types, &descs[i], &type);
-        if (registered != KE_OK) return registered;
+        ke_node_type_id type;
+        KE_TRY(types->register_type(types, &descs[i], &type));
     }
     return KE_OK;
 }

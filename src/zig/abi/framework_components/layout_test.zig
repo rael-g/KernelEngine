@@ -28,13 +28,16 @@ test "every record is laid out as the header lays it out" {
     try expectSameLayout(abi.c.ke_event_target_component, translated("ke_event_target_component"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
+    if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
+    if (@hasDecl(c, "ke_node_ref")) try expectSameLayout(abi.c.ke_node_ref, c.ke_node_ref);
+    if (@hasDecl(c, "ke_text")) try expectSameLayout(abi.c.ke_text, c.ke_text);
 }
 
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_HIERARCHY, abi.c.KE_COMPONENT_NAME_HIERARCHY);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_NAME, abi.c.KE_COMPONENT_NAME_NAME);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_EVENT_TARGET, abi.c.KE_COMPONENT_NAME_EVENT_TARGET);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_HIERARCHY, abi.c.KE_PART_NAME_HIERARCHY);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_NAME, abi.c.KE_PART_NAME_NAME);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_EVENT_TARGET, abi.c.KE_PART_NAME_EVENT_TARGET);
 }
 
 extern const layout_values: [11]c_ulonglong;

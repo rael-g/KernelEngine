@@ -58,6 +58,21 @@
           "name": "KE_VARIANT_ENTITY",
           "value": 10,
           "doc": "An entity of the world the component lives in: the only place a component holds one."
+        },
+        {
+          "name": "KE_VARIANT_NAME",
+          "value": 11,
+          "doc": "A \u0060ke_name\u0060: an interned, immutable string, written by the string that names it and compared by address."
+        },
+        {
+          "name": "KE_VARIANT_TEXT",
+          "value": 12,
+          "doc": "A \u0060ke_text\u0060: a string the framework owns per node, written only through the node context\u0027s \u0060set_text\u0060."
+        },
+        {
+          "name": "KE_VARIANT_NODE",
+          "value": 13,
+          "doc": "A \u0060ke_node_ref\u0060: a node of the world, written in a file as a path from the node that holds it."
         }
       ],
       "external": true
@@ -297,7 +312,7 @@
       "external": true
     },
     {
-      "name": "ke_transform_component",
+      "name": "ke_node3d",
       "doc": "An entity\u0027s authored 3D pose.",
       "tags": [
         "table",
@@ -331,7 +346,7 @@
       "external": true
     },
     {
-      "name": "ke_transform2d_component",
+      "name": "ke_node2d",
       "doc": "An entity\u0027s authored 2D pose, read and written as one unit.",
       "tags": [
         "table",
@@ -384,227 +399,6 @@
         }
       ],
       "external": true
-    },
-    {
-      "name": "ke_ui_font_handle",
-      "doc": null,
-      "tags": [
-        "value"
-      ],
-      "fields": [
-        {
-          "name": "bits",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": null
-        }
-      ]
-    },
-    {
-      "name": "ke_label_glyph_quad",
-      "doc": "One shaped glyph: the screen-space rectangle it draws to and the atlas rectangle it samples from.",
-      "tags": [
-        "value"
-      ],
-      "fields": [
-        {
-          "name": "dst_x",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "dst_y",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "dst_w",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "dst_h",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "u0",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "v0",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "u1",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "v1",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        }
-      ]
-    },
-    {
-      "name": "ke_ui_quad_component",
-      "doc": "A single screen-space UI quad. A quad of zero size is skipped.",
-      "tags": [
-        "table"
-      ],
-      "fields": [
-        {
-          "name": "texture_bits",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": "Full generational texture handle bits; UINT32_MAX = the built-in white."
-        },
-        {
-          "name": "dst_x",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "dst_y",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "dst_w",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "dst_h",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "u0",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "v0",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "u1",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "v1",
-          "type": "float",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "color",
-          "type": "float[4]",
-          "tags": [
-            "default:1 1 1 1"
-          ],
-          "doc": "Premultiplied alpha RGBA."
-        }
-      ]
-    },
-    {
-      "name": "ke_label_component",
-      "doc": "A screen-space text label. Text, anchor, offset, color and font are the caller\u0027s input; glyph_count and glyphs[] are output, written each KE_PHASE_UPDATE tick.",
-      "tags": [
-        "table",
-        "node:Label",
-        "base:Node3D"
-      ],
-      "fields": [
-        {
-          "name": "font",
-          "type": "char[128]",
-          "tags": [],
-          "doc": "Font file to draw with."
-        },
-        {
-          "name": "font_size",
-          "type": "float",
-          "tags": [
-            "default:32"
-          ],
-          "doc": "Size the font is baked at, in pixels."
-        },
-        {
-          "name": "font_handle",
-          "type": "ke_ui_font_handle",
-          "tags": [
-            "internal",
-            "name:font_handle"
-          ],
-          "doc": "Resolved from \u0060font\u0060."
-        },
-        {
-          "name": "anchor",
-          "type": "float[2]",
-          "tags": [],
-          "doc": "Anchor in normalized [0..1] of the backbuffer. (0,0) = top-left, (1,1) = bottom-right."
-        },
-        {
-          "name": "offset",
-          "type": "float[2]",
-          "tags": [],
-          "doc": "Pixel offset applied AFTER anchor positioning."
-        },
-        {
-          "name": "color",
-          "type": "float[4]",
-          "tags": [
-            "default:1 1 1 1"
-          ],
-          "doc": null
-        },
-        {
-          "name": "text",
-          "type": "char[256]",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "glyph_count",
-          "type": "uint32_t",
-          "tags": [
-            "internal",
-            "output"
-          ],
-          "doc": "Written by the engine each tick; a node authoring it would have the value overwritten on the next tick."
-        },
-        {
-          "name": "glyphs",
-          "type": "ke_label_glyph_quad[256]",
-          "tags": [
-            "internal",
-            "output"
-          ],
-          "doc": "Shaped output, see glyph_count."
-        }
-      ]
     },
     {
       "name": "ke_variant",
@@ -743,6 +537,227 @@
       "external": true
     },
     {
+      "name": "ke_ui_font_handle",
+      "doc": null,
+      "tags": [
+        "value"
+      ],
+      "fields": [
+        {
+          "name": "bits",
+          "type": "uint32_t",
+          "tags": [],
+          "doc": null
+        }
+      ]
+    },
+    {
+      "name": "ke_label_glyph_quad",
+      "doc": "One shaped glyph: the screen-space rectangle it draws to and the atlas rectangle it samples from.",
+      "tags": [
+        "value"
+      ],
+      "fields": [
+        {
+          "name": "dst_x",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "dst_y",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "dst_w",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "dst_h",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "u0",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "v0",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "u1",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "v1",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        }
+      ]
+    },
+    {
+      "name": "ke_ui_quad",
+      "doc": "A single screen-space UI quad. A quad of zero size is skipped.",
+      "tags": [
+        "table"
+      ],
+      "fields": [
+        {
+          "name": "texture_bits",
+          "type": "uint32_t",
+          "tags": [],
+          "doc": "Full generational texture handle bits; UINT32_MAX = the built-in white."
+        },
+        {
+          "name": "dst_x",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "dst_y",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "dst_w",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "dst_h",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "u0",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "v0",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "u1",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "v1",
+          "type": "float",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "color",
+          "type": "float[4]",
+          "tags": [
+            "default:1 1 1 1"
+          ],
+          "doc": "Premultiplied alpha RGBA."
+        }
+      ]
+    },
+    {
+      "name": "ke_label",
+      "doc": "A screen-space text label. Text, anchor, offset, color and font are the caller\u0027s input; glyph_count and glyphs[] are output, written each KE_PHASE_UPDATE tick.",
+      "tags": [
+        "table",
+        "node:Label",
+        "base:Node3D"
+      ],
+      "fields": [
+        {
+          "name": "font",
+          "type": "ke_name",
+          "tags": [],
+          "doc": "Font file to draw with."
+        },
+        {
+          "name": "font_size",
+          "type": "float",
+          "tags": [
+            "default:32"
+          ],
+          "doc": "Size the font is baked at, in pixels."
+        },
+        {
+          "name": "font_handle",
+          "type": "ke_ui_font_handle",
+          "tags": [
+            "internal",
+            "name:font_handle"
+          ],
+          "doc": "Resolved from \u0060font\u0060."
+        },
+        {
+          "name": "anchor",
+          "type": "float[2]",
+          "tags": [],
+          "doc": "Anchor in normalized [0..1] of the backbuffer. (0,0) = top-left, (1,1) = bottom-right."
+        },
+        {
+          "name": "offset",
+          "type": "float[2]",
+          "tags": [],
+          "doc": "Pixel offset applied AFTER anchor positioning."
+        },
+        {
+          "name": "color",
+          "type": "float[4]",
+          "tags": [
+            "default:1 1 1 1"
+          ],
+          "doc": null
+        },
+        {
+          "name": "text",
+          "type": "ke_text",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "glyph_count",
+          "type": "uint32_t",
+          "tags": [
+            "internal",
+            "output"
+          ],
+          "doc": "Written by the engine each tick; a node authoring it would have the value overwritten on the next tick."
+        },
+        {
+          "name": "glyphs",
+          "type": "ke_label_glyph_quad[256]",
+          "tags": [
+            "internal",
+            "output"
+          ],
+          "doc": "Shaped output, see glyph_count."
+        }
+      ]
+    },
+    {
       "name": "ke_component_field",
       "doc": "One field of a component: where it lies, what a scene writes into it, and the names an integer field may be written as.",
       "tags": [
@@ -834,16 +849,9 @@
           "type": "const ke_component_field *",
           "tags": [
             "borrowed",
-            "optional",
-            "array_of:field_count"
+            "optional"
           ],
-          "doc": "The type\u0027s field layout, normally its field table; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone."
-        },
-        {
-          "name": "field_count",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": "Entries in \u0060fields\u0060; 0 when \u0060fields\u0060 is NULL."
+          "doc": "The type\u0027s field layout, normally its field table, ending with a zeroed entry; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone."
         }
       ],
       "external": true
@@ -898,13 +906,16 @@
     "ke_component_id"
   ],
   "type_aliases": {
+    "ke_name": "const char *",
+    "ke_text": "const char *",
     "ke_entity": "uint64_t",
+    "ke_node_ref": "ke_entity",
     "ke_component_id": "uint32_t"
   },
   "data": [
     {
-      "name": "ke_ui_quad_component_fields",
-      "type": "ke_component_field[10]",
+      "name": "ke_ui_quad_fields",
+      "type": "ke_component_field[11]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -924,11 +935,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_ui_quad_component, texture_bits"
+                "text": "ke_ui_quad, texture_bits"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_ui_quad_component-\u003Etexture_bits"
+                "text": "ke_ui_quad-\u003Etexture_bits"
               },
               {
                 "kind": "List",
@@ -974,11 +985,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_ui_quad_component, dst_x"
+                "text": "ke_ui_quad, dst_x"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_ui_quad_component-\u003Edst_x"
+                "text": "ke_ui_quad-\u003Edst_x"
               },
               {
                 "kind": "List",
@@ -1024,11 +1035,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_ui_quad_component, dst_y"
+                "text": "ke_ui_quad, dst_y"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_ui_quad_component-\u003Edst_y"
+                "text": "ke_ui_quad-\u003Edst_y"
               },
               {
                 "kind": "List",
@@ -1074,11 +1085,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_ui_quad_component, dst_w"
+                "text": "ke_ui_quad, dst_w"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_ui_quad_component-\u003Edst_w"
+                "text": "ke_ui_quad-\u003Edst_w"
               },
               {
                 "kind": "List",
@@ -1124,11 +1135,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_ui_quad_component, dst_h"
+                "text": "ke_ui_quad, dst_h"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_ui_quad_component-\u003Edst_h"
+                "text": "ke_ui_quad-\u003Edst_h"
               },
               {
                 "kind": "List",
@@ -1174,11 +1185,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_ui_quad_component, u0"
+                "text": "ke_ui_quad, u0"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_ui_quad_component-\u003Eu0"
+                "text": "ke_ui_quad-\u003Eu0"
               },
               {
                 "kind": "List",
@@ -1224,11 +1235,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_ui_quad_component, v0"
+                "text": "ke_ui_quad, v0"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_ui_quad_component-\u003Ev0"
+                "text": "ke_ui_quad-\u003Ev0"
               },
               {
                 "kind": "List",
@@ -1274,11 +1285,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_ui_quad_component, u1"
+                "text": "ke_ui_quad, u1"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_ui_quad_component-\u003Eu1"
+                "text": "ke_ui_quad-\u003Eu1"
               },
               {
                 "kind": "List",
@@ -1324,11 +1335,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_ui_quad_component, v1"
+                "text": "ke_ui_quad, v1"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_ui_quad_component-\u003Ev1"
+                "text": "ke_ui_quad-\u003Ev1"
               },
               {
                 "kind": "List",
@@ -1374,11 +1385,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_ui_quad_component, color"
+                "text": "ke_ui_quad, color"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_ui_quad_component-\u003Ecolor"
+                "text": "ke_ui_quad-\u003Ecolor"
               },
               {
                 "kind": "List",
@@ -1427,13 +1438,47 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
-      "name": "ke_label_component_fields",
-      "type": "ke_component_field[6]",
+      "name": "ke_label_fields",
+      "type": "ke_component_field[7]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -1449,15 +1494,15 @@
               },
               {
                 "kind": "Name",
-                "text": "KE_VARIANT_STRING"
+                "text": "KE_VARIANT_NAME"
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_label_component, font"
+                "text": "ke_label, font"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_label_component-\u003Efont"
+                "text": "ke_name"
               },
               {
                 "kind": "List",
@@ -1503,11 +1548,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_label_component, font_size"
+                "text": "ke_label, font_size"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_label_component-\u003Efont_size"
+                "text": "ke_label-\u003Efont_size"
               },
               {
                 "kind": "List",
@@ -1553,11 +1598,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_label_component, anchor"
+                "text": "ke_label, anchor"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_label_component-\u003Eanchor"
+                "text": "ke_label-\u003Eanchor"
               },
               {
                 "kind": "List",
@@ -1603,11 +1648,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_label_component, offset"
+                "text": "ke_label, offset"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_label_component-\u003Eoffset"
+                "text": "ke_label-\u003Eoffset"
               },
               {
                 "kind": "List",
@@ -1653,11 +1698,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_label_component, color"
+                "text": "ke_label, color"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_label_component-\u003Ecolor"
+                "text": "ke_label-\u003Ecolor"
               },
               {
                 "kind": "List",
@@ -1717,15 +1762,15 @@
               },
               {
                 "kind": "Name",
-                "text": "KE_VARIANT_STRING"
+                "text": "KE_VARIANT_TEXT"
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_label_component, text"
+                "text": "ke_label, text"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_label_component-\u003Etext"
+                "text": "ke_text"
               },
               {
                 "kind": "List",
@@ -1756,12 +1801,46 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
-      "name": "ke_ui_quad_component_desc",
+      "name": "ke_ui_quad_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -1774,25 +1853,21 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_ui_quad_component"
+            "text": "ke_ui_quad"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_ui_quad_component"
+            "text": "ke_ui_quad"
           },
           {
             "kind": "Name",
-            "text": "ke_ui_quad_component_fields"
-          },
-          {
-            "kind": "CountOf",
-            "text": "ke_ui_quad_component_fields"
+            "text": "ke_ui_quad_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_label_component_desc",
+      "name": "ke_label_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -1805,19 +1880,15 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_label_component"
+            "text": "ke_label"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_label_component"
+            "text": "ke_label"
           },
           {
             "kind": "Name",
-            "text": "ke_label_component_fields"
-          },
-          {
-            "kind": "CountOf",
-            "text": "ke_label_component_fields"
+            "text": "ke_label_fields"
           }
         ]
       }
@@ -1856,13 +1927,13 @@
       "value": "256"
     },
     {
-      "name": "KE_COMPONENT_NAME_UI_QUAD",
+      "name": "KE_PART_NAME_UI_QUAD",
       "type": "const char *",
       "value": "\u0022ui_quad\u0022",
       "doc": "The name the \u0060ui_quad\u0060 component is registered under."
     },
     {
-      "name": "KE_COMPONENT_NAME_LABEL",
+      "name": "KE_PART_NAME_LABEL",
       "type": "const char *",
       "value": "\u0022label\u0022",
       "doc": "The name the \u0060label\u0060 component is registered under."

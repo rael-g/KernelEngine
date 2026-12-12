@@ -3,6 +3,7 @@
 
 #include <kernel_engine/audio/audio.h>
 #include <kernel_engine/ecs/transform.h>
+#include <kernel_engine/ecs/variant.h>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -26,10 +27,10 @@ extern "C"
     /// end clears it. Two sounds of the same clip play at once, each on its own. The clip is
     /// loaded on the first update that sees the component and released on the first update in
     /// which the entity no longer holds it.
-    typedef struct ke_sound_component
+    typedef struct ke_sound
     {
         /// Path to the audio file, resolved against the project's base directory.
-        char             path[KE_SOUND_MAX_PATH];
+        ke_name          path;
         float            volume; ///< [default:1] Linear gain, 0..1.
         float            pitch; ///< [default:1] Playback rate; 1 is the recorded pitch.
         /// Plays the clip again from its beginning each time it ends, until @ref playing is cleared.
@@ -44,13 +45,13 @@ extern "C"
         /// [internal] The playback in progress, assigned while the clip plays. Callers do not
         /// write it.
         ke_audio_voice   voice;
-    } ke_sound_component;
+    } ke_sound;
 
 #ifdef __cplusplus
 }
 #endif
 
 /// The name the `sound` component is registered under.
-#define KE_COMPONENT_NAME_SOUND "sound"
+#define KE_PART_NAME_SOUND "sound"
 
 #endif

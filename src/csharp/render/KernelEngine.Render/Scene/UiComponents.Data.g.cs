@@ -14,54 +14,56 @@ namespace KernelEngine.Render;
 /// <summary>The constants the UiComponents header defines.</summary>
 public static class UiComponents
 {
-    /// <summary>The entries of <c>ke_ui_quad_component_fields</c>.</summary>
-    public static ComponentField[] UiQuadComponentFields => [
-        new() { Name = "texture_bits", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref UiQuadComponent at) => ref at.TextureBits), Size = (uint)SizeOf(static (ref UiQuadComponent at) => ref at.TextureBits), DefaultValue = VariantValue0() },
-        new() { Name = "dst_x", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuadComponent at) => ref at.DstX), Size = (uint)SizeOf(static (ref UiQuadComponent at) => ref at.DstX), DefaultValue = VariantValue1() },
-        new() { Name = "dst_y", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuadComponent at) => ref at.DstY), Size = (uint)SizeOf(static (ref UiQuadComponent at) => ref at.DstY), DefaultValue = VariantValue2() },
-        new() { Name = "dst_w", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuadComponent at) => ref at.DstW), Size = (uint)SizeOf(static (ref UiQuadComponent at) => ref at.DstW), DefaultValue = VariantValue3() },
-        new() { Name = "dst_h", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuadComponent at) => ref at.DstH), Size = (uint)SizeOf(static (ref UiQuadComponent at) => ref at.DstH), DefaultValue = VariantValue4() },
-        new() { Name = "u0", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuadComponent at) => ref at.U0), Size = (uint)SizeOf(static (ref UiQuadComponent at) => ref at.U0), DefaultValue = VariantValue5() },
-        new() { Name = "v0", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuadComponent at) => ref at.V0), Size = (uint)SizeOf(static (ref UiQuadComponent at) => ref at.V0), DefaultValue = VariantValue6() },
-        new() { Name = "u1", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuadComponent at) => ref at.U1), Size = (uint)SizeOf(static (ref UiQuadComponent at) => ref at.U1), DefaultValue = VariantValue7() },
-        new() { Name = "v1", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuadComponent at) => ref at.V1), Size = (uint)SizeOf(static (ref UiQuadComponent at) => ref at.V1), DefaultValue = VariantValue8() },
-        new() { Name = "color", Type = VariantType.Vec4, Offset = (uint)OffsetOf(static (ref UiQuadComponent at) => ref at.Color), Size = (uint)SizeOf(static (ref UiQuadComponent at) => ref at.Color), DefaultValue = VariantValue9() },
+    /// <summary>The entries of <c>ke_ui_quad_fields</c>.</summary>
+    public static ComponentField[] UiQuadFields => [
+        new() { Name = "texture_bits", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.TextureBits), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.TextureBits), DefaultValue = VariantValue0() },
+        new() { Name = "dst_x", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.DstX), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.DstX), DefaultValue = VariantValue1() },
+        new() { Name = "dst_y", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.DstY), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.DstY), DefaultValue = VariantValue2() },
+        new() { Name = "dst_w", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.DstW), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.DstW), DefaultValue = VariantValue3() },
+        new() { Name = "dst_h", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.DstH), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.DstH), DefaultValue = VariantValue4() },
+        new() { Name = "u0", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.U0), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.U0), DefaultValue = VariantValue5() },
+        new() { Name = "v0", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.V0), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.V0), DefaultValue = VariantValue6() },
+        new() { Name = "u1", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.U1), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.U1), DefaultValue = VariantValue7() },
+        new() { Name = "v1", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.V1), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.V1), DefaultValue = VariantValue8() },
+        new() { Name = "color", Type = VariantType.Vec4, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.Color), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.Color), DefaultValue = VariantValue9() },
+        new() { Name = 0 },
     ];
 
-    /// <summary>The entries of <c>ke_label_component_fields</c>.</summary>
-    public static ComponentField[] LabelComponentFields => [
-        new() { Name = "font", Type = VariantType.String, Offset = (uint)OffsetOf(static (ref LabelComponent at) => ref at.FontBytes), Size = (uint)SizeOf(static (ref LabelComponent at) => ref at.FontBytes), DefaultValue = VariantValue10() },
-        new() { Name = "font_size", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref LabelComponent at) => ref at.FontSize), Size = (uint)SizeOf(static (ref LabelComponent at) => ref at.FontSize), DefaultValue = VariantValue11() },
-        new() { Name = "anchor", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref LabelComponent at) => ref at.Anchor), Size = (uint)SizeOf(static (ref LabelComponent at) => ref at.Anchor), DefaultValue = VariantValue12() },
-        new() { Name = "offset", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref LabelComponent at) => ref at.Offset), Size = (uint)SizeOf(static (ref LabelComponent at) => ref at.Offset), DefaultValue = VariantValue13() },
-        new() { Name = "color", Type = VariantType.Vec4, Offset = (uint)OffsetOf(static (ref LabelComponent at) => ref at.Color), Size = (uint)SizeOf(static (ref LabelComponent at) => ref at.Color), DefaultValue = VariantValue14() },
-        new() { Name = "text", Type = VariantType.String, Offset = (uint)OffsetOf(static (ref LabelComponent at) => ref at.TextBytes), Size = (uint)SizeOf(static (ref LabelComponent at) => ref at.TextBytes), DefaultValue = VariantValue15() },
+    /// <summary>The entries of <c>ke_label_fields</c>.</summary>
+    public static ComponentField[] LabelFields => [
+        new() { Name = "font", Type = VariantType.Name, Offset = (uint)OffsetOf(static (ref Label at) => ref at.Font), Size = (uint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<char *>(), DefaultValue = VariantValue10() },
+        new() { Name = "font_size", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Label at) => ref at.FontSize), Size = (uint)SizeOf(static (ref Label at) => ref at.FontSize), DefaultValue = VariantValue11() },
+        new() { Name = "anchor", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref Label at) => ref at.Anchor), Size = (uint)SizeOf(static (ref Label at) => ref at.Anchor), DefaultValue = VariantValue12() },
+        new() { Name = "offset", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref Label at) => ref at.Offset), Size = (uint)SizeOf(static (ref Label at) => ref at.Offset), DefaultValue = VariantValue13() },
+        new() { Name = "color", Type = VariantType.Vec4, Offset = (uint)OffsetOf(static (ref Label at) => ref at.Color), Size = (uint)SizeOf(static (ref Label at) => ref at.Color), DefaultValue = VariantValue14() },
+        new() { Name = "text", Type = VariantType.Text, Offset = (uint)OffsetOf(static (ref Label at) => ref at.Text), Size = (uint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<char *>(), DefaultValue = VariantValue15() },
+        new() { Name = 0 },
     ];
 
-    /// <summary>The value of <c>ke_ui_quad_component_desc</c>.</summary>
-    public static ComponentDesc UiQuadComponentDesc
+    /// <summary>The value of <c>ke_ui_quad_desc</c>.</summary>
+    public static ComponentDesc UiQuadDesc
     {
         get
         {
             var value = new ComponentDesc();
             value.Name = "ui_quad";
-            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<UiQuadComponent>();
-            value.Alignment = (nuint)AlignOf<UiQuadComponent>();
-            value.Fields = UiQuadComponentFields;
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<UiQuad>();
+            value.Alignment = (nuint)AlignOf<UiQuad>();
+            value.Fields = UiQuadFields;
             return value;
         }
     }
 
-    /// <summary>The value of <c>ke_label_component_desc</c>.</summary>
-    public static ComponentDesc LabelComponentDesc
+    /// <summary>The value of <c>ke_label_desc</c>.</summary>
+    public static ComponentDesc LabelDesc
     {
         get
         {
             var value = new ComponentDesc();
             value.Name = "label";
-            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<LabelComponent>();
-            value.Alignment = (nuint)AlignOf<LabelComponent>();
-            value.Fields = LabelComponentFields;
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Label>();
+            value.Alignment = (nuint)AlignOf<Label>();
+            value.Fields = LabelFields;
             return value;
         }
     }

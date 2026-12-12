@@ -14,5 +14,5 @@ const resultOf = abi_result.resultOf;
 
 pub const UiFontHandle = c.ke_ui_font_handle;
 pub const LabelGlyphQuad = c.ke_label_glyph_quad;
-pub const UiQuadComponent = c.ke_ui_quad_component;
-pub const LabelComponent = c.ke_label_component;
+pub const UiQuad = c.ke_ui_quad;
+pub const Label = c.ke_label;

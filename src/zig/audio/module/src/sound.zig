@@ -1,4 +1,4 @@
-//! The sound system: keeps the clip of every `ke_sound_component` loaded while its entity holds the
+//! The sound system: keeps the clip of every `ke_sound` loaded while its entity holds the
 //! component, and keeps a voice playing exactly while the component says it plays.
 
 const std = @import("std");
@@ -18,7 +18,7 @@ var gpa = heap.gpa;
 const log = std.log.scoped(.sound);
 const R = @import("result").Result(.{});
 
-const Sound = abi_audio_components.c.ke_sound_component;
+const Sound = abi_audio_components.c.ke_sound;
 
 /// A clip the module loaded, the voice playing it, if any, and the update in which its entity was
 /// last seen holding it.
@@ -120,7 +120,7 @@ fn end(ctx: *abi_schedule.c.ke_schedule_ctx, entity: abi_ecs.c.ke_entity, p: *So
 }
 
 fn load(m: *Module, entity: abi_ecs.c.ke_entity, p: *Sound) void {
-    const path = std.mem.sliceTo(&p.path, 0);
+    const path = std.mem.span(p.path orelse return);
     if (path.len == 0) return;
     const full = gpa.dupeZ(u8, path) catch return;
     defer gpa.free(full);
@@ -190,7 +190,7 @@ fn create(ecs: *abi_ecs.c.ke_ecs, audio: *abi_audio.c.ke_audio, sched: *abi_sche
     errdefer destroyModule(m);
 
     var cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
-    try R.check(ecs.*.component_register.?(ecs, &abi_audio_contract.c.ke_sound_component_desc, &cid));
+    try R.check(ecs.*.component_register.?(ecs, &abi_audio_contract.c.ke_sound_desc, &cid));
 
     m.terms = .{.{ .component = cid, .access = abi_ecs.c.KE_ECS_ACCESS_WRITE }};
     m.queries = .{.{ .terms = &m.terms, .term_count = 1 }};
@@ -291,9 +291,9 @@ const SoundView = struct {
         return &segment;
     }
 
-    fn author(path: []const u8) void {
+    fn author(path: [*:0]const u8) void {
         sounds[0] = std.mem.zeroes(Sound);
-        @memcpy(sounds[0].path[0..path.len], path);
+        sounds[0].path = path;
         sounds[0].volume = 1;
         sounds[0].pitch = 1;
         live = 1;

@@ -10,67 +10,54 @@ using KernelEngine.Framework.Nodes.Native;
 
 namespace KernelEngine.Framework.Nodes;
 
-/// <summary>One call of a behaviour over the nodes of its type. The body walks them with next, which fills a cursor with each node in turn; an on handler walks every pair of a node and an event, with the cursor's event pointing at the event.</summary>
-/// <param name="ctx">What the body works with for the duration of the call.</param>
-/// <param name="dt">Seconds since the previous tick, or the fixed timestep in fixed_update.</param>
-public delegate void NodeBehaviour(INodeCtx ctx, float dt);
-
 /// <summary>The nodetypes contract game code depends on, so a caller names a capability rather than the <see cref="NodeTypes"/> that carries it.</summary>
 public interface INodeTypes : IDisposable
 {
-    /// <summary>Registers a node type and the systems of its behaviours, and each component of `with` as the ecs's component_register does: one already registered with the same name and layout keeps its id.</summary>
-    /// <param name="name">The type's name; its nodes carry a tag registered as `node. &lt;name &gt;`.</param>
-    /// <param name="fieldsSize">The bytes of the type's own fields, registered as a component under the type's name; 0 for a type made only of the components it names in `with`.</param>
-    /// <param name="fieldsAlignment">The alignment of the fields, a power of two when `fields_size` is not 0.</param>
-    /// <param name="fields">The fields' table, copied by the ecs.</param>
-    /// <param name="initial">The bytes copied into the fields of each node spawned; none starts them zeroed.</param>
-    /// <param name="with">Components every node of the type carries beside its fields, each with the value it is born with; registering the type registers each.</param>
-    /// <param name="ready">Runs once per node, in the PreUpdate after the node is created, before its first update.</param>
-    /// <param name="update">Runs every tick, in Update.</param>
-    /// <param name="fixedUpdate">Runs every fixed step, in FixedUpdate.</param>
-    /// <param name="exitTree">Runs once per node destroyed, in the PreUpdate after its destruction was recorded; the node and its descendants are removed in the PostUpdate after every one of them has run its exit.</param>
-    /// <param name="events">The event types `on` handles.</param>
-    /// <param name="on">Runs in PostUpdate for each node and each event raised this tick of a type in `events`; the ctx's `event_type` says which.</param>
-    /// <returns>Receives the id of the type's tag.</returns>
+    /// <summary>Registers an event type, addressed or broadcast as the form of its desc says. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it. `raise` refuses an addressed event, `raise_to` a broadcast one.</summary>
+    /// <param name="name">The name handlers find the event by.</param>
+    /// <param name="size">The size of the data the event carries; 0 for an event without data.</param>
+    /// <param name="alignment">A power of two when `size` is not 0.</param>
+    /// <param name="form">Whether the event is addressed to one node or broadcast.</param>
+    /// <returns>Receives the event's id.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    ComponentId RegisterType(string name, nuint fieldsSize = 0, nuint fieldsAlignment = 0, ReadOnlySpan<ComponentField> fields = default, ReadOnlySpan<byte> initial = default, ReadOnlySpan<NodeWith> with = default, NodeBehaviour? ready = null, NodeBehaviour? update = null, NodeBehaviour? fixedUpdate = null, NodeBehaviour? exitTree = null, ReadOnlySpan<ComponentId> events = default, NodeBehaviour? on = null);
-    /// <summary>Registers an event type.</summary>
-    /// <param name="name">Unique component name.</param>
-    /// <param name="size">Bytes per entity; 0 registers a tag (no storage).</param>
-    /// <param name="alignment">A power of two for a sized component; ignored for a tag of size 0.</param>
-    /// <param name="fields">The type's field layout, normally its field table; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone.</param>
-    /// <returns>Receives the event's component id.</returns>
-    /// <exception cref="Exception">The native call failed.</exception>
-    ComponentId RegisterEvent(string name, nuint size, nuint alignment, ReadOnlySpan<ComponentField> fields);
+    EventId RegisterEvent(string name, nuint size, nuint alignment, EventForm form);
     /// <summary>Records a node of type named name under parent into commands, its fields and the components its type names in `with` holding their initial values. The one way a node is created: a behaviour's ctx-&gt;spawn is this call with its own commands.</summary>
     /// <param name="commands">The queue the node is recorded into.</param>
     /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>
     /// <param name="components">Components the node starts with in place of its type's initial values.</param>
     /// <returns>Usable as a reference at once; the node exists once the commands are applied.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    Entity Spawn(IEcsCommands commands, ComponentId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default);
+    Entity Spawn(IEcsCommands commands, NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default);
     /// <summary>The id of the type registered under name.</summary>
     /// <param name="name">The name its desc gave, `node` for the base type.</param>
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    ComponentId FindType(string name);
-    /// <summary>The id of the component registered under name, an engine component named by its `KE_COMPONENT_NAME_*` constant or one the game registered.</summary>
+    NodeTypeId FindType(string name);
+    /// <summary>The id of the part registered under name, an engine part named by its `KE_PART_NAME_*` constant or one the game registered.</summary>
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    ComponentId FindComponent(string name);
-    /// <summary>The bytes a node of type is born with in component.</summary>
-    /// <returns>The component's registered size of bytes, valid while the node types live; NULL when the type was never registered or does not carry the component.</returns>
-    nint Initial(ComponentId type, ComponentId component);
-    /// <summary>Whether a node of type carries component: its fields or one its type names in `with`.</summary>
+    PartId FindPart(string name);
+    /// <summary>The bytes a node of type is born with in part.</summary>
+    /// <returns>The part's registered size of bytes, valid while the node types live; NULL when the type was never registered or does not carry the part.</returns>
+    nint Initial(NodeTypeId type, PartId part);
+    /// <summary>Whether a node of type carries part: its fields or one its type names in `with`.</summary>
     /// <returns>false for a type never registered.</returns>
-    bool Carries(ComponentId type, ComponentId component);
-    /// <summary>Whether the type of node lists event among the events its `on` handles.</summary>
+    bool Carries(NodeTypeId type, PartId part);
+    /// <summary>Whether the type of node has a handler for event.</summary>
     /// <returns>false for a node that is not of a registered type or an event never registered.</returns>
-    bool Handles(Entity node, ComponentId @event);
+    bool Handles(Entity node, EventId @event);
     /// <summary>Records data as an event of type event into commands, for a system that is not a behaviour; delivered as `ke_node_ctx.raise_to` says.</summary>
     /// <param name="commands">The queue the event is recorded into.</param>
     /// <param name="target">The addressee; KE_ENTITY_INVALID addresses every node.</param>
     /// <param name="data">Copied.</param>
     /// <exception cref="Exception">The native call failed.</exception>
-    void Raise<TData>(IEcsCommands commands, ComponentId @event, Entity target, in TData data) where TData : unmanaged;
+    void Raise<TData>(IEcsCommands commands, EventId @event, Entity target, in TData data) where TData : unmanaged;
+    /// <summary>Replaces the text a field holds as the node context's `set_text` does, for a system that is not a behaviour: a scene loader writing the fields of a node it has not attached yet.</summary>
+    /// <param name="field">A `ke_text` field.</param>
+    /// <param name="text">Copied.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    void SetText(nint field, string text);
+    /// <summary>The interned name for text, as the node context's `name` answers it.</summary>
+    /// <returns>The name; NULL for a null text or when memory is short.</returns>
+    Name Name(string text);
 }

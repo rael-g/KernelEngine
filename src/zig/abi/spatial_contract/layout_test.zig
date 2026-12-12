@@ -23,18 +23,21 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_transform_component, translated("ke_transform_component"));
-    try expectSameLayout(abi.c.ke_transform2d_component, translated("ke_transform2d_component"));
+    try expectSameLayout(abi.c.ke_node3d, translated("ke_node3d"));
+    try expectSameLayout(abi.c.ke_node2d, translated("ke_node2d"));
     try expectSameLayout(abi.c.ke_world_transform_component, translated("ke_world_transform_component"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
+    if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
+    if (@hasDecl(c, "ke_node_ref")) try expectSameLayout(abi.c.ke_node_ref, c.ke_node_ref);
+    if (@hasDecl(c, "ke_text")) try expectSameLayout(abi.c.ke_text, c.ke_text);
 }
 
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_TRANSFORM, abi.c.KE_COMPONENT_NAME_TRANSFORM);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_TRANSFORM2D, abi.c.KE_COMPONENT_NAME_TRANSFORM2D);
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_WORLD_TRANSFORM, abi.c.KE_COMPONENT_NAME_WORLD_TRANSFORM);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_TRANSFORM, abi.c.KE_PART_NAME_TRANSFORM);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_TRANSFORM2D, abi.c.KE_PART_NAME_TRANSFORM2D);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_WORLD_TRANSFORM, abi.c.KE_PART_NAME_WORLD_TRANSFORM);
 }
 
 extern const layout_values: [12]c_ulonglong;
@@ -42,15 +45,15 @@ extern const layout_values: [12]c_ulonglong;
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_transform_component),
-        @offsetOf(abi.c.ke_transform_component, "position"),
-        @offsetOf(abi.c.ke_transform_component, "rotation"),
-        @offsetOf(abi.c.ke_transform_component, "scale"),
-        @sizeOf(abi.c.ke_transform2d_component),
-        @offsetOf(abi.c.ke_transform2d_component, "position"),
-        @offsetOf(abi.c.ke_transform2d_component, "rotation"),
-        @offsetOf(abi.c.ke_transform2d_component, "scale"),
-        @offsetOf(abi.c.ke_transform2d_component, "depth"),
+        @sizeOf(abi.c.ke_node3d),
+        @offsetOf(abi.c.ke_node3d, "position"),
+        @offsetOf(abi.c.ke_node3d, "rotation"),
+        @offsetOf(abi.c.ke_node3d, "scale"),
+        @sizeOf(abi.c.ke_node2d),
+        @offsetOf(abi.c.ke_node2d, "position"),
+        @offsetOf(abi.c.ke_node2d, "rotation"),
+        @offsetOf(abi.c.ke_node2d, "scale"),
+        @offsetOf(abi.c.ke_node2d, "depth"),
         @sizeOf(abi.c.ke_world_transform_component),
         @offsetOf(abi.c.ke_world_transform_component, "matrix"),
     };

@@ -5,6 +5,7 @@
 #include <kernel_engine/physics/physics_2d.h>
 #include <kernel_engine/ecs/ecs.h>
 #include <kernel_engine/ecs/transform.h>
+#include <kernel_engine/ecs/variant.h>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -25,25 +26,25 @@ extern "C"
     /// [table]
     /// [node:StaticBody2D,base:Node2D]
     /// A body that never moves: floors, walls, bricks. It is destroyed with its node.
-    typedef struct ke_static_body2d_component
+    typedef struct ke_static_body2d
     {
         /// [utf8] The name of the shape set its collision shapes come from.
-        char     shapes[KE_PHYSICS_SHAPE_SET_NAME_MAX];
+        ke_name  shapes;
         /// Which of the 32 collision layers this body occupies.
         uint32_t collision_layer; ///< [default:1]
         /// Which layers this body tests against. Two bodies touch only when each one's layer bit
         /// is set in the other's mask.
         uint32_t collision_mask; ///< [default:4294967295]
-    } ke_static_body2d_component;
+    } ke_static_body2d;
 
     /// [table]
     /// [node:Rigidbody2D,base:Node2D]
     /// A body driven by forces, collisions and gravity. Its pose is the node's transform, which
     /// the simulation writes each fixed step.
-    typedef struct ke_rigidbody2d_component
+    typedef struct ke_rigidbody2d
     {
         /// [utf8] The name of the shape set its collision shapes come from.
-        char                      shapes[KE_PHYSICS_SHAPE_SET_NAME_MAX];
+        ke_name                   shapes;
         /// Which of the 32 collision layers this body occupies.
         uint32_t                  collision_layer; ///< [default:1]
         /// Which layers this body tests against.
@@ -67,15 +68,15 @@ extern "C"
         bool                      freeze_rotation;
         /// Read when the body is created.
         ke_collision_detection_2d collision_detection;
-    } ke_rigidbody2d_component;
+    } ke_rigidbody2d;
 
     /// [table]
     /// [node:KinematicBody2D,base:Node2D]
     /// A body moved by its velocity alone: forces and gravity do not act on it, and it pushes what it touches.
-    typedef struct ke_kinematic_body2d_component
+    typedef struct ke_kinematic_body2d
     {
         /// [utf8] The name of the shape set its collision shapes come from.
-        char     shapes[KE_PHYSICS_SHAPE_SET_NAME_MAX];
+        ke_name  shapes;
         /// Which of the 32 collision layers this body occupies.
         uint32_t collision_layer; ///< [default:1]
         /// Which layers this body tests against.
@@ -84,7 +85,7 @@ extern "C"
         ke_vec2  linear_velocity;
         /// Radians per second, CCW positive. Written by the simulation each step.
         float    angular_velocity;
-    } ke_kinematic_body2d_component;
+    } ke_kinematic_body2d;
 
     /// What a body is told of a contact: the other body's node, the normal pointing from the other
     /// body to this one, and this body's velocity relative to the other's after the step.
@@ -116,12 +117,12 @@ extern "C"
 /// The name of the event raised to a body when a contact with another body ends.
 #define KE_PHYSICS_EVENT_COLLISION_EXIT "physics2d.collision_exit"
 /// The name the `static_body2d` component is registered under.
-#define KE_COMPONENT_NAME_STATIC_BODY2D "static_body2d"
+#define KE_PART_NAME_STATIC_BODY2D "static_body2d"
 /// The name the `rigidbody2d` component is registered under.
-#define KE_COMPONENT_NAME_RIGIDBODY2D "rigidbody2d"
+#define KE_PART_NAME_RIGIDBODY2D "rigidbody2d"
 /// The name the `kinematic_body2d` component is registered under.
-#define KE_COMPONENT_NAME_KINEMATIC_BODY2D "kinematic_body2d"
+#define KE_PART_NAME_KINEMATIC_BODY2D "kinematic_body2d"
 /// The name the `body2d_runtime` component is registered under.
-#define KE_COMPONENT_NAME_BODY2D_RUNTIME "body2d_runtime"
+#define KE_PART_NAME_BODY2D_RUNTIME "body2d_runtime"
 
 #endif

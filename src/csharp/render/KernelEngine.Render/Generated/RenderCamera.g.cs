@@ -142,30 +142,30 @@ public unsafe partial class RenderCamera : IDisposable, INativeRenderCamera, IRe
     /// <summary>The projection the camera describes. `orthographic` picks the kind, `orthographic_size` is half the visible height, and `fov` is the vertical field of view in degrees.</summary>
     /// <param name="camera">The camera component.</param>
     /// <param name="aspect">Width over height of the surface drawn into.</param>
-    public System.Numerics.Matrix4x4 Projection(CameraComponent camera, float aspect)
+    public System.Numerics.Matrix4x4 Projection(Camera camera, float aspect)
     {
         System.Numerics.Matrix4x4 result;
-        Handle->projection(Handle, (CameraComponent*)&camera, aspect, &result);
+        Handle->projection(Handle, (Camera*)&camera, aspect, &result);
         return result;
     }
 
     /// <summary>A perspective projection from the camera's field of view, whatever its `orthographic` flag says.</summary>
     /// <param name="camera">The camera component.</param>
     /// <param name="aspect">Width over height of the surface drawn into.</param>
-    public System.Numerics.Matrix4x4 PerspectiveProjection(CameraComponent camera, float aspect)
+    public System.Numerics.Matrix4x4 PerspectiveProjection(Camera camera, float aspect)
     {
         System.Numerics.Matrix4x4 result;
-        Handle->perspective_projection(Handle, (CameraComponent*)&camera, aspect, &result);
+        Handle->perspective_projection(Handle, (Camera*)&camera, aspect, &result);
         return result;
     }
 
     /// <summary>The perspective frustum the camera's field of view describes, whatever its `orthographic` flag says.</summary>
     /// <param name="camera">The camera component.</param>
     /// <param name="aspect">Width over height of the surface drawn into.</param>
-    public CameraFrustum PerspectiveFrustum(CameraComponent camera, float aspect)
+    public CameraFrustum PerspectiveFrustum(Camera camera, float aspect)
     {
         CameraFrustum result;
-        Handle->perspective_frustum(Handle, (CameraComponent*)&camera, aspect, &result);
+        Handle->perspective_frustum(Handle, (Camera*)&camera, aspect, &result);
         return result;
     }
 

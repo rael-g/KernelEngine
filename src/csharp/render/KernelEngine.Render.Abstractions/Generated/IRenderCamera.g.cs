@@ -20,13 +20,13 @@ public interface IRenderCamera : IDisposable
     /// <summary>The projection the camera describes. `orthographic` picks the kind, `orthographic_size` is half the visible height, and `fov` is the vertical field of view in degrees.</summary>
     /// <param name="camera">The camera component.</param>
     /// <param name="aspect">Width over height of the surface drawn into.</param>
-    System.Numerics.Matrix4x4 Projection(CameraComponent camera, float aspect);
+    System.Numerics.Matrix4x4 Projection(Camera camera, float aspect);
     /// <summary>A perspective projection from the camera's field of view, whatever its `orthographic` flag says.</summary>
     /// <param name="camera">The camera component.</param>
     /// <param name="aspect">Width over height of the surface drawn into.</param>
-    System.Numerics.Matrix4x4 PerspectiveProjection(CameraComponent camera, float aspect);
+    System.Numerics.Matrix4x4 PerspectiveProjection(Camera camera, float aspect);
     /// <summary>The perspective frustum the camera's field of view describes, whatever its `orthographic` flag says.</summary>
     /// <param name="camera">The camera component.</param>
     /// <param name="aspect">Width over height of the surface drawn into.</param>
-    CameraFrustum PerspectiveFrustum(CameraComponent camera, float aspect);
+    CameraFrustum PerspectiveFrustum(Camera camera, float aspect);
 }

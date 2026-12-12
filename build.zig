@@ -904,7 +904,7 @@ pub fn build(b: *std.Build) void {
     }, &.{ctx.plugins_step});
     const engine_headless_dir = b.pathJoin(&.{ root, "tests/integration/c/engine_headless" });
     const scene_files = b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ engine_headless_dir, "scenes/scenes" }) }, .install_dir = .bin, .install_subdir = "engine_headless/scenes/scenes" });
-    for ([_][]const u8{ "input", "physics", "scenes" }) |scenario| {
+    for ([_][]const u8{ "input", "physics", "scenes", "text" }) |scenario| {
         const run = b.addSystemCommand(&.{ b.getInstallPath(.bin, b.fmt("c_engine_headless{s}", .{ctx.exe_suffix})), scenario });
         run.expectExitCode(0);
         run.step.dependOn(&engine_headless.step);

@@ -2,6 +2,7 @@ using System.Numerics;
 
 using global::KernelEngine.Common;
 using global::KernelEngine.Ecs;
+using global::KernelEngine.Framework.Nodes;
 
 using KernelEngine.Asset.Native;
 using KernelEngine.Ecs.Native;
@@ -22,7 +23,4 @@ public unsafe partial struct ke_node_with
 
     [NativeTypeName("const void *")]
     public void* initial;
-
-    [NativeTypeName("size_t")]
-    public nuint initial_size;
 }

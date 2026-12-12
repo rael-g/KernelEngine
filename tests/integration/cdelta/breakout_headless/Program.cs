@@ -96,16 +96,16 @@ internal static unsafe class Program
         return found;
     }
 
-    static int CountNodes(INodeCtx ctx, ulong parent, uint component)
+    static int CountNodes(INodeCtx ctx, ulong parent, uint component, nuint size)
     {
         int count = 0;
         Ke.ke_node_ctx* raw = NodeCtxBridge.RawTable(ctx);
         for (ulong c = ctx.FirstChild(parent); c != 0; c = ctx.NextSibling(c))
-            count += (raw->component(raw, c, component) != null ? 1 : 0) + CountNodes(ctx, c, component);
+            count += (raw->part(raw, c, component, size) != null ? 1 : 0) + CountNodes(ctx, c, component, size);
         return count;
     }
 
-    static Ke.ke_result ProbeOn(Ke.ke_node_ctx* raw, void* userData, float dt)
+    static Ke.ke_result ProbeOn(Ke.ke_node_ctx* raw, void* userData)
     {
         INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
@@ -125,8 +125,8 @@ internal static unsafe class Program
             sample->Menu = FindNode(ctx, root, "Controller") != 0;
             ulong match = FindNode(ctx, root, "Match");
             sample->Match = match != 0;
-            if (!ctx.FindComponent("breakout.brick").TryGet(out uint brick, out ResultError _)) brick = 0;
-            sample->Bricks = match != 0 && brick != 0 ? CountNodes(ctx, match, brick) : 0;
+            uint brick = s_brickComponent;
+            sample->Bricks = match != 0 && brick != 0 ? CountNodes(ctx, match, brick, (nuint)sizeof(Brick)) : 0;
             sample->Score = s_latest.Score;
             sample->Lives = s_latest.Lives;
             sample->Level = s_latest.Level;
@@ -216,8 +216,13 @@ internal static unsafe class Program
     {
         INodeTypes nodes = NodeTypesBridge.FromRaw(InstanceOf(a, "node_types", "ke_node_types"));
         ISchedule preUpdate = ScheduleBridge.FromRaw(InstanceOf(a, "pre_update", "ke_schedule"));
-        uint* events = stackalloc uint[1] { Breakout.State()->ScoreChanged };
-        var probe = new Ke.ke_node_type_desc { name = "test.probe", events = events, event_count = 1, update = &ProbeUpdate, on = &ProbeOn };
+        Ke.ke_node_handler* handlers = stackalloc Ke.ke_node_handler[2];
+        handlers[0] = new Ke.ke_node_handler { @event = "breakout.score_changed", on = &ProbeOn, size = (nuint)sizeof(ScoreChanged) };
+        handlers[1] = default;
+        var probe = new Ke.ke_node_type_desc { name = "test.probe", handlers = handlers, update = &ProbeUpdate };
+        uint brickComponent = 0;
+        Check("brick component", nodes.FindPart("breakout.brick"), &brickComponent);
+        s_brickComponent = brickComponent;
         uint type = 0;
         Check("register the probe", nodes.RegisterType(in probe), &type);
         ulong node = 0;

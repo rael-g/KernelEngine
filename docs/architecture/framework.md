@@ -31,9 +31,9 @@ transform components. The hierarchy piece is a separate module the host makes ov
 one of its schedules; its system computes the world transforms the tree's nodes carry.
 
 **The tree is made of nodes.** A node is an entity of one node type, and the type says which
-components it carries: its own fields and the components it names in `with`. A node's children
-are nodes; a behaviour walks the tree in nodes (`child`, `parent`, `first_child`) and reaches a
-component of a node it holds (`component`, `find_component`).
+parts it carries: its own fields and the parts it names in `with`. A node's children are nodes; a
+behaviour walks the tree in nodes (`child`, `parent`, `first_child`) and reaches a part of any node
+it holds with `part`, by an id the game found once with `find_part`.
 
 **A node is born from its type.** `spawn` records a node carrying its type's tag, its fields and
 the components its type names in `with`, each holding the type's initial value unless the spawn
@@ -49,7 +49,7 @@ instantiated under it. A program opens its first slot with `ke_scene_files.open`
 changes the slot above it with `ctx->change_scene`.
 
 **A node leaves through its exit.** `ctx->destroy` marks a node and its subtree as leaving; each
-type's `exit_tree` visits them in the next PreUpdate, and the "nodes.reap" system removes the
+type's `exit` visits them in the next PreUpdate, and the "nodes.reap" system removes the
 subtree once all of it has run its exit.
 
 **The asset resolver holds the project root.** It is the one piece that interprets "res://"; the

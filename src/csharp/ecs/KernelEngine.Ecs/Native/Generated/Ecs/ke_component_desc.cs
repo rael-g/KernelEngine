@@ -20,7 +20,4 @@ public unsafe partial struct ke_component_desc
 
     [NativeTypeName("const ke_component_field *")]
     public ke_component_field* fields;
-
-    [NativeTypeName("uint32_t")]
-    public uint field_count;
 }

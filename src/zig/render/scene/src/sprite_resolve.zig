@@ -39,7 +39,7 @@ pub const State = struct {
 /// Uploads a quad for the sprite's shape and returns its handle, which `swapMesh` takes over.
 /// The key covers every field the vertices and indices are computed from, so sprites of one
 /// shape name the same upload. A failed upload is logged and returns the empty handle.
-fn quadFor(core: *abi_render.c.ke_render_service, sp: *const abi_render_components.c.ke_sprite2d_component) abi_render_handles.c.ke_mesh_handle {
+fn quadFor(core: *abi_render.c.ke_render_service, sp: *const abi_render_components.c.ke_sprite2d) abi_render_handles.c.ke_mesh_handle {
     const w = sp.size.x;
     const h = sp.size.y;
     const x0 = -sp.pivot.x * w;
@@ -79,12 +79,13 @@ fn quadFor(core: *abi_render.c.ke_render_service, sp: *const abi_render_componen
 /// Keeps the resolved handle in `texture_handle` and returns it, so a handle that is not empty
 /// skips the render assets from then on. Without them the sprite gets the empty texture and
 /// nothing is stored, so the next call tries again.
-fn resolveTexture(st: *State, sp: *abi_render_components.c.ke_sprite2d_component) abi_render_handles.c.ke_texture_handle {
-    if (sp.texture[0] == 0) return abi_render_handles.c.KE_TEXTURE_NONE;
+fn resolveTexture(st: *State, sp: *abi_render_components.c.ke_sprite2d) abi_render_handles.c.ke_texture_handle {
+    const texture = sp.texture orelse return abi_render_handles.c.KE_TEXTURE_NONE;
+    if (texture[0] == 0) return abi_render_handles.c.KE_TEXTURE_NONE;
     if (sp.texture_handle.bits != abi_render_handles.c.KE_HANDLE_NONE) return sp.texture_handle;
 
     const assets = st.assets orelse return abi_render_handles.c.KE_TEXTURE_NONE;
-    if (assets.resolve_texture.?(assets, @ptrCast(&sp.texture), &sp.texture_handle) != abi_result.c.KE_OK)
+    if (assets.resolve_texture.?(assets, texture, &sp.texture_handle) != abi_result.c.KE_OK)
         sp.texture_handle = abi_render_handles.c.KE_TEXTURE_NONE;
     return sp.texture_handle;
 }
@@ -92,7 +93,7 @@ fn resolveTexture(st: *State, sp: *abi_render_components.c.ke_sprite2d_component
 /// Asks the core for a material under a key of the color, the resolved texture and the alpha
 /// fields, so a change to any of them yields another material. A failed creation is logged and
 /// returns the empty handle.
-fn materialFor(st: *State, sp: *abi_render_components.c.ke_sprite2d_component) abi_render_handles.c.ke_material_handle {
+fn materialFor(st: *State, sp: *abi_render_components.c.ke_sprite2d) abi_render_handles.c.ke_material_handle {
     const core = st.core;
     const col = sp.color;
     const tex = resolveTexture(st, sp);
@@ -123,7 +124,7 @@ fn materialFor(st: *State, sp: *abi_render_components.c.ke_sprite2d_component) a
 
 /// Takes over the handle passed in and releases the one the component held, so across ticks the
 /// component keeps one reference to its mesh rather than one per call.
-fn swapMesh(core: *abi_render.c.ke_render_service, m: *abi_render_components.c.ke_mesh_component, resolved: abi_render_handles.c.ke_mesh_handle) void {
+fn swapMesh(core: *abi_render.c.ke_render_service, m: *abi_render_components.c.ke_mesh, resolved: abi_render_handles.c.ke_mesh_handle) void {
     if (resolved.bits == abi_render_handles.c.KE_HANDLE_NONE) return;
     const held = m.mesh;
     m.mesh = resolved;
@@ -131,7 +132,7 @@ fn swapMesh(core: *abi_render.c.ke_render_service, m: *abi_render_components.c.k
 }
 
 /// The same convention as `swapMesh`, for the material of the component.
-fn swapMaterial(core: *abi_render.c.ke_render_service, m: *abi_render_components.c.ke_mesh_component, resolved: abi_render_handles.c.ke_material_handle) void {
+fn swapMaterial(core: *abi_render.c.ke_render_service, m: *abi_render_components.c.ke_mesh, resolved: abi_render_handles.c.ke_material_handle) void {
     if (resolved.bits == abi_render_handles.c.KE_HANDLE_NONE) return;
     const held = m.material;
     m.material = resolved;
@@ -154,11 +155,11 @@ pub fn system(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32) 
     var segs = ctx.?.view.?(ctx, 0, &segc);
     var s: usize = 0;
     while (s < segc) : (s += 1) {
-        const sprites: [*c]abi_render_components.c.ke_sprite2d_component = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
-        const meshes: [*c]abi_render_components.c.ke_mesh_component = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
+        const sprites: [*c]abi_render_components.c.ke_sprite2d = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
+        const meshes: [*c]abi_render_components.c.ke_mesh = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
         var i: usize = 0;
         while (i < segs.?[s].count) : (i += 1) {
-            const sp: *abi_render_components.c.ke_sprite2d_component = @ptrCast(&sprites[i]);
+            const sp: *abi_render_components.c.ke_sprite2d = @ptrCast(&sprites[i]);
             sp.attached = 1;
             swapMesh(st.core, @ptrCast(&meshes[i]), quadFor(st.core, sp));
             swapMaterial(st.core, @ptrCast(&meshes[i]), materialFor(st, sp));
@@ -168,7 +169,7 @@ pub fn system(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32) 
     segs = ctx.?.view.?(ctx, 1, &segc);
     s = 0;
     while (s < segc) : (s += 1) {
-        const sprites: [*c]abi_render_components.c.ke_sprite2d_component = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
+        const sprites: [*c]abi_render_components.c.ke_sprite2d = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
         var i: usize = 0;
         while (i < segs.?[s].count) : (i += 1) {
             if (sprites[i].attached != 0) continue;
@@ -228,8 +229,8 @@ fn fakeService() abi_render.c.ke_render_service {
     return svc;
 }
 
-fn defaultSprite() abi_render_components.c.ke_sprite2d_component {
-    var sp = std.mem.zeroes(abi_render_components.c.ke_sprite2d_component);
+fn defaultSprite() abi_render_components.c.ke_sprite2d {
+    var sp = std.mem.zeroes(abi_render_components.c.ke_sprite2d);
     sp.size = .{ .x = 2, .y = 4 };
     sp.pivot = .{ .x = 0.5, .y = 0.5 };
     sp.region = .{ .x = 0, .y = 0, .z = 1, .w = 1 };
@@ -351,7 +352,7 @@ test "a sprite naming an image draws untextured where no render assets were wire
     var svc = fakeService();
     var st = State{ .core = &svc, .mesh_cid = 0, .assets = null };
     var sp = defaultSprite();
-    @memcpy(sp.texture[0.."res://sprite.png".len], "res://sprite.png");
+    sp.texture = "res://sprite.png";
     try testing.expectEqual(abi_render_handles.c.KE_TEXTURE_NONE, resolveTexture(&st, &sp));
 }
 
@@ -359,7 +360,7 @@ test "an image already uploaded is not resolved a second time" {
     var svc = fakeService();
     var st = State{ .core = &svc, .mesh_cid = 0, .assets = null };
     var sp = defaultSprite();
-    @memcpy(sp.texture[0.."res://sprite.png".len], "res://sprite.png");
+    sp.texture = "res://sprite.png";
     sp.texture_handle = .{ .bits = 9 };
     try testing.expectEqual(@as(u32, 9), resolveTexture(&st, &sp).bits);
 }
@@ -420,8 +421,8 @@ fn refReleaseMaterial(_: [*c]abi_render.c.ke_render_service, _: abi_render_handl
     Refs.material -= 1;
 }
 
-var view_sprites: [1]abi_render_components.c.ke_sprite2d_component = undefined;
-var view_meshes: [1]abi_render_components.c.ke_mesh_component = undefined;
+var view_sprites: [1]abi_render_components.c.ke_sprite2d = undefined;
+var view_meshes: [1]abi_render_components.c.ke_mesh = undefined;
 var view_entities: [1]abi_ecs.c.ke_entity = .{1};
 var view_segment: abi_ecs.c.ke_ecs_segment = undefined;
 var view_columns: [2]?*anyopaque = undefined;
@@ -452,7 +453,7 @@ test "a sprite resolved every tick holds one reference to its mesh and material,
 
     view_sprites[0] = defaultSprite();
     view_sprites[0].attached = 1;
-    view_meshes[0] = std.mem.zeroes(abi_render_components.c.ke_mesh_component);
+    view_meshes[0] = std.mem.zeroes(abi_render_components.c.ke_mesh);
     var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
     ctx.view = fakeView;
 

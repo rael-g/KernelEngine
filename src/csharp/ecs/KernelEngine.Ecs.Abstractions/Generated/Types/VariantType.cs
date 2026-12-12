@@ -17,4 +17,7 @@ public enum VariantType : uint
     Quat = 8,
     Table = 9,
     Entity = 10,
+    Name = 11,
+    Text = 12,
+    Node = 13,
 }

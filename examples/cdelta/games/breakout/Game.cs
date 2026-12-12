@@ -42,6 +42,7 @@ internal struct ScoreChanged
 
 internal struct Match
 {
+    public Ke.ke_action_ref Launch;
     public int Lives;
     public int Score;
     public int Level;
@@ -55,9 +56,18 @@ internal unsafe struct Paddle
     public float HalfWidth;
 }
 
+internal struct Hud
+{
+    public ulong Score;
+    public ulong Lives;
+    public ulong Level;
+    public ulong Hint;
+}
+
 internal struct Ball
 {
     public float InitialSpeed;
+    public ulong Paddle;
     public bool Waiting;
     public int Serves;
 }
@@ -68,17 +78,22 @@ internal struct Brick
     public bool Broken;
 }
 
+internal struct Controller
+{
+    public Ke.ke_action_ref Quit;
+}
+
+internal struct Menu
+{
+    public Ke.ke_action_ref Launch;
+    public Ke.ke_action_ref Quit;
+}
+
 internal unsafe struct Level
 {
     public int Number;
     public fixed byte NextScene[Breakout.PathMax];
     public int BricksLeft;
-}
-
-[InlineArray(1)]
-internal struct ComponentFields1
-{
-    public Ke.ke_component_field Element;
 }
 
 [InlineArray(2)]
@@ -93,13 +108,31 @@ internal struct ComponentFields3
     public Ke.ke_component_field Element;
 }
 
+[InlineArray(4)]
+internal struct ComponentFields4
+{
+    public Ke.ke_component_field Element;
+}
+
+[InlineArray(5)]
+internal struct ComponentFields5
+{
+    public Ke.ke_component_field Element;
+}
+
 [InlineArray(2)]
 internal struct PartSlots2
 {
     public Ke.ke_part_slot Element;
 }
 
-[InlineArray(7)]
+[InlineArray(15)]
+internal struct Handlers15
+{
+    public Ke.ke_node_handler Element;
+}
+
+[InlineArray(8)]
 internal struct NodeTypeDescs
 {
     public Ke.ke_node_type_desc Element;
@@ -107,7 +140,10 @@ internal struct NodeTypeDescs
 
 internal struct Game
 {
-    public uint CollisionEnter;
+    public uint Node2d;
+    public uint Rigidbody2d;
+    public uint KinematicBody2d;
+    public uint Label;
     public uint BrickSpawned;
     public uint BrickBroken;
     public uint BallLost;
@@ -146,12 +182,18 @@ internal static unsafe class Breakout
     public static Ball s_ballInitial = new Ball { InitialSpeed = 8.0f, Waiting = true };
     public static Brick s_brickInitial = new Brick { Points = 10 };
     public static Level s_levelInitial = new Level { Number = 1 };
-    public static ComponentFields1 s_matchFields;
-    public static ComponentFields3 s_paddleFields;
-    public static ComponentFields1 s_ballFields;
-    public static ComponentFields1 s_brickFields;
-    public static ComponentFields2 s_levelFields;
+    public static ComponentFields3 s_matchFields;
+    public static ComponentFields4 s_paddleFields;
+    public static ComponentFields3 s_ballFields;
+    public static ComponentFields5 s_hudFields;
+    public static ComponentFields2 s_brickFields;
+    public static ComponentFields3 s_levelFields;
     public static NodeTypeDescs s_descs;
+    public static Handlers15 s_handlers;
+    public static Controller s_controllerInitial = new Controller();
+    public static Menu s_menuInitial = new Menu();
+    public static ComponentFields2 s_controllerFields;
+    public static ComponentFields3 s_menuFields;
 
     public static Game* State() => (Game*)Unsafe.AsPointer(ref s_game);
 
@@ -175,7 +217,11 @@ internal static unsafe class Breakout
     static Ke.ke_result Raise<T>(INodeCtx ctx, uint @event, T* data) where T : unmanaged =>
         Status(ctx.Raise(@event, new ReadOnlySpan<byte>(data, sizeof(T))));
 
-    static void* Get(INodeCtx ctx, ulong node, byte* component) => Ke.ke_sdk_get(NodeCtxBridge.RawTable(ctx), node, component);
+    static void* Part(INodeCtx ctx, ulong node, uint id, nuint size)
+    {
+        Ke.ke_node_ctx* raw = NodeCtxBridge.RawTable(ctx);
+        return raw->part(raw, node, id, size);
+    }
 
     static ulong FindNode(INodeCtx ctx, ulong parent, CString name)
     {
@@ -191,10 +237,12 @@ internal static unsafe class Breakout
         return node;
     }
 
-    static void Show(INodeCtx ctx, ulong parent, CString child, byte* text)
+    static void Show(INodeCtx ctx, ulong target, byte* text)
     {
-        var label = (Ke.ke_label_component*)Get(ctx, ctx.Child(parent, child), Ke.KE_COMPONENT_NAME_LABEL);
-        if (label != null) CopyText(label->text, Ke.KE_LABEL_MAX_TEXT, text);
+        var label = (Ke.ke_label*)Part(ctx, target, State()->Label, (nuint)sizeof(Ke.ke_label));
+        if (label == null) return;
+        Ke.ke_node_ctx* raw = NodeCtxBridge.RawTable(ctx);
+        raw->set_text(raw, &label->text, text);
     }
 
     static byte* Hint(int state)
@@ -219,8 +267,7 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var match = (Match*)cursor.fields;
-            if (ctx.PressedNamed("Quit")) return Status(ctx.ChangeScene(MenuScene));
-            if (match->State == StateServing && ctx.PressedNamed("Launch"))
+            if (match->State == StateServing && ctx.Pressed(in match->Launch))
             {
                 match->State = StatePlaying;
                 var serve = new ServeRequested { Requested = true };
@@ -232,7 +279,19 @@ internal static unsafe class Breakout
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result MatchOn(Ke.ke_node_ctx* raw, void* userData, float dt)
+    static Ke.ke_result ControllerUpdate(Ke.ke_node_ctx* raw, void* userData, float dt)
+    {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
+        Ke.ke_node_cursor cursor = default;
+        while (ctx.Next(out cursor))
+        {
+            var controller = (Controller*)cursor.fields;
+            if (ctx.Pressed(in controller->Quit)) return Status(ctx.ChangeScene(MenuScene));
+        }
+        return Ke.ke_result.KE_OK;
+    }
+
+    static Ke.ke_result MatchChanged(Ke.ke_node_ctx* raw, void* userData, int kind, int value)
     {
         INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
@@ -240,29 +299,58 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var match = (Match*)cursor.fields;
-            if (cursor.event_type == game->BrickBroken)
-            {
-                match->Score += ((BrickBroken*)cursor.@event)->Points;
-            }
-            else if (cursor.event_type == game->BallLost)
+            if (kind == 0) match->Score += value;
+            else if (kind == 1)
             {
                 match->Lives--;
                 match->State = match->Lives > 0 ? StateServing : StateGameOver;
             }
-            else if (cursor.event_type == game->LevelStarted)
+            else if (kind == 2)
             {
-                match->Level = ((LevelStarted*)cursor.@event)->Number;
+                match->Level = value;
                 match->State = StateServing;
             }
-            else if (cursor.event_type == game->GameWon)
-            {
-                match->State = StateWon;
-            }
+            else match->State = StateWon;
             Ke.ke_result raised = Announce(ctx, game, match);
             if (raised != Ke.ke_result.KE_OK) return raised;
         }
         return Ke.ke_result.KE_OK;
     }
+
+    static Ke.ke_result MatchOnBrickBroken(Ke.ke_node_ctx* raw, void* userData)
+    {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
+        Ke.ke_node_cursor cursor = default;
+        var game = (Game*)userData;
+        while (ctx.Next(out cursor))
+        {
+            var match = (Match*)cursor.fields;
+            match->Score += ((BrickBroken*)cursor.@event)->Points;
+            Ke.ke_result raised = Announce(ctx, game, match);
+            if (raised != Ke.ke_result.KE_OK) return raised;
+        }
+        return Ke.ke_result.KE_OK;
+    }
+
+    static Ke.ke_result MatchOnBallLost(Ke.ke_node_ctx* raw, void* userData) => MatchChanged(raw, userData, 1, 0);
+
+    static Ke.ke_result MatchOnLevelStarted(Ke.ke_node_ctx* raw, void* userData)
+    {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
+        Ke.ke_node_cursor cursor = default;
+        var game = (Game*)userData;
+        while (ctx.Next(out cursor))
+        {
+            var match = (Match*)cursor.fields;
+            match->Level = ((LevelStarted*)cursor.@event)->Number;
+            match->State = StateServing;
+            Ke.ke_result raised = Announce(ctx, game, match);
+            if (raised != Ke.ke_result.KE_OK) return raised;
+        }
+        return Ke.ke_result.KE_OK;
+    }
+
+    static Ke.ke_result MatchOnGameWon(Ke.ke_node_ctx* raw, void* userData) => MatchChanged(raw, userData, 3, 0);
 
     static Ke.ke_result PaddleFixedUpdate(Ke.ke_node_ctx* raw, void* userData, float dt)
     {
@@ -271,9 +359,9 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var paddle = (Paddle*)cursor.fields;
-            var body = (Ke.ke_kinematic_body2d_component*)Get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_KINEMATIC_BODY2D);
-            var pose = (Ke.ke_transform2d_component*)Get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
-            float vx = ctx.Axis(ref paddle->MoveAction) * paddle->Speed;
+            var body = (Ke.ke_kinematic_body2d*)Part(ctx, cursor.self, State()->KinematicBody2d, (nuint)sizeof(Ke.ke_kinematic_body2d));
+            var pose = (Ke.ke_node2d*)Part(ctx, cursor.self, State()->Node2d, (nuint)sizeof(Ke.ke_node2d));
+            float vx = ctx.Axis(in paddle->MoveAction) * paddle->Speed;
             float maxX = FieldHalfWidth - paddle->HalfWidth;
             if (vx > 0 && pose->position.x >= maxX) vx = 0;
             if (vx < 0 && pose->position.x <= -maxX) vx = 0;
@@ -282,7 +370,15 @@ internal static unsafe class Breakout
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result BallOn(Ke.ke_node_ctx* raw, void* userData, float dt)
+    static Ke.ke_result BallOnLevelStarted(Ke.ke_node_ctx* raw, void* userData)
+    {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
+        Ke.ke_node_cursor cursor = default;
+        while (ctx.Next(out cursor)) ((Ball*)cursor.fields)->Waiting = true;
+        return Ke.ke_result.KE_OK;
+    }
+
+    static Ke.ke_result BallOnServe(Ke.ke_node_ctx* raw, void* userData)
     {
         INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
@@ -290,12 +386,7 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            if (cursor.event_type == game->LevelStarted)
-            {
-                ball->Waiting = true;
-                continue;
-            }
-            var body = (Ke.ke_rigidbody2d_component*)Get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_RIGIDBODY2D);
+            var body = (Ke.ke_rigidbody2d*)Part(ctx, cursor.self, State()->Rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
             float dirX = (ball->Serves % 2 == 0 ? 1.0f : -1.0f) * ServeSpread;
             float length = C.sqrtf(dirX * dirX + 1.0f);
             ball->Serves++;
@@ -313,12 +404,12 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var ball = (Ball*)cursor.fields;
-            var body = (Ke.ke_rigidbody2d_component*)Get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_RIGIDBODY2D);
-            var pose = (Ke.ke_transform2d_component*)Get(ctx, cursor.self, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
+            var body = (Ke.ke_rigidbody2d*)Part(ctx, cursor.self, State()->Rigidbody2d, (nuint)sizeof(Ke.ke_rigidbody2d));
+            var pose = (Ke.ke_node2d*)Part(ctx, cursor.self, State()->Node2d, (nuint)sizeof(Ke.ke_node2d));
             if (ball->Waiting)
             {
-                ulong paddle = FindNode(ctx, RootOf(ctx, cursor.self), "Paddle");
-                var rest = (Ke.ke_transform2d_component*)Get(ctx, paddle, Ke.KE_COMPONENT_NAME_TRANSFORM2D);
+                ulong paddle = ball->Paddle;
+                var rest = (Ke.ke_node2d*)Part(ctx, paddle, State()->Node2d, (nuint)sizeof(Ke.ke_node2d));
                 if (rest != null) pose->position = new Ke.ke_vec2 { x = rest->position.x, y = rest->position.y + BallRestHeight + BallRadius };
                 body->linear_velocity = new Ke.ke_vec2 { x = 0.0f, y = 0.0f };
                 continue;
@@ -332,7 +423,7 @@ internal static unsafe class Breakout
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result BrickReady(Ke.ke_node_ctx* raw, void* userData, float dt)
+    static Ke.ke_result BrickReady(Ke.ke_node_ctx* raw, void* userData)
     {
         INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
@@ -346,7 +437,7 @@ internal static unsafe class Breakout
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result BrickOn(Ke.ke_node_ctx* raw, void* userData, float dt)
+    static Ke.ke_result BrickOn(Ke.ke_node_ctx* raw, void* userData)
     {
         INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
@@ -364,7 +455,7 @@ internal static unsafe class Breakout
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result LevelReady(Ke.ke_node_ctx* raw, void* userData, float dt)
+    static Ke.ke_result LevelReady(Ke.ke_node_ctx* raw, void* userData)
     {
         INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
@@ -379,7 +470,15 @@ internal static unsafe class Breakout
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result LevelOn(Ke.ke_node_ctx* raw, void* userData, float dt)
+    static Ke.ke_result LevelOnBrickSpawned(Ke.ke_node_ctx* raw, void* userData)
+    {
+        INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
+        Ke.ke_node_cursor cursor = default;
+        while (ctx.Next(out cursor)) ((Level*)cursor.fields)->BricksLeft++;
+        return Ke.ke_result.KE_OK;
+    }
+
+    static Ke.ke_result LevelOnBrickBroken(Ke.ke_node_ctx* raw, void* userData)
     {
         INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
@@ -387,11 +486,6 @@ internal static unsafe class Breakout
         while (ctx.Next(out cursor))
         {
             var level = (Level*)cursor.fields;
-            if (cursor.event_type == game->BrickSpawned)
-            {
-                level->BricksLeft++;
-                continue;
-            }
             if (--level->BricksLeft != 0) continue;
             if (level->NextScene[0] != 0) return Status(ctx.ChangeScene(new CString { Pointer = level->NextScene }));
             var won = new GameWon { Won = true };
@@ -401,21 +495,22 @@ internal static unsafe class Breakout
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result HudOn(Ke.ke_node_ctx* raw, void* userData, float dt)
+    static Ke.ke_result HudOn(Ke.ke_node_ctx* raw, void* userData)
     {
         INodeCtx ctx = NodeCtxBridge.FromRaw(raw);
         Ke.ke_node_cursor cursor = default;
         byte* text = stackalloc byte[LabelMax];
         while (ctx.Next(out cursor))
         {
+            var hud = (Hud*)cursor.fields;
             var changed = (ScoreChanged*)cursor.@event;
             C.snprintf(text, LabelMax, "Score %d", __arglist(changed->Score));
-            Show(ctx, cursor.self, "Score", text);
+            Show(ctx, hud->Score, text);
             C.snprintf(text, LabelMax, "Lives %d", __arglist(changed->Lives));
-            Show(ctx, cursor.self, "Lives", text);
+            Show(ctx, hud->Lives, text);
             C.snprintf(text, LabelMax, "Level %d", __arglist(changed->Level));
-            Show(ctx, cursor.self, "Level", text);
-            Show(ctx, cursor.self, "Hint", Hint(changed->State));
+            Show(ctx, hud->Level, text);
+            Show(ctx, hud->Hint, Hint(changed->State));
         }
         return Ke.ke_result.KE_OK;
     }
@@ -426,8 +521,9 @@ internal static unsafe class Breakout
         Ke.ke_node_cursor cursor = default;
         while (ctx.Next(out cursor))
         {
-            if (ctx.PressedNamed("Launch")) return Status(ctx.ChangeScene(MainScene));
-            if (ctx.PressedNamed("Quit")) ctx.Exit();
+            var menu = (Menu*)cursor.fields;
+            if (ctx.Pressed(in menu->Launch)) return Status(ctx.ChangeScene(MainScene));
+            if (ctx.Pressed(in menu->Quit)) ctx.Exit();
         }
         return Ke.ke_result.KE_OK;
     }
@@ -454,7 +550,7 @@ internal static unsafe class Breakout
 
     static Ke.ke_result RegisterEvent<T>(INodeTypes types, CString name, uint* id) where T : unmanaged
     {
-        var desc = new Ke.ke_component_desc { name = name.Pointer, size = (nuint)sizeof(T), alignment = Ke.AlignOf<T>() };
+        var desc = new Ke.ke_event_desc { name = name.Pointer, size = (nuint)sizeof(T), alignment = Ke.AlignOf<T>(), form = Ke.ke_event_form.KE_EVENT_BROADCAST };
         if (!types.RegisterEvent(in desc).TryGet(out uint registered, out ResultError error)) return (Ke.ke_result)(uint)error;
         *id = registered;
         return Ke.ke_result.KE_OK;
@@ -465,8 +561,14 @@ internal static unsafe class Breakout
         Ke.ke_result made = MakeShapes(physics);
         if (made != Ke.ke_result.KE_OK) return made;
         Game* game = State();
-        if (!types.FindComponent(Ke.KE_PHYSICS_EVENT_COLLISION_ENTER).TryGet(out uint collision, out ResultError missing)) return (Ke.ke_result)(uint)missing;
-        game->CollisionEnter = collision;
+        if (!types.FindPart(Ke.KE_PART_NAME_TRANSFORM2D).TryGet(out game->Node2d, out ResultError missing)) return (Ke.ke_result)(uint)missing;
+        if (!types.FindPart(Ke.KE_PART_NAME_RIGIDBODY2D).TryGet(out game->Rigidbody2d, out missing)) return (Ke.ke_result)(uint)missing;
+        if (!types.FindPart(Ke.KE_PART_NAME_KINEMATIC_BODY2D).TryGet(out game->KinematicBody2d, out missing)) return (Ke.ke_result)(uint)missing;
+        if (!types.FindPart(Ke.KE_PART_NAME_LABEL).TryGet(out game->Label, out missing)) return (Ke.ke_result)(uint)missing;
+        s_matchInitial.Launch.name = "Launch";
+        s_controllerInitial.Quit.name = "Quit";
+        s_menuInitial.Launch.name = "Launch";
+        s_menuInitial.Quit.name = "Quit";
         made = RegisterEvent<BrickSpawned>(types, "breakout.brick_spawned", &game->BrickSpawned);
         if (made == Ke.ke_result.KE_OK) made = RegisterEvent<BrickBroken>(types, "breakout.brick_broken", &game->BrickBroken);
         if (made == Ke.ke_result.KE_OK) made = RegisterEvent<BallLost>(types, "breakout.ball_lost", &game->BallLost);
@@ -476,61 +578,89 @@ internal static unsafe class Breakout
         if (made == Ke.ke_result.KE_OK) made = RegisterEvent<ScoreChanged>(types, "breakout.score_changed", &game->ScoreChanged);
         if (made != Ke.ke_result.KE_OK) return made;
 
+        s_matchFields[1] = Field("launch", Ke.ke_variant_type.KE_VARIANT_NAME, Ke.OffsetOf<Match>("Launch"), (nuint)sizeof(byte*));
+        s_controllerFields[0] = Field("quit", Ke.ke_variant_type.KE_VARIANT_NAME, Ke.OffsetOf<Controller>("Quit"), (nuint)sizeof(byte*));
+        s_menuFields[0] = Field("launch", Ke.ke_variant_type.KE_VARIANT_NAME, Ke.OffsetOf<Menu>("Launch"), (nuint)sizeof(byte*));
+        s_menuFields[1] = Field("quit", Ke.ke_variant_type.KE_VARIANT_NAME, Ke.OffsetOf<Menu>("Quit"), (nuint)sizeof(byte*));
         s_matchFields[0] = Field("lives", Ke.ke_variant_type.KE_VARIANT_INT, Ke.OffsetOf<Match>("Lives"), sizeof(int));
-        s_paddleFields[0] = Field("move_action", Ke.ke_variant_type.KE_VARIANT_STRING, Ke.OffsetOf<Paddle>("MoveAction"), Ke.KE_ACTION_NAME_MAX);
+        s_paddleFields[0] = Field("move_action", Ke.ke_variant_type.KE_VARIANT_NAME, Ke.OffsetOf<Paddle>("MoveAction"), (nuint)sizeof(byte*));
         s_paddleFields[1] = Field("speed", Ke.ke_variant_type.KE_VARIANT_FLOAT, Ke.OffsetOf<Paddle>("Speed"), sizeof(float));
         s_paddleFields[2] = Field("half_width", Ke.ke_variant_type.KE_VARIANT_FLOAT, Ke.OffsetOf<Paddle>("HalfWidth"), sizeof(float));
         s_ballFields[0] = Field("initial_speed", Ke.ke_variant_type.KE_VARIANT_FLOAT, Ke.OffsetOf<Ball>("InitialSpeed"), sizeof(float));
+        s_ballFields[1] = Field("paddle", Ke.ke_variant_type.KE_VARIANT_NODE, Ke.OffsetOf<Ball>("Paddle"), sizeof(ulong));
+        s_hudFields[0] = Field("score", Ke.ke_variant_type.KE_VARIANT_NODE, Ke.OffsetOf<Hud>("Score"), sizeof(ulong));
+        s_hudFields[1] = Field("lives", Ke.ke_variant_type.KE_VARIANT_NODE, Ke.OffsetOf<Hud>("Lives"), sizeof(ulong));
+        s_hudFields[2] = Field("level", Ke.ke_variant_type.KE_VARIANT_NODE, Ke.OffsetOf<Hud>("Level"), sizeof(ulong));
+        s_hudFields[3] = Field("hint", Ke.ke_variant_type.KE_VARIANT_NODE, Ke.OffsetOf<Hud>("Hint"), sizeof(ulong));
         s_brickFields[0] = Field("points", Ke.ke_variant_type.KE_VARIANT_INT, Ke.OffsetOf<Brick>("Points"), sizeof(int));
         s_levelFields[0] = Field("number", Ke.ke_variant_type.KE_VARIANT_INT, Ke.OffsetOf<Level>("Number"), sizeof(int));
         s_levelFields[1] = Field("next_scene", Ke.ke_variant_type.KE_VARIANT_STRING, Ke.OffsetOf<Level>("NextScene"), PathMax);
 
-        uint* matchEvents = stackalloc uint[4] { game->BrickBroken, game->BallLost, game->LevelStarted, game->GameWon };
-        uint* ballEvents = stackalloc uint[2] { game->ServeRequested, game->LevelStarted };
-        uint* brickEvents = stackalloc uint[1] { game->CollisionEnter };
-        uint* levelEvents = stackalloc uint[2] { game->BrickSpawned, game->BrickBroken };
-        uint* hudEvents = stackalloc uint[1] { game->ScoreChanged };
+        Ke.ke_node_handler* h = (Ke.ke_node_handler*)Unsafe.AsPointer(ref s_handlers);
+        h[0] = new Ke.ke_node_handler { @event = "breakout.brick_broken", on = &MatchOnBrickBroken, size = (nuint)sizeof(BrickBroken) };
+        h[1] = new Ke.ke_node_handler { @event = "breakout.ball_lost", on = &MatchOnBallLost, size = (nuint)sizeof(BallLost) };
+        h[2] = new Ke.ke_node_handler { @event = "breakout.level_started", on = &MatchOnLevelStarted, size = (nuint)sizeof(LevelStarted) };
+        h[3] = new Ke.ke_node_handler { @event = "breakout.game_won", on = &MatchOnGameWon, size = (nuint)sizeof(GameWon) };
+        h[5] = new Ke.ke_node_handler { @event = "breakout.serve_requested", on = &BallOnServe, size = (nuint)sizeof(ServeRequested) };
+        h[6] = new Ke.ke_node_handler { @event = "breakout.level_started", on = &BallOnLevelStarted, size = (nuint)sizeof(LevelStarted) };
+        h[8] = new Ke.ke_node_handler { @event = Ke.KE_PHYSICS_EVENT_COLLISION_ENTER, on = &BrickOn, size = (nuint)sizeof(Ke.ke_collision2d) };
+        h[10] = new Ke.ke_node_handler { @event = "breakout.brick_spawned", on = &LevelOnBrickSpawned, size = (nuint)sizeof(BrickSpawned) };
+        h[11] = new Ke.ke_node_handler { @event = "breakout.brick_broken", on = &LevelOnBrickBroken, size = (nuint)sizeof(BrickBroken) };
+        h[13] = new Ke.ke_node_handler { @event = "breakout.score_changed", on = &HudOn, size = (nuint)sizeof(ScoreChanged) };
         void* user = game;
         s_descs[0] = new Ke.ke_node_type_desc
         {
             name = "breakout.match", fields_size = (nuint)sizeof(Match), fields_alignment = Ke.AlignOf<Match>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_matchFields), field_count = 1,
-            initial = Unsafe.AsPointer(ref s_matchInitial), initial_size = (nuint)sizeof(Match),
-            update = &MatchUpdate, events = matchEvents, event_count = 4, on = &MatchOn, user_data = user,
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_matchFields),
+            initial = Unsafe.AsPointer(ref s_matchInitial),
+            update = &MatchUpdate, handlers = &h[0], user_data = user,
         };
         s_descs[1] = new Ke.ke_node_type_desc
         {
             name = "breakout.paddle", fields_size = (nuint)sizeof(Paddle), fields_alignment = Ke.AlignOf<Paddle>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_paddleFields), field_count = 3,
-            initial = Unsafe.AsPointer(ref s_paddleInitial), initial_size = (nuint)sizeof(Paddle),
-            with = Ke.KinematicBody2dNodeWith(), with_count = Ke.KinematicBody2dNodeWithCount(), fixed_update = &PaddleFixedUpdate, user_data = user,
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_paddleFields),
+            initial = Unsafe.AsPointer(ref s_paddleInitial),
+            with = Ke.KinematicBody2dNodeWith(), fixed_update = &PaddleFixedUpdate, user_data = user,
         };
         s_descs[2] = new Ke.ke_node_type_desc
         {
             name = "breakout.ball", fields_size = (nuint)sizeof(Ball), fields_alignment = Ke.AlignOf<Ball>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_ballFields), field_count = 1,
-            initial = Unsafe.AsPointer(ref s_ballInitial), initial_size = (nuint)sizeof(Ball),
-            with = Ke.Rigidbody2dNodeWith(), with_count = Ke.Rigidbody2dNodeWithCount(), fixed_update = &BallFixedUpdate,
-            events = ballEvents, event_count = 2, on = &BallOn, user_data = user,
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_ballFields),
+            initial = Unsafe.AsPointer(ref s_ballInitial),
+            with = Ke.Rigidbody2dNodeWith(), fixed_update = &BallFixedUpdate,
+            handlers = &h[5], user_data = user,
         };
         s_descs[3] = new Ke.ke_node_type_desc
         {
             name = "breakout.brick", fields_size = (nuint)sizeof(Brick), fields_alignment = Ke.AlignOf<Brick>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_brickFields), field_count = 1,
-            initial = Unsafe.AsPointer(ref s_brickInitial), initial_size = (nuint)sizeof(Brick),
-            with = Ke.StaticBody2dNodeWith(), with_count = Ke.StaticBody2dNodeWithCount(), ready = &BrickReady,
-            events = brickEvents, event_count = 1, on = &BrickOn, user_data = user,
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_brickFields),
+            initial = Unsafe.AsPointer(ref s_brickInitial),
+            with = Ke.StaticBody2dNodeWith(), ready = &BrickReady,
+            handlers = &h[8], user_data = user,
         };
         s_descs[4] = new Ke.ke_node_type_desc
         {
             name = "breakout.level", fields_size = (nuint)sizeof(Level), fields_alignment = Ke.AlignOf<Level>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_levelFields), field_count = 2,
-            initial = Unsafe.AsPointer(ref s_levelInitial), initial_size = (nuint)sizeof(Level),
-            ready = &LevelReady, events = levelEvents, event_count = 2, on = &LevelOn, user_data = user,
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_levelFields),
+            initial = Unsafe.AsPointer(ref s_levelInitial),
+            ready = &LevelReady, handlers = &h[10], user_data = user,
         };
-        s_descs[5] = new Ke.ke_node_type_desc { name = "breakout.hud", events = hudEvents, event_count = 1, on = &HudOn, user_data = user };
-        s_descs[6] = new Ke.ke_node_type_desc { name = "breakout.menu_controller", update = &MenuUpdate, user_data = user };
-        for (int i = 0; i < 7; i++)
+        s_descs[5] = new Ke.ke_node_type_desc { name = "breakout.hud", fields_size = (nuint)sizeof(Hud), fields_alignment = Ke.AlignOf<Hud>(), fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_hudFields), handlers = &h[13], user_data = user };
+        s_descs[6] = new Ke.ke_node_type_desc
+        {
+            name = "breakout.controller", fields_size = (nuint)sizeof(Controller), fields_alignment = Ke.AlignOf<Controller>(),
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_controllerFields),
+            initial = Unsafe.AsPointer(ref s_controllerInitial),
+            update = &ControllerUpdate, user_data = user,
+        };
+        s_descs[7] = new Ke.ke_node_type_desc
+        {
+            name = "breakout.menu_controller", fields_size = (nuint)sizeof(Menu), fields_alignment = Ke.AlignOf<Menu>(),
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_menuFields),
+            initial = Unsafe.AsPointer(ref s_menuInitial),
+            update = &MenuUpdate, user_data = user,
+        };
+        for (int i = 0; i < 8; i++)
         {
             if (!types.RegisterType(in s_descs[i]).TryGet(out _, out ResultError error)) return (Ke.ke_result)(uint)error;
         }

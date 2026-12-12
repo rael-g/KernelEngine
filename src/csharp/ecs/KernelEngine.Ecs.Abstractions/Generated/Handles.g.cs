@@ -7,3 +7,9 @@ namespace KernelEngine.Ecs;
 
 /// <summary>A handle to <c>ke_ecs_snapshot</c>.</summary>
 public readonly record struct EcsSnapshot(nint Address);
+
+/// <summary>A handle to <c>ke_name</c>.</summary>
+public readonly record struct Name(nint Address);
+
+/// <summary>A handle to <c>ke_text</c>.</summary>
+public readonly record struct Text(nint Address);

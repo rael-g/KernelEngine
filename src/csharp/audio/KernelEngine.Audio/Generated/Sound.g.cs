@@ -5,7 +5,7 @@
 
 namespace KernelEngine.Audio;
 
-/// <summary>Creates the module that loads, plays and releases the clip of every ke_sound_component, its system registered in post_update_set of post_update. Destroying the module unregisters the system, stops every voice and releases every clip it holds.</summary>
+/// <summary>Creates the module that loads, plays and releases the clip of every ke_sound, its system registered in post_update_set of post_update. Destroying the module unregisters the system, stops every voice and releases every clip it holds.</summary>
 public sealed unsafe partial class Sound : IDisposable
 {
 
@@ -50,7 +50,7 @@ public sealed unsafe partial class Sound : IDisposable
         }
     }
 
-    /// <summary>Creates the module that loads, plays and releases the clip of every ke_sound_component, its system registered in post_update_set of post_update. Destroying the module unregisters the system, stops every voice and releases every clip it holds.</summary>
+    /// <summary>Creates the module that loads, plays and releases the clip of every ke_sound, its system registered in post_update_set of post_update. Destroying the module unregisters the system, stops every voice and releases every clip it holds.</summary>
     /// <param name="ecs">Resolves the component id.</param>
     /// <param name="audio">Loads the clips and plays their voices; must outlive the module.</param>
     /// <param name="postUpdate">Runs the system; must outlive the module.</param>

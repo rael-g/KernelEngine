@@ -7,11 +7,11 @@ namespace KernelEngine.Common;
 public static class SpatialConstants
 {
     /// <summary>The name the `transform` component is registered under.</summary>
-    public const string ComponentNameTransform = "transform";
+    public const string PartNameTransform = "transform";
 
     /// <summary>The name the `transform2d` component is registered under.</summary>
-    public const string ComponentNameTransform2D = "transform2d";
+    public const string PartNameTransform2D = "transform2d";
 
     /// <summary>The name the `world_transform` component is registered under.</summary>
-    public const string ComponentNameWorldTransform = "world_transform";
+    public const string PartNameWorldTransform = "world_transform";
 }

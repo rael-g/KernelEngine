@@ -4,6 +4,9 @@ const std = @import("std");
 const abi_math = @import("math");
 const abi_result = @import("result");
 
+pub const ke_name = ?[*:0]const u8;
+pub const ke_text = ?[*:0]const u8;
+
 pub const ke_variant_type = c_uint;
 pub const KE_VARIANT_NULL: ke_variant_type = 0;
 pub const KE_VARIANT_BOOL: ke_variant_type = 1;
@@ -17,6 +20,15 @@ pub const KE_VARIANT_QUAT: ke_variant_type = 8;
 pub const KE_VARIANT_TABLE: ke_variant_type = 9;
 /// An entity of the world the component lives in: the only place a component holds one.
 pub const KE_VARIANT_ENTITY: ke_variant_type = 10;
+/// A `ke_name`: an interned, immutable string, written by the string that names it and compared
+/// by address.
+pub const KE_VARIANT_NAME: ke_variant_type = 11;
+/// A `ke_text`: a string the framework owns per node, written only through the node context's
+/// `set_text`.
+pub const KE_VARIANT_TEXT: ke_variant_type = 12;
+/// A `ke_node_ref`: a node of the world, written in a file as a path from the node that holds
+/// it.
+pub const KE_VARIANT_NODE: ke_variant_type = 13;
 
 pub const ke_variant = extern struct {
     @"type": ke_variant_type = std.mem.zeroes(ke_variant_type),

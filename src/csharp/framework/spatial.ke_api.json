@@ -58,6 +58,21 @@
           "name": "KE_VARIANT_ENTITY",
           "value": 10,
           "doc": "An entity of the world the component lives in: the only place a component holds one."
+        },
+        {
+          "name": "KE_VARIANT_NAME",
+          "value": 11,
+          "doc": "A \u0060ke_name\u0060: an interned, immutable string, written by the string that names it and compared by address."
+        },
+        {
+          "name": "KE_VARIANT_TEXT",
+          "value": 12,
+          "doc": "A \u0060ke_text\u0060: a string the framework owns per node, written only through the node context\u0027s \u0060set_text\u0060."
+        },
+        {
+          "name": "KE_VARIANT_NODE",
+          "value": 13,
+          "doc": "A \u0060ke_node_ref\u0060: a node of the world, written in a file as a path from the node that holds it."
         }
       ],
       "external": true
@@ -227,7 +242,7 @@
       "external": true
     },
     {
-      "name": "ke_transform_component",
+      "name": "ke_node3d",
       "doc": "An entity\u0027s authored 3D pose.",
       "tags": [
         "table",
@@ -260,7 +275,7 @@
       ]
     },
     {
-      "name": "ke_transform2d_component",
+      "name": "ke_node2d",
       "doc": "An entity\u0027s authored 2D pose, read and written as one unit.",
       "tags": [
         "table",
@@ -540,16 +555,9 @@
           "type": "const ke_component_field *",
           "tags": [
             "borrowed",
-            "optional",
-            "array_of:field_count"
+            "optional"
           ],
-          "doc": "The type\u0027s field layout, normally its field table; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone."
-        },
-        {
-          "name": "field_count",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": "Entries in \u0060fields\u0060; 0 when \u0060fields\u0060 is NULL."
+          "doc": "The type\u0027s field layout, normally its field table, ending with a zeroed entry; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone."
         }
       ],
       "external": true
@@ -604,13 +612,16 @@
     "ke_component_id"
   ],
   "type_aliases": {
+    "ke_name": "const char *",
+    "ke_text": "const char *",
     "ke_entity": "uint64_t",
+    "ke_node_ref": "ke_entity",
     "ke_component_id": "uint32_t"
   },
   "data": [
     {
-      "name": "ke_transform_component_fields",
-      "type": "ke_component_field[3]",
+      "name": "ke_node3d_fields",
+      "type": "ke_component_field[4]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -630,11 +641,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform_component, position"
+                "text": "ke_node3d, position"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform_component-\u003Eposition"
+                "text": "ke_node3d-\u003Eposition"
               },
               {
                 "kind": "List",
@@ -680,11 +691,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform_component, rotation"
+                "text": "ke_node3d, rotation"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform_component-\u003Erotation"
+                "text": "ke_node3d-\u003Erotation"
               },
               {
                 "kind": "List",
@@ -748,11 +759,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform_component, scale"
+                "text": "ke_node3d, scale"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform_component-\u003Escale"
+                "text": "ke_node3d-\u003Escale"
               },
               {
                 "kind": "List",
@@ -797,13 +808,47 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
-      "name": "ke_transform2d_component_fields",
-      "type": "ke_component_field[4]",
+      "name": "ke_node2d_fields",
+      "type": "ke_component_field[5]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -823,11 +868,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform2d_component, position"
+                "text": "ke_node2d, position"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform2d_component-\u003Eposition"
+                "text": "ke_node2d-\u003Eposition"
               },
               {
                 "kind": "List",
@@ -873,11 +918,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform2d_component, rotation"
+                "text": "ke_node2d, rotation"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform2d_component-\u003Erotation"
+                "text": "ke_node2d-\u003Erotation"
               },
               {
                 "kind": "List",
@@ -923,11 +968,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform2d_component, scale"
+                "text": "ke_node2d, scale"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform2d_component-\u003Escale"
+                "text": "ke_node2d-\u003Escale"
               },
               {
                 "kind": "List",
@@ -983,11 +1028,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_transform2d_component, depth"
+                "text": "ke_node2d, depth"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_transform2d_component-\u003Edepth"
+                "text": "ke_node2d-\u003Edepth"
               },
               {
                 "kind": "List",
@@ -1018,12 +1063,46 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
-      "name": "ke_transform_component_desc",
+      "name": "ke_node3d_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -1036,25 +1115,21 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_transform_component"
+            "text": "ke_node3d"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_transform_component"
+            "text": "ke_node3d"
           },
           {
             "kind": "Name",
-            "text": "ke_transform_component_fields"
-          },
-          {
-            "kind": "CountOf",
-            "text": "ke_transform_component_fields"
+            "text": "ke_node3d_fields"
           }
         ]
       }
     },
     {
-      "name": "ke_transform2d_component_desc",
+      "name": "ke_node2d_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -1067,19 +1142,15 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_transform2d_component"
+            "text": "ke_node2d"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_transform2d_component"
+            "text": "ke_node2d"
           },
           {
             "kind": "Name",
-            "text": "ke_transform2d_component_fields"
-          },
-          {
-            "kind": "CountOf",
-            "text": "ke_transform2d_component_fields"
+            "text": "ke_node2d_fields"
           }
         ]
       }
@@ -1107,10 +1178,6 @@
           {
             "kind": "Number",
             "text": "0"
-          },
-          {
-            "kind": "Number",
-            "text": "0"
           }
         ]
       }
@@ -1118,19 +1185,19 @@
   ],
   "constants": [
     {
-      "name": "KE_COMPONENT_NAME_TRANSFORM",
+      "name": "KE_PART_NAME_TRANSFORM",
       "type": "const char *",
       "value": "\u0022transform\u0022",
       "doc": "The name the \u0060transform\u0060 component is registered under."
     },
     {
-      "name": "KE_COMPONENT_NAME_TRANSFORM2D",
+      "name": "KE_PART_NAME_TRANSFORM2D",
       "type": "const char *",
       "value": "\u0022transform2d\u0022",
       "doc": "The name the \u0060transform2d\u0060 component is registered under."
     },
     {
-      "name": "KE_COMPONENT_NAME_WORLD_TRANSFORM",
+      "name": "KE_PART_NAME_WORLD_TRANSFORM",
       "type": "const char *",
       "value": "\u0022world_transform\u0022",
       "doc": "The name the \u0060world_transform\u0060 component is registered under."

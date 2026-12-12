@@ -141,4 +141,14 @@ pub const AssetResolver = struct {
 
 };
 
+pub const Name = struct {
+    ptr: c.ke_name,
+
+};
+
+pub const Text = struct {
+    ptr: c.ke_text,
+
+};
+
 pub const AssetResolverHandle = c.ke_asset_resolver_handle;

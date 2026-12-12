@@ -7,26 +7,26 @@ namespace KernelEngine.Render;
 public static class RenderComponentsConstants
 {
     /// <summary>The name the `camera` component is registered under.</summary>
-    public const string ComponentNameCamera = "camera";
+    public const string PartNameCamera = "camera";
 
     /// <summary>The name the `directional_light` component is registered under.</summary>
-    public const string ComponentNameDirectionalLight = "directional_light";
+    public const string PartNameDirectionalLight = "directional_light";
 
     /// <summary>The name the `point_light` component is registered under.</summary>
-    public const string ComponentNamePointLight = "point_light";
+    public const string PartNamePointLight = "point_light";
 
     /// <summary>The name the `spot_light` component is registered under.</summary>
-    public const string ComponentNameSpotLight = "spot_light";
+    public const string PartNameSpotLight = "spot_light";
 
     /// <summary>The name the `ambient_light` component is registered under.</summary>
-    public const string ComponentNameAmbientLight = "ambient_light";
+    public const string PartNameAmbientLight = "ambient_light";
 
     /// <summary>The name the `skybox` component is registered under.</summary>
-    public const string ComponentNameSkybox = "skybox";
+    public const string PartNameSkybox = "skybox";
 
     /// <summary>The name the `mesh` component is registered under.</summary>
-    public const string ComponentNameMesh = "mesh";
+    public const string PartNameMesh = "mesh";
 
     /// <summary>The name the `sprite2d` component is registered under.</summary>
-    public const string ComponentNameSprite2D = "sprite2d";
+    public const string PartNameSprite2D = "sprite2d";
 }

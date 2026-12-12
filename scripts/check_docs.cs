@@ -104,10 +104,22 @@ static IEnumerable<string> Tracked(string rootDir)
 
 static IEnumerable<string> TrackedPages(string rootDir)
 {
-    var info = new ProcessStartInfo("git") { RedirectStandardOutput = true, WorkingDirectory = rootDir };
+    var info = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = rootDir };
     foreach (var a in new[] { "ls-files", "-z", "--", "docs/*.md" }) info.ArgumentList.Add(a);
     using var process = Process.Start(info)!;
+    var errors = process.StandardError.ReadToEndAsync();
     var listed = process.StandardOutput.ReadToEnd();
     process.WaitForExit();
-    return listed.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(p => p["docs/".Length..]);
+    if (process.ExitCode != 0)
+    {
+        Console.Error.WriteLine($"git ls-files failed with {process.ExitCode}: {errors.Result.Trim()}");
+        Environment.Exit(2);
+    }
+    var pages = listed.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(p => p["docs/".Length..]).ToList();
+    if (pages.Count == 0)
+    {
+        Console.Error.WriteLine("git lists no tracked page under docs/; there is nothing to check");
+        Environment.Exit(2);
+    }
+    return pages;
 }

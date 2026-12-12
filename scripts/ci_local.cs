@@ -68,7 +68,7 @@ try
     else if (Run("git", "clone", "--no-hardlinks", "--quiet", rootDir, checkout) != 0) return 1;
     if (Run("git", "-C", checkout, "-c", "protocol.file.allow=always", "-c", $"submodule.external/kabic.url={Path.Combine(rootDir, "external", "kabic")}", "submodule", "update", "--init", "--quiet") != 0) return 1;
 
-    var run = new List<string> { "run", "--rm", "--network", "host", "-v", $"{checkout}:/work", "-w", "/work", "-v", $"{ArchivesVolume}:/work/build/vcpkg-archives" };
+    var run = new List<string> { "run", "--rm", "--network", "host", "-v", $"{checkout}:/work", "-w", "/work", "-e", "GIT_CONFIG_COUNT=1", "-e", "GIT_CONFIG_KEY_0=safe.directory", "-e", "GIT_CONFIG_VALUE_0=/work", "-v", $"{ArchivesVolume}:/work/build/vcpkg-archives" };
     if (useCache)
     {
         run.AddRange(["-v", $"{ToolsVolume}:/work/build/tools", "-v", $"{PortsVolume}:/work/build/vcpkg-installed"]);
@@ -127,6 +127,7 @@ static string Output(string command, params string[] arguments)
     using var process = Process.Start(info)!;
     var text = process.StandardOutput.ReadToEnd();
     process.WaitForExit();
+    if (process.ExitCode != 0) throw new InvalidOperationException($"{command} {string.Join(' ', arguments)} exited with {process.ExitCode}");
     return text;
 }
 

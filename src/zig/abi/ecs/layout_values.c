@@ -17,7 +17,6 @@ const unsigned long long layout_values[] = {
     offsetof(ke_component_desc, size),
     offsetof(ke_component_desc, alignment),
     offsetof(ke_component_desc, fields),
-    offsetof(ke_component_desc, field_count),
     sizeof(ke_component_meta),
     offsetof(ke_component_meta, cid),
     offsetof(ke_component_meta, size),

@@ -23,11 +23,14 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_sound_component, translated("ke_sound_component"));
+    try expectSameLayout(abi.c.ke_sound, translated("ke_sound"));
     if (@hasDecl(c, "ke_audio_sound")) try expectSameLayout(abi.c.ke_audio_sound, c.ke_audio_sound);
     if (@hasDecl(c, "ke_audio_voice")) try expectSameLayout(abi.c.ke_audio_voice, c.ke_audio_voice);
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
+    if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
+    if (@hasDecl(c, "ke_node_ref")) try expectSameLayout(abi.c.ke_node_ref, c.ke_node_ref);
+    if (@hasDecl(c, "ke_text")) try expectSameLayout(abi.c.ke_text, c.ke_text);
 }
 
 test "every enum value is the header's value" {
@@ -39,7 +42,7 @@ test "every enum value is the header's value" {
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
     try std.testing.expectEqual(@as(i128, c.KE_SOUND_MAX_PATH), @as(i128, abi.c.KE_SOUND_MAX_PATH));
-    try std.testing.expectEqualStrings(c.KE_COMPONENT_NAME_SOUND, abi.c.KE_COMPONENT_NAME_SOUND);
+    try std.testing.expectEqualStrings(c.KE_PART_NAME_SOUND, abi.c.KE_PART_NAME_SOUND);
 }
 
 extern const layout_values: [10]c_ulonglong;
@@ -47,15 +50,15 @@ extern const layout_values: [10]c_ulonglong;
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_sound_component),
-        @offsetOf(abi.c.ke_sound_component, "path"),
-        @offsetOf(abi.c.ke_sound_component, "volume"),
-        @offsetOf(abi.c.ke_sound_component, "pitch"),
-        @offsetOf(abi.c.ke_sound_component, "loop"),
-        @offsetOf(abi.c.ke_sound_component, "playing"),
-        @offsetOf(abi.c.ke_sound_component, "release"),
-        @offsetOf(abi.c.ke_sound_component, "clip"),
-        @offsetOf(abi.c.ke_sound_component, "voice"),
+        @sizeOf(abi.c.ke_sound),
+        @offsetOf(abi.c.ke_sound, "path"),
+        @offsetOf(abi.c.ke_sound, "volume"),
+        @offsetOf(abi.c.ke_sound, "pitch"),
+        @offsetOf(abi.c.ke_sound, "loop"),
+        @offsetOf(abi.c.ke_sound, "playing"),
+        @offsetOf(abi.c.ke_sound, "release"),
+        @offsetOf(abi.c.ke_sound, "clip"),
+        @offsetOf(abi.c.ke_sound, "voice"),
     };
     for (expected, 0..) |value, at| try std.testing.expectEqual(layout_values[at], value);
 }

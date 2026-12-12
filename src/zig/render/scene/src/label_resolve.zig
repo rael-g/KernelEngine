@@ -24,8 +24,8 @@ pub const State = struct {
 };
 
 /// The font a label draws with: the one it names, or the default when it names none.
-fn fontPathOf(st: *const State, l: *const abi_ui_components.c.ke_label_component) ?[*:0]const u8 {
-    if (l.font[0] != 0) return @ptrCast(&l.font);
+fn fontPathOf(st: *const State, l: *const abi_ui_components.c.ke_label) ?[*:0]const u8 {
+    if (l.font) |font| if (font[0] != 0) return font;
     return if (st.default_font) |d| d.ptr else null;
 }
 
@@ -42,7 +42,7 @@ fn reportUnresolved(path: []const u8, reason: []const u8) void {
 /// font, the empty handle while the resolver's read is pending, so a later run asks again, or
 /// `KE_UI_FONT_FAILED` after `reportUnresolved` has named the step that failed. The resolver's font data is released by the time it returns, on every path
 /// that received it.
-fn bake(st: *State, l: *abi_ui_components.c.ke_label_component, font_path: [*:0]const u8) abi_ui_components.c.ke_ui_font_handle {
+fn bake(st: *State, l: *abi_ui_components.c.ke_label, font_path: [*:0]const u8) abi_ui_components.c.ke_ui_font_handle {
     const path = std.mem.span(font_path);
 
     const resolver = st.resolver orelse {
@@ -101,10 +101,10 @@ pub fn system(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32) 
     const segs = ctx.?.view.?(ctx, 0, &segc);
     var s: usize = 0;
     while (s < segc) : (s += 1) {
-        const labels: [*c]abi_ui_components.c.ke_label_component = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
+        const labels: [*c]abi_ui_components.c.ke_label = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
         var i: usize = 0;
         while (i < segs.?[s].count) : (i += 1) {
-            const l: *abi_ui_components.c.ke_label_component = @ptrCast(&labels[i]);
+            const l: *abi_ui_components.c.ke_label = @ptrCast(&labels[i]);
             if (l.font_handle.bits != abi_render_handles.c.KE_HANDLE_NONE) continue;
             const font_path = fontPathOf(st, l) orelse continue;
             l.font_handle = bake(st, l, font_path);
@@ -115,9 +115,9 @@ pub fn system(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32) 
 
 const testing = std.testing;
 
-fn labelNaming(path: []const u8) abi_ui_components.c.ke_label_component {
-    var l = std.mem.zeroes(abi_ui_components.c.ke_label_component);
-    @memcpy(l.font[0..path.len], path);
+fn labelNaming(path: [*:0]const u8) abi_ui_components.c.ke_label {
+    var l = std.mem.zeroes(abi_ui_components.c.ke_label);
+    l.font = path;
     l.font_size = 16;
     return l;
 }
@@ -151,7 +151,7 @@ test "a font that failed to resolve is not retried on the next tick" {
 
     l.font_handle = bake(&st, &l, fontPathOf(&st, &l).?);
 
-    const skips = l.font[0] == 0 or l.font_handle.bits != abi_render_handles.c.KE_HANDLE_NONE;
+    const skips = l.font == null or l.font.?[0] == 0 or l.font_handle.bits != abi_render_handles.c.KE_HANDLE_NONE;
     try testing.expect(skips);
 }
 
@@ -160,7 +160,7 @@ test "a label naming no font at all is left alone, having asked for nothing" {
     var ui = std.mem.zeroes(abi_render_ui.c.ke_render_ui);
     var st = State{ .core = &core, .ui = &ui, .resolver = null };
     _ = &st;
-    const l = std.mem.zeroes(abi_ui_components.c.ke_label_component);
+    const l = std.mem.zeroes(abi_ui_components.c.ke_label);
 
-    try testing.expect(l.font[0] == 0);
+    try testing.expect(l.font == null);
 }

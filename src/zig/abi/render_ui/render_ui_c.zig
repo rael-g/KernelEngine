@@ -6,6 +6,9 @@ const abi_result = @import("result");
 const abi_text = @import("text");
 const abi_ui_components = @import("ui_components");
 
+pub const ke_name = ?[*:0]const u8;
+pub const ke_text = ?[*:0]const u8;
+
 /// The ui pass as a font registry.
 pub const ke_render_ui = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),

@@ -100,6 +100,7 @@ static frame_sample samples[FRAME_CAPACITY];
 static uint32_t     frames_seen;
 static breakout_score_changed latest;
 static int          announcements;
+static ke_part_id brick_component;
 
 static ke_entity find_node(ke_node_ctx *ctx, ke_entity parent, const char *name)
 {
@@ -109,17 +110,16 @@ static ke_entity find_node(ke_node_ctx *ctx, ke_entity parent, const char *name)
     return found;
 }
 
-static int32_t count_nodes(ke_node_ctx *ctx, ke_entity parent, ke_component_id component)
+static int32_t count_nodes(ke_node_ctx *ctx, ke_entity parent, ke_part_id component)
 {
     int32_t count = 0;
     for (ke_entity c = ctx->first_child(ctx, parent); c != KE_ENTITY_INVALID; c = ctx->next_sibling(ctx, c))
-        count += (ctx->component(ctx, c, component) != NULL ? 1 : 0) + count_nodes(ctx, c, component);
+        count += (ctx->part(ctx, c, component, sizeof(breakout_brick)) != NULL ? 1 : 0) + count_nodes(ctx, c, component);
     return count;
 }
 
-static ke_result probe_on(ke_node_ctx *ctx, void *user_data, float dt)
+static ke_result probe_on(ke_node_ctx *ctx, void *user_data)
 {
-    (void)dt;
     ke_node_cursor cursor;
     (void)user_data;
     while (ctx->next(ctx, &cursor))
@@ -136,7 +136,7 @@ static ke_result probe_update(ke_node_ctx *ctx, void *user_data, float dt)
     (void)dt;
     ke_node_cursor cursor;
     (void)user_data;
-    ke_component_id brick = KE_COMPONENT_INVALID;
+    ke_part_id brick = KE_COMPONENT_INVALID;
     while (ctx->next(ctx, &cursor))
     {
         if (frames_seen >= FRAME_CAPACITY) return KE_OK;
@@ -145,7 +145,7 @@ static ke_result probe_update(ke_node_ctx *ctx, void *user_data, float dt)
         sample->menu = find_node(ctx, root, "Controller") != KE_ENTITY_INVALID;
         ke_entity match = find_node(ctx, root, "Match");
         sample->match = match != KE_ENTITY_INVALID;
-        if (ctx->find_component(ctx, "breakout.brick", &brick) != KE_OK) brick = KE_COMPONENT_INVALID;
+        brick = brick_component;
         sample->bricks = match != KE_ENTITY_INVALID && brick != KE_COMPONENT_INVALID ? count_nodes(ctx, match, brick) : 0;
         sample->score = latest.score;
         sample->lives = latest.lives;
@@ -195,9 +195,10 @@ static void spawn_probe(ke_assembly *a)
 {
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
     ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
-    const ke_component_id events[] = { game.score_changed };
-    const ke_node_type_desc probe = { .name = "test.probe", KE_NODE_EVENTS(events), .update = probe_update, .on = probe_on };
-    ke_component_id type = KE_COMPONENT_INVALID;
+    static const ke_node_handler handlers[] = { { BREAKOUT_SCORE_CHANGED, probe_on, sizeof(breakout_score_changed) }, { 0 } };
+    const ke_node_type_desc probe = { .name = "test.probe", .handlers = handlers, .update = probe_update };
+    check("brick component", types->find_part(types, "breakout.brick", &brick_component));
+    ke_node_type_id type = KE_COMPONENT_INVALID;
     check("register the probe", types->register_type(types, &probe, &type));
     ke_entity node = KE_ENTITY_INVALID;
     check("spawn the probe", types->spawn(types, pre_update->commands(pre_update), type, "Probe", KE_ENTITY_INVALID, NULL, 0, &node));

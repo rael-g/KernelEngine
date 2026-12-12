@@ -27,6 +27,8 @@ pub const ke_gpu_texture = u64;
 pub const ke_gpu_texture_aspect = u32;
 pub const ke_gpu_texture_usage = u32;
 pub const ke_gpu_texture_view = u64;
+pub const ke_name = ?[*:0]const u8;
+pub const ke_node_ref = ke_entity;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_render_graph_export = u64;
@@ -37,6 +39,7 @@ pub const ke_render_resource_set = u64;
 pub const ke_render_shader_layout = u64;
 pub const ke_schedule_set_id = u32;
 pub const ke_schedule_system_id = u64;
+pub const ke_text = ?[*:0]const u8;
 
 /// Receives one line a plugin library logged. Each plugin library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library

@@ -14,7 +14,7 @@ public unsafe partial struct Variant
     [NativeTypeName("ke_variant_type")]
     public global::KernelEngine.Ecs.VariantType Type;
 
-    [NativeTypeName("__AnonymousRecord_variant_L34_C9")]
+    [NativeTypeName("__AnonymousRecord_variant_L46_C9")]
     public _Anonymous_e__Union Anonymous;
 
     [UnscopedRef]

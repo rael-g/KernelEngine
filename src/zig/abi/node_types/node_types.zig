@@ -11,6 +11,12 @@ pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
+pub const EventForm = enum(c.ke_event_form) {
+    addressed = 0,
+    broadcast = 1,
+    _,
+};
+
 pub const NodeCtx = struct {
     ptr: *c.ke_node_ctx,
 
@@ -29,16 +35,23 @@ pub const NodeCtx = struct {
                     return T.next(state, a0);
                 }
             }.call,
-            .get = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: c.ke_component_id) callconv(.c) ?*anyopaque {
+            .part = &struct {
+                fn call(self: ?*c.ke_node_ctx, a0: c.ke_entity, a1: c.ke_part_id, a2: usize) callconv(.c) ?*anyopaque {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*anyopaque)));
-                    return T.get(state, a0);
+                    return T.part(state, a0, a1, a2);
                 }
             }.call,
-            .component = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: c.ke_entity, a1: c.ke_component_id) callconv(.c) ?*anyopaque {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*anyopaque)));
-                    return T.component(state, a0, a1);
+            .set_text = &struct {
+                fn call(self: ?*c.ke_node_ctx, a0: ?*c.ke_text, a1: ?[*:0]const u8) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.setText(state, a0, std.mem.span(a1 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+            .name = &struct {
+                fn call(self: ?*c.ke_node_ctx, a0: ?[*:0]const u8) callconv(.c) c.ke_name {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(c.ke_name)));
+                    return T.name(state, std.mem.span(a0 orelse return std.mem.zeroes(c.ke_name)));
                 }
             }.call,
             .parent = &struct {
@@ -65,26 +78,20 @@ pub const NodeCtx = struct {
                     return T.nextSibling(state, a0);
                 }
             }.call,
-            .ancestor = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: c.ke_entity, a1: c.ke_component_id) callconv(.c) c.ke_entity {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(c.ke_entity)));
-                    return T.ancestor(state, a0, a1);
-                }
-            }.call,
             .axis = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: ?*c.ke_action_ref) callconv(.c) f32 {
+                fn call(self: ?*c.ke_node_ctx, a0: ?*const c.ke_action_ref) callconv(.c) f32 {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(f32)));
                     return T.axis(state, a0);
                 }
             }.call,
             .pressed = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: ?*c.ke_action_ref) callconv(.c) bool {
+                fn call(self: ?*c.ke_node_ctx, a0: ?*const c.ke_action_ref) callconv(.c) bool {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(bool)));
                     return T.pressed(state, a0);
                 }
             }.call,
             .spawn = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: c.ke_component_id, a1: ?[*:0]const u8, a2: c.ke_entity, a3: ?[*]const c.ke_node_component, a4: u32, a5: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_node_ctx, a0: c.ke_node_type_id, a1: ?[*:0]const u8, a2: c.ke_entity, a3: ?[*]const c.ke_node_component, a4: u32, a5: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.spawn(state, a0, std.mem.span(a1 orelse return resultOf(error.Failed)), a2, if (a3) |items| items[0..a4] else &.{}) catch |failure| return resultOf(failure);
                     (a5 orelse return resultOf(error.Failed)).* = value;
@@ -106,7 +113,7 @@ pub const NodeCtx = struct {
                 }
             }.call,
             .raise = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: c.ke_component_id, a1: ?*const anyopaque, a2: usize) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_node_ctx, a0: c.ke_event_id, a1: ?*const anyopaque, a2: usize) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     T.raise(state, a0, a1, a2) catch |failure| return resultOf(failure);
                     return abi_result.c.KE_OK;
@@ -118,36 +125,16 @@ pub const NodeCtx = struct {
                     return T.exit(state);
                 }
             }.call,
-            .pressed_named = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: ?[*:0]const u8) callconv(.c) bool {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(bool)));
-                    return T.pressedNamed(state, std.mem.span(a0 orelse return std.mem.zeroes(bool)));
-                }
-            }.call,
-            .axis_named = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: ?[*:0]const u8) callconv(.c) f32 {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(f32)));
-                    return T.axisNamed(state, std.mem.span(a0 orelse return std.mem.zeroes(f32)));
-                }
-            }.call,
             .find_type = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: ?[*:0]const u8, a1: ?*c.ke_component_id) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_node_ctx, a0: ?[*:0]const u8, a1: ?*c.ke_node_type_id) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.findType(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
                     (a1 orelse return resultOf(error.Failed)).* = value;
                     return abi_result.c.KE_OK;
                 }
             }.call,
-            .find_component = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: ?[*:0]const u8, a1: ?*c.ke_component_id) callconv(.c) abi_result.c.ke_result {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    const value = T.findComponent(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
-                    (a1 orelse return resultOf(error.Failed)).* = value;
-                    return abi_result.c.KE_OK;
-                }
-            }.call,
             .raise_to = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: c.ke_component_id, a1: c.ke_entity, a2: ?*const anyopaque, a3: usize) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_node_ctx, a0: c.ke_event_id, a1: c.ke_entity, a2: ?*const anyopaque, a3: usize) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     T.raiseTo(state, a0, a1, a2, a3) catch |failure| return resultOf(failure);
                     return abi_result.c.KE_OK;
@@ -166,14 +153,22 @@ pub const NodeCtx = struct {
         return self.ptr.next.?(self.ptr, out_cursor);
     }
 
-    /// One of the node's components: its fields or one its type names in `with`.
-    pub fn get(self: NodeCtx, cid: c.ke_component_id) ?*anyopaque {
-        return self.ptr.get.?(self.ptr, cid);
+    /// A part of any node, the current node's or another's: its fields or one its type names in
+    /// `with`.
+    pub fn part(self: NodeCtx, node: c.ke_entity, part_: c.ke_part_id, size: usize) ?*anyopaque {
+        return self.ptr.part.?(self.ptr, node, part_, size);
     }
 
-    /// Any node's component, the current node's or another's.
-    pub fn component(self: NodeCtx, node: c.ke_entity, cid: c.ke_component_id) ?*anyopaque {
-        return self.ptr.component.?(self.ptr, node, cid);
+    /// Replaces the text a field holds with a copy of text, which the node owns and the framework
+    /// frees with the node or at the next replacement.
+    pub fn setText(self: NodeCtx, field: ?*c.ke_text, text: [:0]const u8) Error!void {
+        try checkResult(self.ptr.set_text.?(self.ptr, field, text.ptr));
+    }
+
+    /// The interned name for text: the same pointer for every call with the same characters, valid
+    /// as long as the node types live.
+    pub fn name(self: NodeCtx, text: [:0]const u8) c.ke_name {
+        return self.ptr.name.?(self.ptr, text.ptr);
     }
 
     /// The node's parent, KE_ENTITY_INVALID for a node at the root.
@@ -182,8 +177,8 @@ pub const NodeCtx = struct {
     }
 
     /// The child of node named name, KE_ENTITY_INVALID when it has none.
-    pub fn child(self: NodeCtx, node: c.ke_entity, name: [:0]const u8) c.ke_entity {
-        return self.ptr.child.?(self.ptr, node, name.ptr);
+    pub fn child(self: NodeCtx, node: c.ke_entity, name_: [:0]const u8) c.ke_entity {
+        return self.ptr.child.?(self.ptr, node, name_.ptr);
     }
 
     /// The first child of node, KE_ENTITY_INVALID when it has none.
@@ -196,32 +191,27 @@ pub const NodeCtx = struct {
         return self.ptr.next_sibling.?(self.ptr, node);
     }
 
-    /// The nearest ancestor of node holding component, KE_ENTITY_INVALID when none does.
-    pub fn ancestor(self: NodeCtx, node: c.ke_entity, component_: c.ke_component_id) c.ke_entity {
-        return self.ptr.ancestor.?(self.ptr, node, component_);
-    }
-
     /// The value of an axis action, 0 without input actions or for a name no map holds.
-    pub fn axis(self: NodeCtx, action: ?*c.ke_action_ref) f32 {
+    pub fn axis(self: NodeCtx, action: ?*const c.ke_action_ref) f32 {
         return self.ptr.axis.?(self.ptr, action);
     }
 
     /// Whether a button action was pressed this tick, false without input actions or for a name no
     /// map holds.
-    pub fn pressed(self: NodeCtx, action: ?*c.ke_action_ref) bool {
+    pub fn pressed(self: NodeCtx, action: ?*const c.ke_action_ref) bool {
         return self.ptr.pressed.?(self.ptr, action);
     }
 
     /// Records a node of type named name under parent, its fields and the components its type names
     /// in `with` holding their initial values.
-    pub fn spawn(self: NodeCtx, @"type": c.ke_component_id, name: [:0]const u8, parent_: c.ke_entity, components: []const c.ke_node_component) Error!c.ke_entity {
+    pub fn spawn(self: NodeCtx, @"type": c.ke_node_type_id, name_: [:0]const u8, parent_: c.ke_entity, components: []const c.ke_node_component) Error!c.ke_entity {
         var written: c.ke_entity = undefined;
-        try checkResult(self.ptr.spawn.?(self.ptr, @"type", name.ptr, parent_, components.ptr, @intCast(components.len), &written));
+        try checkResult(self.ptr.spawn.?(self.ptr, @"type", name_.ptr, parent_, components.ptr, @intCast(components.len), &written));
         return written;
     }
 
-    /// Marks node and its descendants as leaving the tree: no behaviour but `exit_tree` visits them
-    /// again, and they are removed once each has run its exit_tree.
+    /// Marks node and its descendants as leaving the tree: no behaviour but `exit` visits them
+    /// again, and they are removed once each has run its exit.
     pub fn destroy(self: NodeCtx, node: c.ke_entity) Error!void {
         try checkResult(self.ptr.destroy.?(self.ptr, node));
     }
@@ -232,11 +222,11 @@ pub const NodeCtx = struct {
         try checkResult(self.ptr.change_scene.?(self.ptr, path.ptr));
     }
 
-    /// Records data as an event of type event. Every `on` handler of a type listing it receives it
+    /// Records data as an event of type event. Every handler of a type listing it receives it
     /// exactly once, in the first PostUpdate after the run that raised it, whichever behaviour
-    /// raised it and whatever the order of the handlers inside a run; an event raised by an `on`
-    /// handler reaches every `on` in the next PostUpdate. It is gone once every handler has read it.
-    pub fn raise(self: NodeCtx, event: c.ke_component_id, data: ?*const anyopaque, size: usize) Error!void {
+    /// raised it and whatever the order of the handlers inside a run; an event raised by a handler
+    /// reaches every handler in the next PostUpdate. It is gone once every handler has read it.
+    pub fn raise(self: NodeCtx, event: c.ke_event_id, data: ?*const anyopaque, size: usize) Error!void {
         try checkResult(self.ptr.raise.?(self.ptr, event, data, size));
     }
 
@@ -245,35 +235,16 @@ pub const NodeCtx = struct {
         return self.ptr.exit.?(self.ptr);
     }
 
-    /// Whether the button action named name was pressed this tick, false without input actions or
-    /// for a name no map holds; the name is looked up once and its id kept.
-    pub fn pressedNamed(self: NodeCtx, name: [:0]const u8) bool {
-        return self.ptr.pressed_named.?(self.ptr, name.ptr);
-    }
-
-    /// The value of the axis action named name, 0 without input actions or for a name no map holds;
-    /// the name is looked up once and its id kept.
-    pub fn axisNamed(self: NodeCtx, name: [:0]const u8) f32 {
-        return self.ptr.axis_named.?(self.ptr, name.ptr);
-    }
-
     /// The id of the node type registered under name, as the node types' find_type answers it.
-    pub fn findType(self: NodeCtx, name: [:0]const u8) Error!c.ke_component_id {
-        var written: c.ke_component_id = undefined;
-        try checkResult(self.ptr.find_type.?(self.ptr, name.ptr, &written));
-        return written;
-    }
-
-    /// The id of the component registered under name, as the node types' find_component answers it.
-    pub fn findComponent(self: NodeCtx, name: [:0]const u8) Error!c.ke_component_id {
-        var written: c.ke_component_id = undefined;
-        try checkResult(self.ptr.find_component.?(self.ptr, name.ptr, &written));
+    pub fn findType(self: NodeCtx, name_: [:0]const u8) Error!c.ke_node_type_id {
+        var written: c.ke_node_type_id = undefined;
+        try checkResult(self.ptr.find_type.?(self.ptr, name_.ptr, &written));
         return written;
     }
 
     /// Records data as an event of type event addressed to node: only that node is paired with it by
-    /// an `on` behaviour. Delivered and gone as `raise` says.
-    pub fn raiseTo(self: NodeCtx, event: c.ke_component_id, node: c.ke_entity, data: ?*const anyopaque, size: usize) Error!void {
+    /// a handler. Delivered and gone as `raise` says.
+    pub fn raiseTo(self: NodeCtx, event: c.ke_event_id, node: c.ke_entity, data: ?*const anyopaque, size: usize) Error!void {
         try checkResult(self.ptr.raise_to.?(self.ptr, event, node, data, size));
     }
 
@@ -291,7 +262,7 @@ pub const NodeTypes = struct {
     pub fn implement(comptime T: type, comptime field: []const u8) c.ke_node_types {
         return .{
             .register_type = &struct {
-                fn call(self: ?*c.ke_node_types, a0: ?*const c.ke_node_type_desc, a1: ?*c.ke_component_id) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_node_types, a0: ?*const c.ke_node_type_desc, a1: ?*c.ke_node_type_id) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.registerType(state, a0) catch |failure| return resultOf(failure);
                     (a1 orelse return resultOf(error.Failed)).* = value;
@@ -299,7 +270,7 @@ pub const NodeTypes = struct {
                 }
             }.call,
             .register_event = &struct {
-                fn call(self: ?*c.ke_node_types, a0: ?*const abi_ecs.c.ke_component_desc, a1: ?*c.ke_component_id) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_node_types, a0: ?*const c.ke_event_desc, a1: ?*c.ke_event_id) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.registerEvent(state, a0) catch |failure| return resultOf(failure);
                     (a1 orelse return resultOf(error.Failed)).* = value;
@@ -307,7 +278,7 @@ pub const NodeTypes = struct {
                 }
             }.call,
             .spawn = &struct {
-                fn call(self: ?*c.ke_node_types, a0: ?*abi_ecs.c.ke_ecs_commands, a1: c.ke_component_id, a2: ?[*:0]const u8, a3: c.ke_entity, a4: ?[*]const c.ke_node_component, a5: u32, a6: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_node_types, a0: ?*abi_ecs.c.ke_ecs_commands, a1: c.ke_node_type_id, a2: ?[*:0]const u8, a3: c.ke_entity, a4: ?[*]const c.ke_node_component, a5: u32, a6: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.spawn(state, a0, a1, std.mem.span(a2 orelse return resultOf(error.Failed)), a3, if (a4) |items| items[0..a5] else &.{}) catch |failure| return resultOf(failure);
                     (a6 orelse return resultOf(error.Failed)).* = value;
@@ -315,44 +286,57 @@ pub const NodeTypes = struct {
                 }
             }.call,
             .find_type = &struct {
-                fn call(self: ?*c.ke_node_types, a0: ?[*:0]const u8, a1: ?*c.ke_component_id) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_node_types, a0: ?[*:0]const u8, a1: ?*c.ke_node_type_id) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.findType(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
                     (a1 orelse return resultOf(error.Failed)).* = value;
                     return abi_result.c.KE_OK;
                 }
             }.call,
-            .find_component = &struct {
-                fn call(self: ?*c.ke_node_types, a0: ?[*:0]const u8, a1: ?*c.ke_component_id) callconv(.c) abi_result.c.ke_result {
+            .find_part = &struct {
+                fn call(self: ?*c.ke_node_types, a0: ?[*:0]const u8, a1: ?*c.ke_part_id) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    const value = T.findComponent(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
+                    const value = T.findPart(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
                     (a1 orelse return resultOf(error.Failed)).* = value;
                     return abi_result.c.KE_OK;
                 }
             }.call,
             .initial = &struct {
-                fn call(self: ?*c.ke_node_types, a0: c.ke_component_id, a1: c.ke_component_id) callconv(.c) ?*const anyopaque {
+                fn call(self: ?*c.ke_node_types, a0: c.ke_node_type_id, a1: c.ke_part_id) callconv(.c) ?*const anyopaque {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*const anyopaque)));
                     return T.initial(state, a0, a1);
                 }
             }.call,
             .carries = &struct {
-                fn call(self: ?*c.ke_node_types, a0: c.ke_component_id, a1: c.ke_component_id) callconv(.c) bool {
+                fn call(self: ?*c.ke_node_types, a0: c.ke_node_type_id, a1: c.ke_part_id) callconv(.c) bool {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(bool)));
                     return T.carries(state, a0, a1);
                 }
             }.call,
             .handles = &struct {
-                fn call(self: ?*c.ke_node_types, a0: c.ke_entity, a1: c.ke_component_id) callconv(.c) bool {
+                fn call(self: ?*c.ke_node_types, a0: c.ke_entity, a1: c.ke_event_id) callconv(.c) bool {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(bool)));
                     return T.handles(state, a0, a1);
                 }
             }.call,
             .raise = &struct {
-                fn call(self: ?*c.ke_node_types, a0: ?*abi_ecs.c.ke_ecs_commands, a1: c.ke_component_id, a2: c.ke_entity, a3: ?*const anyopaque, a4: usize) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_node_types, a0: ?*abi_ecs.c.ke_ecs_commands, a1: c.ke_event_id, a2: c.ke_entity, a3: ?*const anyopaque, a4: usize) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     T.raise(state, a0, a1, a2, a3, a4) catch |failure| return resultOf(failure);
                     return abi_result.c.KE_OK;
+                }
+            }.call,
+            .set_text = &struct {
+                fn call(self: ?*c.ke_node_types, a0: ?*c.ke_text, a1: ?[*:0]const u8) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.setText(state, a0, std.mem.span(a1 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+            .name = &struct {
+                fn call(self: ?*c.ke_node_types, a0: ?[*:0]const u8) callconv(.c) c.ke_name {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(c.ke_name)));
+                    return T.name(state, std.mem.span(a0 orelse return std.mem.zeroes(c.ke_name)));
                 }
             }.call,
         };
@@ -361,15 +345,18 @@ pub const NodeTypes = struct {
     /// Registers a node type and the systems of its behaviours, and each component of `with` as the
     /// ecs's component_register does: one already registered with the same name and layout keeps its
     /// id.
-    pub fn registerType(self: NodeTypes, desc: ?*const c.ke_node_type_desc) Error!c.ke_component_id {
-        var written: c.ke_component_id = undefined;
+    pub fn registerType(self: NodeTypes, desc: ?*const c.ke_node_type_desc) Error!c.ke_node_type_id {
+        var written: c.ke_node_type_id = undefined;
         try checkResult(self.ptr.register_type.?(self.ptr, desc, &written));
         return written;
     }
 
-    /// Registers an event type.
-    pub fn registerEvent(self: NodeTypes, event: ?*const abi_ecs.c.ke_component_desc) Error!c.ke_component_id {
-        var written: c.ke_component_id = undefined;
+    /// Registers an event type, addressed or broadcast as the form of its desc says. An addressed
+    /// event is raised to one node, and only that node reads it; a broadcast event is raised to no
+    /// node, and every node whose type handles it reads it. `raise` refuses an addressed event,
+    /// `raise_to` a broadcast one.
+    pub fn registerEvent(self: NodeTypes, event: ?*const c.ke_event_desc) Error!c.ke_event_id {
+        var written: c.ke_event_id = undefined;
         try checkResult(self.ptr.register_event.?(self.ptr, event, &written));
         return written;
     }
@@ -377,53 +364,66 @@ pub const NodeTypes = struct {
     /// Records a node of type named name under parent into commands, its fields and the components
     /// its type names in `with` holding their initial values. The one way a node is created: a
     /// behaviour's ctx->spawn is this call with its own commands.
-    pub fn spawn(self: NodeTypes, commands: ?*abi_ecs.c.ke_ecs_commands, @"type": c.ke_component_id, name: [:0]const u8, parent: c.ke_entity, components: []const c.ke_node_component) Error!c.ke_entity {
+    pub fn spawn(self: NodeTypes, commands: ?*abi_ecs.c.ke_ecs_commands, @"type": c.ke_node_type_id, name_: [:0]const u8, parent: c.ke_entity, components: []const c.ke_node_component) Error!c.ke_entity {
         var written: c.ke_entity = undefined;
-        try checkResult(self.ptr.spawn.?(self.ptr, commands, @"type", name.ptr, parent, components.ptr, @intCast(components.len), &written));
+        try checkResult(self.ptr.spawn.?(self.ptr, commands, @"type", name_.ptr, parent, components.ptr, @intCast(components.len), &written));
         return written;
     }
 
     /// The id of the type registered under name.
-    pub fn findType(self: NodeTypes, name: [:0]const u8) Error!c.ke_component_id {
-        var written: c.ke_component_id = undefined;
-        try checkResult(self.ptr.find_type.?(self.ptr, name.ptr, &written));
+    pub fn findType(self: NodeTypes, name_: [:0]const u8) Error!c.ke_node_type_id {
+        var written: c.ke_node_type_id = undefined;
+        try checkResult(self.ptr.find_type.?(self.ptr, name_.ptr, &written));
         return written;
     }
 
-    /// The id of the component registered under name, an engine component named by its
-    /// `KE_COMPONENT_NAME_*` constant or one the game registered.
-    pub fn findComponent(self: NodeTypes, name: [:0]const u8) Error!c.ke_component_id {
-        var written: c.ke_component_id = undefined;
-        try checkResult(self.ptr.find_component.?(self.ptr, name.ptr, &written));
+    /// The id of the part registered under name, an engine part named by its `KE_PART_NAME_*`
+    /// constant or one the game registered.
+    pub fn findPart(self: NodeTypes, name_: [:0]const u8) Error!c.ke_part_id {
+        var written: c.ke_part_id = undefined;
+        try checkResult(self.ptr.find_part.?(self.ptr, name_.ptr, &written));
         return written;
     }
 
-    /// The bytes a node of type is born with in component.
-    pub fn initial(self: NodeTypes, @"type": c.ke_component_id, component: c.ke_component_id) ?*const anyopaque {
-        return self.ptr.initial.?(self.ptr, @"type", component);
+    /// The bytes a node of type is born with in part.
+    pub fn initial(self: NodeTypes, @"type": c.ke_node_type_id, part: c.ke_part_id) ?*const anyopaque {
+        return self.ptr.initial.?(self.ptr, @"type", part);
     }
 
-    /// Whether a node of type carries component: its fields or one its type names in `with`.
-    pub fn carries(self: NodeTypes, @"type": c.ke_component_id, component: c.ke_component_id) bool {
-        return self.ptr.carries.?(self.ptr, @"type", component);
+    /// Whether a node of type carries part: its fields or one its type names in `with`.
+    pub fn carries(self: NodeTypes, @"type": c.ke_node_type_id, part: c.ke_part_id) bool {
+        return self.ptr.carries.?(self.ptr, @"type", part);
     }
 
-    /// Whether the type of node lists event among the events its `on` handles.
-    pub fn handles(self: NodeTypes, node: c.ke_entity, event: c.ke_component_id) bool {
+    /// Whether the type of node has a handler for event.
+    pub fn handles(self: NodeTypes, node: c.ke_entity, event: c.ke_event_id) bool {
         return self.ptr.handles.?(self.ptr, node, event);
     }
 
     /// Records data as an event of type event into commands, for a system that is not a behaviour;
     /// delivered as `ke_node_ctx.raise_to` says.
-    pub fn raise(self: NodeTypes, commands: ?*abi_ecs.c.ke_ecs_commands, event: c.ke_component_id, target: c.ke_entity, data: ?*const anyopaque, size: usize) Error!void {
+    pub fn raise(self: NodeTypes, commands: ?*abi_ecs.c.ke_ecs_commands, event: c.ke_event_id, target: c.ke_entity, data: ?*const anyopaque, size: usize) Error!void {
         try checkResult(self.ptr.raise.?(self.ptr, commands, event, target, data, size));
+    }
+
+    /// Replaces the text a field holds as the node context's `set_text` does, for a system that is
+    /// not a behaviour: a scene loader writing the fields of a node it has not attached yet.
+    pub fn setText(self: NodeTypes, field: ?*c.ke_text, text: [:0]const u8) Error!void {
+        try checkResult(self.ptr.set_text.?(self.ptr, field, text.ptr));
+    }
+
+    /// The interned name for text, as the node context's `name` answers it.
+    pub fn name(self: NodeTypes, text: [:0]const u8) c.ke_name {
+        return self.ptr.name.?(self.ptr, text.ptr);
     }
 
 };
 
 pub const NodeComponent = c.ke_node_component;
 pub const NodeWith = c.ke_node_with;
+pub const EventDesc = c.ke_event_desc;
 pub const ActionRef = c.ke_action_ref;
+pub const NodeHandler = c.ke_node_handler;
 pub const NodeCursor = c.ke_node_cursor;
 pub const NodeTypeDesc = c.ke_node_type_desc;
 pub const NodeTypesHandle = c.ke_node_types_handle;

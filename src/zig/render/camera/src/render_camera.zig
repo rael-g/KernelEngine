@@ -69,7 +69,7 @@ fn cameraViewRotation(
 /// Reached from `cameraProjection` for a component that is not orthographic, and from
 /// `cameraPerspectiveProjection` for any component. The clip convention passed on is the copy
 /// made at creation, not a pointer the caller supplied.
-fn perspective(s: *State, camera: [*c]const abi_render_components.c.ke_camera_component, aspect: f32, out_proj: [*c]abi_math.c.ke_mat4) void {
+fn perspective(s: *State, camera: [*c]const abi_render_components.c.ke_camera, aspect: f32, out_proj: [*c]abi_math.c.ke_mat4) void {
     const build = s.view_space.perspective orelse return;
     const fov_y = camera.*.fov * std.math.rad_per_deg;
     build(s.view_space, fov_y, aspect, camera.*.near_plane, camera.*.far_plane, &s.clip, out_proj);
@@ -80,7 +80,7 @@ fn perspective(s: *State, camera: [*c]const abi_render_components.c.ke_camera_co
 /// Writes nothing on a null argument or when the view space lacks the function it needs.
 fn cameraProjection(
     self_in: ?*abi_render.c.ke_render_camera,
-    camera: [*c]const abi_render_components.c.ke_camera_component,
+    camera: [*c]const abi_render_components.c.ke_camera,
     aspect: f32,
     out_proj: [*c]abi_math.c.ke_mat4,
 ) callconv(.c) void {
@@ -101,7 +101,7 @@ fn cameraProjection(
 /// null argument or when the view space has no `perspective`.
 fn cameraPerspectiveProjection(
     self_in: ?*abi_render.c.ke_render_camera,
-    camera: [*c]const abi_render_components.c.ke_camera_component,
+    camera: [*c]const abi_render_components.c.ke_camera,
     aspect: f32,
     out_proj: [*c]abi_math.c.ke_mat4,
 ) callconv(.c) void {
@@ -114,7 +114,7 @@ fn cameraPerspectiveProjection(
 /// it answers even when the view space has no `perspective`, and it reports the planes as given.
 fn cameraPerspectiveFrustum(
     self_in: ?*abi_render.c.ke_render_camera,
-    camera: [*c]const abi_render_components.c.ke_camera_component,
+    camera: [*c]const abi_render_components.c.ke_camera,
     aspect: f32,
     out_frustum: [*c]abi_render.c.ke_camera_frustum,
 ) callconv(.c) void {
@@ -239,8 +239,8 @@ const Fixture = struct {
     }
 };
 
-fn makeCamera(fov: f32, orthographic: bool, size: f32) abi_render_components.c.ke_camera_component {
-    var cam = std.mem.zeroes(abi_render_components.c.ke_camera_component);
+fn makeCamera(fov: f32, orthographic: bool, size: f32) abi_render_components.c.ke_camera {
+    var cam = std.mem.zeroes(abi_render_components.c.ke_camera);
     cam.fov = fov;
     cam.near_plane = 0.5;
     cam.far_plane = 50;

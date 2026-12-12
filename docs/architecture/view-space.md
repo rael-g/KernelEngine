@@ -10,7 +10,7 @@ hands on. How a part works inside is on the generated page of its file. Contract
 |---|---|---|---|---|
 | device convention | `ke_ndc_convention` | webgpu, through `get_ndc_convention` of `ke_gpu_device` | nothing | the clip space the device expects |
 | view space | `ke_view_space` | view/space, two factories `ke_view_space_rh_create` and `ke_view_space_lh_create` | the clip convention, per call | view and projection matrices, and `depth_from_view_z` |
-| camera | `ke_render_camera` | camera | `ke_view_space`, a copy of the clip convention | matrices from a `ke_camera_component` and its world transform |
+| camera | `ke_render_camera` | camera | `ke_view_space`, a copy of the clip convention | matrices from a `ke_camera` and its world transform |
 | pass | none | gbuffer, deferred lighting, forward, skybox, cluster, shadow | the camera, or the view space | its own use of the matrices |
 
 ## What ties the parts together
