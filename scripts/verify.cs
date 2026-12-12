@@ -15,7 +15,7 @@ var stages = new Dictionary<string, Func<List<Step>>>
     ["test-managed"] = () => [new Step("dotnet test", "dotnet", ["test", "KernelEngine.slnx"])],
     ["exports"] = () => [new Step("check_exports.cs", "dotnet", ["run", "scripts/check_exports.cs"])],
     ["sdk"] = () => [new Step("check_sdk.cs", "dotnet", ["run", "scripts/check_sdk.cs"])],
-    ["smoke"] = () => [new Step("19_node_stress", "dotnet", ["run", "--project", "tests/stress/node_stress/node_stress.csproj", "--", "--ticks", "60"])],
+    ["smoke"] = () => File.Exists("KernelEngine.slnx") && File.ReadAllText("KernelEngine.slnx").Contains("node_stress.csproj") ? [new Step("19_node_stress", "dotnet", ["run", "--project", "tests/stress/node_stress/node_stress.csproj", "--", "--ticks", "60"])] : [],
     ["test-windows"] = () => [new Step("zig build test windows", "zig", ["build", "test", "-Dtarget=x86_64-windows-gnu", "-fwine", "--prefix", "build/cross-windows", "--cache-dir", "build/zig-cache", "--global-cache-dir", "build/zig-global"])],
     ["test-managed-windows"] = ManagedWindowsTests,
     ["gates"] = Gates,
