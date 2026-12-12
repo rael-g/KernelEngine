@@ -4,10 +4,6 @@ version = 2
 [[entity]]
 name = "Match"
 type = "pong.match"
-
-[[entity]]
-name = "Leaver"
-type = "pong.controller"
 [entity.match]
 score_sound  = "assets/sounds/score.wav"
 score_volume = 0.6
@@ -105,3 +101,7 @@ font_size = 56.0
 color     = [0.7, 0.7, 0.7, 1.0]
 anchor    = [0.5, 1.0]
 offset    = [0.0, -80.0]
+
+[[entity]]
+name = "Leaver"
+type = "pong.controller"

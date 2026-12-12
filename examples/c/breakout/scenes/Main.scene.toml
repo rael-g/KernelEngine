@@ -6,10 +6,6 @@ name = "Match"
 type = "breakout.match"
 
 [[entity]]
-name = "Leaver"
-type = "breakout.controller"
-
-[[entity]]
 name   = "Ambient"
 parent = "Match"
 type   = "ambient_light"
@@ -127,3 +123,7 @@ font_size = 48.0
 color     = [0.95, 0.95, 0.95, 1.0]
 anchor    = [0.5, 1.0]
 offset    = [0.0, -80.0]
+
+[[entity]]
+name = "Leaver"
+type = "breakout.controller"
