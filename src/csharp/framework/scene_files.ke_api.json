@@ -1926,7 +1926,9 @@
   "foreign_id_types": [
     "ke_entity",
     "ke_component_id",
-    "ke_removal_tracker"
+    "ke_removal_tracker",
+    "ke_event_id",
+    "ke_node_type_id"
   ],
   "type_aliases": {
     "ke_name": "const char *",
@@ -1937,6 +1939,8 @@
     "ke_query_id": "uint64_t",
     "ke_removal_tracker": "uint64_t",
     "ke_defer_fn": "ke_result (*)(ke_ecs *, void *)",
+    "ke_event_id": "ke_component_id",
+    "ke_node_type_id": "ke_component_id",
     "ke_node_update_fn": "ke_result (*)(ke_node_ctx *, void *, float)",
     "ke_node_ready_fn": "ke_result (*)(ke_node_ctx *, void *)",
     "ke_node_on_fn": "ke_result (*)(ke_node_ctx *, void *)"

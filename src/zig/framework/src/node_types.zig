@@ -839,11 +839,20 @@ fn registerBehaviour(s: *State, b: *Behaviour) R.Error!void {
     b.registered = true;
 }
 
-fn prototypeOf(t: *Type, size: usize, initial: ?*const anyopaque, initial_size: usize, offsets: []const u32, names: []const u32, type_name: [*:0]const u8) R.Error![]align(16) u8 {
-    if (if (initial == null) initial_size != 0 else initial_size != size) {
-        log.warn("node types: type {s} gives an initial of {d} bytes to a component of {d}", .{ type_name, initial_size, size });
-        return error.InvalidArgument;
-    }
+/// The entries before the zeroed one that ends a table, found by the field `key` that is null in it.
+fn tableOf(comptime T: type, table: ?*const T, comptime key: []const u8) []const T {
+    const entries: [*]const T = @ptrCast(table orelse return &.{});
+    return entries[0..tableLength(T, table, key)];
+}
+
+fn tableLength(comptime T: type, table: ?*const T, comptime key: []const u8) u32 {
+    const entries: [*]const T = @ptrCast(table orelse return 0);
+    var n: u32 = 0;
+    while (@field(entries[n], key) != null) n += 1;
+    return n;
+}
+
+fn prototypeOf(t: *Type, size: usize, initial: ?*const anyopaque, offsets: []const u32, names: []const u32) R.Error![]align(16) u8 {
     const p = heap.gpa.alignedAlloc(u8, prototype_alignment, size) catch return error.OutOfMemory;
     errdefer heap.gpa.free(p);
     if (initial) |bytes| @memcpy(p, @as([*]const u8, @ptrCast(bytes))[0..size]) else @memset(p, 0);
@@ -867,18 +876,18 @@ fn prototypeOf(t: *Type, size: usize, initial: ?*const anyopaque, initial_size: 
 
 fn registerType(s: *State, desc: *const abi_framework.c.ke_node_type_desc) R.Error!Cid {
     const name = desc.name orelse return error.InvalidArgument;
-    if (desc.fields_size == 0 and (desc.field_count != 0 or desc.initial != null)) {
+    if (desc.fields_size == 0 and (desc.fields != null or desc.initial != null)) {
         log.warn("node types: type {s} has a field table or initial bytes but no fields", .{name});
         return error.InvalidArgument;
     }
-    const handlers: []const abi_framework.c.ke_node_handler = if (desc.handler_count == 0) &.{} else (desc.handlers orelse return error.InvalidArgument)[0..desc.handler_count];
+    const field_count = tableLength(abi_ecs.c.ke_component_field, desc.fields, "name");
+    const field_table: ?[*]const abi_ecs.c.ke_component_field = @ptrCast(desc.fields);
+    const with = tableOf(abi_framework.c.ke_node_with, desc.with, "component");
+    const handlers = tableOf(abi_framework.c.ke_node_handler, desc.handlers, "event");
     const handled = heap.gpa.alloc(*Event, handlers.len) catch return error.OutOfMemory;
     defer heap.gpa.free(handled);
     for (handlers, handled) |handler, *event| {
-        const event_name = handler.event orelse {
-            log.warn("node types: type {s} has a handler with no event name", .{name});
-            return error.InvalidArgument;
-        };
+        const event_name = handler.event.?;
         if (handler.on == null) {
             log.warn("node types: type {s} has no function for the handler of {s}", .{ name, event_name });
             return error.InvalidArgument;
@@ -894,7 +903,7 @@ fn registerType(s: *State, desc: *const abi_framework.c.ke_node_type_desc) R.Err
     }
 
     const own: usize = if (desc.fields_size != 0) 1 else 0;
-    const count = own + desc.with_count;
+    const count = own + with.len;
     const t = heap.gpa.create(Type) catch return error.OutOfMemory;
     t.* = .{ .state = s, .tag = 0, .has_fields = own == 1, .columns = &.{}, .sizes = &.{}, .prototypes = &.{}, .text_offsets = &.{}, .name_offsets = &.{}, .user_data = desc.user_data };
     errdefer freeType(s, t);
@@ -907,11 +916,8 @@ fn registerType(s: *State, desc: *const abi_framework.c.ke_node_type_desc) R.Err
     t.name_offsets = heap.gpa.alloc([]u32, count) catch return error.OutOfMemory;
     for (t.name_offsets) |*o| o.* = &.{};
 
-    for (0..desc.with_count) |i| {
-        const carried = desc.with.?[i].component orelse {
-            log.warn("node types: type {s} carries a component it does not describe", .{name});
-            return error.InvalidArgument;
-        };
+    for (with, 0..) |entry, i| {
+        const carried = entry.component.?;
         R.check(s.ecs.component_register.?(s.ecs, carried, &t.columns[own + i])) catch |err| {
             log.warn("node types: type {s} carries {s}, which the ecs refused", .{ name, std.mem.span(carried.*.name.?) });
             return err;
@@ -919,19 +925,19 @@ fn registerType(s: *State, desc: *const abi_framework.c.ke_node_type_desc) R.Err
         t.sizes[own + i] = carried.*.size;
         t.text_offsets[own + i] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_TEXT, carried.*.fields, carried.*.field_count);
         t.name_offsets[own + i] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_NAME, carried.*.fields, carried.*.field_count);
-        t.prototypes[own + i] = try prototypeOf(t, carried.*.size, desc.with.?[i].initial, desc.with.?[i].initial_size, t.text_offsets[own + i], t.name_offsets[own + i], name);
+        t.prototypes[own + i] = try prototypeOf(t, carried.*.size, entry.initial, t.text_offsets[own + i], t.name_offsets[own + i]);
     }
     const tag_name = std.fmt.allocPrintSentinel(heap.gpa, "node.{s}", .{name}, 0) catch return error.OutOfMemory;
     defer heap.gpa.free(tag_name);
     const tag: abi_ecs.c.ke_component_desc = .{ .name = tag_name.ptr, .size = 0, .alignment = 0 };
     try R.check(s.ecs.component_register.?(s.ecs, &tag, &t.tag));
     if (desc.fields_size != 0) {
-        const fields: abi_ecs.c.ke_component_desc = .{ .name = name, .size = desc.fields_size, .alignment = desc.fields_alignment, .fields = desc.fields, .field_count = desc.field_count };
+        const fields: abi_ecs.c.ke_component_desc = .{ .name = name, .size = desc.fields_size, .alignment = desc.fields_alignment, .fields = field_table, .field_count = field_count };
         try R.check(s.ecs.component_register.?(s.ecs, &fields, &t.columns[0]));
         t.sizes[0] = desc.fields_size;
-        t.text_offsets[0] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_TEXT, desc.fields, desc.field_count);
-        t.name_offsets[0] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_NAME, desc.fields, desc.field_count);
-        t.prototypes[0] = try prototypeOf(t, desc.fields_size, desc.initial, desc.initial_size, t.text_offsets[0], t.name_offsets[0], name);
+        t.text_offsets[0] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_TEXT, field_table, field_count);
+        t.name_offsets[0] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_NAME, field_table, field_count);
+        t.prototypes[0] = try prototypeOf(t, desc.fields_size, desc.initial, t.text_offsets[0], t.name_offsets[0]);
     }
 
     const type_name = std.mem.span(name);
@@ -955,13 +961,15 @@ fn vtRegisterType(self: ?*abi_framework.c.ke_node_types, desc_in: ?*const abi_fr
     return R.ok;
 }
 
-fn registerEvent(s: *State, params: *const abi_ecs.c.ke_component_desc, addressed: bool) R.Error!Cid {
+fn registerEvent(s: *State, params: *const abi_framework.c.ke_event_desc) R.Error!Cid {
     const name = params.name orelse return error.InvalidArgument;
+    const addressed = params.addressed;
     const e = heap.gpa.create(Event) catch return error.OutOfMemory;
     errdefer heap.gpa.destroy(e);
     e.* = .{ .owner = s, .addressed = addressed, .cid = 0, .size = params.size, .name = heap.gpa.dupeZ(u8, std.mem.span(name)) catch return error.OutOfMemory };
     errdefer heap.gpa.free(e.name);
-    try R.check(s.ecs.component_register.?(s.ecs, params, &e.cid));
+    const component: abi_ecs.c.ke_component_desc = .{ .name = name, .size = params.size, .alignment = params.alignment };
+    try R.check(s.ecs.component_register.?(s.ecs, &component, &e.cid));
     e.terms = .{ .{ .component = e.cid, .access = abi_ecs.c.KE_ECS_ACCESS_WRITE }, .{ .component = s.stamp_cid, .access = abi_ecs.c.KE_ECS_ACCESS_READ } };
     e.queries = .{.{ .terms = &e.terms, .term_count = 2 }};
     s.events.append(heap.gpa, e) catch return error.OutOfMemory;
@@ -986,11 +994,11 @@ fn registerClear(s: *State, e: *Event) R.Error!void {
 }
 
 /// Slot `register_event`.
-fn vtRegisterEvent(self: ?*abi_framework.c.ke_node_types, params_in: ?*const abi_ecs.c.ke_component_desc, addressed: bool, out_event: ?*Cid) callconv(.c) abi_result.c.ke_result {
+fn vtRegisterEvent(self: ?*abi_framework.c.ke_node_types, params_in: ?*const abi_framework.c.ke_event_desc, out_event: ?*Cid) callconv(.c) abi_result.c.ke_result {
     const s = stateOf(self) orelse return R.code(error.InvalidArgument);
     const params = params_in orelse return R.code(error.InvalidArgument);
     const out = out_event orelse return R.code(error.InvalidArgument);
-    out.* = registerEvent(s, params, addressed) catch |err| return R.code(err);
+    out.* = registerEvent(s, params) catch |err| return R.code(err);
     return R.ok;
 }
 
@@ -1388,15 +1396,14 @@ const Fixture = struct {
 };
 
 const transform2d_desc: abi_ecs.c.ke_component_desc = .{ .name = "transform2d", .size = 8, .alignment = 4 };
-const with_transform = [_]abi_framework.c.ke_node_with{.{ .component = &transform2d_desc, .initial = null }};
+const with_transform = [_]abi_framework.c.ke_node_with{ .{ .component = &transform2d_desc, .initial = null }, .{ .component = null, .initial = null } };
 
 fn paddleDesc() abi_framework.c.ke_node_type_desc {
     var d = std.mem.zeroes(abi_framework.c.ke_node_type_desc);
     d.name = "paddle";
     d.fields_size = @sizeOf(Paddle);
     d.fields_alignment = @alignOf(Paddle);
-    d.with = &with_transform;
-    d.with_count = 1;
+    d.with = &with_transform[0];
     return d;
 }
 
@@ -1730,13 +1737,12 @@ test "an on handler visits each pair of a node and an event raised this tick" {
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
-    const handlers = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }};
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    const handlers = [_]abi_framework.c.ke_node_handler{ .{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }, .{ .event = null, .on = null, .size = 0 } };
     var d = paddleDesc();
-    d.handlers = &handlers;
-    d.handler_count = 1;
+    d.handlers = &handlers[0];
     var cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     try testing.expectEqual(test_sets.pre_update, registered[0].sets.?[0]);
@@ -1754,13 +1760,12 @@ test "an event raised by the run executing is read by no handler, and by every h
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
-    const handlers = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }};
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    const handlers = [_]abi_framework.c.ke_node_handler{ .{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }, .{ .event = null, .on = null, .size = 0 } };
     var d = paddleDesc();
-    d.handlers = &handlers;
-    d.handler_count = 1;
+    d.handlers = &handlers[0];
     var cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     var rows: Rows = .{ .with_events = true };
@@ -1790,26 +1795,24 @@ test "an event raised by an on handler reaches a second on handler that has no o
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const first: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
-    const second: abi_ecs.c.ke_component_desc = .{ .name = "pong.reply", .size = @sizeOf(Goal), .alignment = 1 };
+    const first: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
+    const second: abi_framework.c.ke_event_desc = .{ .name = "pong.reply", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &first, false, &goal_cid));
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &second, false, &chained_to));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &first, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &second, &chained_to));
 
-    const goal_handlers = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.goal", .on = answerWithChained, .size = @sizeOf(Goal) }};
+    const goal_handlers = [_]abi_framework.c.ke_node_handler{ .{ .event = "pong.goal", .on = answerWithChained, .size = @sizeOf(Goal) }, .{ .event = null, .on = null, .size = 0 } };
     var answering = paddleDesc();
     answering.name = "answering";
-    answering.handlers = &goal_handlers;
-    answering.handler_count = 1;
+    answering.handlers = &goal_handlers[0];
     var answering_cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &answering, &answering_cid));
     const answering_system = registered[2];
 
-    const reply_handlers = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.reply", .on = countGoals, .size = @sizeOf(Goal) }};
+    const reply_handlers = [_]abi_framework.c.ke_node_handler{ .{ .event = "pong.reply", .on = countGoals, .size = @sizeOf(Goal) }, .{ .event = null, .on = null, .size = 0 } };
     var counting = paddleDesc();
     counting.name = "counting";
-    counting.handlers = &reply_handlers;
-    counting.handler_count = 1;
+    counting.handlers = &reply_handlers[0];
     var counting_cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &counting, &counting_cid));
     const counting_system = registered[3];
@@ -1845,13 +1848,12 @@ test "an event addressed to a node is delivered to that node alone" {
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
-    const handlers = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }};
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    const handlers = [_]abi_framework.c.ke_node_handler{ .{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }, .{ .event = null, .on = null, .size = 0 } };
     var d = paddleDesc();
-    d.handlers = &handlers;
-    d.handler_count = 1;
+    d.handlers = &handlers[0];
     var cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     var rows: Rows = .{ .with_events = true };
@@ -1868,9 +1870,9 @@ test "raise_to records the addressee beside the event" {
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = true };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, true, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     var commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined;
     try commands.init();
     defer commands.deinit();
@@ -1885,9 +1887,9 @@ test "raise records an entity carrying the event and refuses a size that is not 
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     var d = paddleDesc();
     d.update = raiseGoal;
     d.user_data = &goal_cid;
@@ -1943,9 +1945,9 @@ test "clearing despawns only the events every reading schedule has seen" {
     defer f.deinit();
     _ = f.loop.when(.completed_since).does(&completedBelowFive);
     _ = f.rt.when(.reads).returns(true);
-    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     const clear = registered[0];
     try testing.expectEqual(2, clear.queries.?[0].term_count);
     var commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined;
@@ -2088,24 +2090,10 @@ test "a nameless node type, or a field table without fields, is refused" {
     var d = paddleDesc();
     d.name = null;
     try testing.expectEqual(abi_result.c.KE_RESULT_INVALID_ARGUMENT, f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
-    const table = [_]abi_ecs.c.ke_component_field{.{ .name = "speed", .offset = 0, .size = 4 }};
+    const table = [_]abi_ecs.c.ke_component_field{ .{ .name = "speed", .offset = 0, .size = 4 }, std.mem.zeroes(abi_ecs.c.ke_component_field) };
     d = paddleDesc();
     d.fields_size = 0;
-    d.fields = &table;
-    d.field_count = 1;
-    try testing.expectEqual(abi_result.c.KE_RESULT_INVALID_ARGUMENT, f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
-    try testing.expectEqual(@as(usize, 0), registered_count);
-}
-
-test "a node type carrying a component it does not describe is refused and registers nothing" {
-    var f: Fixture = .{};
-    try f.init();
-    defer f.deinit();
-    const undescribed = [_]abi_framework.c.ke_node_with{.{ .component = null, .initial = null }};
-    var d = paddleDesc();
-    d.with = &undescribed;
-    d.update = countVisits;
-    var cid: Cid = 0;
+    d.fields = &table[0];
     try testing.expectEqual(abi_result.c.KE_RESULT_INVALID_ARGUMENT, f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     try testing.expectEqual(@as(usize, 0), registered_count);
 }
@@ -2123,9 +2111,9 @@ test "a node type registers the components it carries, so none has to be registe
 test "destroying the node types unregisters every system they registered" {
     var f: Fixture = .{};
     try f.init();
-    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     var d = paddleDesc();
     d.update = countVisits;
     d.fixed_update = countVisits;
@@ -2153,7 +2141,6 @@ test "a type's initial bytes are the fields each spawned node starts with" {
     const initial: Paddle = .{ .speed = 7, .visits = 2 };
     var d = paddleDesc();
     d.initial = &initial;
-    d.initial_size = @sizeOf(Paddle);
     var cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     paddle_column = findType(stateOf(f.types.ref).?, cid).?.columns[0];
@@ -2173,7 +2160,6 @@ test "a component given to the spawn replaces its type's initial value, and one 
     const initial: Paddle = .{ .speed = 7, .visits = 2 };
     var d = paddleDesc();
     d.initial = &initial;
-    d.initial_size = @sizeOf(Paddle);
     var cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     paddle_column = findType(stateOf(f.types.ref).?, cid).?.columns[0];
@@ -2266,18 +2252,6 @@ test "change_scene writes the path into the nearest ancestor's scene slot, and r
     try testing.expectEqualStrings("res://menu", std.mem.sliceTo(&slot_at_40.path, 0));
 }
 
-test "an initial whose size is not its component's is refused" {
-    var f: Fixture = .{};
-    try f.init();
-    defer f.deinit();
-    const initial: Paddle = .{ .speed = 7, .visits = 2 };
-    var d = paddleDesc();
-    d.initial = &initial;
-    d.initial_size = @sizeOf(Paddle) + 1;
-    var cid: Cid = 0;
-    try testing.expectEqual(R.code(error.InvalidArgument), f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
-}
-
 test "initial answers the bytes a type's nodes are born with in a component it carries, and null otherwise" {
     var f: Fixture = .{};
     try f.init();
@@ -2285,7 +2259,6 @@ test "initial answers the bytes a type's nodes are born with in a component it c
     const born: Paddle = .{ .speed = 7, .visits = 2 };
     var d = paddleDesc();
     d.initial = &born;
-    d.initial_size = @sizeOf(Paddle);
     var cid: Cid = 0;
     try R.check(f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
     const fields_cid = findType(stateOf(f.types.ref).?, cid).?.columns[0];
@@ -2302,7 +2275,6 @@ test "initial bytes without fields are refused" {
     var d = paddleDesc();
     d.fields_size = 0;
     d.initial = &initial;
-    d.initial_size = @sizeOf(Paddle);
     var cid: Cid = 0;
     try testing.expectEqual(R.code(error.InvalidArgument), f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
 }
@@ -2365,20 +2337,16 @@ test "a handler for an event never registered is not found, and one of another s
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_ecs.c.ke_component_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1 };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
     var goal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, false, &goal_cid));
-    var unknown = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.absent", .on = countGoals, .size = @sizeOf(Goal) }};
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
+    var unknown = [_]abi_framework.c.ke_node_handler{ .{ .event = "pong.absent", .on = countGoals, .size = @sizeOf(Goal) }, .{ .event = null, .on = null, .size = 0 } };
     var d = paddleDesc();
-    d.handlers = &unknown;
-    d.handler_count = 1;
+    d.handlers = &unknown[0];
     var cid: Cid = 0;
     try testing.expectEqual(R.code(error.NotFound), f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
-    var wrong = [_]abi_framework.c.ke_node_handler{.{ .event = "pong.goal", .on = countGoals, .size = 0 }};
-    d.handlers = &wrong;
-    try testing.expectEqual(R.code(error.InvalidArgument), f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
-    var unnamed = [_]abi_framework.c.ke_node_handler{.{ .event = null, .on = countGoals, .size = @sizeOf(Goal) }};
-    d.handlers = &unnamed;
+    var wrong = [_]abi_framework.c.ke_node_handler{ .{ .event = "pong.goal", .on = countGoals, .size = 0 }, .{ .event = null, .on = null, .size = 0 } };
+    d.handlers = &wrong[0];
     try testing.expectEqual(R.code(error.InvalidArgument), f.types.ref.?.register_type.?(f.types.ref, &d, &cid));
 }
 
@@ -2386,9 +2354,9 @@ test "an event without data is registered with size 0 and raised with null" {
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const signal: abi_ecs.c.ke_component_desc = .{ .name = "pong.serve", .size = 0, .alignment = 0 };
+    const signal: abi_framework.c.ke_event_desc = .{ .name = "pong.serve", .size = 0, .alignment = 0, .addressed = false };
     var signal_cid: Cid = 0;
-    try R.check(f.types.ref.?.register_event.?(f.types.ref, &signal, false, &signal_cid));
+    try R.check(f.types.ref.?.register_event.?(f.types.ref, &signal, &signal_cid));
     var commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined;
     try commands.init();
     defer commands.deinit();

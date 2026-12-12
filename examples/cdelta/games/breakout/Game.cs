@@ -96,20 +96,8 @@ internal unsafe struct Level
     public int BricksLeft;
 }
 
-[InlineArray(1)]
-internal struct ComponentFields1
-{
-    public Ke.ke_component_field Element;
-}
-
 [InlineArray(2)]
 internal struct ComponentFields2
-{
-    public Ke.ke_component_field Element;
-}
-
-[InlineArray(4)]
-internal struct ComponentFields4
 {
     public Ke.ke_component_field Element;
 }
@@ -120,14 +108,26 @@ internal struct ComponentFields3
     public Ke.ke_component_field Element;
 }
 
+[InlineArray(4)]
+internal struct ComponentFields4
+{
+    public Ke.ke_component_field Element;
+}
+
+[InlineArray(5)]
+internal struct ComponentFields5
+{
+    public Ke.ke_component_field Element;
+}
+
 [InlineArray(2)]
 internal struct PartSlots2
 {
     public Ke.ke_part_slot Element;
 }
 
-[InlineArray(10)]
-internal struct Handlers10
+[InlineArray(15)]
+internal struct Handlers15
 {
     public Ke.ke_node_handler Element;
 }
@@ -180,18 +180,18 @@ internal static unsafe class Breakout
     public static Ball s_ballInitial = new Ball { InitialSpeed = 8.0f, Waiting = true };
     public static Brick s_brickInitial = new Brick { Points = 10 };
     public static Level s_levelInitial = new Level { Number = 1 };
-    public static ComponentFields2 s_matchFields;
-    public static ComponentFields3 s_paddleFields;
-    public static ComponentFields2 s_ballFields;
-    public static ComponentFields4 s_hudFields;
-    public static ComponentFields1 s_brickFields;
-    public static ComponentFields2 s_levelFields;
+    public static ComponentFields3 s_matchFields;
+    public static ComponentFields4 s_paddleFields;
+    public static ComponentFields3 s_ballFields;
+    public static ComponentFields5 s_hudFields;
+    public static ComponentFields2 s_brickFields;
+    public static ComponentFields3 s_levelFields;
     public static NodeTypeDescs s_descs;
-    public static Handlers10 s_handlers;
+    public static Handlers15 s_handlers;
     public static Controller s_controllerInitial = new Controller();
     public static Menu s_menuInitial = new Menu();
-    public static ComponentFields1 s_controllerFields;
-    public static ComponentFields2 s_menuFields;
+    public static ComponentFields2 s_controllerFields;
+    public static ComponentFields3 s_menuFields;
 
     public static Game* State() => (Game*)Unsafe.AsPointer(ref s_game);
 
@@ -548,8 +548,8 @@ internal static unsafe class Breakout
 
     static Ke.ke_result RegisterEvent<T>(INodeTypes types, CString name, uint* id) where T : unmanaged
     {
-        var desc = new Ke.ke_component_desc { name = name.Pointer, size = (nuint)sizeof(T), alignment = Ke.AlignOf<T>() };
-        if (!types.RegisterEvent(in desc, false).TryGet(out uint registered, out ResultError error)) return (Ke.ke_result)(uint)error;
+        var desc = new Ke.ke_event_desc { name = name.Pointer, size = (nuint)sizeof(T), alignment = Ke.AlignOf<T>(), addressed = false };
+        if (!types.RegisterEvent(in desc).TryGet(out uint registered, out ResultError error)) return (Ke.ke_result)(uint)error;
         *id = registered;
         return Ke.ke_result.KE_OK;
     }
@@ -599,63 +599,63 @@ internal static unsafe class Breakout
         h[1] = new Ke.ke_node_handler { @event = "breakout.ball_lost", on = &MatchOnBallLost, size = (nuint)sizeof(BallLost) };
         h[2] = new Ke.ke_node_handler { @event = "breakout.level_started", on = &MatchOnLevelStarted, size = (nuint)sizeof(LevelStarted) };
         h[3] = new Ke.ke_node_handler { @event = "breakout.game_won", on = &MatchOnGameWon, size = (nuint)sizeof(GameWon) };
-        h[4] = new Ke.ke_node_handler { @event = "breakout.serve_requested", on = &BallOnServe, size = (nuint)sizeof(ServeRequested) };
-        h[5] = new Ke.ke_node_handler { @event = "breakout.level_started", on = &BallOnLevelStarted, size = (nuint)sizeof(LevelStarted) };
-        h[6] = new Ke.ke_node_handler { @event = Ke.KE_PHYSICS_EVENT_COLLISION_ENTER, on = &BrickOn, size = (nuint)sizeof(Ke.ke_collision2d) };
-        h[7] = new Ke.ke_node_handler { @event = "breakout.brick_spawned", on = &LevelOnBrickSpawned, size = (nuint)sizeof(BrickSpawned) };
-        h[8] = new Ke.ke_node_handler { @event = "breakout.brick_broken", on = &LevelOnBrickBroken, size = (nuint)sizeof(BrickBroken) };
-        h[9] = new Ke.ke_node_handler { @event = "breakout.score_changed", on = &HudOn, size = (nuint)sizeof(ScoreChanged) };
+        h[5] = new Ke.ke_node_handler { @event = "breakout.serve_requested", on = &BallOnServe, size = (nuint)sizeof(ServeRequested) };
+        h[6] = new Ke.ke_node_handler { @event = "breakout.level_started", on = &BallOnLevelStarted, size = (nuint)sizeof(LevelStarted) };
+        h[8] = new Ke.ke_node_handler { @event = Ke.KE_PHYSICS_EVENT_COLLISION_ENTER, on = &BrickOn, size = (nuint)sizeof(Ke.ke_collision2d) };
+        h[10] = new Ke.ke_node_handler { @event = "breakout.brick_spawned", on = &LevelOnBrickSpawned, size = (nuint)sizeof(BrickSpawned) };
+        h[11] = new Ke.ke_node_handler { @event = "breakout.brick_broken", on = &LevelOnBrickBroken, size = (nuint)sizeof(BrickBroken) };
+        h[13] = new Ke.ke_node_handler { @event = "breakout.score_changed", on = &HudOn, size = (nuint)sizeof(ScoreChanged) };
         void* user = game;
         s_descs[0] = new Ke.ke_node_type_desc
         {
             name = "breakout.match", fields_size = (nuint)sizeof(Match), fields_alignment = Ke.AlignOf<Match>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_matchFields), field_count = 2,
-            initial = Unsafe.AsPointer(ref s_matchInitial), initial_size = (nuint)sizeof(Match),
-            update = &MatchUpdate, handlers = &h[0], handler_count = 4, user_data = user,
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_matchFields),
+            initial = Unsafe.AsPointer(ref s_matchInitial),
+            update = &MatchUpdate, handlers = &h[0], user_data = user,
         };
         s_descs[1] = new Ke.ke_node_type_desc
         {
             name = "breakout.paddle", fields_size = (nuint)sizeof(Paddle), fields_alignment = Ke.AlignOf<Paddle>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_paddleFields), field_count = 3,
-            initial = Unsafe.AsPointer(ref s_paddleInitial), initial_size = (nuint)sizeof(Paddle),
-            with = Ke.KinematicBody2dNodeWith(), with_count = Ke.KinematicBody2dNodeWithCount(), fixed_update = &PaddleFixedUpdate, user_data = user,
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_paddleFields),
+            initial = Unsafe.AsPointer(ref s_paddleInitial),
+            with = Ke.KinematicBody2dNodeWith(), fixed_update = &PaddleFixedUpdate, user_data = user,
         };
         s_descs[2] = new Ke.ke_node_type_desc
         {
             name = "breakout.ball", fields_size = (nuint)sizeof(Ball), fields_alignment = Ke.AlignOf<Ball>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_ballFields), field_count = 2,
-            initial = Unsafe.AsPointer(ref s_ballInitial), initial_size = (nuint)sizeof(Ball),
-            with = Ke.Rigidbody2dNodeWith(), with_count = Ke.Rigidbody2dNodeWithCount(), fixed_update = &BallFixedUpdate,
-            handlers = &h[4], handler_count = 2, user_data = user,
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_ballFields),
+            initial = Unsafe.AsPointer(ref s_ballInitial),
+            with = Ke.Rigidbody2dNodeWith(), fixed_update = &BallFixedUpdate,
+            handlers = &h[5], user_data = user,
         };
         s_descs[3] = new Ke.ke_node_type_desc
         {
             name = "breakout.brick", fields_size = (nuint)sizeof(Brick), fields_alignment = Ke.AlignOf<Brick>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_brickFields), field_count = 1,
-            initial = Unsafe.AsPointer(ref s_brickInitial), initial_size = (nuint)sizeof(Brick),
-            with = Ke.StaticBody2dNodeWith(), with_count = Ke.StaticBody2dNodeWithCount(), ready = &BrickReady,
-            handlers = &h[6], handler_count = 1, user_data = user,
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_brickFields),
+            initial = Unsafe.AsPointer(ref s_brickInitial),
+            with = Ke.StaticBody2dNodeWith(), ready = &BrickReady,
+            handlers = &h[8], user_data = user,
         };
         s_descs[4] = new Ke.ke_node_type_desc
         {
             name = "breakout.level", fields_size = (nuint)sizeof(Level), fields_alignment = Ke.AlignOf<Level>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_levelFields), field_count = 2,
-            initial = Unsafe.AsPointer(ref s_levelInitial), initial_size = (nuint)sizeof(Level),
-            ready = &LevelReady, handlers = &h[7], handler_count = 2, user_data = user,
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_levelFields),
+            initial = Unsafe.AsPointer(ref s_levelInitial),
+            ready = &LevelReady, handlers = &h[10], user_data = user,
         };
-        s_descs[5] = new Ke.ke_node_type_desc { name = "breakout.hud", fields_size = (nuint)sizeof(Hud), fields_alignment = Ke.AlignOf<Hud>(), fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_hudFields), field_count = 4, handlers = &h[9], handler_count = 1, user_data = user };
+        s_descs[5] = new Ke.ke_node_type_desc { name = "breakout.hud", fields_size = (nuint)sizeof(Hud), fields_alignment = Ke.AlignOf<Hud>(), fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_hudFields), handlers = &h[13], user_data = user };
         s_descs[6] = new Ke.ke_node_type_desc
         {
             name = "breakout.controller", fields_size = (nuint)sizeof(Controller), fields_alignment = Ke.AlignOf<Controller>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_controllerFields), field_count = 1,
-            initial = Unsafe.AsPointer(ref s_controllerInitial), initial_size = (nuint)sizeof(Controller),
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_controllerFields),
+            initial = Unsafe.AsPointer(ref s_controllerInitial),
             update = &ControllerUpdate, user_data = user,
         };
         s_descs[7] = new Ke.ke_node_type_desc
         {
             name = "breakout.menu_controller", fields_size = (nuint)sizeof(Menu), fields_alignment = Ke.AlignOf<Menu>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_menuFields), field_count = 2,
-            initial = Unsafe.AsPointer(ref s_menuInitial), initial_size = (nuint)sizeof(Menu),
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_menuFields),
+            initial = Unsafe.AsPointer(ref s_menuInitial),
             update = &MenuUpdate, user_data = user,
         };
         for (int i = 0; i < 8; i++)

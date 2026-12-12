@@ -864,9 +864,9 @@
     },
     {
       "name": "ke_node_with",
-      "doc": "A component every node of a type carries beside its fields, and how it is born.",
+      "doc": "A component every node of a type carries beside its fields, and how it is born. A table of them ends with an entry whose \u0060component\u0060 is NULL.",
       "tags": [
-        "borrowed"
+        "bag"
       ],
       "fields": [
         {
@@ -881,15 +881,44 @@
           "name": "initial",
           "type": "const void *",
           "tags": [
-            "array_of:initial_size"
+            "typed"
           ],
-          "doc": "The bytes each node starts with; none starts it zeroed."
+          "doc": "The component\u0027s registered size of bytes each node starts with; NULL starts it zeroed."
+        }
+      ]
+    },
+    {
+      "name": "ke_event_desc",
+      "doc": "What an event type is registered with: its name, the size and alignment of the data it carries, and whether it is addressed to one node or broadcast.",
+      "tags": [
+        "bag"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "type": "const char *",
+          "tags": [
+            "utf8"
+          ],
+          "doc": "The name handlers find the event by."
         },
         {
-          "name": "initial_size",
+          "name": "size",
           "type": "size_t",
           "tags": [],
-          "doc": "The component\u0027s size, or 0 to start it zeroed."
+          "doc": "The size of the data the event carries; 0 for an event without data."
+        },
+        {
+          "name": "alignment",
+          "type": "size_t",
+          "tags": [],
+          "doc": "A power of two when \u0060size\u0060 is not 0."
+        },
+        {
+          "name": "addressed",
+          "type": "_Bool",
+          "tags": [],
+          "doc": "Whether the event is raised to one node, which alone reads it, or broadcast: raised to none and read by every node whose type handles it."
         }
       ]
     },
@@ -908,7 +937,7 @@
     },
     {
       "name": "ke_node_handler",
-      "doc": "A function a type runs for the event registered under a name.",
+      "doc": "A function a type runs for the event registered under a name. A table of them ends with an entry whose \u0060event\u0060 is NULL.",
       "tags": [
         "borrowed"
       ],
@@ -966,7 +995,7 @@
         },
         {
           "name": "event_type",
-          "type": "ke_component_id",
+          "type": "ke_event_id",
           "tags": [],
           "doc": "The type of \u0060event\u0060; KE_COMPONENT_INVALID in every other behaviour."
         }
@@ -1007,46 +1036,26 @@
           "name": "fields",
           "type": "const ke_component_field *",
           "tags": [
-            "array_of:field_count",
-            "default:empty"
+            "default:none"
           ],
-          "doc": "The fields\u0027 table, copied by the ecs."
-        },
-        {
-          "name": "field_count",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": null
+          "doc": "The fields\u0027 table, ending with a zeroed entry, copied by the ecs."
         },
         {
           "name": "initial",
           "type": "const void *",
           "tags": [
-            "array_of:initial_size",
-            "default:empty"
+            "typed",
+            "default:none"
           ],
-          "doc": "The bytes copied into the fields of each node spawned; none starts them zeroed."
-        },
-        {
-          "name": "initial_size",
-          "type": "size_t",
-          "tags": [],
-          "doc": "\u0060fields_size\u0060, or 0 to start them zeroed."
+          "doc": "The \u0060fields_size\u0060 bytes copied into the fields of each node spawned; none starts them zeroed."
         },
         {
           "name": "with",
           "type": "const ke_node_with *",
           "tags": [
-            "array_of:with_count",
-            "default:empty"
+            "default:none"
           ],
-          "doc": "Components every node of the type carries beside its fields, each with the value it is born with; registering the type registers each."
-        },
-        {
-          "name": "with_count",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": null
+          "doc": "Components every node of the type carries beside its fields, each with the value it is born with, ending with a zeroed entry; registering the type registers each."
         },
         {
           "name": "ready",
@@ -1092,16 +1101,9 @@
           "name": "handlers",
           "type": "const ke_node_handler *",
           "tags": [
-            "array_of:handler_count",
-            "default:empty"
+            "default:none"
           ],
-          "doc": "The events the type handles and the function that handles each."
-        },
-        {
-          "name": "handler_count",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": null
+          "doc": "The events the type handles and the function that handles each, ending with a zeroed entry."
         },
         {
           "name": "user_data",
@@ -2208,7 +2210,7 @@
           "params": [
             {
               "name": "type",
-              "type": "ke_component_id",
+              "type": "ke_node_type_id",
               "tags": [],
               "doc": null
             },
@@ -2295,7 +2297,7 @@
           "params": [
             {
               "name": "event",
-              "type": "ke_component_id",
+              "type": "ke_event_id",
               "tags": [],
               "doc": null
             },
@@ -2342,7 +2344,7 @@
             },
             {
               "name": "out_type",
-              "type": "ke_component_id *",
+              "type": "ke_node_type_id *",
               "tags": [
                 "out"
               ],
@@ -2360,7 +2362,7 @@
           "params": [
             {
               "name": "event",
-              "type": "ke_component_id",
+              "type": "ke_event_id",
               "tags": [],
               "doc": null
             },
@@ -2407,7 +2409,7 @@
           "returns": "ke_result",
           "tags": [],
           "doc": "Registers a node type and the systems of its behaviours, and each component of \u0060with\u0060 as the ecs\u0027s component_register does: one already registered with the same name and layout keeps its id.",
-          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless desc, a table or initial bytes without \u0060fields_size\u0060, \u0060initial\u0060 without fields, a \u0060with\u0060 without its component, an initial whose size is not its component\u0027s, a handler without a name or a function, or one whose size is not its event\u0027s; KE_RESULT_NOT_FOUND for an event never registered; the ecs\u0027s or the runtime\u0027s code when it refuses.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless desc, a table or initial bytes without \u0060fields_size\u0060, \u0060initial\u0060 without fields, a handler without a function, or one whose size is not its event\u0027s; KE_RESULT_NOT_FOUND for an event never registered; the ecs\u0027s or the runtime\u0027s code when it refuses.",
           "params": [
             {
               "name": "desc",
@@ -2419,7 +2421,7 @@
             },
             {
               "name": "out_type",
-              "type": "ke_component_id *",
+              "type": "ke_node_type_id *",
               "tags": [
                 "out"
               ],
@@ -2432,30 +2434,24 @@
           "name": "register_event",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Registers an event type, addressed or broadcast. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it.",
+          "doc": "Registers an event type, addressed or broadcast as its desc says. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it. \u0060raise\u0060 refuses an addressed event, \u0060raise_to\u0060 a broadcast one.",
           "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless event, or the ecs\u0027s code.",
           "params": [
             {
               "name": "event",
-              "type": "const ke_component_desc *",
+              "type": "const ke_event_desc *",
               "tags": [
                 "borrowed"
               ],
-              "doc": "Its name, size and field table."
-            },
-            {
-              "name": "addressed",
-              "type": "_Bool",
-              "tags": [],
-              "doc": "Whether the event is addressed; \u0060raise\u0060 refuses an addressed event, \u0060raise_to\u0060 a broadcast one."
+              "doc": "Its name, size, alignment and form."
             },
             {
               "name": "out_event",
-              "type": "ke_component_id *",
+              "type": "ke_event_id *",
               "tags": [
                 "out"
               ],
-              "doc": "Receives the event\u0027s component id."
+              "doc": "Receives the event\u0027s id."
             }
           ],
           "receiver": "struct ke_node_types *"
@@ -2475,7 +2471,7 @@
             },
             {
               "name": "type",
-              "type": "ke_component_id",
+              "type": "ke_node_type_id",
               "tags": [],
               "doc": null
             },
@@ -2536,7 +2532,7 @@
             },
             {
               "name": "out_type",
-              "type": "ke_component_id *",
+              "type": "ke_node_type_id *",
               "tags": [
                 "out"
               ],
@@ -2580,7 +2576,7 @@
           "params": [
             {
               "name": "type",
-              "type": "ke_component_id",
+              "type": "ke_node_type_id",
               "tags": [],
               "doc": null
             },
@@ -2605,7 +2601,7 @@
           "params": [
             {
               "name": "type",
-              "type": "ke_component_id",
+              "type": "ke_node_type_id",
               "tags": [],
               "doc": null
             },
@@ -2633,7 +2629,7 @@
             },
             {
               "name": "event",
-              "type": "ke_component_id",
+              "type": "ke_event_id",
               "tags": [],
               "doc": null
             }
@@ -2655,7 +2651,7 @@
             },
             {
               "name": "event",
-              "type": "ke_component_id",
+              "type": "ke_event_id",
               "tags": [],
               "doc": null
             },
@@ -2849,7 +2845,10 @@
       ]
     }
   ],
-  "id_types": [],
+  "id_types": [
+    "ke_event_id",
+    "ke_node_type_id"
+  ],
   "foreign_id_types": [
     "ke_entity",
     "ke_component_id",
@@ -2864,6 +2863,8 @@
     "ke_query_id": "uint64_t",
     "ke_removal_tracker": "uint64_t",
     "ke_defer_fn": "ke_result (*)(ke_ecs *, void *)",
+    "ke_event_id": "ke_component_id",
+    "ke_node_type_id": "ke_component_id",
     "ke_node_update_fn": "ke_result (*)(ke_node_ctx *, void *, float)",
     "ke_node_ready_fn": "ke_result (*)(ke_node_ctx *, void *)",
     "ke_node_on_fn": "ke_result (*)(ke_node_ctx *, void *)"

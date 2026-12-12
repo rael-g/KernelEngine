@@ -50,7 +50,7 @@ public interface INodeCtx : IDisposable
     /// <param name="components">Components the node starts with in place of its type's initial values.</param>
     /// <returns>Usable as a reference at once; the node exists once the commands are applied.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    Entity Spawn(ComponentId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default);
+    Entity Spawn(NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default);
     /// <summary>Marks node and its descendants as leaving the tree: no behaviour but `exit` visits them again, and they are removed once each has run its exit.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     void Destroy(Entity node);
@@ -61,16 +61,16 @@ public interface INodeCtx : IDisposable
     /// <summary>Records data as an event of type event. Every handler of a type listing it receives it exactly once, in the first PostUpdate after the run that raised it, whichever behaviour raised it and whatever the order of the handlers inside a run; an event raised by a handler reaches every handler in the next PostUpdate. It is gone once every handler has read it.</summary>
     /// <param name="data">Copied; NULL with size 0 for an event registered without data.</param>
     /// <exception cref="Exception">The native call failed.</exception>
-    void Raise<TData>(ComponentId @event, in TData data) where TData : unmanaged;
+    void Raise<TData>(EventId @event, in TData data) where TData : unmanaged;
     /// <summary>Asks the runtime for the program to end; the host stops once it reads the request.</summary>
     void Exit();
     /// <summary>The id of the node type registered under name, as the node types' find_type answers it.</summary>
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    ComponentId FindType(string name);
+    NodeTypeId FindType(string name);
     /// <summary>Records data as an event of type event addressed to node: only that node is paired with it by a handler. Delivered and gone as `raise` says.</summary>
     /// <param name="node">The addressee; KE_ENTITY_INVALID addresses every node, as `raise` does.</param>
     /// <param name="data">Copied.</param>
     /// <exception cref="Exception">The native call failed.</exception>
-    void RaiseTo<TData>(ComponentId @event, Entity node, in TData data) where TData : unmanaged;
+    void RaiseTo<TData>(EventId @event, Entity node, in TData data) where TData : unmanaged;
 }

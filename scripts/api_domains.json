@@ -1,7 +1,7 @@
 {
   "convention": {
     "format": { "csharp": "../.editorconfig" },
-    "unprojected": [ "ke_scheduler.add", "ke_gpu_command_encoder.finish", "ke_asset_resolver.resolve_texture_into", "ke_asset_resolver.resolve_mesh_into", "ke_asset_resolver.resolve_material_into", "ke_ecs.component_field_write" ],
+    "unprojected": [ "ke_node_types.register_type", "ke_scheduler.add", "ke_gpu_command_encoder.finish", "ke_asset_resolver.resolve_texture_into", "ke_asset_resolver.resolve_mesh_into", "ke_asset_resolver.resolve_material_into", "ke_ecs.component_field_write" ],
     "deferred": [ "ke_render_service.begin_pass", "ke_render_service.end_pass", "ke_render_service.backbuffer_format", "ke_render_service.resource_format", "ke_render_service.chain_format", "ke_ecs.query_resolve", "ke_ecs.component_register", "ke_ecs.component_lookup", "ke_ecs.component_meta" ],
     "names": { "factory": [ { "match": "^(.*)_create$", "replace": "$1" } ], "csharp-type": [ { "match": "^ke_settings$", "replace": "PartSettings" }, { "match": "^ke_action_type$", "replace": "NativeActionType" }, { "match": "^ke_ecs$", "replace": "EcsRegistry" }, { "match": "^ke_physics_2d$", "replace": "Physics2D" }, { "match": "^ke_body_type_2d$", "replace": "BodyType2D" } ] },
     "types": { "csharp": { "ke_vec2": "System.Numerics.Vector2", "ke_vec3": "System.Numerics.Vector3", "ke_vec4": "System.Numerics.Vector4", "ke_quat": "System.Numerics.Quaternion", "ke_mat4": "System.Numerics.Matrix4x4" } },
@@ -738,173 +738,6 @@
       ]
     },
     {
-      "name": "spatial_node_types",
-      "headers": [
-        "src/c/framework/kernel_engine/framework/spatial_node_types.h"
-      ],
-      "includeDirs": [
-        "src/c/assembly",
-        "src/c/logger",
-        "src/c/configuration",
-        "src/c/scheduling",
-        "src/c/tasks",
-        "src/c/framework",
-        "src/c/audio",
-        "src/c/physics",
-        "src/c/render",
-        "src/c/asset",
-        "src/c/ecs",
-        "src/c/math",
-        "src/zig/common/include",
-        "src/c/result",
-        "src/c/input"
-      ],
-      "apiJson": "src/csharp/framework/spatial_node_types.ke_api.json",
-      "namespace": "KernelEngine.Framework.Nodes",
-      "nativeNamespace": "KernelEngine.Framework.Nodes.Native",
-      "outDir": "src/csharp/framework/KernelEngine.Framework.Nodes/Generated",
-      "usings": [
-        "KernelEngine.Framework.Nodes.Native",
-        "KernelEngine.Ecs.Native",
-        "KernelEngine.Common"
-      ]
-    },
-    {
-      "name": "render_node_types",
-      "headers": [
-        "src/c/render/kernel_engine/render/node_types.h"
-      ],
-      "includeDirs": [
-        "src/c/assembly",
-        "src/c/logger",
-        "src/c/configuration",
-        "src/c/scheduling",
-        "src/c/tasks",
-        "src/c/framework",
-        "src/c/audio",
-        "src/c/physics",
-        "src/c/render",
-        "src/c/asset",
-        "src/c/ecs",
-        "src/c/math",
-        "src/zig/common/include",
-        "src/c/result",
-        "src/c/input"
-      ],
-      "apiJson": "src/csharp/render/node_types.ke_api.json",
-      "namespace": "KernelEngine.Render.Nodes",
-      "nativeNamespace": "KernelEngine.Render.Nodes.Native",
-      "outDir": "src/csharp/render/KernelEngine.Render.Nodes/Generated",
-      "usings": [
-        "KernelEngine.Framework.Nodes",
-        "KernelEngine.Framework.Nodes.Native",
-        "KernelEngine.Ecs.Native",
-        "KernelEngine.Common",
-        "KernelEngine.Render"
-      ]
-    },
-    {
-      "name": "ui_node_types",
-      "headers": [
-        "src/c/render/kernel_engine/render/ui/node_types.h"
-      ],
-      "includeDirs": [
-        "src/c/assembly",
-        "src/c/logger",
-        "src/c/configuration",
-        "src/c/scheduling",
-        "src/c/tasks",
-        "src/c/framework",
-        "src/c/audio",
-        "src/c/physics",
-        "src/c/render",
-        "src/c/asset",
-        "src/c/ecs",
-        "src/c/math",
-        "src/zig/common/include",
-        "src/c/result",
-        "src/c/input"
-      ],
-      "apiJson": "src/csharp/render/ui_node_types.ke_api.json",
-      "namespace": "KernelEngine.Render.Nodes",
-      "nativeNamespace": "KernelEngine.Render.Nodes.Native",
-      "outDir": "src/csharp/render/KernelEngine.Render.Nodes/Generated",
-      "usings": [
-        "KernelEngine.Framework.Nodes",
-        "KernelEngine.Framework.Nodes.Native",
-        "KernelEngine.Ecs.Native",
-        "KernelEngine.Common",
-        "KernelEngine.Render"
-      ]
-    },
-    {
-      "name": "audio_node_types",
-      "headers": [
-        "src/c/audio/kernel_engine/audio/node_types.h"
-      ],
-      "includeDirs": [
-        "src/c/assembly",
-        "src/c/logger",
-        "src/c/configuration",
-        "src/c/scheduling",
-        "src/c/tasks",
-        "src/c/framework",
-        "src/c/audio",
-        "src/c/physics",
-        "src/c/render",
-        "src/c/asset",
-        "src/c/ecs",
-        "src/c/math",
-        "src/zig/common/include",
-        "src/c/result",
-        "src/c/input"
-      ],
-      "apiJson": "src/csharp/audio/node_types.ke_api.json",
-      "namespace": "KernelEngine.Audio",
-      "nativeNamespace": "KernelEngine.Audio.Native",
-      "outDir": "src/csharp/audio/KernelEngine.Audio/Scene",
-      "usings": [
-        "KernelEngine.Framework.Nodes",
-        "KernelEngine.Framework.Nodes.Native",
-        "KernelEngine.Ecs.Native",
-        "KernelEngine.Common",
-        "KernelEngine.Audio.Native"
-      ]
-    },
-    {
-      "name": "physics_node_types",
-      "headers": [
-        "src/c/physics/kernel_engine/physics/node_types.h"
-      ],
-      "includeDirs": [
-        "src/c/assembly",
-        "src/c/logger",
-        "src/c/configuration",
-        "src/c/scheduling",
-        "src/c/tasks",
-        "src/c/framework",
-        "src/c/audio",
-        "src/c/physics",
-        "src/c/render",
-        "src/c/asset",
-        "src/c/ecs",
-        "src/c/math",
-        "src/zig/common/include",
-        "src/c/result",
-        "src/c/input"
-      ],
-      "apiJson": "src/csharp/physics/node_types.ke_api.json",
-      "namespace": "KernelEngine.Physics",
-      "nativeNamespace": "KernelEngine.Physics.Native",
-      "outDir": "src/csharp/physics/KernelEngine.Physics/Scene",
-      "usings": [
-        "KernelEngine.Framework.Nodes",
-        "KernelEngine.Framework.Nodes.Native",
-        "KernelEngine.Ecs.Native",
-        "KernelEngine.Common"
-      ]
-    },
-    {
       "name": "input_actions",
       "headers": [
         "src/c/framework/kernel_engine/framework/input_actions.h"
@@ -1214,6 +1047,11 @@
     }
   ],
   "zig": [
+    { "name": "spatial_node_types", "headers": ["src/c/framework/kernel_engine/framework/spatial_node_types.h"], "includeDirs": ["src/c/assembly", "src/c/logger", "src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/framework", "src/c/audio", "src/c/physics", "src/c/render", "src/c/asset", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result", "src/c/input"] },
+    { "name": "render_node_types", "headers": ["src/c/render/kernel_engine/render/node_types.h"], "includeDirs": ["src/c/assembly", "src/c/logger", "src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/framework", "src/c/audio", "src/c/physics", "src/c/render", "src/c/asset", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result", "src/c/input"] },
+    { "name": "ui_node_types", "headers": ["src/c/render/kernel_engine/render/ui/node_types.h"], "includeDirs": ["src/c/assembly", "src/c/logger", "src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/framework", "src/c/audio", "src/c/physics", "src/c/render", "src/c/asset", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result", "src/c/input"] },
+    { "name": "audio_node_types", "headers": ["src/c/audio/kernel_engine/audio/node_types.h"], "includeDirs": ["src/c/assembly", "src/c/logger", "src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/framework", "src/c/audio", "src/c/physics", "src/c/render", "src/c/asset", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result", "src/c/input"] },
+    { "name": "physics_node_types", "headers": ["src/c/physics/kernel_engine/physics/node_types.h"], "includeDirs": ["src/c/assembly", "src/c/logger", "src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/framework", "src/c/audio", "src/c/physics", "src/c/render", "src/c/asset", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result", "src/c/input"] },
     { "name": "asset_assimp_factory", "packageDir": "src/zig/asset/assimp/abi", "headers": ["src/zig/asset/assimp/include/kernel_engine/asset/assimp/asset_assimp_log.h", "src/zig/asset/assimp/include/kernel_engine/asset/assimp/assimp_loader.h", "src/zig/asset/assimp/include/kernel_engine/asset/assimp/asset_assimp_parts.h"], "includeDirs": ["src/c/assembly", "src/c/asset", "src/zig/asset/assimp/include", "src/c/ecs", "src/c/io", "src/c/logger", "src/c/math", "src/c/render", "src/c/result", "src/zig/common/include", "src/c/audio", "src/c/configuration", "src/c/framework", "src/c/input", "src/c/physics", "src/c/resource_cache", "src/c/scheduling", "src/c/tasks", "src/c/window"] },
     { "name": "asset_stb_image_factory", "packageDir": "src/zig/asset/stb_image/abi", "headers": ["src/zig/asset/stb_image/include/kernel_engine/asset/stb_image/asset_stb_image_log.h", "src/zig/asset/stb_image/include/kernel_engine/asset/stb_image/stb_image_loader.h", "src/zig/asset/stb_image/include/kernel_engine/asset/stb_image/asset_stb_image_parts.h"], "includeDirs": ["src/c/assembly", "src/c/asset", "src/zig/asset/stb_image/include", "src/c/ecs", "src/c/io", "src/c/logger", "src/c/math", "src/c/render", "src/c/result", "src/zig/common/include", "src/c/audio", "src/c/configuration", "src/c/framework", "src/c/input", "src/c/physics", "src/c/resource_cache", "src/c/scheduling", "src/c/tasks", "src/c/window"] },
     { "name": "audio_miniaudio_factory", "packageDir": "src/zig/audio/miniaudio/abi", "headers": ["src/zig/audio/miniaudio/include/kernel_engine/audio/miniaudio/audio_miniaudio_log.h", "src/zig/audio/miniaudio/include/kernel_engine/audio/miniaudio/miniaudio_audio.h", "src/zig/audio/miniaudio/include/kernel_engine/audio/miniaudio/audio_miniaudio_parts.h"], "includeDirs": ["src/c/assembly", "src/c/audio", "src/zig/audio/miniaudio/include", "src/c/ecs", "src/c/io", "src/c/logger", "src/c/math", "src/c/result", "src/zig/common/include", "src/c/asset", "src/c/configuration", "src/c/framework", "src/c/input", "src/c/physics", "src/c/render", "src/c/resource_cache", "src/c/scheduling", "src/c/tasks", "src/c/window"] },

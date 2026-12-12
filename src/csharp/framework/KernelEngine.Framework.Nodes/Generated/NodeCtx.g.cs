@@ -219,7 +219,7 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
     /// <param name="components">Components the node starts with in place of its type's initial values.</param>
     /// <returns>Usable as a reference at once; the node exists once the commands are applied.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public Entity Spawn(ComponentId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default)
+    public Entity Spawn(NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default)
     {
         var nameText = name ?? "";
         var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
@@ -277,7 +277,7 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
     /// <summary>Records data as an event of type event. Every handler of a type listing it receives it exactly once, in the first PostUpdate after the run that raised it, whichever behaviour raised it and whatever the order of the handlers inside a run; an event raised by a handler reaches every handler in the next PostUpdate. It is gone once every handler has read it.</summary>
     /// <param name="data">Copied; NULL with size 0 for an event registered without data.</param>
     /// <exception cref="Exception">The native call failed.</exception>
-    public void Raise<TData>(ComponentId @event, in TData data) where TData : unmanaged
+    public void Raise<TData>(EventId @event, in TData data) where TData : unmanaged
     {
         fixed (TData* dataPtr = &data)
         {
@@ -294,7 +294,7 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
     /// <summary>The id of the node type registered under name, as the node types' find_type answers it.</summary>
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public ComponentId FindType(string name)
+    public NodeTypeId FindType(string name)
     {
         var nameText = name ?? "";
         var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
@@ -302,7 +302,7 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
         fixed (byte* namePtr = nameBytes)
         {
-            ComponentId resultOut = default;
+            NodeTypeId resultOut = default;
             NativeResult.ThrowIfFailed(Handle->find_type(Handle, (sbyte*)namePtr, &resultOut), "find_type");
             return resultOut;
         }
@@ -312,7 +312,7 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
     /// <param name="node">The addressee; KE_ENTITY_INVALID addresses every node, as `raise` does.</param>
     /// <param name="data">Copied.</param>
     /// <exception cref="Exception">The native call failed.</exception>
-    public void RaiseTo<TData>(ComponentId @event, Entity node, in TData data) where TData : unmanaged
+    public void RaiseTo<TData>(EventId @event, Entity node, in TData data) where TData : unmanaged
     {
         fixed (TData* dataPtr = &data)
         {

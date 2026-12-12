@@ -2,6 +2,7 @@ using System.Numerics;
 
 using global::KernelEngine.Common;
 using global::KernelEngine.Ecs;
+using global::KernelEngine.Framework.Nodes;
 
 using KernelEngine.Asset.Native;
 using KernelEngine.Ecs.Native;
@@ -52,8 +53,8 @@ public unsafe partial struct ke_node_ctx
     [NativeTypeName("bool (*)(ke_node_ctx *, const ke_action_ref *)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, ActionRef*, bool> pressed;
 
-    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_component_id, const char *, ke_entity, const ke_node_component *, uint32_t, ke_entity *)")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::KernelEngine.Ecs.ComponentId, sbyte*, global::KernelEngine.Ecs.Entity, ke_node_component*, uint, global::KernelEngine.Ecs.Entity*, KernelEngine.Result.Native.Result> spawn;
+    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_node_type_id, const char *, ke_entity, const ke_node_component *, uint32_t, ke_entity *)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::KernelEngine.Framework.Nodes.NodeTypeId, sbyte*, global::KernelEngine.Ecs.Entity, ke_node_component*, uint, global::KernelEngine.Ecs.Entity*, KernelEngine.Result.Native.Result> spawn;
 
     [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_entity)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::KernelEngine.Ecs.Entity, KernelEngine.Result.Native.Result> destroy;
@@ -61,15 +62,15 @@ public unsafe partial struct ke_node_ctx
     [NativeTypeName("ke_result (*)(ke_node_ctx *, const char *)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, sbyte*, KernelEngine.Result.Native.Result> change_scene;
 
-    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_component_id, const void *, size_t)")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::KernelEngine.Ecs.ComponentId, void*, nuint, KernelEngine.Result.Native.Result> raise;
+    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_event_id, const void *, size_t)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::KernelEngine.Framework.Nodes.EventId, void*, nuint, KernelEngine.Result.Native.Result> raise;
 
     [NativeTypeName("void (*)(ke_node_ctx *)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, void> exit;
 
-    [NativeTypeName("ke_result (*)(ke_node_ctx *, const char *, ke_component_id *)")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, sbyte*, global::KernelEngine.Ecs.ComponentId*, KernelEngine.Result.Native.Result> find_type;
+    [NativeTypeName("ke_result (*)(ke_node_ctx *, const char *, ke_node_type_id *)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, sbyte*, global::KernelEngine.Framework.Nodes.NodeTypeId*, KernelEngine.Result.Native.Result> find_type;
 
-    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_component_id, ke_entity, const void *, size_t)")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::KernelEngine.Ecs.ComponentId, global::KernelEngine.Ecs.Entity, void*, nuint, KernelEngine.Result.Native.Result> raise_to;
+    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_event_id, ke_entity, const void *, size_t)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::KernelEngine.Framework.Nodes.EventId, global::KernelEngine.Ecs.Entity, void*, nuint, KernelEngine.Result.Native.Result> raise_to;
 }

@@ -1029,10 +1029,14 @@ ke_node_component size=24 align=8
   component 0
   data 8
   size 16
-ke_node_with size=24 align=8
+ke_node_with size=16 align=8
   component 0
   initial 8
-  initial_size 16
+ke_event_desc size=32 align=8
+  name 0
+  size 8
+  alignment 16
+  addressed 24
 ke_action_ref size=8 align=8
   name 0
 ke_node_handler size=24 align=8
@@ -1044,23 +1048,19 @@ ke_node_cursor size=32 align=8
   fields 8
   event 16
   event_type 24
-ke_node_type_desc size=128 align=8
+ke_node_type_desc size=96 align=8
   name 0
   fields_size 8
   fields_alignment 16
   fields 24
-  field_count 32
-  initial 40
-  initial_size 48
-  with 56
-  with_count 64
-  ready 72
-  update 80
-  fixed_update 88
-  exit 96
-  handlers 104
-  handler_count 112
-  user_data 120
+  initial 32
+  with 40
+  ready 48
+  update 56
+  fixed_update 64
+  exit 72
+  handlers 80
+  user_data 88
 ke_node_ctx size=152 align=8
   handle 0
   commands 8
@@ -1109,16 +1109,6 @@ ke_scene_files size=24 align=8
 ke_scene_files_handle size=16 align=8
   ref 0
   destroy 8
-
-[spatial_node_types]
-
-[render_node_types]
-
-[ui_node_types]
-
-[audio_node_types]
-
-[physics_node_types]
 
 [input_actions]
 ke_input_actions size=144 align=8

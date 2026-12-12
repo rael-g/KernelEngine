@@ -10,8 +10,10 @@ const abi_ui_components = @import("ui_components");
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_event_id = ke_component_id;
 pub const ke_name = ?[*:0]const u8;
 pub const ke_node_ref = ke_entity;
+pub const ke_node_type_id = ke_component_id;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_text = ?[*:0]const u8;
@@ -37,6 +39,6 @@ pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque
 
 pub const ke_label_node_initial: abi_ui_components.c.ke_label = .{ .font_size = 32.0, .color = .{ 1.0, 1.0, 1.0, 1.0 } };
 
-pub const ke_label_node_with: [2]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_render_contract.c.ke_label_desc), .initial = @ptrCast(&ke_label_node_initial), .initial_size = @sizeOf(abi_ui_components.c.ke_label) }, .{ .component = @ptrCast(&abi_spatial.c.ke_node3d_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_node3d) } };
+pub const ke_label_node_with: [3]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_render_contract.c.ke_label_desc), .initial = @ptrCast(&ke_label_node_initial) }, .{ .component = @ptrCast(&abi_spatial.c.ke_node3d_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform_node_initial) }, .{  } };
 
-pub const ke_ui_node_types: [1]abi_framework.c.ke_node_type_desc = .{ .{ .name = "label", .with = @ptrCast(&ke_label_node_with), .with_count = 2 } };
+pub const ke_ui_node_types: [1]abi_framework.c.ke_node_type_desc = .{ .{ .name = "label", .with = @ptrCast(&ke_label_node_with) } };

@@ -2861,68 +2861,6 @@
           }
         ]
       }
-    },
-    {
-      "name": "ke_collision_enter2d_event_desc",
-      "type": "ke_component_desc",
-      "readonly": true,
-      "value": {
-        "kind": "List",
-        "text": "",
-        "items": [
-          {
-            "kind": "String",
-            "text": "\u0022physics2d.collision_enter\u0022"
-          },
-          {
-            "kind": "SizeOf",
-            "text": "ke_collision2d"
-          },
-          {
-            "kind": "AlignOf",
-            "text": "ke_collision2d"
-          },
-          {
-            "kind": "Number",
-            "text": "0"
-          },
-          {
-            "kind": "Number",
-            "text": "0"
-          }
-        ]
-      }
-    },
-    {
-      "name": "ke_collision_exit2d_event_desc",
-      "type": "ke_component_desc",
-      "readonly": true,
-      "value": {
-        "kind": "List",
-        "text": "",
-        "items": [
-          {
-            "kind": "String",
-            "text": "\u0022physics2d.collision_exit\u0022"
-          },
-          {
-            "kind": "SizeOf",
-            "text": "ke_collision2d"
-          },
-          {
-            "kind": "AlignOf",
-            "text": "ke_collision2d"
-          },
-          {
-            "kind": "Number",
-            "text": "0"
-          },
-          {
-            "kind": "Number",
-            "text": "0"
-          }
-        ]
-      }
     }
   ],
   "constants": [

@@ -7,7 +7,7 @@ using System;
 
 namespace KernelEngine.Framework.Nodes;
 
-/// <summary>A function a type runs for the event registered under a name.</summary>
+/// <summary>A function a type runs for the event registered under a name. A table of them ends with an entry whose `event` is NULL.</summary>
 public partial struct NodeHandler
 {
     /// <summary>The name the event was registered under, found when the type is registered.</summary>

@@ -8,11 +8,11 @@
 static const ke_sound ke_sound_node_initial = { .volume = 1.0f, .pitch = 1.0f };
 
 /// The components of the sound node type and how they are born.
-static const ke_node_with ke_sound_node_with[] = { { &ke_sound_desc, &ke_sound_node_initial, sizeof ke_sound_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial, sizeof ke_transform_node_initial } };
+static const ke_node_with ke_sound_node_with[] = { { &ke_sound_desc, &ke_sound_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial }, { NULL, NULL } };
 
 /// The node types audio's components make, for a host to register through `register_type`.
 static const ke_node_type_desc ke_audio_node_types[] = {
-    { .name = "sound", .with = ke_sound_node_with, .with_count = 2 },
+    { .name = "sound", .with = ke_sound_node_with },
 };
 
 /// The number of entries in `ke_audio_node_types`.

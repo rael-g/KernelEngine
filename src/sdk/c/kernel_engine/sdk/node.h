@@ -15,9 +15,9 @@
 
 /**
  * @file
- * What a C behaviour writes most: returning a failed result, counting an array, declaring a node type's
- * initial value, handlers and the engine node it is composed with, reaching the parts of a node by id, and
- * formatting text into a node.
+ * What a C behaviour writes most: returning a failed result, counting an array, declaring an event and the
+ * handler of one, the engine events a game handles, reaching the engine parts of a node by id, and formatting
+ * text into a node.
  */
 
 /** Evaluates @p expr, a ke_result, and returns it from the enclosing function when it is not KE_OK. */
@@ -32,71 +32,24 @@
 /** The number of elements of the array @p array. */
 #define KE_COUNT(array) ((uint32_t)(sizeof(array) / sizeof((array)[0])))
 
-/** Declares, inside a `ke_node_type_desc`, the value @p value of the node's fields struct as what each node is born with. */
-#define KE_NODE_INITIAL(value) .initial = &(value), .initial_size = sizeof(value)
-
-/** Declares, inside a `ke_node_type_desc`, the handlers of the array @p list of `ke_node_handler`. */
-#define KE_NODE_HANDLERS(list) .handlers = (list), .handler_count = KE_COUNT(list)
-
 /**
- * Declares, inside a `ke_node_type_desc`, that the type is composed with the engine node whose `with` array is
- * @p base_with (`ke_rigidbody2d_node_with`): its nodes carry what that node carries, born as it is born.
+ * Declares the event whose data is the struct @p type, registered under the name @p event_name:
+ * `<type>_name`, the name handlers find it by, and `<type>_desc`, the `ke_event_desc` to register, addressed to
+ * one node or broadcast as @p is_addressed says.
  */
-#define KE_NODE_WITH(base_with) .with = (base_with), .with_count = KE_COUNT(base_with)
+#define KE_EVENT(type, event_name, is_addressed)                                              \
+    static const char type##_name[] = event_name;                                             \
+    static const ke_event_desc type##_desc = { event_name, sizeof(type), _Alignof(type), (is_addressed) }
 
-/** The `ke_action_ref` naming the input action @p action_name, for a type's initial value. */
-#define KE_ACTION(action_name) { .name = (action_name) }
-
-/** The `ke_component_desc` of an event named @p event_name that carries no data. */
-#define KE_EVENT(event_name) { .name = (event_name) }
-
-#define KE_EVENT_RAISE_KE_BROADCAST(type)                                                                 \
-    static inline ke_result type##_raise(ke_node_ctx *ctx, ke_component_id id, const type *event)         \
-    {                                                                                                     \
-        return ctx->raise(ctx, id, event, sizeof(type));                                                  \
-    }
-#define KE_EVENT_RAISE_KE_ADDRESSED(type)                                                                 \
-    static inline ke_result type##_raise_to(ke_node_ctx *ctx, ke_component_id id, ke_entity node, const type *event) \
-    {                                                                                                     \
-        return ctx->raise_to(ctx, id, node, event, sizeof(type));                                         \
-    }
-
-/**
- * Defines, from the struct @p type of an event registered as @p event_name: `<type>_name`, the name it is registered
- * and handled under; `<type>_raise(ctx, id, event)` for a KE_BROADCAST event or `<type>_raise_to(ctx, id, node, event)` for a KE_ADDRESSED one, which raises it; and `<type>_of(cursor)`, which reads it in a handler.
- */
-#define KE_EVENT_TYPE(type, event_name, form)                                                             \
-    static const char type##_name[] = event_name;                                                         \
-    KE_EVENT_RAISE_##form(type)                                                                           \
-    static inline const type *type##_of(const ke_node_cursor *cursor)                                     \
-    {                                                                                                     \
-        return (const type *)cursor->event;                                                               \
-    }
-
-/** The `ke_component_desc` of the event whose struct is @p type, named as KE_EVENT_TYPE defined. */
-#define KE_EVENT_DESC(type) KE_COMPONENT_UNTABLED(type, type##_name)
-
-/** The `ke_node_handler` of the function @p function for the event whose struct is @p type. */
+/** The `ke_node_handler` of the function @p function for the event declared with KE_EVENT as @p type. */
 #define KE_HANDLER(type, function) { type##_name, (function), sizeof(type) }
 
-/**
- * Defines, for the event named @p event_name that carries no data, `<ident>_name` and `<ident>_raise(ctx, id)`.
- */
-#define KE_SIGNAL(ident, event_name)                                      \
-    static const char ident##_name[] = event_name;                        \
-    static inline ke_result ident##_raise(ke_node_ctx *ctx, ke_component_id id) \
-    {                                                                     \
-        return ctx->raise(ctx, id, NULL, 0);                              \
-    }
-
-/** The `ke_component_desc` of the event @p ident defined by KE_SIGNAL. */
-#define KE_SIGNAL_DESC(ident) KE_EVENT(ident##_name)
-
-/** The `ke_node_handler` of the function @p function for the event @p ident defined by KE_SIGNAL. */
-#define KE_SIGNAL_HANDLER(ident, function) { ident##_name, (function), 0 }
-
-/** The part of @p node registered as the id @p id, as the struct type @p type; NULL for a node without it. */
-#define KE_PART(ctx, node, id, type) ((type *)(ctx)->part((ctx), (node), (id), sizeof(type)))
+/** What a body reads of a contact of its node: the other body, the normal and the relative velocity. */
+typedef ke_collision2d ke_collision_enter2d;
+/** What a body reads of a contact of its node that ended. */
+typedef ke_collision2d ke_collision_exit2d;
+KE_EVENT(ke_collision_enter2d, KE_PHYSICS_EVENT_COLLISION_ENTER, true);
+KE_EVENT(ke_collision_exit2d, KE_PHYSICS_EVENT_COLLISION_EXIT, true);
 
 /** The ids of the engine parts a behaviour reaches, found once with ke_sdk_find_parts. */
 typedef struct ke_sdk_parts
@@ -164,7 +117,7 @@ static inline ke_result ke_sdk_set_textf(ke_node_ctx *ctx, ke_text *field, const
  */
 static inline ke_result ke_sdk_label_textf(ke_node_ctx *ctx, const ke_sdk_parts *parts, ke_entity label, const char *format, ...)
 {
-    ke_label *part = KE_PART(ctx, label, parts->label, ke_label);
+    ke_label *part = ctx->part(ctx, label, parts->label, sizeof *part);
     if (!part)
         return KE_RESULT_NOT_FOUND;
     va_list args;

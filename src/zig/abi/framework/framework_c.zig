@@ -6,8 +6,10 @@ const abi_result = @import("result");
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_event_id = ke_component_id;
 pub const ke_name = ?[*:0]const u8;
 pub const ke_node_ref = ke_entity;
+pub const ke_node_type_id = ke_component_id;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_text = ?[*:0]const u8;
@@ -43,14 +45,27 @@ pub const ke_node_component = extern struct {
     size: usize = std.mem.zeroes(usize),
 };
 
-/// A component every node of a type carries beside its fields, and how it is born.
+/// A component every node of a type carries beside its fields, and how it is born. A table of
+/// them ends with an entry whose `component` is NULL.
 pub const ke_node_with = extern struct {
     /// How the component is registered: its name, size, alignment and field table.
     component: ?*const abi_ecs.c.ke_component_desc = std.mem.zeroes(?*const abi_ecs.c.ke_component_desc),
-    /// The bytes each node starts with; none starts it zeroed.
+    /// The component's registered size of bytes each node starts with; NULL starts it zeroed.
     initial: ?*const anyopaque = std.mem.zeroes(?*const anyopaque),
-    /// The component's size, or 0 to start it zeroed.
-    initial_size: usize = std.mem.zeroes(usize),
+};
+
+/// What an event type is registered with: its name, the size and alignment of the data it
+/// carries, and whether it is addressed to one node or broadcast.
+pub const ke_event_desc = extern struct {
+    /// The name handlers find the event by.
+    name: ?[*:0]const u8 = std.mem.zeroes(?[*:0]const u8),
+    /// The size of the data the event carries; 0 for an event without data.
+    size: usize = std.mem.zeroes(usize),
+    /// A power of two when `size` is not 0.
+    alignment: usize = std.mem.zeroes(usize),
+    /// Whether the event is raised to one node, which alone reads it, or broadcast: raised to none
+    /// and read by every node whose type handles it.
+    addressed: bool = std.mem.zeroes(bool),
 };
 
 /// An input action named by a field of a node. The type's `initial` gives the default name and a
@@ -60,7 +75,8 @@ pub const ke_action_ref = extern struct {
     name: ke_name = std.mem.zeroes(ke_name),
 };
 
-/// A function a type runs for the event registered under a name.
+/// A function a type runs for the event registered under a name. A table of them ends with an
+/// entry whose `event` is NULL.
 pub const ke_node_handler = extern struct {
     /// The name the event was registered under, found when the type is registered.
     event: ?[*:0]const u8 = std.mem.zeroes(?[*:0]const u8),
@@ -82,7 +98,7 @@ pub const ke_node_cursor = extern struct {
     /// The event an on handler is delivering; NULL in every other behaviour.
     event: ?*const anyopaque = std.mem.zeroes(?*const anyopaque),
     /// The type of `event`; KE_COMPONENT_INVALID in every other behaviour.
-    event_type: ke_component_id = std.mem.zeroes(ke_component_id),
+    event_type: ke_event_id = std.mem.zeroes(ke_event_id),
 };
 
 /// A node type: its name, its own fields, the components its nodes also carry, and its
@@ -95,17 +111,13 @@ pub const ke_node_type_desc = extern struct {
     fields_size: usize = 0,
     /// The alignment of the fields, a power of two when `fields_size` is not 0.
     fields_alignment: usize = 0,
-    /// The fields' table, copied by the ecs.
-    fields: ?[*]const abi_ecs.c.ke_component_field = std.mem.zeroes(?[*]const abi_ecs.c.ke_component_field),
-    field_count: u32 = std.mem.zeroes(u32),
-    /// The bytes copied into the fields of each node spawned; none starts them zeroed.
+    /// The fields' table, ending with a zeroed entry, copied by the ecs.
+    fields: ?*const abi_ecs.c.ke_component_field = std.mem.zeroes(?*const abi_ecs.c.ke_component_field),
+    /// The `fields_size` bytes copied into the fields of each node spawned; none starts them zeroed.
     initial: ?*const anyopaque = std.mem.zeroes(?*const anyopaque),
-    /// `fields_size`, or 0 to start them zeroed.
-    initial_size: usize = std.mem.zeroes(usize),
     /// Components every node of the type carries beside its fields, each with the value it is born
-    /// with; registering the type registers each.
-    with: ?[*]const ke_node_with = std.mem.zeroes(?[*]const ke_node_with),
-    with_count: u32 = std.mem.zeroes(u32),
+    /// with, ending with a zeroed entry; registering the type registers each.
+    with: ?*const ke_node_with = std.mem.zeroes(?*const ke_node_with),
     /// Runs once per node, in the PreUpdate after the node is created, before its first update.
     ready: ke_node_ready_fn = std.mem.zeroes(ke_node_ready_fn),
     /// Runs every tick, in Update.
@@ -115,9 +127,8 @@ pub const ke_node_type_desc = extern struct {
     /// Runs once per node destroyed, in the PreUpdate after its destruction was recorded; the node
     /// and its descendants are removed in the PostUpdate after every one of them has run its exit.
     exit: ke_node_ready_fn = std.mem.zeroes(ke_node_ready_fn),
-    /// The events the type handles and the function that handles each.
-    handlers: ?[*]const ke_node_handler = std.mem.zeroes(?[*]const ke_node_handler),
-    handler_count: u32 = std.mem.zeroes(u32),
+    /// The events the type handles and the function that handles each, ending with a zeroed entry.
+    handlers: ?*const ke_node_handler = std.mem.zeroes(?*const ke_node_handler),
     /// Forwarded to every behaviour.
     user_data: ?*anyopaque = std.mem.zeroes(?*anyopaque),
 };
@@ -166,7 +177,7 @@ pub const ke_node_ctx = extern struct {
     pressed: ?*const fn (?*ke_node_ctx, ?*const ke_action_ref) callconv(.c) bool = null,
     /// Records a node of type named name under parent, its fields and the components its type names
     /// in `with` holding their initial values.
-    spawn: ?*const fn (?*ke_node_ctx, ke_component_id, ?[*:0]const u8, ke_entity, ?[*]const ke_node_component, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
+    spawn: ?*const fn (?*ke_node_ctx, ke_node_type_id, ?[*:0]const u8, ke_entity, ?[*]const ke_node_component, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
     /// Marks node and its descendants as leaving the tree: no behaviour but `exit` visits them
     /// again, and they are removed once each has run its exit.
     destroy: ?*const fn (?*ke_node_ctx, ke_entity) callconv(.c) abi_result.c.ke_result = null,
@@ -177,14 +188,14 @@ pub const ke_node_ctx = extern struct {
     /// exactly once, in the first PostUpdate after the run that raised it, whichever behaviour
     /// raised it and whatever the order of the handlers inside a run; an event raised by a handler
     /// reaches every handler in the next PostUpdate. It is gone once every handler has read it.
-    raise: ?*const fn (?*ke_node_ctx, ke_component_id, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
+    raise: ?*const fn (?*ke_node_ctx, ke_event_id, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
     /// Asks the runtime for the program to end; the host stops once it reads the request.
     exit: ?*const fn (?*ke_node_ctx) callconv(.c) void = null,
     /// The id of the node type registered under name, as the node types' find_type answers it.
-    find_type: ?*const fn (?*ke_node_ctx, ?[*:0]const u8, ?*ke_component_id) callconv(.c) abi_result.c.ke_result = null,
+    find_type: ?*const fn (?*ke_node_ctx, ?[*:0]const u8, ?*ke_node_type_id) callconv(.c) abi_result.c.ke_result = null,
     /// Records data as an event of type event addressed to node: only that node is paired with it by
     /// a handler. Delivered and gone as `raise` says.
-    raise_to: ?*const fn (?*ke_node_ctx, ke_component_id, ke_entity, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
+    raise_to: ?*const fn (?*ke_node_ctx, ke_event_id, ke_entity, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
 };
 
 /// Node types and the events between them: each behaviour of a registered type runs as a system
@@ -195,29 +206,30 @@ pub const ke_node_types = extern struct {
     /// Registers a node type and the systems of its behaviours, and each component of `with` as the
     /// ecs's component_register does: one already registered with the same name and layout keeps its
     /// id.
-    register_type: ?*const fn (?*ke_node_types, ?*const ke_node_type_desc, ?*ke_component_id) callconv(.c) abi_result.c.ke_result = null,
-    /// Registers an event type, addressed or broadcast. An addressed event is raised to one node,
-    /// and only that node reads it; a broadcast event is raised to no node, and every node whose
-    /// type handles it reads it.
-    register_event: ?*const fn (?*ke_node_types, ?*const abi_ecs.c.ke_component_desc, bool, ?*ke_component_id) callconv(.c) abi_result.c.ke_result = null,
+    register_type: ?*const fn (?*ke_node_types, ?*const ke_node_type_desc, ?*ke_node_type_id) callconv(.c) abi_result.c.ke_result = null,
+    /// Registers an event type, addressed or broadcast as its desc says. An addressed event is
+    /// raised to one node, and only that node reads it; a broadcast event is raised to no node, and
+    /// every node whose type handles it reads it. `raise` refuses an addressed event, `raise_to` a
+    /// broadcast one.
+    register_event: ?*const fn (?*ke_node_types, ?*const ke_event_desc, ?*ke_event_id) callconv(.c) abi_result.c.ke_result = null,
     /// Records a node of type named name under parent into commands, its fields and the components
     /// its type names in `with` holding their initial values. The one way a node is created: a
     /// behaviour's ctx->spawn is this call with its own commands.
-    spawn: ?*const fn (?*ke_node_types, ?*abi_ecs.c.ke_ecs_commands, ke_component_id, ?[*:0]const u8, ke_entity, ?[*]const ke_node_component, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
+    spawn: ?*const fn (?*ke_node_types, ?*abi_ecs.c.ke_ecs_commands, ke_node_type_id, ?[*:0]const u8, ke_entity, ?[*]const ke_node_component, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
     /// The id of the type registered under name.
-    find_type: ?*const fn (?*ke_node_types, ?[*:0]const u8, ?*ke_component_id) callconv(.c) abi_result.c.ke_result = null,
+    find_type: ?*const fn (?*ke_node_types, ?[*:0]const u8, ?*ke_node_type_id) callconv(.c) abi_result.c.ke_result = null,
     /// The id of the component registered under name, an engine component named by its
     /// `KE_COMPONENT_NAME_*` constant or one the game registered.
     find_component: ?*const fn (?*ke_node_types, ?[*:0]const u8, ?*ke_component_id) callconv(.c) abi_result.c.ke_result = null,
     /// The bytes a node of type is born with in component.
-    initial: ?*const fn (?*ke_node_types, ke_component_id, ke_component_id) callconv(.c) ?*const anyopaque = null,
+    initial: ?*const fn (?*ke_node_types, ke_node_type_id, ke_component_id) callconv(.c) ?*const anyopaque = null,
     /// Whether a node of type carries component: its fields or one its type names in `with`.
-    carries: ?*const fn (?*ke_node_types, ke_component_id, ke_component_id) callconv(.c) bool = null,
+    carries: ?*const fn (?*ke_node_types, ke_node_type_id, ke_component_id) callconv(.c) bool = null,
     /// Whether the type of node has a handler for event.
-    handles: ?*const fn (?*ke_node_types, ke_entity, ke_component_id) callconv(.c) bool = null,
+    handles: ?*const fn (?*ke_node_types, ke_entity, ke_event_id) callconv(.c) bool = null,
     /// Records data as an event of type event into commands, for a system that is not a behaviour;
     /// delivered as `ke_node_ctx.raise_to` says.
-    raise: ?*const fn (?*ke_node_types, ?*abi_ecs.c.ke_ecs_commands, ke_component_id, ke_entity, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
+    raise: ?*const fn (?*ke_node_types, ?*abi_ecs.c.ke_ecs_commands, ke_event_id, ke_entity, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
     /// Replaces the text a field holds as the node context's `set_text` does, for a system that is
     /// not a behaviour: a scene loader writing the fields of a node it has not attached yet.
     set_text: ?*const fn (?*ke_node_types, ?*ke_text, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,

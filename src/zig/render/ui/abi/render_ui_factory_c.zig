@@ -15,6 +15,7 @@ const abi_schedule = @import("schedule");
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_event_id = ke_component_id;
 pub const ke_gpu_bind_group = u64;
 pub const ke_gpu_bind_group_layout = u64;
 pub const ke_gpu_buffer = u64;
@@ -30,6 +31,7 @@ pub const ke_gpu_texture_usage = u32;
 pub const ke_gpu_texture_view = u64;
 pub const ke_name = ?[*:0]const u8;
 pub const ke_node_ref = ke_entity;
+pub const ke_node_type_id = ke_component_id;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_render_graph_export = u64;

@@ -13,6 +13,12 @@ extern "C"
 {
 #endif
 
+    /// [id] An event type registered with `register_event`: the same integer as a component id.
+    typedef ke_component_id ke_event_id;
+
+    /// [id] A node type registered with `register_type`: the same integer as a component id.
+    typedef ke_component_id ke_node_type_id;
+
     /// [borrowed] A component a spawned node starts with in place of its type's initial value.
     typedef struct ke_node_component
     {
@@ -21,13 +27,27 @@ extern "C"
         size_t          size;      ///< The component's registered size.
     } ke_node_component;
 
-    /// [borrowed] A component every node of a type carries beside its fields, and how it is born.
+    /// [bag] A component every node of a type carries beside its fields, and how it is born. A table of
+    /// them ends with an entry whose `component` is NULL.
     typedef struct ke_node_with
     {
-        const ke_component_desc *component;    ///< [borrowed] How the component is registered: its name, size, alignment and field table.
-        const void              *initial;      ///< [array_of:initial_size] The bytes each node starts with; none starts it zeroed.
-        size_t                   initial_size; ///< The component's size, or 0 to start it zeroed.
+        const ke_component_desc *component; ///< [borrowed] How the component is registered: its name, size, alignment and field table.
+        const void              *initial;   ///< [typed] The component's registered size of bytes each node starts with; NULL starts it zeroed.
     } ke_node_with;
+
+    /// [bag] What an event type is registered with: its name, the size and alignment of the data it
+    /// carries, and whether it is addressed to one node or broadcast.
+    typedef struct ke_event_desc
+    {
+        /// [utf8] The name handlers find the event by.
+        const char *name;
+        /// The size of the data the event carries; 0 for an event without data.
+        size_t size;
+        /// A power of two when `size` is not 0.
+        size_t alignment;
+        /// Whether the event is raised to one node, which alone reads it, or broadcast: raised to none and read by every node whose type handles it.
+        bool addressed;
+    } ke_event_desc;
 
     typedef struct ke_node_ctx ke_node_ctx;
 
@@ -60,7 +80,8 @@ extern "C"
     /// @return KE_OK, or the code of the work it could not finish; the tick fails with it.
     typedef ke_result (*ke_node_on_fn)(ke_node_ctx *ctx, void *user_data);
 
-    /// [borrowed] A function a type runs for the event registered under a name.
+    /// [borrowed] A function a type runs for the event registered under a name. A table of them ends with
+    /// an entry whose `event` is NULL.
     typedef struct ke_node_handler
     {
         /// [utf8] The name the event was registered under, found when the type is registered.
@@ -86,7 +107,7 @@ extern "C"
         const void *event;
 
         /// The type of `event`; KE_COMPONENT_INVALID in every other behaviour.
-        ke_component_id event_type;
+        ke_event_id event_type;
     } ke_node_cursor;
 
     /// What a behaviour is given. Behaviours run one at a time, never two at once, so a body
@@ -158,7 +179,7 @@ extern "C"
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a component the type does not carry or
         ///         one whose size is not its registered size;
         ///         KE_RESULT_NOT_FOUND for a type never registered, or the queue's code.
-        ke_result (*spawn)(ke_node_ctx *self, ke_component_id type, const char *name, ke_entity parent,
+        ke_result (*spawn)(ke_node_ctx *self, ke_node_type_id type, const char *name, ke_entity parent,
                            const ke_node_component *components, uint32_t component_count, ke_entity *out_node);
 
         /// Marks @p node and its descendants as leaving the tree: no behaviour but `exit`
@@ -182,7 +203,7 @@ extern "C"
         /// @param data [bytes_of:size] Copied; NULL with size 0 for an event registered without data.
         /// @return KE_OK; KE_RESULT_NOT_FOUND for an event never registered,
         ///         KE_RESULT_INVALID_ARGUMENT for a size that is not the event's, or the queue's code.
-        ke_result (*raise)(ke_node_ctx *self, ke_component_id event, const void *data, size_t size);
+        ke_result (*raise)(ke_node_ctx *self, ke_event_id event, const void *data, size_t size);
 
         /// Asks the runtime for the program to end; the host stops once it reads the request.
         void (*exit)(ke_node_ctx *self);
@@ -192,14 +213,14 @@ extern "C"
         /// @param out_type [out] Receives the id; KE_COMPONENT_INVALID when none has the name.
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p name; KE_RESULT_NOT_FOUND for a
         ///         name no type was registered under.
-        ke_result (*find_type)(ke_node_ctx *self, const char *name, ke_component_id *out_type);
+        ke_result (*find_type)(ke_node_ctx *self, const char *name, ke_node_type_id *out_type);
 
         /// Records @p data as an event of type @p event addressed to @p node: only that node is
         /// paired with it by a handler. Delivered and gone as `raise` says.
         /// @param node The addressee; KE_ENTITY_INVALID addresses every node, as `raise` does.
         /// @param data [bytes_of:size] Copied.
         /// @return As `raise`.
-        ke_result (*raise_to)(ke_node_ctx *self, ke_component_id event, ke_entity node, const void *data, size_t size);
+        ke_result (*raise_to)(ke_node_ctx *self, ke_event_id event, ke_entity node, const void *data, size_t size);
     };
 
     /// [bag] A node type: its name, its own fields, the components its nodes also carry, and its
@@ -216,21 +237,16 @@ extern "C"
         /// [default:0] The alignment of the fields, a power of two when `fields_size` is not 0.
         size_t fields_alignment;
 
-        /// [array_of:field_count, default:empty] The fields' table, copied by the ecs.
+        /// [default:none] The fields' table, ending with a zeroed entry, copied by the ecs.
         const ke_component_field *fields;
-        uint32_t                  field_count;
 
-        /// [array_of:initial_size, default:empty] The bytes copied into the fields of each node
+        /// [typed, default:none] The `fields_size` bytes copied into the fields of each node
         /// spawned; none starts them zeroed.
         const void *initial;
 
-        /// `fields_size`, or 0 to start them zeroed.
-        size_t initial_size;
-
-        /// [array_of:with_count, default:empty] Components every node of the type carries beside
-        /// its fields, each with the value it is born with; registering the type registers each.
+        /// [default:none] Components every node of the type carries beside its fields, each
+        /// with the value it is born with, ending with a zeroed entry; registering the type registers each.
         const ke_node_with *with;
-        uint32_t            with_count;
 
         /// [closure:user_data, retained:return, default:none] Runs once per node, in the PreUpdate after the
         /// node is created, before its first update.
@@ -247,9 +263,8 @@ extern "C"
         /// in the PostUpdate after every one of them has run its exit.
         ke_node_ready_fn exit;
 
-        /// [array_of:handler_count, default:empty] The events the type handles and the function that handles each.
+        /// [default:none] The events the type handles and the function that handles each, ending with a zeroed entry.
         const ke_node_handler *handlers;
-        uint32_t               handler_count;
 
         /// [context] Forwarded to every behaviour.
         void *user_data;
@@ -267,18 +282,17 @@ extern "C"
         /// @param desc [borrowed] Read during the call; `initial` and the field table are copied.
         /// @param out_type [out] Receives the id of the type's tag.
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless desc, a table or initial bytes
-        ///         without `fields_size`, `initial` without fields, a `with` without its component, an initial whose
-        ///         size is not its component's, a handler without a name or a function, or one whose size is not its event's; KE_RESULT_NOT_FOUND for an event never
+        ///         without `fields_size`, `initial` without fields, a handler without a function, or one whose size is not its event's; KE_RESULT_NOT_FOUND for an event never
         ///         registered; the ecs's or the runtime's code when it refuses.
-        ke_result (*register_type)(struct ke_node_types *self, const ke_node_type_desc *desc, ke_component_id *out_type);
+        ke_result (*register_type)(struct ke_node_types *self, const ke_node_type_desc *desc, ke_node_type_id *out_type);
 
-        /// Registers an event type, addressed or broadcast. An addressed event is raised to one node, and only that
-        /// node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it.
-        /// @param event [borrowed] Its name, size and field table.
-        /// @param addressed Whether the event is addressed; `raise` refuses an addressed event, `raise_to` a broadcast one.
-        /// @param out_event [out] Receives the event's component id.
+        /// Registers an event type, addressed or broadcast as its desc says. An addressed event is raised to one
+        /// node, and only that node reads it; a broadcast event is raised to no node, and every node whose type
+        /// handles it reads it. `raise` refuses an addressed event, `raise_to` a broadcast one.
+        /// @param event [borrowed] Its name, size, alignment and form.
+        /// @param out_event [out] Receives the event's id.
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless event, or the ecs's code.
-        ke_result (*register_event)(struct ke_node_types *self, const ke_component_desc *event, bool addressed, ke_component_id *out_event);
+        ke_result (*register_event)(struct ke_node_types *self, const ke_event_desc *event, ke_event_id *out_event);
 
         /// Records a node of @p type named @p name under @p parent into @p commands, its fields
         /// and the components its type names in `with` holding their initial values. The one
@@ -292,7 +306,7 @@ extern "C"
         ///                 are applied.
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for null commands, a component the type
         ///         does not carry or one whose size is not its registered size; KE_RESULT_NOT_FOUND for a type never registered, or the queue's code.
-        ke_result (*spawn)(struct ke_node_types *self, ke_ecs_commands *commands, ke_component_id type, const char *name,
+        ke_result (*spawn)(struct ke_node_types *self, ke_ecs_commands *commands, ke_node_type_id type, const char *name,
                            ke_entity parent, const ke_node_component *components, uint32_t component_count, ke_entity *out_node);
 
         /// The id of the type registered under @p name.
@@ -300,7 +314,7 @@ extern "C"
         /// @param out_type [out] Receives the id; KE_COMPONENT_INVALID when none has the name.
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p name or @p out_type;
         ///         KE_RESULT_NOT_FOUND for a name no type was registered under.
-        ke_result (*find_type)(struct ke_node_types *self, const char *name, ke_component_id *out_type);
+        ke_result (*find_type)(struct ke_node_types *self, const char *name, ke_node_type_id *out_type);
 
         /// The id of the component registered under @p name, an engine component named by its
         /// `KE_COMPONENT_NAME_*` constant or one the game registered.
@@ -313,16 +327,16 @@ extern "C"
         /// The bytes a node of @p type is born with in @p component.
         /// @return [borrowed] The component's registered size of bytes, valid while the node types
         ///         live; NULL when the type was never registered or does not carry the component.
-        const void *(*initial)(struct ke_node_types *self, ke_component_id type, ke_component_id component);
+        const void *(*initial)(struct ke_node_types *self, ke_node_type_id type, ke_component_id component);
 
         /// Whether a node of @p type carries @p component: its fields or one its type names in
         /// `with`.
         /// @return false for a type never registered.
-        bool (*carries)(struct ke_node_types *self, ke_component_id type, ke_component_id component);
+        bool (*carries)(struct ke_node_types *self, ke_node_type_id type, ke_component_id component);
 
         /// Whether the type of @p node has a handler for @p event.
         /// @return false for a node that is not of a registered type or an event never registered.
-        bool (*handles)(struct ke_node_types *self, ke_entity node, ke_component_id event);
+        bool (*handles)(struct ke_node_types *self, ke_entity node, ke_event_id event);
 
         /// Records @p data as an event of type @p event into @p commands, for a system that is not
         /// a behaviour; delivered as `ke_node_ctx.raise_to` says.
@@ -331,7 +345,7 @@ extern "C"
         /// @param data [bytes_of:size] Copied.
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for null commands or a size that is not the
         ///         event's; KE_RESULT_NOT_FOUND for an event never registered; or the queue's code.
-        ke_result (*raise)(struct ke_node_types *self, ke_ecs_commands *commands, ke_component_id event, ke_entity target, const void *data, size_t size);
+        ke_result (*raise)(struct ke_node_types *self, ke_ecs_commands *commands, ke_event_id event, ke_entity target, const void *data, size_t size);
 
         /// Replaces the text a field holds as the node context's `set_text` does, for a system that is
         /// not a behaviour: a scene loader writing the fields of a node it has not attached yet.

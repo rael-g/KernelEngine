@@ -470,6 +470,7 @@ const Slot = abi_framework.c.ke_scene_slot_component;
 
 const slot_fields = [_]abi_ecs.c.ke_component_field{
     .{ .name = "path", .type = abi_ecs_variant.c.KE_VARIANT_STRING, .offset = @offsetOf(Slot, "path"), .size = @sizeOf(@FieldType(Slot, "path")) },
+    std.mem.zeroes(abi_ecs.c.ke_component_field),
 };
 
 /// Whether every file the scene at `path` reads has been read; false only while a read goes on.
@@ -569,8 +570,7 @@ export fn ke_scene_files_create(
     slot_desc.name = abi_framework.c.KE_COMPONENT_NAME_SCENE_SLOT;
     slot_desc.fields_size = @sizeOf(Slot);
     slot_desc.fields_alignment = @alignOf(Slot);
-    slot_desc.fields = &slot_fields;
-    slot_desc.field_count = slot_fields.len;
+    slot_desc.fields = &slot_fields[0];
     slot_desc.update = slotUpdate;
     slot_desc.user_data = s;
     var tag: Cid = abi_ecs.c.KE_COMPONENT_INVALID;

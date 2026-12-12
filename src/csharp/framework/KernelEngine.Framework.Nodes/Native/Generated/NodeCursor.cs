@@ -2,6 +2,7 @@ using System.Numerics;
 
 using global::KernelEngine.Common;
 using global::KernelEngine.Ecs;
+using global::KernelEngine.Framework.Nodes;
 
 using KernelEngine.Asset.Native;
 using KernelEngine.Ecs.Native;
@@ -25,6 +26,6 @@ public unsafe partial struct NodeCursor
     [NativeTypeName("const void *")]
     public void* Event;
 
-    [NativeTypeName("ke_component_id")]
-    public global::KernelEngine.Ecs.ComponentId EventType;
+    [NativeTypeName("ke_event_id")]
+    public global::KernelEngine.Framework.Nodes.EventId EventType;
 }

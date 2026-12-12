@@ -124,7 +124,7 @@ static ke_result probe_on(ke_node_ctx *ctx, void *user_data)
     (void)user_data;
     while (ctx->next(ctx, &cursor))
     {
-        const breakout_score_changed *changed = breakout_score_changed_of(&cursor);
+        const breakout_score_changed *changed = cursor.event;
         latest = *changed;
         ++announcements;
     }
@@ -195,10 +195,10 @@ static void spawn_probe(ke_assembly *a)
 {
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
     ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
-    static const ke_node_handler handlers[] = { KE_HANDLER(breakout_score_changed, probe_on) };
-    const ke_node_type_desc probe = { .name = "test.probe", KE_NODE_HANDLERS(handlers), .update = probe_update };
+    static const ke_node_handler handlers[] = { KE_HANDLER(breakout_score_changed, probe_on), { 0 } };
+    const ke_node_type_desc probe = { .name = "test.probe", .handlers = handlers, .update = probe_update };
     check("brick component", types->find_component(types, "breakout.brick", &brick_component));
-    ke_component_id type = KE_COMPONENT_INVALID;
+    ke_node_type_id type = KE_COMPONENT_INVALID;
     check("register the probe", types->register_type(types, &probe, &type));
     ke_entity node = KE_ENTITY_INVALID;
     check("spawn the probe", types->spawn(types, pre_update->commands(pre_update), type, "Probe", KE_ENTITY_INVALID, NULL, 0, &node));

@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 
 using global::KernelEngine.Ecs;
+using global::KernelEngine.Framework.Nodes;
 using global::KernelEngine.Logger;
 
 using KernelEngine.Ecs.Native;

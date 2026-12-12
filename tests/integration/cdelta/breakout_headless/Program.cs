@@ -216,9 +216,10 @@ internal static unsafe class Program
     {
         INodeTypes nodes = NodeTypesBridge.FromRaw(InstanceOf(a, "node_types", "ke_node_types"));
         ISchedule preUpdate = ScheduleBridge.FromRaw(InstanceOf(a, "pre_update", "ke_schedule"));
-        Ke.ke_node_handler* handlers = stackalloc Ke.ke_node_handler[1];
+        Ke.ke_node_handler* handlers = stackalloc Ke.ke_node_handler[2];
         handlers[0] = new Ke.ke_node_handler { @event = "breakout.score_changed", on = &ProbeOn, size = (nuint)sizeof(ScoreChanged) };
-        var probe = new Ke.ke_node_type_desc { name = "test.probe", handlers = handlers, handler_count = 1, update = &ProbeUpdate };
+        handlers[1] = default;
+        var probe = new Ke.ke_node_type_desc { name = "test.probe", handlers = handlers, update = &ProbeUpdate };
         uint brickComponent = 0;
         Check("brick component", nodes.FindComponent("breakout.brick"), &brickComponent);
         s_brickComponent = brickComponent;

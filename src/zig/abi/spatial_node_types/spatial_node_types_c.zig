@@ -7,8 +7,10 @@ const abi_spatial = @import("spatial");
 
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
+pub const ke_event_id = ke_component_id;
 pub const ke_name = ?[*:0]const u8;
 pub const ke_node_ref = ke_entity;
+pub const ke_node_type_id = ke_component_id;
 pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_text = ?[*:0]const u8;
@@ -36,8 +38,8 @@ pub const ke_transform_node_initial: abi_spatial.c.ke_node3d = .{ .rotation = .{
 
 pub const ke_transform2d_node_initial: abi_spatial.c.ke_node2d = .{ .scale = .{ .x = 1.0, .y = 1.0 } };
 
-pub const ke_transform2d_node_with: [1]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_spatial.c.ke_node2d_desc), .initial = @ptrCast(&ke_transform2d_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_node2d) } };
+pub const ke_transform2d_node_with: [2]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_spatial.c.ke_node2d_desc), .initial = @ptrCast(&ke_transform2d_node_initial) }, .{  } };
 
-pub const ke_transform_node_with: [1]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_spatial.c.ke_node3d_desc), .initial = @ptrCast(&ke_transform_node_initial), .initial_size = @sizeOf(abi_spatial.c.ke_node3d) } };
+pub const ke_transform_node_with: [2]abi_framework.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_spatial.c.ke_node3d_desc), .initial = @ptrCast(&ke_transform_node_initial) }, .{  } };
 
-pub const ke_spatial_node_types: [3]abi_framework.c.ke_node_type_desc = .{ .{ .name = "node" }, .{ .name = "transform2d", .with = @ptrCast(&ke_transform2d_node_with), .with_count = 1 }, .{ .name = "transform", .with = @ptrCast(&ke_transform_node_with), .with_count = 1 } };
+pub const ke_spatial_node_types: [3]abi_framework.c.ke_node_type_desc = .{ .{ .name = "node" }, .{ .name = "transform2d", .with = @ptrCast(&ke_transform2d_node_with) }, .{ .name = "transform", .with = @ptrCast(&ke_transform_node_with) } };

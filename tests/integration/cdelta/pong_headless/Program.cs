@@ -208,9 +208,10 @@ internal static unsafe class Program
         Ke.ke_node_types* types = NodeTypesBridge.RawTable(nodes);
         ISchedule preUpdate = ScheduleBridge.FromRaw(InstanceOf(a, "pre_update", "ke_schedule"));
         uint scoreChanged = Pong.State()->ScoreChanged;
-        Ke.ke_node_handler* handlers = stackalloc Ke.ke_node_handler[1];
+        Ke.ke_node_handler* handlers = stackalloc Ke.ke_node_handler[2];
         handlers[0] = new Ke.ke_node_handler { @event = "pong.score_changed", on = &ProbeOn, size = (nuint)sizeof(ScoreChanged) };
-        var probe = new Ke.ke_node_type_desc { name = "test.probe", handlers = handlers, handler_count = 1, update = &ProbeUpdate };
+        handlers[1] = default;
+        var probe = new Ke.ke_node_type_desc { name = "test.probe", handlers = handlers, update = &ProbeUpdate };
         uint matchComponent = 0;
         Check("match component", types->find_component(types, "pong.match", &matchComponent));
         s_matchComponent = matchComponent;

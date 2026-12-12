@@ -20,32 +20,32 @@ static const ke_spot_light ke_spot_light_node_initial = { .direction = { 0.0f, -
 static const ke_sprite2d ke_sprite2d_node_initial = { .region = { 0.0f, 0.0f, 1.0f, 1.0f }, .size = { 1.0f, 1.0f }, .pivot = { 0.5f, 0.5f }, .color = { 1.0f, 1.0f, 1.0f, 1.0f }, .alpha_mode = KE_ALPHA_MODE_OPAQUE, .alpha_cutoff = 0.5f };
 
 /// The components of the ambient light node type and how they are born.
-static const ke_node_with ke_ambient_light_node_with[] = { { &ke_ambient_light_desc, &ke_ambient_light_node_initial, sizeof ke_ambient_light_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial, sizeof ke_transform_node_initial } };
+static const ke_node_with ke_ambient_light_node_with[] = { { &ke_ambient_light_desc, &ke_ambient_light_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial }, { NULL, NULL } };
 /// The components of the camera node type and how they are born.
-static const ke_node_with ke_camera_node_with[] = { { &ke_camera_desc, &ke_camera_node_initial, sizeof ke_camera_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial, sizeof ke_transform_node_initial } };
+static const ke_node_with ke_camera_node_with[] = { { &ke_camera_desc, &ke_camera_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial }, { NULL, NULL } };
 /// The components of the directional light node type and how they are born.
-static const ke_node_with ke_directional_light_node_with[] = { { &ke_directional_light_desc, &ke_directional_light_node_initial, sizeof ke_directional_light_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial, sizeof ke_transform_node_initial } };
+static const ke_node_with ke_directional_light_node_with[] = { { &ke_directional_light_desc, &ke_directional_light_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial }, { NULL, NULL } };
 /// The components of the mesh node type and how they are born.
-static const ke_node_with ke_mesh_node_with[] = { { &ke_mesh_desc, &ke_mesh_node_initial, sizeof ke_mesh_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial, sizeof ke_transform_node_initial } };
+static const ke_node_with ke_mesh_node_with[] = { { &ke_mesh_desc, &ke_mesh_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial }, { NULL, NULL } };
 /// The components of the point light node type and how they are born.
-static const ke_node_with ke_point_light_node_with[] = { { &ke_point_light_desc, &ke_point_light_node_initial, sizeof ke_point_light_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial, sizeof ke_transform_node_initial } };
+static const ke_node_with ke_point_light_node_with[] = { { &ke_point_light_desc, &ke_point_light_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial }, { NULL, NULL } };
 /// The components of the skybox node type and how they are born.
-static const ke_node_with ke_skybox_node_with[] = { { &ke_skybox_desc, NULL, 0 }, { &ke_node3d_desc, &ke_transform_node_initial, sizeof ke_transform_node_initial } };
+static const ke_node_with ke_skybox_node_with[] = { { &ke_skybox_desc, NULL }, { &ke_node3d_desc, &ke_transform_node_initial }, { NULL, NULL } };
 /// The components of the spot light node type and how they are born.
-static const ke_node_with ke_spot_light_node_with[] = { { &ke_spot_light_desc, &ke_spot_light_node_initial, sizeof ke_spot_light_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial, sizeof ke_transform_node_initial } };
+static const ke_node_with ke_spot_light_node_with[] = { { &ke_spot_light_desc, &ke_spot_light_node_initial }, { &ke_node3d_desc, &ke_transform_node_initial }, { NULL, NULL } };
 /// The components of the sprite node type and how they are born.
-static const ke_node_with ke_sprite2d_node_with[] = { { &ke_sprite2d_desc, &ke_sprite2d_node_initial, sizeof ke_sprite2d_node_initial }, { &ke_node2d_desc, &ke_transform2d_node_initial, sizeof ke_transform2d_node_initial } };
+static const ke_node_with ke_sprite2d_node_with[] = { { &ke_sprite2d_desc, &ke_sprite2d_node_initial }, { &ke_node2d_desc, &ke_transform2d_node_initial }, { NULL, NULL } };
 
 /// The node types render's components make, for a host to register through `register_type`.
 static const ke_node_type_desc ke_render_node_types[] = {
-    { .name = "ambient_light", .with = ke_ambient_light_node_with, .with_count = 2 },
-    { .name = "camera", .with = ke_camera_node_with, .with_count = 2 },
-    { .name = "directional_light", .with = ke_directional_light_node_with, .with_count = 2 },
-    { .name = "mesh", .with = ke_mesh_node_with, .with_count = 2 },
-    { .name = "point_light", .with = ke_point_light_node_with, .with_count = 2 },
-    { .name = "skybox", .with = ke_skybox_node_with, .with_count = 2 },
-    { .name = "spot_light", .with = ke_spot_light_node_with, .with_count = 2 },
-    { .name = "sprite2d", .with = ke_sprite2d_node_with, .with_count = 2 },
+    { .name = "ambient_light", .with = ke_ambient_light_node_with },
+    { .name = "camera", .with = ke_camera_node_with },
+    { .name = "directional_light", .with = ke_directional_light_node_with },
+    { .name = "mesh", .with = ke_mesh_node_with },
+    { .name = "point_light", .with = ke_point_light_node_with },
+    { .name = "skybox", .with = ke_skybox_node_with },
+    { .name = "spot_light", .with = ke_spot_light_node_with },
+    { .name = "sprite2d", .with = ke_sprite2d_node_with },
 };
 
 /// The number of entries in `ke_render_node_types`.

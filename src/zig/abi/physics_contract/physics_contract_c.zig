@@ -122,7 +122,3 @@ pub const ke_rigidbody2d_desc: abi_ecs.c.ke_component_desc = .{ .name = "rigidbo
 pub const ke_kinematic_body2d_desc: abi_ecs.c.ke_component_desc = .{ .name = "kinematic_body2d", .size = @sizeOf(ke_kinematic_body2d), .alignment = @alignOf(ke_kinematic_body2d), .fields = @ptrCast(&ke_kinematic_body2d_fields), .field_count = ke_kinematic_body2d_fields.len };
 
 pub const ke_body2d_runtime_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "body2d_runtime", .size = @sizeOf(ke_body2d_runtime_component), .alignment = @alignOf(ke_body2d_runtime_component), .field_count = 0 };
-
-pub const ke_collision_enter2d_event_desc: abi_ecs.c.ke_component_desc = .{ .name = "physics2d.collision_enter", .size = @sizeOf(ke_collision2d), .alignment = @alignOf(ke_collision2d), .field_count = 0 };
-
-pub const ke_collision_exit2d_event_desc: abi_ecs.c.ke_component_desc = .{ .name = "physics2d.collision_exit", .size = @sizeOf(ke_collision2d), .alignment = @alignOf(ke_collision2d), .field_count = 0 };
