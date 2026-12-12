@@ -22,6 +22,7 @@ public static class RenderComponents
         new() { Name = "orthographic_size", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Camera at) => ref at.OrthographicSize), Size = (uint)SizeOf(static (ref Camera at) => ref at.OrthographicSize), DefaultValue = VariantValue3() },
         new() { Name = "orthographic", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref Camera at) => ref at.Orthographic), Size = (uint)SizeOf(static (ref Camera at) => ref at.Orthographic), DefaultValue = VariantValue4() },
         new() { Name = "cull_mask", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref Camera at) => ref at.CullMask), Size = (uint)SizeOf(static (ref Camera at) => ref at.CullMask), DefaultValue = VariantValue5() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The entries of <c>ke_directional_light_fields</c>.</summary>
@@ -30,6 +31,7 @@ public static class RenderComponents
         new() { Name = "color", Type = VariantType.Vec3, Offset = (uint)OffsetOf(static (ref DirectionalLight at) => ref at.Color), Size = (uint)SizeOf(static (ref DirectionalLight at) => ref at.Color), DefaultValue = VariantValue7() },
         new() { Name = "intensity", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref DirectionalLight at) => ref at.Intensity), Size = (uint)SizeOf(static (ref DirectionalLight at) => ref at.Intensity), DefaultValue = VariantValue8() },
         new() { Name = "ambient", Type = VariantType.Vec3, Offset = (uint)OffsetOf(static (ref DirectionalLight at) => ref at.Ambient), Size = (uint)SizeOf(static (ref DirectionalLight at) => ref at.Ambient), DefaultValue = VariantValue9() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The entries of <c>ke_point_light_fields</c>.</summary>
@@ -37,6 +39,7 @@ public static class RenderComponents
         new() { Name = "color", Type = VariantType.Vec3, Offset = (uint)OffsetOf(static (ref PointLight at) => ref at.Color), Size = (uint)SizeOf(static (ref PointLight at) => ref at.Color), DefaultValue = VariantValue10() },
         new() { Name = "intensity", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref PointLight at) => ref at.Intensity), Size = (uint)SizeOf(static (ref PointLight at) => ref at.Intensity), DefaultValue = VariantValue11() },
         new() { Name = "radius", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref PointLight at) => ref at.Radius), Size = (uint)SizeOf(static (ref PointLight at) => ref at.Radius), DefaultValue = VariantValue12() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The entries of <c>ke_spot_light_fields</c>.</summary>
@@ -47,11 +50,13 @@ public static class RenderComponents
         new() { Name = "range", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref SpotLight at) => ref at.Range), Size = (uint)SizeOf(static (ref SpotLight at) => ref at.Range), DefaultValue = VariantValue16() },
         new() { Name = "inner_angle", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref SpotLight at) => ref at.InnerAngle), Size = (uint)SizeOf(static (ref SpotLight at) => ref at.InnerAngle), DefaultValue = VariantValue17() },
         new() { Name = "outer_angle", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref SpotLight at) => ref at.OuterAngle), Size = (uint)SizeOf(static (ref SpotLight at) => ref at.OuterAngle), DefaultValue = VariantValue18() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The entries of <c>ke_ambient_light_fields</c>.</summary>
     public static ComponentField[] AmbientLightFields => [
         new() { Name = "color", Type = VariantType.Vec3, Offset = (uint)OffsetOf(static (ref AmbientLight at) => ref at.Color), Size = (uint)SizeOf(static (ref AmbientLight at) => ref at.Color), DefaultValue = VariantValue19() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The entries of <c>ke_mesh_fields</c>.</summary>
@@ -64,6 +69,7 @@ public static class RenderComponents
         new() { Name = "ior", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Mesh at) => ref at.Ior), Size = (uint)SizeOf(static (ref Mesh at) => ref at.Ior), DefaultValue = VariantValue25() },
         new() { Name = "distortion_strength", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Mesh at) => ref at.DistortionStrength), Size = (uint)SizeOf(static (ref Mesh at) => ref at.DistortionStrength), DefaultValue = VariantValue26() },
         new() { Name = "layers", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref Mesh at) => ref at.Layers), Size = (uint)SizeOf(static (ref Mesh at) => ref at.Layers), DefaultValue = VariantValue27() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The entries of <c>ke_sprite2d_fields</c>.</summary>
@@ -78,6 +84,7 @@ public static class RenderComponents
         new() { Name = "alpha_mode", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref Sprite2D at) => ref at.AlphaMode), Size = (uint)SizeOf(static (ref Sprite2D at) => ref at.AlphaMode), DefaultValue = VariantValue35() },
         new() { Name = "alpha_cutoff", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Sprite2D at) => ref at.AlphaCutoff), Size = (uint)SizeOf(static (ref Sprite2D at) => ref at.AlphaCutoff), DefaultValue = VariantValue36() },
         new() { Name = "attached", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref Sprite2D at) => ref at.Attached), Size = (uint)SizeOf(static (ref Sprite2D at) => ref at.Attached), DefaultValue = VariantValue37() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The value of <c>ke_camera_desc</c>.</summary>

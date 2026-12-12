@@ -36,12 +36,12 @@ extern "C"
 #define KE_COMPONENT_NAME_EVENT_TARGET "event_target"
 
 /// How `ke_hierarchy_component` is registered: its name, size, alignment, and no field table.
-static const ke_component_desc ke_hierarchy_component_desc = { KE_COMPONENT_NAME_HIERARCHY, sizeof(ke_hierarchy_component), alignof(ke_hierarchy_component), NULL, 0 };
+static const ke_component_desc ke_hierarchy_component_desc = { KE_COMPONENT_NAME_HIERARCHY, sizeof(ke_hierarchy_component), alignof(ke_hierarchy_component), NULL };
 /// How `ke_name_component` is registered: its name, size, alignment, and no field table.
-static const ke_component_desc ke_name_component_desc = { KE_COMPONENT_NAME_NAME, sizeof(ke_name_component), alignof(ke_name_component), NULL, 0 };
+static const ke_component_desc ke_name_component_desc = { KE_COMPONENT_NAME_NAME, sizeof(ke_name_component), alignof(ke_name_component), NULL };
 
 /// How `ke_event_target_component` is registered: its name, size, alignment, and no field table.
-static const ke_component_desc ke_event_target_component_desc = { KE_COMPONENT_NAME_EVENT_TARGET, sizeof(ke_event_target_component), alignof(ke_event_target_component), NULL, 0 };
+static const ke_component_desc ke_event_target_component_desc = { KE_COMPONENT_NAME_EVENT_TARGET, sizeof(ke_event_target_component), alignof(ke_event_target_component), NULL };
 
 #ifdef __cplusplus
 }

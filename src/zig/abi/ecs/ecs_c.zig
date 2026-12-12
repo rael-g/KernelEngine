@@ -56,11 +56,9 @@ pub const ke_component_desc = extern struct {
     size: usize = std.mem.zeroes(usize),
     /// A power of two for a sized component; ignored for a tag of size 0.
     alignment: usize = std.mem.zeroes(usize),
-    /// The type's field layout, normally its field table; copied with every name it reaches, so it
-    /// only has to live for the call. NULL registers the size alone.
-    fields: ?[*]const ke_component_field = std.mem.zeroes(?[*]const ke_component_field),
-    /// Entries in `fields`; 0 when `fields` is NULL.
-    field_count: u32 = std.mem.zeroes(u32),
+    /// The type's field layout, normally its field table, ending with a zeroed entry; copied with
+    /// every name it reaches, so it only has to live for the call. NULL registers the size alone.
+    fields: ?*const ke_component_field = std.mem.zeroes(?*const ke_component_field),
 };
 
 pub const ke_component_meta = extern struct {

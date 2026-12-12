@@ -33,8 +33,8 @@ pub const ke_event_target_component = extern struct {
     node: ke_entity = std.mem.zeroes(ke_entity),
 };
 
-pub const ke_hierarchy_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "hierarchy", .size = @sizeOf(ke_hierarchy_component), .alignment = @alignOf(ke_hierarchy_component), .field_count = 0 };
+pub const ke_hierarchy_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "hierarchy", .size = @sizeOf(ke_hierarchy_component), .alignment = @alignOf(ke_hierarchy_component) };
 
-pub const ke_name_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "name", .size = @sizeOf(ke_name_component), .alignment = @alignOf(ke_name_component), .field_count = 0 };
+pub const ke_name_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "name", .size = @sizeOf(ke_name_component), .alignment = @alignOf(ke_name_component) };
 
-pub const ke_event_target_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "event_target", .size = @sizeOf(ke_event_target_component), .alignment = @alignOf(ke_event_target_component), .field_count = 0 };
+pub const ke_event_target_component_desc: abi_ecs.c.ke_component_desc = .{ .name = "event_target", .size = @sizeOf(ke_event_target_component), .alignment = @alignOf(ke_event_target_component) };

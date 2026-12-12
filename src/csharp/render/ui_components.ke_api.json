@@ -849,16 +849,9 @@
           "type": "const ke_component_field *",
           "tags": [
             "borrowed",
-            "optional",
-            "array_of:field_count"
+            "optional"
           ],
-          "doc": "The type\u0027s field layout, normally its field table; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone."
-        },
-        {
-          "name": "field_count",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": "Entries in \u0060fields\u0060; 0 when \u0060fields\u0060 is NULL."
+          "doc": "The type\u0027s field layout, normally its field table, ending with a zeroed entry; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone."
         }
       ],
       "external": true
@@ -922,7 +915,7 @@
   "data": [
     {
       "name": "ke_ui_quad_fields",
-      "type": "ke_component_field[10]",
+      "type": "ke_component_field[11]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -1445,13 +1438,47 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
       "name": "ke_label_fields",
-      "type": "ke_component_field[6]",
+      "type": "ke_component_field[7]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -1774,6 +1801,40 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
@@ -1801,10 +1862,6 @@
           {
             "kind": "Name",
             "text": "ke_ui_quad_fields"
-          },
-          {
-            "kind": "CountOf",
-            "text": "ke_ui_quad_fields"
           }
         ]
       }
@@ -1831,10 +1888,6 @@
           },
           {
             "kind": "Name",
-            "text": "ke_label_fields"
-          },
-          {
-            "kind": "CountOf",
             "text": "ke_label_fields"
           }
         ]

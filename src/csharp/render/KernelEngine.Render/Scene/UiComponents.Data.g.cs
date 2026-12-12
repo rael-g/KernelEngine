@@ -26,6 +26,7 @@ public static class UiComponents
         new() { Name = "u1", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.U1), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.U1), DefaultValue = VariantValue7() },
         new() { Name = "v1", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.V1), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.V1), DefaultValue = VariantValue8() },
         new() { Name = "color", Type = VariantType.Vec4, Offset = (uint)OffsetOf(static (ref UiQuad at) => ref at.Color), Size = (uint)SizeOf(static (ref UiQuad at) => ref at.Color), DefaultValue = VariantValue9() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The entries of <c>ke_label_fields</c>.</summary>
@@ -36,6 +37,7 @@ public static class UiComponents
         new() { Name = "offset", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref Label at) => ref at.Offset), Size = (uint)SizeOf(static (ref Label at) => ref at.Offset), DefaultValue = VariantValue13() },
         new() { Name = "color", Type = VariantType.Vec4, Offset = (uint)OffsetOf(static (ref Label at) => ref at.Color), Size = (uint)SizeOf(static (ref Label at) => ref at.Color), DefaultValue = VariantValue14() },
         new() { Name = "text", Type = VariantType.Text, Offset = (uint)OffsetOf(static (ref Label at) => ref at.Text), Size = (uint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<char *>(), DefaultValue = VariantValue15() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The value of <c>ke_ui_quad_desc</c>.</summary>

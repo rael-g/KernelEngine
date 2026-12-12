@@ -140,10 +140,10 @@ public unsafe partial class EcsRegistry : IDisposable, INativeEcs, IEcsRegistry
     /// <param name="name">Unique component name.</param>
     /// <param name="size">Bytes per entity; 0 registers a tag (no storage).</param>
     /// <param name="alignment">A power of two for a sized component; ignored for a tag of size 0.</param>
-    /// <param name="fields">The type's field layout, normally its field table; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone.</param>
+    /// <param name="fields">The type's field layout, normally its field table, ending with a zeroed entry; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone.</param>
     /// <returns>Receives the component's id; KE_COMPONENT_INVALID on failure.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public ComponentId ComponentRegister(string name, nuint size, nuint alignment, ReadOnlySpan<ComponentField> fields)
+    public ComponentId ComponentRegister(string name, nuint size, nuint alignment, nint fields)
     {
         var nameText = name ?? "";
         var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
@@ -151,47 +151,14 @@ public unsafe partial class EcsRegistry : IDisposable, INativeEcs, IEcsRegistry
         nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
         fixed (byte* namePtr = nameBytes)
         {
-            var fieldsPins = new System.Buffers.MemoryHandle[fields.Length];
-            var fieldsTexts = new List<nint>();
-            var fieldsNative = new ke_component_field[fields.Length];
-            try
-            {
-                for (var fieldsAt = 0; fieldsAt < fields.Length; fieldsAt++)
-                {
-                    fieldsTexts.Add(Marshal.StringToCoTaskMemUTF8(fields[fieldsAt].Name));
-                    fieldsNative[fieldsAt].name = (sbyte*)fieldsTexts[^1];
-                    fieldsNative[fieldsAt].type = fields[fieldsAt].Type;
-                    fieldsNative[fieldsAt].offset = fields[fieldsAt].Offset;
-                    fieldsNative[fieldsAt].size = fields[fieldsAt].Size;
-                    fieldsNative[fieldsAt].default_value = fields[fieldsAt].DefaultValue;
-                    var fieldsEnumNamesAt = fields[fieldsAt].EnumNames.Length == 0 ? 0 : Marshal.AllocCoTaskMem(fields[fieldsAt].EnumNames.Length * nint.Size);
-                    if (fieldsEnumNamesAt != 0) fieldsTexts.Add(fieldsEnumNamesAt);
-                    for (var fieldsEach = 0; fieldsEach < fields[fieldsAt].EnumNames.Length; fieldsEach++)
-                    {
-                        fieldsTexts.Add(Marshal.StringToCoTaskMemUTF8(fields[fieldsAt].EnumNames.Span[fieldsEach]));
-                        Marshal.WriteIntPtr(fieldsEnumNamesAt, fieldsEach * nint.Size, fieldsTexts[^1]);
-                    }
-                    fieldsNative[fieldsAt].enum_names = (sbyte**)fieldsEnumNamesAt;
-                    fieldsNative[fieldsAt].enum_count = (uint)fields[fieldsAt].EnumNames.Length;
-                }
-                fixed (ke_component_field* fieldsPtr = fieldsNative)
-                {
-                    ke_component_desc @params = default;
-                    @params.name = (sbyte*)namePtr;
-                    @params.size = size;
-                    @params.alignment = alignment;
-                    @params.fields = fieldsPtr;
-                    @params.field_count = (uint)fields.Length;
-                    ComponentId resultOut = default;
-                    NativeResult.ThrowIfFailed(Handle->component_register(Handle, &@params, &resultOut), "component_register");
-                    return resultOut;
-                }
-            }
-            finally
-            {
-                for (var fieldsAt = 0; fieldsAt < fieldsPins.Length; fieldsAt++) fieldsPins[fieldsAt].Dispose();
-                foreach (var fieldsText in fieldsTexts) Marshal.FreeCoTaskMem(fieldsText);
-            }
+            ke_component_desc @params = default;
+            @params.name = (sbyte*)namePtr;
+            @params.size = size;
+            @params.alignment = alignment;
+            @params.fields = (ke_component_field*)fields;
+            ComponentId resultOut = default;
+            NativeResult.ThrowIfFailed(Handle->component_register(Handle, &@params, &resultOut), "component_register");
+            return resultOut;
         }
     }
 

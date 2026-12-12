@@ -923,8 +923,8 @@ fn registerType(s: *State, desc: *const abi_framework.c.ke_node_type_desc) R.Err
             return err;
         };
         t.sizes[own + i] = carried.*.size;
-        t.text_offsets[own + i] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_TEXT, carried.*.fields, carried.*.field_count);
-        t.name_offsets[own + i] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_NAME, carried.*.fields, carried.*.field_count);
+        t.text_offsets[own + i] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_TEXT, @ptrCast(carried.*.fields), tableLength(abi_ecs.c.ke_component_field, carried.*.fields, "name"));
+        t.name_offsets[own + i] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_NAME, @ptrCast(carried.*.fields), tableLength(abi_ecs.c.ke_component_field, carried.*.fields, "name"));
         t.prototypes[own + i] = try prototypeOf(t, carried.*.size, entry.initial, t.text_offsets[own + i], t.name_offsets[own + i]);
     }
     const tag_name = std.fmt.allocPrintSentinel(heap.gpa, "node.{s}", .{name}, 0) catch return error.OutOfMemory;
@@ -932,7 +932,7 @@ fn registerType(s: *State, desc: *const abi_framework.c.ke_node_type_desc) R.Err
     const tag: abi_ecs.c.ke_component_desc = .{ .name = tag_name.ptr, .size = 0, .alignment = 0 };
     try R.check(s.ecs.component_register.?(s.ecs, &tag, &t.tag));
     if (desc.fields_size != 0) {
-        const fields: abi_ecs.c.ke_component_desc = .{ .name = name, .size = desc.fields_size, .alignment = desc.fields_alignment, .fields = field_table, .field_count = field_count };
+        const fields: abi_ecs.c.ke_component_desc = .{ .name = name, .size = desc.fields_size, .alignment = desc.fields_alignment, .fields = desc.fields };
         try R.check(s.ecs.component_register.?(s.ecs, &fields, &t.columns[0]));
         t.sizes[0] = desc.fields_size;
         t.text_offsets[0] = try offsetsOf(abi_ecs_variant.c.KE_VARIANT_TEXT, field_table, field_count);
@@ -2181,22 +2181,23 @@ test "a component given to the spawn replaces its type's initial value, and one 
 const paddle_table = [_]abi_ecs.c.ke_component_field{
     .{ .name = "speed", .type = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(Paddle, "speed"), .size = 4 },
     .{ .name = "visits", .type = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(Paddle, "visits"), .size = 4 },
+    .{},
 };
 const slot_cid: Cid = 60;
 const Slot = extern struct { path: [16]u8 };
-const slot_table = [_]abi_ecs.c.ke_component_field{.{ .name = "path", .type = abi_ecs_variant.c.KE_VARIANT_STRING, .offset = 0, .size = 16 }};
+const slot_table = [_]abi_ecs.c.ke_component_field{ .{ .name = "path", .type = abi_ecs_variant.c.KE_VARIANT_STRING, .offset = 0, .size = 16 }, .{} };
 var slot_at_40: Slot = .{ .path = .{0} ** 16 };
 
 fn lookupWithTables(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_lookup)) bool {
     const name = std.mem.span(args[1].?);
     if (std.mem.eql(u8, name, scene_slot_name)) {
-        args[2].?.* = .{ .cid = slot_cid, .size = @sizeOf(Slot), .fields = &slot_table, .field_count = slot_table.len };
+        args[2].?.* = .{ .cid = slot_cid, .size = @sizeOf(Slot), .fields = &slot_table, .field_count = slot_table.len - 1 };
         return true;
     }
     if (!lookupComponent(args)) return false;
     if (std.mem.eql(u8, name, "paddle")) {
         args[2].?.fields = &paddle_table;
-        args[2].?.field_count = paddle_table.len;
+        args[2].?.field_count = paddle_table.len - 1;
     }
     return true;
 }

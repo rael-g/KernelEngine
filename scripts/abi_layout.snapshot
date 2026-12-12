@@ -516,12 +516,11 @@ ke_component_field size=64 align=8
   default_value 24
   enum_names 48
   enum_count 56
-ke_component_desc size=40 align=8
+ke_component_desc size=32 align=8
   name 0
   size 8
   alignment 16
   fields 24
-  field_count 32
 ke_component_meta size=40 align=8
   cid 0
   size 8

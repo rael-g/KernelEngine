@@ -20,6 +20,7 @@ public static class Spatial
         new() { Name = "position", Type = VariantType.Vec3, Offset = (uint)OffsetOf(static (ref Node3D at) => ref at.Position), Size = (uint)SizeOf(static (ref Node3D at) => ref at.Position), DefaultValue = VariantValue0() },
         new() { Name = "rotation", Type = VariantType.Quat, Offset = (uint)OffsetOf(static (ref Node3D at) => ref at.Rotation), Size = (uint)SizeOf(static (ref Node3D at) => ref at.Rotation), DefaultValue = VariantValue1() },
         new() { Name = "scale", Type = VariantType.Vec3, Offset = (uint)OffsetOf(static (ref Node3D at) => ref at.Scale), Size = (uint)SizeOf(static (ref Node3D at) => ref at.Scale), DefaultValue = VariantValue2() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The entries of <c>ke_node2d_fields</c>.</summary>
@@ -28,6 +29,7 @@ public static class Spatial
         new() { Name = "rotation", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Node2D at) => ref at.Rotation), Size = (uint)SizeOf(static (ref Node2D at) => ref at.Rotation), DefaultValue = VariantValue4() },
         new() { Name = "scale", Type = VariantType.Vec2, Offset = (uint)OffsetOf(static (ref Node2D at) => ref at.Scale), Size = (uint)SizeOf(static (ref Node2D at) => ref at.Scale), DefaultValue = VariantValue5() },
         new() { Name = "depth", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Node2D at) => ref at.Depth), Size = (uint)SizeOf(static (ref Node2D at) => ref at.Depth), DefaultValue = VariantValue6() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The value of <c>ke_node3d_desc</c>.</summary>

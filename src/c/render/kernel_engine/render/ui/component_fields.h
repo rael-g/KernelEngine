@@ -21,6 +21,7 @@ static const ke_component_field ke_ui_quad_fields[] = {
     { "u1", KE_VARIANT_FLOAT, offsetof(ke_ui_quad, u1), sizeof(((ke_ui_quad *)0)->u1), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
     { "v1", KE_VARIANT_FLOAT, offsetof(ke_ui_quad, v1), sizeof(((ke_ui_quad *)0)->v1), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
     { "color", KE_VARIANT_VEC4, offsetof(ke_ui_quad, color), sizeof(((ke_ui_quad *)0)->color), { KE_VARIANT_VEC4, { .v4 = { 1.0f, 1.0f, 1.0f, 1.0f } } }, NULL, 0 },
+    { 0 },
 };
 
 /// The fields of `ke_label` a scene or the game writes by name: each name, kind, place, size, default
@@ -32,12 +33,13 @@ static const ke_component_field ke_label_fields[] = {
     { "offset", KE_VARIANT_VEC2, offsetof(ke_label, offset), sizeof(((ke_label *)0)->offset), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
     { "color", KE_VARIANT_VEC4, offsetof(ke_label, color), sizeof(((ke_label *)0)->color), { KE_VARIANT_VEC4, { .v4 = { 1.0f, 1.0f, 1.0f, 1.0f } } }, NULL, 0 },
     { "text", KE_VARIANT_TEXT, offsetof(ke_label, text), sizeof(ke_text), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
+    { 0 },
 };
 
 /// How `ke_ui_quad` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_ui_quad_desc = { KE_COMPONENT_NAME_UI_QUAD, sizeof(ke_ui_quad), alignof(ke_ui_quad), ke_ui_quad_fields, (uint32_t)(sizeof ke_ui_quad_fields / sizeof ke_ui_quad_fields[0]) };
+static const ke_component_desc ke_ui_quad_desc = { KE_COMPONENT_NAME_UI_QUAD, sizeof(ke_ui_quad), alignof(ke_ui_quad), ke_ui_quad_fields };
 
 /// How `ke_label` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_label_desc = { KE_COMPONENT_NAME_LABEL, sizeof(ke_label), alignof(ke_label), ke_label_fields, (uint32_t)(sizeof ke_label_fields / sizeof ke_label_fields[0]) };
+static const ke_component_desc ke_label_desc = { KE_COMPONENT_NAME_LABEL, sizeof(ke_label), alignof(ke_label), ke_label_fields };
 
 #endif

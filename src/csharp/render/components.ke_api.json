@@ -1140,16 +1140,9 @@
           "type": "const ke_component_field *",
           "tags": [
             "borrowed",
-            "optional",
-            "array_of:field_count"
+            "optional"
           ],
-          "doc": "The type\u0027s field layout, normally its field table; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone."
-        },
-        {
-          "name": "field_count",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": "Entries in \u0060fields\u0060; 0 when \u0060fields\u0060 is NULL."
+          "doc": "The type\u0027s field layout, normally its field table, ending with a zeroed entry; copied with every name it reaches, so it only has to live for the call. NULL registers the size alone."
         }
       ],
       "external": true
@@ -1213,7 +1206,7 @@
   "data": [
     {
       "name": "ke_camera_fields",
-      "type": "ke_component_field[6]",
+      "type": "ke_component_field[7]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -1518,13 +1511,47 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
       "name": "ke_directional_light_fields",
-      "type": "ke_component_field[4]",
+      "type": "ke_component_field[5]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -1771,13 +1798,47 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
       "name": "ke_point_light_fields",
-      "type": "ke_component_field[3]",
+      "type": "ke_component_field[4]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -1946,13 +2007,47 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
       "name": "ke_spot_light_fields",
-      "type": "ke_component_field[6]",
+      "type": "ke_component_field[7]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -2285,13 +2380,47 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
       "name": "ke_ambient_light_fields",
-      "type": "ke_component_field[1]",
+      "type": "ke_component_field[2]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -2360,13 +2489,47 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
       "name": "ke_mesh_fields",
-      "type": "ke_component_field[8]",
+      "type": "ke_component_field[9]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -2803,13 +2966,47 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
     },
     {
       "name": "ke_sprite2d_fields",
-      "type": "ke_component_field[10]",
+      "type": "ke_component_field[11]",
       "readonly": true,
       "value": {
         "kind": "List",
@@ -3384,6 +3581,40 @@
                 "text": "0"
               }
             ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
           }
         ]
       }
@@ -3410,10 +3641,6 @@
           },
           {
             "kind": "Name",
-            "text": "ke_camera_fields"
-          },
-          {
-            "kind": "CountOf",
             "text": "ke_camera_fields"
           }
         ]
@@ -3442,10 +3669,6 @@
           {
             "kind": "Name",
             "text": "ke_directional_light_fields"
-          },
-          {
-            "kind": "CountOf",
-            "text": "ke_directional_light_fields"
           }
         ]
       }
@@ -3472,10 +3695,6 @@
           },
           {
             "kind": "Name",
-            "text": "ke_point_light_fields"
-          },
-          {
-            "kind": "CountOf",
             "text": "ke_point_light_fields"
           }
         ]
@@ -3504,10 +3723,6 @@
           {
             "kind": "Name",
             "text": "ke_spot_light_fields"
-          },
-          {
-            "kind": "CountOf",
-            "text": "ke_spot_light_fields"
           }
         ]
       }
@@ -3534,10 +3749,6 @@
           },
           {
             "kind": "Name",
-            "text": "ke_ambient_light_fields"
-          },
-          {
-            "kind": "CountOf",
             "text": "ke_ambient_light_fields"
           }
         ]
@@ -3566,10 +3777,6 @@
           {
             "kind": "Name",
             "text": "ke_mesh_fields"
-          },
-          {
-            "kind": "CountOf",
-            "text": "ke_mesh_fields"
           }
         ]
       }
@@ -3597,10 +3804,6 @@
           {
             "kind": "Name",
             "text": "ke_sprite2d_fields"
-          },
-          {
-            "kind": "CountOf",
-            "text": "ke_sprite2d_fields"
           }
         ]
       }
@@ -3624,10 +3827,6 @@
           {
             "kind": "AlignOf",
             "text": "ke_skybox"
-          },
-          {
-            "kind": "Number",
-            "text": "0"
           },
           {
             "kind": "Number",

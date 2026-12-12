@@ -17,9 +17,10 @@ static const ke_component_field ke_sound_fields[] = {
     { "loop", KE_VARIANT_BOOL, offsetof(ke_sound, loop), sizeof(((ke_sound *)0)->loop), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
     { "playing", KE_VARIANT_BOOL, offsetof(ke_sound, playing), sizeof(((ke_sound *)0)->playing), { KE_VARIANT_NULL, { 0 } }, NULL, 0 },
     { "release", KE_VARIANT_INT, offsetof(ke_sound, release), sizeof(((ke_sound *)0)->release), { KE_VARIANT_NULL, { 0 } }, (const char *const[]){ "keep", "when_done" }, 2 },
+    { 0 },
 };
 
 /// How `ke_sound` is registered: its name, size, alignment and field table.
-static const ke_component_desc ke_sound_desc = { KE_COMPONENT_NAME_SOUND, sizeof(ke_sound), alignof(ke_sound), ke_sound_fields, (uint32_t)(sizeof ke_sound_fields / sizeof ke_sound_fields[0]) };
+static const ke_component_desc ke_sound_desc = { KE_COMPONENT_NAME_SOUND, sizeof(ke_sound), alignof(ke_sound), ke_sound_fields };
 
 #endif

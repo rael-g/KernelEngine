@@ -23,6 +23,7 @@ public static class AudioComponents
         new() { Name = "loop", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Loop), Size = (uint)SizeOf(static (ref Sound at) => ref at.Loop), DefaultValue = VariantValue3() },
         new() { Name = "playing", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Playing), Size = (uint)SizeOf(static (ref Sound at) => ref at.Playing), DefaultValue = VariantValue4() },
         new() { Name = "release", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Release), Size = (uint)SizeOf(static (ref Sound at) => ref at.Release), DefaultValue = VariantValue5() },
+        new() { Name = 0 },
     ];
 
     /// <summary>The value of <c>ke_sound_desc</c>.</summary>
