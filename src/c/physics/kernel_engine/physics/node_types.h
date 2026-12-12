@@ -3,6 +3,17 @@
 
 #include <kernel_engine/physics/component_fields.h>
 #include <kernel_engine/framework/spatial_node_types.h>
+#include <stdalign.h>
+
+/// What a body reads of a contact of its node that began: the other body, the normal and the relative velocity.
+typedef ke_collision2d ke_collision_enter2d;
+/// What a body reads of a contact of its node that ended.
+typedef ke_collision2d ke_collision_exit2d;
+
+/// How the event raised to a body when a contact begins is registered: addressed to that body.
+static const ke_event_desc ke_collision_enter2d_desc = { KE_PHYSICS_EVENT_COLLISION_ENTER, sizeof(ke_collision2d), alignof(ke_collision2d), KE_EVENT_ADDRESSED };
+/// How the event raised to a body when a contact ends is registered: addressed to that body.
+static const ke_event_desc ke_collision_exit2d_desc = { KE_PHYSICS_EVENT_COLLISION_EXIT, sizeof(ke_collision2d), alignof(ke_collision2d), KE_EVENT_ADDRESSED };
 
 /// A static body node is born on the first layer, meeting every layer.
 static const ke_static_body2d ke_static_body2d_node_initial = { .collision_layer = 1, .collision_mask = 0xFFFFFFFFu };

@@ -1035,7 +1035,7 @@ ke_event_desc size=32 align=8
   name 0
   size 8
   alignment 16
-  addressed 24
+  form 24
 ke_action_ref size=8 align=8
   name 0
 ke_node_handler size=24 align=8

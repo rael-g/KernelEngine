@@ -27,5 +27,6 @@ public unsafe partial struct ke_event_desc
     [NativeTypeName("size_t")]
     public nuint alignment;
 
-    public bool addressed;
+    [NativeTypeName("ke_event_form")]
+    public EventForm form;
 }

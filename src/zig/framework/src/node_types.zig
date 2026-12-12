@@ -963,7 +963,14 @@ fn vtRegisterType(self: ?*abi_framework.c.ke_node_types, desc_in: ?*const abi_fr
 
 fn registerEvent(s: *State, params: *const abi_framework.c.ke_event_desc) R.Error!Cid {
     const name = params.name orelse return error.InvalidArgument;
-    const addressed = params.addressed;
+    const addressed = switch (params.form) {
+        abi_framework.c.KE_EVENT_ADDRESSED => true,
+        abi_framework.c.KE_EVENT_BROADCAST => false,
+        else => {
+            log.warn("node types: event {s} has a form that is neither addressed nor broadcast ({d})", .{ std.mem.span(name), params.form });
+            return error.InvalidArgument;
+        },
+    };
     const e = heap.gpa.create(Event) catch return error.OutOfMemory;
     errdefer heap.gpa.destroy(e);
     e.* = .{ .owner = s, .addressed = addressed, .cid = 0, .size = params.size, .name = heap.gpa.dupeZ(u8, std.mem.span(name)) catch return error.OutOfMemory };
@@ -1737,7 +1744,7 @@ test "an on handler visits each pair of a node and an event raised this tick" {
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .form = abi_framework.c.KE_EVENT_BROADCAST };
     var goal_cid: Cid = 0;
     try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     const handlers = [_]abi_framework.c.ke_node_handler{ .{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }, .{ .event = null, .on = null, .size = 0 } };
@@ -1760,7 +1767,7 @@ test "an event raised by the run executing is read by no handler, and by every h
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .form = abi_framework.c.KE_EVENT_BROADCAST };
     var goal_cid: Cid = 0;
     try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     const handlers = [_]abi_framework.c.ke_node_handler{ .{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }, .{ .event = null, .on = null, .size = 0 } };
@@ -1795,8 +1802,8 @@ test "an event raised by an on handler reaches a second on handler that has no o
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const first: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
-    const second: abi_framework.c.ke_event_desc = .{ .name = "pong.reply", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
+    const first: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .form = abi_framework.c.KE_EVENT_BROADCAST };
+    const second: abi_framework.c.ke_event_desc = .{ .name = "pong.reply", .size = @sizeOf(Goal), .alignment = 1, .form = abi_framework.c.KE_EVENT_BROADCAST };
     var goal_cid: Cid = 0;
     try R.check(f.types.ref.?.register_event.?(f.types.ref, &first, &goal_cid));
     try R.check(f.types.ref.?.register_event.?(f.types.ref, &second, &chained_to));
@@ -1837,6 +1844,15 @@ test "an event raised by an on handler reaches a second on handler that has no o
     try testing.expectEqual(@as(u32, 6), pairs);
 }
 
+test "an event whose form is neither addressed nor broadcast is refused" {
+    var f: Fixture = .{};
+    try f.init();
+    defer f.deinit();
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .form = abi_framework.c.KE_EVENT_BROADCAST + 1 };
+    var goal_cid: Cid = 0;
+    try testing.expectError(error.InvalidArgument, R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid)));
+}
+
 fn raiseGoal(ctx: ?*abi_framework.c.ke_node_ctx, user: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     const cid: *const Cid = @ptrCast(@alignCast(user.?));
     const g: Goal = .{ .left = 1 };
@@ -1848,7 +1864,7 @@ test "an event addressed to a node is delivered to that node alone" {
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .form = abi_framework.c.KE_EVENT_BROADCAST };
     var goal_cid: Cid = 0;
     try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     const handlers = [_]abi_framework.c.ke_node_handler{ .{ .event = "pong.goal", .on = countGoals, .size = @sizeOf(Goal) }, .{ .event = null, .on = null, .size = 0 } };
@@ -1870,7 +1886,7 @@ test "raise_to records the addressee beside the event" {
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = true };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .form = abi_framework.c.KE_EVENT_ADDRESSED };
     var goal_cid: Cid = 0;
     try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     var commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined;
@@ -1887,7 +1903,7 @@ test "raise records an entity carrying the event and refuses a size that is not 
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .form = abi_framework.c.KE_EVENT_BROADCAST };
     var goal_cid: Cid = 0;
     try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     var d = paddleDesc();
@@ -1945,7 +1961,7 @@ test "clearing despawns only the events every reading schedule has seen" {
     defer f.deinit();
     _ = f.loop.when(.completed_since).does(&completedBelowFive);
     _ = f.rt.when(.reads).returns(true);
-    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .form = abi_framework.c.KE_EVENT_BROADCAST };
     var goal_cid: Cid = 0;
     try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     const clear = registered[0];
@@ -2111,7 +2127,7 @@ test "a node type registers the components it carries, so none has to be registe
 test "destroying the node types unregisters every system they registered" {
     var f: Fixture = .{};
     try f.init();
-    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .form = abi_framework.c.KE_EVENT_BROADCAST };
     var goal_cid: Cid = 0;
     try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     var d = paddleDesc();
@@ -2338,7 +2354,7 @@ test "a handler for an event never registered is not found, and one of another s
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .addressed = false };
+    const goal: abi_framework.c.ke_event_desc = .{ .name = "pong.goal", .size = @sizeOf(Goal), .alignment = 1, .form = abi_framework.c.KE_EVENT_BROADCAST };
     var goal_cid: Cid = 0;
     try R.check(f.types.ref.?.register_event.?(f.types.ref, &goal, &goal_cid));
     var unknown = [_]abi_framework.c.ke_node_handler{ .{ .event = "pong.absent", .on = countGoals, .size = @sizeOf(Goal) }, .{ .event = null, .on = null, .size = 0 } };
@@ -2355,7 +2371,7 @@ test "an event without data is registered with size 0 and raised with null" {
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
-    const signal: abi_framework.c.ke_event_desc = .{ .name = "pong.serve", .size = 0, .alignment = 0, .addressed = false };
+    const signal: abi_framework.c.ke_event_desc = .{ .name = "pong.serve", .size = 0, .alignment = 0, .form = abi_framework.c.KE_EVENT_BROADCAST };
     var signal_cid: Cid = 0;
     try R.check(f.types.ref.?.register_event.?(f.types.ref, &signal, &signal_cid));
     var commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined;

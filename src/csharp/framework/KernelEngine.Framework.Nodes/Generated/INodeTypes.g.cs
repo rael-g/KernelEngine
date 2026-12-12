@@ -13,14 +13,14 @@ namespace KernelEngine.Framework.Nodes;
 /// <summary>The nodetypes contract game code depends on, so a caller names a capability rather than the <see cref="NodeTypes"/> that carries it.</summary>
 public interface INodeTypes : IDisposable
 {
-    /// <summary>Registers an event type, addressed or broadcast as its desc says. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it. `raise` refuses an addressed event, `raise_to` a broadcast one.</summary>
+    /// <summary>Registers an event type, addressed or broadcast as the form of its desc says. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it. `raise` refuses an addressed event, `raise_to` a broadcast one.</summary>
     /// <param name="name">The name handlers find the event by.</param>
     /// <param name="size">The size of the data the event carries; 0 for an event without data.</param>
     /// <param name="alignment">A power of two when `size` is not 0.</param>
-    /// <param name="addressed">Whether the event is raised to one node, which alone reads it, or broadcast: raised to none and read by every node whose type handles it.</param>
+    /// <param name="form">Whether the event is addressed to one node or broadcast.</param>
     /// <returns>Receives the event's id.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    EventId RegisterEvent(string name, nuint size, nuint alignment, bool addressed);
+    EventId RegisterEvent(string name, nuint size, nuint alignment, EventForm form);
     /// <summary>Records a node of type named name under parent into commands, its fields and the components its type names in `with` holding their initial values. The one way a node is created: a behaviour's ctx-&gt;spawn is this call with its own commands.</summary>
     /// <param name="commands">The queue the node is recorded into.</param>
     /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>

@@ -38,8 +38,17 @@ extern "C"
         const void              *initial;   ///< [typed] The component's registered size of bytes each node starts with; NULL starts it zeroed.
     } ke_node_with;
 
+    /// How an event reaches the nodes whose types handle it.
+    typedef enum ke_event_form
+    {
+        /// Raised to one node with `raise_to`, which alone reads it.
+        KE_EVENT_ADDRESSED,
+        /// Raised to no node with `raise`, and read by every node whose type handles it.
+        KE_EVENT_BROADCAST,
+    } ke_event_form;
+
     /// [bag] What an event type is registered with: its name, the size and alignment of the data it
-    /// carries, and whether it is addressed to one node or broadcast.
+    /// carries, and its form.
     typedef struct ke_event_desc
     {
         /// [utf8] The name handlers find the event by.
@@ -48,8 +57,8 @@ extern "C"
         size_t size;
         /// A power of two when `size` is not 0.
         size_t alignment;
-        /// Whether the event is raised to one node, which alone reads it, or broadcast: raised to none and read by every node whose type handles it.
-        bool addressed;
+        /// Whether the event is addressed to one node or broadcast.
+        ke_event_form form;
     } ke_event_desc;
 
     typedef struct ke_node_ctx ke_node_ctx;
@@ -289,12 +298,12 @@ extern "C"
         ///         registered; the ecs's or the runtime's code when it refuses.
         ke_result (*register_type)(struct ke_node_types *self, const ke_node_type_desc *desc, ke_node_type_id *out_type);
 
-        /// Registers an event type, addressed or broadcast as its desc says. An addressed event is raised to one
+        /// Registers an event type, addressed or broadcast as the form of its desc says. An addressed event is raised to one
         /// node, and only that node reads it; a broadcast event is raised to no node, and every node whose type
         /// handles it reads it. `raise` refuses an addressed event, `raise_to` a broadcast one.
         /// @param event [borrowed] Its name, size, alignment and form.
         /// @param out_event [out] Receives the event's id.
-        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless event, or the ecs's code.
+        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless event or a form that is neither, or the ecs's code.
         ke_result (*register_event)(struct ke_node_types *self, const ke_event_desc *event, ke_event_id *out_event);
 
         /// Records a node of @p type named @p name under @p parent into @p commands, its fields

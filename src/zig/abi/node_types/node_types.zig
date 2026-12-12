@@ -11,6 +11,12 @@ pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
+pub const EventForm = enum(c.ke_event_form) {
+    addressed = 0,
+    broadcast = 1,
+    _,
+};
+
 pub const NodeCtx = struct {
     ptr: *c.ke_node_ctx,
 
@@ -345,10 +351,10 @@ pub const NodeTypes = struct {
         return written;
     }
 
-    /// Registers an event type, addressed or broadcast as its desc says. An addressed event is
-    /// raised to one node, and only that node reads it; a broadcast event is raised to no node, and
-    /// every node whose type handles it reads it. `raise` refuses an addressed event, `raise_to` a
-    /// broadcast one.
+    /// Registers an event type, addressed or broadcast as the form of its desc says. An addressed
+    /// event is raised to one node, and only that node reads it; a broadcast event is raised to no
+    /// node, and every node whose type handles it reads it. `raise` refuses an addressed event,
+    /// `raise_to` a broadcast one.
     pub fn registerEvent(self: NodeTypes, event: ?*const c.ke_event_desc) Error!c.ke_event_id {
         var written: c.ke_event_id = undefined;
         try checkResult(self.ptr.register_event.?(self.ptr, event, &written));

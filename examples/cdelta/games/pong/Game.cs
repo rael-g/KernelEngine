@@ -369,9 +369,9 @@ internal static unsafe class Pong
         s_controllerInitial.Quit.name = "Quit";
         s_menuInitial.Launch.name = "Launch";
         s_menuInitial.Quit.name = "Quit";
-        Ke.ke_event_desc goalScored = new Ke.ke_event_desc { name = "pong.goal_scored", size = (nuint)sizeof(GoalScored), alignment = Ke.AlignOf<GoalScored>(), addressed = false };
-        Ke.ke_event_desc serveRequested = new Ke.ke_event_desc { name = "pong.serve_requested", size = (nuint)sizeof(ServeRequested), alignment = Ke.AlignOf<ServeRequested>(), addressed = false };
-        Ke.ke_event_desc scoreChanged = new Ke.ke_event_desc { name = "pong.score_changed", size = (nuint)sizeof(ScoreChanged), alignment = Ke.AlignOf<ScoreChanged>(), addressed = false };
+        Ke.ke_event_desc goalScored = new Ke.ke_event_desc { name = "pong.goal_scored", size = (nuint)sizeof(GoalScored), alignment = Ke.AlignOf<GoalScored>(), form = Ke.ke_event_form.KE_EVENT_BROADCAST };
+        Ke.ke_event_desc serveRequested = new Ke.ke_event_desc { name = "pong.serve_requested", size = (nuint)sizeof(ServeRequested), alignment = Ke.AlignOf<ServeRequested>(), form = Ke.ke_event_form.KE_EVENT_BROADCAST };
+        Ke.ke_event_desc scoreChanged = new Ke.ke_event_desc { name = "pong.score_changed", size = (nuint)sizeof(ScoreChanged), alignment = Ke.AlignOf<ScoreChanged>(), form = Ke.ke_event_form.KE_EVENT_BROADCAST };
         uint goalId = 0;
         uint serveId = 0;
         uint scoreId = 0;

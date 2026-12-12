@@ -551,7 +551,7 @@ internal static unsafe class Breakout
 
     static Ke.ke_result RegisterEvent<T>(INodeTypes types, CString name, uint* id) where T : unmanaged
     {
-        var desc = new Ke.ke_event_desc { name = name.Pointer, size = (nuint)sizeof(T), alignment = Ke.AlignOf<T>(), addressed = false };
+        var desc = new Ke.ke_event_desc { name = name.Pointer, size = (nuint)sizeof(T), alignment = Ke.AlignOf<T>(), form = Ke.ke_event_form.KE_EVENT_BROADCAST };
         if (!types.RegisterEvent(in desc).TryGet(out uint registered, out ResultError error)) return (Ke.ke_result)(uint)error;
         *id = registered;
         return Ke.ke_result.KE_OK;

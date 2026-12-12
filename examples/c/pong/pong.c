@@ -65,7 +65,7 @@ typedef struct pong_goal_scored
 {
     bool left_scored;
 } pong_goal_scored;
-KE_EVENT(pong_goal_scored, "pong.goal_scored", false);
+KE_EVENT(pong_goal_scored, "pong.goal_scored", KE_EVENT_BROADCAST);
 
 #define PONG_SERVE_REQUESTED "pong.serve_requested"
 
@@ -278,7 +278,7 @@ ke_result pong_register(pong_game *game)
     KE_TRY(types->find_part(types, KE_PART_NAME_SOUND, &game->sound));
     KE_TRY(types->find_type(types, KE_PART_NAME_SOUND, &game->sound_type));
     KE_TRY(types->register_event(types, &pong_goal_scored_desc, &game->goal_scored));
-    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = PONG_SERVE_REQUESTED }, &game->serve_requested));
+    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = PONG_SERVE_REQUESTED, .form = KE_EVENT_BROADCAST }, &game->serve_requested));
     KE_TRY(types->register_event(types, &pong_score_changed_desc, &game->score_changed));
 
     const ke_node_type_desc descs[] = {

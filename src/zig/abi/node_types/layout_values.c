@@ -12,7 +12,7 @@ const unsigned long long layout_values[] = {
     offsetof(ke_event_desc, name),
     offsetof(ke_event_desc, size),
     offsetof(ke_event_desc, alignment),
-    offsetof(ke_event_desc, addressed),
+    offsetof(ke_event_desc, form),
     sizeof(ke_action_ref),
     offsetof(ke_action_ref, name),
     sizeof(ke_node_handler),

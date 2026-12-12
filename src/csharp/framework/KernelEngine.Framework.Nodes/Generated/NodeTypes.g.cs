@@ -128,14 +128,14 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
         _owner = null;
     }
 
-    /// <summary>Registers an event type, addressed or broadcast as its desc says. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it. `raise` refuses an addressed event, `raise_to` a broadcast one.</summary>
+    /// <summary>Registers an event type, addressed or broadcast as the form of its desc says. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it. `raise` refuses an addressed event, `raise_to` a broadcast one.</summary>
     /// <param name="name">The name handlers find the event by.</param>
     /// <param name="size">The size of the data the event carries; 0 for an event without data.</param>
     /// <param name="alignment">A power of two when `size` is not 0.</param>
-    /// <param name="addressed">Whether the event is raised to one node, which alone reads it, or broadcast: raised to none and read by every node whose type handles it.</param>
+    /// <param name="form">Whether the event is addressed to one node or broadcast.</param>
     /// <returns>Receives the event's id.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public EventId RegisterEvent(string name, nuint size, nuint alignment, bool addressed)
+    public EventId RegisterEvent(string name, nuint size, nuint alignment, EventForm form)
     {
         var nameText = name ?? "";
         var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
@@ -147,7 +147,7 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
             @event.name = (sbyte*)namePtr;
             @event.size = size;
             @event.alignment = alignment;
-            @event.addressed = addressed;
+            @event.form = (EventForm)form;
             EventId resultOut = default;
             NativeResult.ThrowIfFailed(DrainRaised(Handle->register_event(Handle, &@event, &resultOut)), "register_event");
             return resultOut;

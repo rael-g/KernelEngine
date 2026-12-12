@@ -1,13 +1,9 @@
 #ifndef KERNEL_ENGINE_SDK_NODE_H_
 #define KERNEL_ENGINE_SDK_NODE_H_
 
-#include <kernel_engine/audio/components.h>
-#include <kernel_engine/ecs/transform.h>
 #include <kernel_engine/framework/node_types.h>
-#include <kernel_engine/sdk/field.h>
-#include <kernel_engine/physics/components.h>
-#include <kernel_engine/render/components.h>
 #include <kernel_engine/render/ui/components.h>
+#include <kernel_engine/sdk/field.h>
 
 #include <stdarg.h>
 #include <stddef.h>
@@ -16,7 +12,7 @@
 /**
  * @file
  * What a C behaviour writes most: returning a failed result, counting an array, declaring an event and the
- * handler of one, the engine events a game handles, and formatting text into a node.
+ * handler of one, and formatting text into a node.
  */
 
 /** Evaluates @p expr, a ke_result, and returns it from the enclosing function when it is not KE_OK. */
@@ -33,22 +29,15 @@
 
 /**
  * Declares the event whose data is the struct @p type, registered under the name @p event_name:
- * `<type>_name`, the name handlers find it by, and `<type>_desc`, the `ke_event_desc` to register, addressed to
- * one node or broadcast as @p is_addressed says.
+ * `<type>_name`, the name handlers find it by, and `<type>_desc`, the `ke_event_desc` to register, of the
+ * ke_event_form @p form.
  */
-#define KE_EVENT(type, event_name, is_addressed)                                              \
+#define KE_EVENT(type, event_name, form)                                                      \
     static const char type##_name[] = event_name;                                             \
-    static const ke_event_desc type##_desc = { event_name, sizeof(type), _Alignof(type), (is_addressed) }
+    static const ke_event_desc type##_desc = { event_name, sizeof(type), _Alignof(type), (form) }
 
 /** The `ke_node_handler` of the function @p function for the event declared with KE_EVENT as @p type. */
 #define KE_HANDLER(type, function) { type##_name, (function), sizeof(type) }
-
-/** What a body reads of a contact of its node: the other body, the normal and the relative velocity. */
-typedef ke_collision2d ke_collision_enter2d;
-/** What a body reads of a contact of its node that ended. */
-typedef ke_collision2d ke_collision_exit2d;
-KE_EVENT(ke_collision_enter2d, KE_PHYSICS_EVENT_COLLISION_ENTER, true);
-KE_EVENT(ke_collision_exit2d, KE_PHYSICS_EVENT_COLLISION_EXIT, true);
 
 /**
  * Replaces the text of @p field with the text @p format writes of @p args, as the node context's set_text does.

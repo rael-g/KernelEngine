@@ -252,6 +252,22 @@
         }
       ],
       "external": true
+    },
+    {
+      "name": "ke_event_form",
+      "doc": "How an event reaches the nodes whose types handle it.",
+      "values": [
+        {
+          "name": "KE_EVENT_ADDRESSED",
+          "value": 0,
+          "doc": "Raised to one node with \u0060raise_to\u0060, which alone reads it."
+        },
+        {
+          "name": "KE_EVENT_BROADCAST",
+          "value": 1,
+          "doc": "Raised to no node with \u0060raise\u0060, and read by every node whose type handles it."
+        }
+      ]
     }
   ],
   "structs": [
@@ -882,7 +898,7 @@
     },
     {
       "name": "ke_event_desc",
-      "doc": "What an event type is registered with: its name, the size and alignment of the data it carries, and whether it is addressed to one node or broadcast.",
+      "doc": "What an event type is registered with: its name, the size and alignment of the data it carries, and its form.",
       "tags": [
         "bag"
       ],
@@ -908,10 +924,10 @@
           "doc": "A power of two when \u0060size\u0060 is not 0."
         },
         {
-          "name": "addressed",
-          "type": "_Bool",
+          "name": "form",
+          "type": "ke_event_form",
           "tags": [],
-          "doc": "Whether the event is raised to one node, which alone reads it, or broadcast: raised to none and read by every node whose type handles it."
+          "doc": "Whether the event is addressed to one node or broadcast."
         }
       ]
     },
@@ -2427,8 +2443,8 @@
           "name": "register_event",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Registers an event type, addressed or broadcast as its desc says. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it. \u0060raise\u0060 refuses an addressed event, \u0060raise_to\u0060 a broadcast one.",
-          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless event, or the ecs\u0027s code.",
+          "doc": "Registers an event type, addressed or broadcast as the form of its desc says. An addressed event is raised to one node, and only that node reads it; a broadcast event is raised to no node, and every node whose type handles it reads it. \u0060raise\u0060 refuses an addressed event, \u0060raise_to\u0060 a broadcast one.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless event or a form that is neither, or the ecs\u0027s code.",
           "params": [
             {
               "name": "event",

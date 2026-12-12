@@ -20,6 +20,13 @@ pub const KE_SCENE_SLOT_MAX_PATH = 256;
 /// The name the scene slot's component and node type are registered under.
 pub const KE_PART_NAME_SCENE_SLOT = "scene_slot";
 
+/// How an event reaches the nodes whose types handle it.
+pub const ke_event_form = c_uint;
+/// Raised to one node with `raise_to`, which alone reads it.
+pub const KE_EVENT_ADDRESSED: ke_event_form = 0;
+/// Raised to no node with `raise`, and read by every node whose type handles it.
+pub const KE_EVENT_BROADCAST: ke_event_form = 1;
+
 /// A structural operation applied when the queue holding it is drained. `user` points at the
 /// copy of the payload passed to defer; `ecs` is the live world. A failure is returned, and the
 /// queue stops there: the operations recorded after it are dropped.
@@ -56,7 +63,7 @@ pub const ke_node_with = extern struct {
 };
 
 /// What an event type is registered with: its name, the size and alignment of the data it
-/// carries, and whether it is addressed to one node or broadcast.
+/// carries, and its form.
 pub const ke_event_desc = extern struct {
     /// The name handlers find the event by.
     name: ?[*:0]const u8 = std.mem.zeroes(?[*:0]const u8),
@@ -64,9 +71,8 @@ pub const ke_event_desc = extern struct {
     size: usize = std.mem.zeroes(usize),
     /// A power of two when `size` is not 0.
     alignment: usize = std.mem.zeroes(usize),
-    /// Whether the event is raised to one node, which alone reads it, or broadcast: raised to none
-    /// and read by every node whose type handles it.
-    addressed: bool = std.mem.zeroes(bool),
+    /// Whether the event is addressed to one node or broadcast.
+    form: ke_event_form = std.mem.zeroes(ke_event_form),
 };
 
 /// An input action named by a field of a node. The type's `initial` gives the default name and a
@@ -208,10 +214,10 @@ pub const ke_node_types = extern struct {
     /// ecs's component_register does: one already registered with the same name and layout keeps its
     /// id.
     register_type: ?*const fn (?*ke_node_types, ?*const ke_node_type_desc, ?*ke_node_type_id) callconv(.c) abi_result.c.ke_result = null,
-    /// Registers an event type, addressed or broadcast as its desc says. An addressed event is
-    /// raised to one node, and only that node reads it; a broadcast event is raised to no node, and
-    /// every node whose type handles it reads it. `raise` refuses an addressed event, `raise_to` a
-    /// broadcast one.
+    /// Registers an event type, addressed or broadcast as the form of its desc says. An addressed
+    /// event is raised to one node, and only that node reads it; a broadcast event is raised to no
+    /// node, and every node whose type handles it reads it. `raise` refuses an addressed event,
+    /// `raise_to` a broadcast one.
     register_event: ?*const fn (?*ke_node_types, ?*const ke_event_desc, ?*ke_event_id) callconv(.c) abi_result.c.ke_result = null,
     /// Records a node of type named name under parent into commands, its fields and the components
     /// its type names in `with` holding their initial values. The one way a node is created: a

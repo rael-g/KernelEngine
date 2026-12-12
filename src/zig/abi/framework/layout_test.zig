@@ -52,6 +52,12 @@ test "every record is laid out as the header lays it out" {
     if (@hasDecl(c, "ke_text")) try expectSameLayout(abi.c.ke_text, c.ke_text);
 }
 
+test "every enum value is the header's value" {
+    @setEvalBranchQuota(100_000_000);
+    try std.testing.expectEqual(@as(i64, c.KE_EVENT_ADDRESSED), @as(i64, abi.c.KE_EVENT_ADDRESSED));
+    try std.testing.expectEqual(@as(i64, c.KE_EVENT_BROADCAST), @as(i64, abi.c.KE_EVENT_BROADCAST));
+}
+
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
     try std.testing.expectEqual(@as(i128, c.KE_SCENE_SLOT_MAX_PATH), @as(i128, abi.c.KE_SCENE_SLOT_MAX_PATH));
@@ -74,7 +80,7 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_event_desc, "name"),
         @offsetOf(abi.c.ke_event_desc, "size"),
         @offsetOf(abi.c.ke_event_desc, "alignment"),
-        @offsetOf(abi.c.ke_event_desc, "addressed"),
+        @offsetOf(abi.c.ke_event_desc, "form"),
         @sizeOf(abi.c.ke_action_ref),
         @offsetOf(abi.c.ke_action_ref, "name"),
         @sizeOf(abi.c.ke_node_handler),

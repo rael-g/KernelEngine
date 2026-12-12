@@ -16,7 +16,7 @@ typedef struct pong_score_changed
     int32_t left;
     int32_t right;
 } pong_score_changed;
-KE_EVENT(pong_score_changed, "pong.score_changed", false);
+KE_EVENT(pong_score_changed, "pong.score_changed", KE_EVENT_BROADCAST);
 
 /** The fields of a match node: the sound and volume of a goal, the score of each side and whether a serve is awaited. */
 #define PONG_MATCH(S, F, FA, P, PA) \
