@@ -82,13 +82,13 @@ typedef struct breakout_brick_broken
 {
     int32_t points;
 } breakout_brick_broken;
-KE_EVENT(breakout_brick_broken, "breakout.brick_broken", KE_EVENT_BROADCAST);
+#define BREAKOUT_BRICK_BROKEN "breakout.brick_broken"
 
 typedef struct breakout_level_started
 {
     int32_t number;
 } breakout_level_started;
-KE_EVENT(breakout_level_started, "breakout.level_started", KE_EVENT_BROADCAST);
+#define BREAKOUT_LEVEL_STARTED "breakout.level_started"
 
 #define BREAKOUT_BRICK_SPAWNED "breakout.brick_spawned"
 #define BREAKOUT_BALL_LOST "breakout.ball_lost"
@@ -376,37 +376,37 @@ static ke_result make_shapes(ke_physics_2d *physics)
 static ke_result register_events(ke_node_types *types, breakout_game *game)
 {
     KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_BRICK_SPAWNED, .form = KE_EVENT_BROADCAST }, &game->brick_spawned));
-    KE_TRY(types->register_event(types, &breakout_brick_broken_desc, &game->brick_broken));
+    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_BRICK_BROKEN, KE_EVENT_DATA(breakout_brick_broken), .form = KE_EVENT_BROADCAST }, &game->brick_broken));
     KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_BALL_LOST, .form = KE_EVENT_BROADCAST }, &game->ball_lost));
-    KE_TRY(types->register_event(types, &breakout_level_started_desc, &game->level_started));
+    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_LEVEL_STARTED, KE_EVENT_DATA(breakout_level_started), .form = KE_EVENT_BROADCAST }, &game->level_started));
     KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_GAME_WON, .form = KE_EVENT_BROADCAST }, &game->game_won));
     KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_SERVE_REQUESTED, .form = KE_EVENT_BROADCAST }, &game->serve_requested));
-    return types->register_event(types, &breakout_score_changed_desc, &game->score_changed);
+    return types->register_event(types, &(const ke_event_desc){ .name = BREAKOUT_SCORE_CHANGED, KE_EVENT_DATA(breakout_score_changed), .form = KE_EVENT_BROADCAST }, &game->score_changed);
 }
 
 static const ke_node_handler match_handlers[] = {
-    KE_HANDLER(breakout_brick_broken, match_on_brick_broken),
+    { BREAKOUT_BRICK_BROKEN, match_on_brick_broken, sizeof(breakout_brick_broken) },
     { BREAKOUT_BALL_LOST, match_on_ball_lost, 0 },
-    KE_HANDLER(breakout_level_started, match_on_level_started),
+    { BREAKOUT_LEVEL_STARTED, match_on_level_started, sizeof(breakout_level_started) },
     { BREAKOUT_GAME_WON, match_on_game_won, 0 },
     { 0 },
 };
 static const ke_node_handler ball_handlers[] = {
     { BREAKOUT_SERVE_REQUESTED, ball_on_serve_requested, 0 },
-    KE_HANDLER(breakout_level_started, ball_on_level_started),
+    { BREAKOUT_LEVEL_STARTED, ball_on_level_started, sizeof(breakout_level_started) },
     { 0 },
 };
 static const ke_node_handler brick_handlers[] = {
-    { KE_PHYSICS_EVENT_COLLISION_ENTER, brick_on_collision_enter, sizeof(ke_collision_enter2d) },
+    { KE_PHYSICS_EVENT_COLLISION_ENTER, brick_on_collision_enter, sizeof(ke_collision2d) },
     { 0 },
 };
 static const ke_node_handler level_handlers[] = {
     { BREAKOUT_BRICK_SPAWNED, level_on_brick_spawned, 0 },
-    KE_HANDLER(breakout_brick_broken, level_on_brick_broken),
+    { BREAKOUT_BRICK_BROKEN, level_on_brick_broken, sizeof(breakout_brick_broken) },
     { 0 },
 };
 static const ke_node_handler hud_handlers[] = {
-    KE_HANDLER(breakout_score_changed, hud_on_score_changed),
+    { BREAKOUT_SCORE_CHANGED, hud_on_score_changed, sizeof(breakout_score_changed) },
     { 0 },
 };
 

@@ -7,8 +7,6 @@ const abi_result = @import("result");
 const abi_spatial = @import("spatial");
 const abi_spatial_node_types = @import("spatial_node_types");
 
-pub const ke_collision_enter2d = abi_physics_components.c.ke_collision2d;
-pub const ke_collision_exit2d = abi_physics_components.c.ke_collision2d;
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
 pub const ke_event_id = ke_component_id;
@@ -38,10 +36,6 @@ pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopa
 /// One call of the handler of an event over every pair of a node of its type and an event raised
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
-
-pub const ke_collision_enter2d_desc: abi_framework.c.ke_event_desc = .{ .name = "physics2d.collision_enter", .size = @sizeOf(abi_physics_components.c.ke_collision2d), .alignment = @alignOf(abi_physics_components.c.ke_collision2d), .form = abi_framework.c.KE_EVENT_ADDRESSED };
-
-pub const ke_collision_exit2d_desc: abi_framework.c.ke_event_desc = .{ .name = "physics2d.collision_exit", .size = @sizeOf(abi_physics_components.c.ke_collision2d), .alignment = @alignOf(abi_physics_components.c.ke_collision2d), .form = abi_framework.c.KE_EVENT_ADDRESSED };
 
 pub const ke_static_body2d_node_initial: abi_physics_components.c.ke_static_body2d = .{ .collision_layer = 1, .collision_mask = 4294967295 };
 

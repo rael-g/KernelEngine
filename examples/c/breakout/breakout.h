@@ -26,7 +26,7 @@ typedef struct breakout_score_changed
     int32_t        level;
     breakout_state state;
 } breakout_score_changed;
-KE_EVENT(breakout_score_changed, "breakout.score_changed", KE_EVENT_BROADCAST);
+#define BREAKOUT_SCORE_CHANGED "breakout.score_changed"
 
 /** The fields of a brick node: the points it is worth and whether it was already broken. */
 #define BREAKOUT_BRICK(S, F, P) \

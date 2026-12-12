@@ -12,8 +12,8 @@
 
 /**
  * @file
- * What a C behaviour writes most: returning a failed result, counting an array, declaring an event and the
- * handler of one, and formatting text into a node.
+ * What a C behaviour writes most: returning a failed result, counting an array, describing the data of an
+ * event, and formatting text into a node.
  */
 
 /** Evaluates @p expr, a ke_result, and returns it from the enclosing function when it is not KE_OK. */
@@ -28,17 +28,8 @@
 /** The number of elements of the array @p array. */
 #define KE_COUNT(array) ((uint32_t)(sizeof(array) / sizeof((array)[0])))
 
-/**
- * Declares the event whose data is the struct @p type, registered under the name @p event_name:
- * `<type>_name`, the name handlers find it by, and `<type>_desc`, the `ke_event_desc` to register, of the
- * ke_event_form @p form.
- */
-#define KE_EVENT(type, event_name, form)                                                      \
-    static const char type##_name[] = event_name;                                             \
-    static const ke_event_desc type##_desc = { event_name, sizeof(type), _Alignof(type), (form) }
-
-/** The `ke_node_handler` of the function @p function for the event declared with KE_EVENT as @p type. */
-#define KE_HANDLER(type, function) { type##_name, (function), sizeof(type) }
+/** Inside a ke_event_desc, the size and alignment of the struct @p type the event carries. */
+#define KE_EVENT_DATA(type) .size = sizeof(type), .alignment = _Alignof(type)
 
 /** The bytes of stack ke_sdk_vset_textf formats into; a longer text takes a block of the heap for the call. */
 #define KE_SDK_TEXT_STACK_SIZE 256

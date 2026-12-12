@@ -65,7 +65,7 @@ typedef struct pong_goal_scored
 {
     bool left_scored;
 } pong_goal_scored;
-KE_EVENT(pong_goal_scored, "pong.goal_scored", KE_EVENT_BROADCAST);
+#define PONG_GOAL_SCORED "pong.goal_scored"
 
 #define PONG_SERVE_REQUESTED "pong.serve_requested"
 
@@ -254,7 +254,7 @@ static ke_result make_shapes(ke_physics_2d *physics)
 }
 
 static const ke_node_handler match_handlers[] = {
-    KE_HANDLER(pong_goal_scored, match_on_goal_scored),
+    { PONG_GOAL_SCORED, match_on_goal_scored, sizeof(pong_goal_scored) },
     { 0 },
 };
 static const ke_node_handler ball_handlers[] = {
@@ -262,7 +262,7 @@ static const ke_node_handler ball_handlers[] = {
     { 0 },
 };
 static const ke_node_handler scoreboard_handlers[] = {
-    KE_HANDLER(pong_score_changed, scoreboard_on_score_changed),
+    { PONG_SCORE_CHANGED, scoreboard_on_score_changed, sizeof(pong_score_changed) },
     { PONG_SERVE_REQUESTED, scoreboard_on_serve_requested, 0 },
     { 0 },
 };
@@ -277,9 +277,9 @@ ke_result pong_register(pong_game *game)
     KE_TRY(types->find_part(types, KE_PART_NAME_LABEL, &game->label));
     KE_TRY(types->find_part(types, KE_PART_NAME_SOUND, &game->sound));
     KE_TRY(types->find_type(types, KE_PART_NAME_SOUND, &game->sound_type));
-    KE_TRY(types->register_event(types, &pong_goal_scored_desc, &game->goal_scored));
+    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = PONG_GOAL_SCORED, KE_EVENT_DATA(pong_goal_scored), .form = KE_EVENT_BROADCAST }, &game->goal_scored));
     KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = PONG_SERVE_REQUESTED, .form = KE_EVENT_BROADCAST }, &game->serve_requested));
-    KE_TRY(types->register_event(types, &pong_score_changed_desc, &game->score_changed));
+    KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = PONG_SCORE_CHANGED, KE_EVENT_DATA(pong_score_changed), .form = KE_EVENT_BROADCAST }, &game->score_changed));
 
     const ke_node_type_desc descs[] = {
         { .name = "pong.match", KE_NODE_FIELDS(pong_match), .initial = &pong_match_initial, .update = match_update, .handlers = match_handlers, .user_data = game },

@@ -144,7 +144,6 @@ internal struct Game
     public uint Rigidbody2d;
     public uint KinematicBody2d;
     public uint Label;
-    public uint CollisionEnter;
     public uint BrickSpawned;
     public uint BrickBroken;
     public uint BallLost;
@@ -562,9 +561,7 @@ internal static unsafe class Breakout
         Ke.ke_result made = MakeShapes(physics);
         if (made != Ke.ke_result.KE_OK) return made;
         Game* game = State();
-        if (!types.FindPart(Ke.KE_PHYSICS_EVENT_COLLISION_ENTER).TryGet(out uint collision, out ResultError missing)) return (Ke.ke_result)(uint)missing;
-        game->CollisionEnter = collision;
-        if (!types.FindPart(Ke.KE_PART_NAME_TRANSFORM2D).TryGet(out game->Node2d, out missing)) return (Ke.ke_result)(uint)missing;
+        if (!types.FindPart(Ke.KE_PART_NAME_TRANSFORM2D).TryGet(out game->Node2d, out ResultError missing)) return (Ke.ke_result)(uint)missing;
         if (!types.FindPart(Ke.KE_PART_NAME_RIGIDBODY2D).TryGet(out game->Rigidbody2d, out missing)) return (Ke.ke_result)(uint)missing;
         if (!types.FindPart(Ke.KE_PART_NAME_KINEMATIC_BODY2D).TryGet(out game->KinematicBody2d, out missing)) return (Ke.ke_result)(uint)missing;
         if (!types.FindPart(Ke.KE_PART_NAME_LABEL).TryGet(out game->Label, out missing)) return (Ke.ke_result)(uint)missing;
