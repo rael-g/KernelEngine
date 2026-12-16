@@ -4,6 +4,8 @@
       {
         "files": [
           "index.md",
+          "decisions.md",
+          "roadmap.md",
           "toc.yml",
           "*/toc.yml",
           "architecture/**.md",

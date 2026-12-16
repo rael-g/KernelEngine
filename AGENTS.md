@@ -125,8 +125,8 @@ the build generates pages from (`///` and `//!` in Zig, `///`/`<summary>` in C#,
 
 - In a contract, every public declaration carries one, stating what a caller passes, gets and can fail with.
 - In an implementation, a slot function and a state type carry one, stating the part it plays; any other
-  function only for a precondition or invariant its body does not show. Fields, enum values and test
-  helpers carry none. An implementation file opens with a one-to-three sentence `//!` (or `@file`) summary.
+  function only for a precondition or invariant its body does not show. A settings field carries one,
+  being a key a person writes; other fields, enum values and test helpers carry none. An implementation file opens with a one-to-three sentence `//!` (or `@file`) summary.
 - Rationale, history, `<remarks>`, `@note` and `TODO` are comments, however formatted.
 - An example may mark a passage a guide quotes (`#region`, or a marker comment) with its name only.
 

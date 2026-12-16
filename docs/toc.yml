@@ -7,6 +7,10 @@
 - name: Formats
   href: formats/
   homepage: formats/index.md
+- name: Decisions
+  href: decisions.md
+- name: Roadmap
+  href: roadmap.md
 - name: Reference
   items:
   - name: Engine
