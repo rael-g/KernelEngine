@@ -29,6 +29,8 @@ A game sees only what a game calls; a provider sees only what providers share. T
   `query_extension` leaves `ke_gpu_device`.
 - Implementations are named providers: contract → provider → part → instance.
 - `AGENTS.md` speaks of providers and of the three roots, reworded in its audit (D058).
+- The name Karnix in the code (D059): includes `karnix/<domain>/...`, guards `KARNIX_*`, C# namespaces and
+  packages `Karnix.*`, moved with the roots; `ke_` unchanged.
 - Nodes: a behaviour by a set of parts beside by type; a `parallel_for` with a context restricted to one
   node; game state in nodes and `user_data` immutable after registration. Behaviours stay exclusive.
 - Bindings: the SDKs from `api/` and `data/`, a provider-author package from `spi/` and `data/`.
@@ -344,6 +346,8 @@ reaches them.
 - A scene schema for IDEs, hot reload, debugger display.
 - The parts' schema (stage B of the factories redesign).
 - The docs site published.
+- The name Karnix outside the code (D059): the trademark search (Brazil, United States, Korea), then the
+  repository, the site and the package identifiers; the logo as SVG, full and reduced, and the icons from it.
 - CD: releases, versioning, changelog; macOS in CI.
 - Export (D053): every provider also built static; `ke_build.export` with presets as values and the project
   file's presets section; the release composition resolved at build time; the deterministic, layered pack;

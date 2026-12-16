@@ -1162,3 +1162,16 @@ providers' settings through the generated reference; node fields wait for a head
 *Review.* No milestones and no accepted states: a domain's design is reviewed when an arc opens it, against
 the criteria of the documents convention.
 
+
+## Name
+
+**D059. The engine is named Karnix; `ke_` stays, read as Karnix Engine (2026-12-16).** *Code.* The include
+text becomes `karnix/<domain>/...`, the header guards `KARNIX_<DOMAIN>_<NAME>_H_`, the C# namespaces and
+packages `Karnix.*`; every symbol keeps its `ke_` prefix, so no slot, type or export of the ABI changes. The
+paths move with D050's roots, in the same pass, since that arc touches every include already.
+*Outside the code.* The repository, the site and the package identifiers take the name. Before the name is
+public, it is searched in the trademark registries of Brazil, the United States and Korea, in the class of
+software.
+*Logo.* A hooded reaper with a scythe, drawn in one colour, delivered as SVG: the full mark, and a reduced
+mark of hood and skull alone for sizes where the scythe and the thin lines vanish.
+
