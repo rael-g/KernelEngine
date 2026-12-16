@@ -4,6 +4,23 @@
 every C example into its own build graph as a path dependency (`build.zig.zon`; `Ctx.member` and
 `Ctx.example` in `build.zig`). One `zig build` process compiles all of them, with one cache.
 
+## Commands
+
+```bash
+zig build --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global
+zig build test --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global
+dotnet build
+dotnet test KernelEngine.slnx
+dotnet run scripts/verify.cs
+```
+
+The first builds every native library and tool; the second runs every provider's Zig tests; the next
+two build and test the managed layer; `scripts/verify.cs` runs every stage the CI runs. The machine
+needs Zig 0.16 and .NET 10.
+
+A first example is Pong: `build/native/bin/c_pong` in C, after the native build, and
+`dotnet run --project examples/csharp/games/pong` in C#.
+
 ## What the build needs from the machine
 
 The project resolves its own dependencies. The machine provides Zig and the .NET SDK, and on Linux the

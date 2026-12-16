@@ -1,51 +1,13 @@
 # KernelEngine
 
-KernelEngine is a microkernel game engine: ABI-stable C contracts, Zig plugins behind them, and a
-managed C# layer for game code. Every capability is a plugin behind a vtable contract, and a
-plugin exports one factory per header. Because the contracts are plain C, any language that can
-call C can reach the ECS, the renderer or the framework the same way.
+KernelEngine is a microkernel game engine. Its contracts are C headers, ABI-stable and the whole public
+API; providers written in Zig and CΔ implement them; a game is written in C, CΔ or C# against the same
+contracts.
 
-## Layers
+- No core beyond the contracts: every capability is a provider a game composes, or leaves out.
+- C first: a feature is done when a C game uses it without friction; other languages are projections.
+- Nodes over an ECS: game code reads parts and raises events, and the job system runs it.
+- The documents are the specification, written before the code.
+- Every behaviour is tested headless, without a human eye.
 
-| layer | where | holds |
-|---|---|---|
-| 1, C contracts | `src/c/<domain>/kernel_engine/<domain>/` | vtable shapes, descriptor structs, enums; headers only |
-| 2, plugins | `src/zig/<domain>/<plugin>/` | every implementation, one shared library each |
-| 3, C# bindings | `src/csharp/<domain>/*/Native/Generated/` | P/Invoke surface generated from the headers |
-| 4, C# managed | `src/csharp/<domain>/KernelEngine.*/` | wrappers, framework, game code |
-
-## Requirements
-
-- Zig 0.16.
-- .NET 10.
-
-## Build and test
-
-Native (Zig and vcpkg):
-
-```bash
-zig build --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global
-zig build test --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global
-```
-
-Managed (.NET):
-
-```bash
-dotnet build
-dotnet test KernelEngine.slnx
-```
-
-## Run a first example
-
-The example game is Pong, under `examples/csharp/games/pong`:
-
-```bash
-dotnet run --project examples/csharp/games/pong
-```
-
-## Contributing
-
-- Work reaches `main` as described in [Git](docs/conventions/git.md).
-- Commits follow Conventional Commits, one per logical task.
-- Documents are written to [Documentation](docs/conventions/docs.md).
-- `scripts/verify.cs` runs the gates that check the rules a machine can check.
+Start at [docs/README.md](docs/README.md).
