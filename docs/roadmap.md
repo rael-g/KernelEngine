@@ -1,0 +1,348 @@
+# Roadmap
+
+Everything the engine is meant to become, grouped in arcs. An arc is a body of work with one intent and an
+end a test can check; it is not a date and not a milestone. The arcs are not ranked: the order of work is
+chosen when an arc is opened, and "Leans on" says only what has to exist first. A decision that adds work
+names the arc that holds it, here, in the same commit; work no arc holds is not planned. An item that names
+something as retired keeps the code that still has it from failing the design gate
+([conventions/docs.md](conventions/docs.md)).
+
+Status words: **open** (being worked), **ready** (designed, can open), **to design** (intent known, design
+owed), **shelved** (kept, not planned).
+
+---
+
+## Build health
+**done** (2026-12-05). The build stays small, fast and strict on a developer's machine and in CI.
+
+- The `.zig-cache` and `build/` stop growing without bound: the cache lives under `build/`, has a size cap.
+- `zig fmt --check` is a gate, the way `dotnet format` is.
+- The managed copy of native libraries follows the install prefix instead of `build/native/lib`.
+- A plugin library exports only its factories and log setter: third-party symbols are hidden.
+- The `visual` stage refuses to run outside the pinned CI image.
+
+Done when: a cold build and a rebuild after a header edit stay under a measured size; `zig fmt` and the
+symbol export check are stages of `verify.cs`.
+
+## Headers by audience
+**ready** (D050).
+A game sees only what a game calls; a provider sees only what providers share. The surfaces keep their form
+(vtables, `ctx->x(ctx, ...)`); what changes is who reaches them.
+
+- Three roots of `src/c/`, named by audience, the include text unchanged: `data/` (shared vocabulary), `api/`
+  (surfaces a game calls), `spi/` (surfaces providers implement and consume); `api/` and `spi/` include only
+  `data/`, and each build's include roots make the compiler enforce who sees what.
+- Mixed surfaces split whole, never slot by slot: `physics_2d`, `input_actions`, `window`, `assembly`,
+  `node_types`, `scene_files`.
+- A provider's `_parts.h` and `_log.h` include only `data/`; `_create.h` is not bound for games.
+- The assembly takes templates as a slot (`a->add_template(a, <template factory>)`).
+- Optional capability in D052's forms: a part may be on demand (made only when a slot consumes it); a factory
+  answering `KE_RESULT_NOT_SUPPORTED` has its instance dropped with a warning, leaving optional slots empty;
+  `query_extension` leaves `ke_gpu_device`.
+- Implementations are named providers: contract → provider → part → instance.
+- `AGENTS.md` speaks of providers and of the three roots, reworded in its audit (D058).
+- Nodes: a behaviour by a set of parts beside by type; a `parallel_for` with a context restricted to one
+  node; game state in nodes and `user_data` immutable after registration. Behaviours stay exclusive.
+- Bindings: the SDKs from `api/` and `data/`, a provider-author package from `spi/` and `data/`.
+
+Done when: a game's build has no `spi/` root and still builds, the C# SDK binds no `_create.h`,
+`check_engine_rules` checks the include directions with a ceiling of zero, and no "plugin" names an
+implementation.
+
+Leans on: nothing; it reshapes what the next arcs build on.
+
+## Documentation as specification
+**open** (D058). The documents state the design and are written before the code; a gate keeps them from
+falling behind it.
+
+- Decisions and roadmap versioned in `docs/`, published on the site, and listed as normative.
+- `AGENTS.md` audited claim by claim against the code, reworded to D050's terms, and listed as normative.
+- Doc comments on settings fields; a `zig build` step that writes each provider's settings (key, type,
+  default, range, doc comment) as generated reference; `docs/formats/` describing the formats and pointing
+  to it, then audited and listed.
+- `scripts/check_design.cs`, run by `verify.cs`: the `Surface` tables of normative specifications against
+  docir and the settings reference; failing on what the code has and the specification lacks unless an open
+  roadmap item retires it, listing what the specification has and the code lacks.
+- A domain's specification, `docs/<domain>.md`, written when an arc opens the domain, absorbing its map from
+  `docs/architecture/`; node fields checked once the field tables dump headless.
+
+Done when: every document of `docs/` is normative or generated, and the gate runs over every normative
+specification.
+
+Leans on: nothing.
+
+## Platform services
+**ready** (D051). Achievements, leaderboards, ownership and identity as small game surfaces, each provider
+mapping the game's names to its platform's ids; cloud saves are the platform syncing `user://`.
+
+- `ke_identity`, `ke_achievements` (progress answering `NOT_SUPPORTED` per achievement), `ke_leaderboards`,
+  `ke_entitlements` in `api/`, asynchronous through `ke_completion`.
+- The `local` provider over `user://`, which every test uses.
+- Optional contracts when a game asks: statistics, presence and friends, explicit cloud storage, the
+  authentication ticket D047's replication validates.
+- Steamworks, then EOS, built only from an SDK the developer passes (`-Dsteamworks_sdk=<path>`); their SDK
+  calls behind a table their tests substitute.
+- Google Play Games with the Android target: the v2 native SDK where it covers (sign-in, leaderboards; it is
+  in beta) and the Java API through JNI where it does not; its translation tested in CI, its live proof a run
+  on Play's internal testing track, outside the done criterion. Cross-device saves there are the optional
+  explicit cloud contract (Saved Games); Android's Auto Backup only restores.
+- Game Center with iOS; the consoles' with their platform packages.
+
+Done when: `local` is tested, and a game of the ladder unlocks an achievement in a headless test.
+
+Leans on: Headers by audience (the surfaces are born in `api/`, D052's assembly changes).
+
+## One ABI
+**postponed** (2026-12-06): touching the ABI forces kabic changes; it waits until the CΔ projection is
+mature. Every contract follows the same rules, so a reader learns the shape once and kabic projects it
+with no special case. One pass over every contract, never some of them.
+
+- `struct_size` as the first field of every vtable, descriptor and settings struct (decided, SDL3 style).
+- The allocator is a dependency of the factory, as two contracts the host chooses; one leak check covers the
+  whole app.
+- One "no handle" sentinel for every handle.
+- A callback has a form of its own in the ABI.
+- A factory's `export` and its header prototype cannot diverge: a gate compares them.
+- Contracts are as small as one substitutable part: `ke_render_service` and `ke_gpu_device` split.
+- `ke_common`'s headers find their layer.
+- A failure reaches the caller as `ke_result` where it still only reaches the log.
+- A component is born with its node type's `initial` (decided).
+
+Done when: `check_engine_rules` checks each rule above over every contract with a ceiling of zero.
+
+## Runtime, second pass
+**to design.** What the runtime arc left out on purpose.
+
+- Two frames in flight.
+- Extraction on several threads; batching systems in a schedule when measurement asks.
+- Threads a wrapped library calls back from.
+- The `async_enki` "wait refused" warning stops being the normal path of a pending read.
+- Waiting has a form: the contract's equivalent of `await` (a time, an event, a completion), in every language.
+- Measurement in isolation: behaviour scaling, enki cost, `node_stress` against a bare loop (needs an isolated
+  machine).
+
+Done when: two frames overlap in a headless test; a node waits on a time and on an event in C and C# tests.
+
+## Tests without a human eye
+**done** (2026-12-06). Every behaviour answers by itself in a gate; only the games are for people. The test net is
+language neutral on purpose: it is what every plugin rewritten in CΔ passes (D022).
+
+What exists: `runner_headless` ticks a fixed number of frames with a fixed `dt` and replays a key script from
+`[runner]` (`frames`, `dt`, `[[runner.script]]`); `tests/integration/c/pong_headless` runs the C Pong on it and
+only checks that a goal was scored; `tests/visual` compares two GPU-level captures against lavapipe goldens.
+
+1. **The C Pong end to end, asserted.** `pong_headless` composes through `ke_composition_standard_headless`
+   and the SDK defaults instead of its hand-written composition. It asserts, through probe nodes and events,
+   the whole loop: the menu goes to the match on Launch, a goal changes the score, the goal's sound node
+   spawns and is gone when it finishes, Quit returns to the menu, and a second Quit exits before the frame
+   budget. Every assertion names the frame window it expects, so a failure says what did not happen.
+2. **The C# Pong end to end**, the same script and the same assertions, in `KernelEngine.Integration.Tests`
+   on the headless composition.
+3. **Integrations without a window**, each a short scripted run with probes: input actions (maps, priority,
+   axis from a key pair), physics (fixed steps, a body under gravity lands where expected, a contact raises
+   its event), audio (a one-shot with release when done destroys its node, with no device), the asset
+   resolver (a glTF through the async IO, already covered: keep), scenes.
+4. **Render goldens per feature.** An offscreen composition: the `runtime` template plus the harness's own
+   instances (device, render, the texture target, `runner_headless`), never `desktop`; the target's `read` on
+   chosen frames gives images that `scripts/visual.cs` compares under lavapipe. Then one golden per feature: clear, textured mesh, PBR
+   directional (the metal quad at roughness 0.5), normal map, skybox and IBL, shadow, point/spot/many lights,
+   tonemap, transparency, UI with text, and a key frame of the C Pong. The capture is the `read` slot of
+   `ke_gpu_render_target` and the texture target as a part (D026).
+5. **Coverage** measured for our code only: C#, Zig and the C we write (the C SDK's inline functions, measured by running
+   the C integration executables under kcov); generated, vendored and third-party code is never covered.
+
+Done when: each item runs in `verify.cs`; the coverage report covers our code and nothing else.
+
+## Implementation audit
+**ready.** Every implementation read once, plugin by plugin: the log it lacks, the defects it proves, the rule
+debt it carries. One commit per plugin or small group.
+
+Done when: every plugin has been read and each finding is fixed or recorded.
+
+## Games ladder
+**open** (2026-12-10). Games climb rung by rung, each in C and CΔ, C first, until a game with beautiful
+graphics. What a rung trips on becomes work in the APIs (extensions as needed), and bugs found in CΔ go to
+CΔ. After the ladder, the C code is reviewed for what is ugly and adjusted, then the CΔ code.
+
+- Rungs: Breakout, Flappy, a 2D platformer, a small 3D game, a 3D game with the full render (PBR, textures,
+  normal maps, sky, transparency).
+- Breakout opens with the C SDK declaring a component once through defines (struct and field table from one
+  list) (D021) and `KE_NODE_EXTENDS` renamed to say composition (D010).
+- Milestones. Each rung lands only the engine work its game needs; it is done when the game runs in C and CΔ
+  with its headless end to end test.
+  1. Breakout: physics part 1 of D028 (`StaticBody2D`, `Rigidbody2D`, `KinematicBody2D`, box and circle shape
+     sets, layers and masks, `CollisionEnter2D` and `CollisionExit2D`); audio stays as it is.
+  2. Flappy: the SDL3 platform layer up to desktop parity (D045); scene overrides and variants (D033); saving a subtree, the high score (D034); physics part 2 (`Trigger2D`, `TriggerEnter2D`, `TriggerExit2D`); audio part 1 of D029 (the device
+     and mixer split, SDL3 and `none`, miniaudio's engine; `AudioSource`, `AudioClip` resources,
+     `AudioMixerGroup`, `AudioFinished`, replacing `Sound`).
+  3. 2D platformer: input over SDL3 with gamepads, triggers, consumption and rebinding (D036); cameras with following, priority and blend, shake, and node interpolation (D037); tilemaps imported from LDtk (D038); the first UI over RmlUi with text and themes (D039); draw order, parallax and 2D lights (D040); physics part 3 (`CharacterController2D`, the chain shape, one-way, raycast and overlap
+     queries); audio part 2 (`AudioSource2D`, `AudioListener2D`, streamed music, low-pass and high-pass); a
+     camera that follows, input contexts and gamepad; animation part 1 of D031 (property clips, sprite
+     animation, `Tween`, a simple controller); whatever else the game asks.
+  4. A small 3D game: audio part 3 (`AudioSource3D`, `AudioListener3D`); models loaded from files (Assets arc),
+     a camera that looks at, a UI worth using; animation part 2 of D031 (skeletons, skinning, blend trees,
+     attachments, root motion); physics 3D part 1 of D030 on Box3D (bodies, sphere, box,
+     capsule, mesh shapes, layers, collision events, raycast); navigation (D041) if the game has agents.
+  5. A 3D game with the full render: PBR with textures and normal maps, a sky named in a scene, transparency
+     then the render steps 5a and 5b (D042); particles over Effekseer (D043); soft bodies over Jolt (D044); animation part 3 of D031 (IK, morph targets, spring bones).
+  Joints wait for the first game that asks for them.
+- Shader authoring (D057), with the rungs: the 2D platformer brings `Sprite2D`, the reflection table and its
+  projections (the C header by `ke_build`, C#, CΔ), reload on save and the `ke` globals; the small 3D game
+  brings `Surface3D` with parameters and render state, `standard` replacing `ke_material_spec` (examples, the
+  `.material` loader, the C# framework), `material_overrides`, `[Instance]` and vertex attribute checks.
+- Accessibility the engine owes (D054), each with the rung that builds its domain: the toggle modifier with
+  D036's rebinding and the `Canvas`'s `text_scale` with D039 (2D platformer); `mono` on the master
+  `AudioMixerGroup` with D029 (Flappy); the colour vision filter on render targets with 5a.
+- Before the CΔ twin of Breakout: the four contract structs that mix slots and data are split (D027).
+- A headless test that a physics contact raises its event, once contacts exist.
+- What the rungs are known to ask: physics contacts, sensors and fixture removal; input contexts, gamepad and
+  rebinding; a camera that follows and looks at; node helpers and ergonomics; audio as D029 (device and
+  mixer split, mixer groups as nodes, clips as named resources; the `none` device pulls by `dt`); a UI and canvas worth using; for the
+  last rung, transparency, a sky named in a scene, textures, normal maps and metallic in scene files.
+
+Done when: each game runs in C and CΔ and has its headless end to end test.
+
+Leans on: Tests without a human eye (for the end to end of each game); CΔ in the engine (for the CΔ twin); Assets (for the 3D rungs).
+
+## Assets
+**designed** (D032). Sources import to a ready runtime format, one generic server loads every domain's kinds by
+name, and a shipped build reads a pack.
+
+- `ke_asset_server` (CΔ) with kinds registered by domains, names in one namespace, scene sections declaring
+  assets inline (also shape sets, `[shape_set.<name>]`), a variant array type.
+- Import and cache: cgltf and meshoptimizer for meshes, libktx with basisu for textures, audio and fonts; the
+  fast development path; `ke_io` file watching and reload by generation.
+- References held by nodes, the LRU under a memory budget, neutral stand-ins on failure; the `Model` node.
+- Packing: the pack as a `ke_file_system`, reached through the dependency graph.
+- Scene slots load asynchronously, with `progress`, `SceneLoaded` and `unload_first` (D033).
+
+Done when: a scene with a glTF model loads in a headless test from loose files and from a pack, and changing
+the source while it runs reloads it.
+
+Leans on: CΔ in the engine (new plugins are written in CΔ).
+
+## Render
+**designed** (D042). A core GPU contract with extensions, SDL_GPU beside WebGPU, and techniques as pass plugins
+composed into quality.
+
+- 5a: the L4 debt; blend per target; globals, samplers and material templates; culling, instancing, prepass,
+  LOD, precompiled pipelines; split-sum IBL, cascaded and local shadows, bloom, analytic sky, reflection probes,
+  FXAA, auto-exposure, PBR Neutral with grading, FSR1; `Environment3D` and its volumes; the SDL_GPU backend.
+- 5b: motion vectors, jitter and TAA; GTAO; temporal SSR; volumetric fog; FSR2.
+- GI: baked irradiance probes (Embree at import).
+- Shader authoring in the full render (D057): a template per pass, decals, the extended surface fields with
+  forward fallback, screen and depth reads, post effects on cameras and targets, the motion vector template
+  running `vertex` twice (5b); DXC in the tools for Windows exports; goldens on both backends.
+- The colour vision filter (D054): a final pass after the UI, a property of the render target; the window's
+  game surface and the texture target's settings set it; a golden per filter.
+- Later, behind extensions: SDF GI, ray tracing, the visibility buffer.
+
+Done when: per item, its golden in Tests without a human eye; the SDL_GPU backend passes the same goldens.
+
+## CΔ in the engine
+**open** (2026-12-06). `cdc` and `CDelta.Sdk` enter as the pinned packages of a CΔ release, fetched with their hash into a local
+feed; the first plugin in CΔ
+waits for `CDelta.Testing.Substitutes`, CΔ's equivalent of zsub. The engine is written in CΔ over its C first contracts (D022). There is no migration push: a
+new plugin is written in CΔ, and a Zig plugin that needs refactoring moves to CΔ in that refactor.
+
+- Pong in CΔ, without kabic, passing the same headless tests as the C Pong: the proof of consumption.
+- A first plugin in CΔ: whatever plugin the work next asks for, with its unit tests on contract substitutes
+  (the zsub equivalent `cdc test` needs).
+- A contract header gets its CΔ annotation manifest (`<header>.ann`, CΔ's vocabulary; kabic's tags are not
+  read) when CΔ code first consumes it, its first version converted once from the kabic tags. The CΔ
+  projection targets CΔ only; kabic keeps generating the other languages, and the header carries both until
+  kabic retires.
+- The engine's projections come from CΔ (C#, CΔ itself, others), and kabic is retired.
+- The host and dependency injection pattern in CΔ, the same workflow as in C# (D024).
+- Hot reload of CΔ code is CΔ's own (in-process function patching by `cdc` in development builds); the engine
+  only guarantees a safe point between frames, state outside game code, and layout migration through
+  reflection (D021).
+- What the engine trips on in CΔ is raised with CΔ.
+- AGENTS.md states CΔ as the engine's language and "every language is a language" for game code.
+
+Done when: Pong runs in CΔ and C# from CΔ's projections, kabic is gone, and the engine builds a plugin
+written in CΔ with its tests.
+
+Leans on: Tests without a human eye (the net every rewrite passes); CΔ's own kabic milestone.
+
+## docir
+**to design, with the editor.** docir is a semantic model of the code; documentation and reflection are its
+uses (D021). Reflection is built when the editor needs it.
+
+Done when: components of every game language register from docir's model, with no hand-written table.
+
+Leans on: Ecosystem and delivery (the editor).
+
+## Destruction and video
+**designed** (D055, D056). No rung asks for either; each lands with the first game that does.
+
+- Destruction: the `Destructible` importer over Blast's authoring, `ke_destruction` over its low-level library
+  by a pinned fetch, `Destructible3D`, the impact's approach speed in `ke_physics_3d`.
+- Video: the WebM importer splitting the soundtrack, `ke_video_decoder` over `dav1d` on `ke_async`, the voice's
+  playback position in D029, `VideoPlayer`.
+
+Done when: a headless test breaks a `Destructible3D` and saves and loads the broken state; a headless test plays
+a video in step with its soundtrack.
+
+## Ecosystem and delivery
+**to design.** What makes someone pick the engine on day one, and how a release reaches them.
+
+- A new CLI (`ke new`), a template and the NuGet package of the SDK.
+- Testing a node without starting the engine.
+- Editor, scene schema for IDEs, hot reload, debugger display.
+- The parts' schema (stage B of the factories redesign).
+- The docs site published.
+- CD: releases, versioning, changelog; macOS in CI.
+- Export (D053): every provider also built static; `ke_build.export` with presets as values and the project
+  file's presets section; the release composition resolved at build time; the deterministic, layered pack;
+  symbols kept apart, the notices file, the build id; zip packages first; store adapters when a game ships.
+- Android export defaults in the template: native libraries aligned to 16 KB pages, Play's current minimum
+  API level, 64-bit ABIs; the AAB signed with the keystore the preset names.
+- A template of a platform package and a minimal console guide (portals for the NDA, SDL's console port,
+  a console preset), built from what Android taught and marked untested.
+- Profiling (Tracy) and trace export.
+- To decide: rebranding, visual scripting, Zig scripting with hot reload.
+
+Done when: `ke new` makes a project that builds and runs from the published package.
+
+Leans on: Games ladder (the doctrine says the ecosystem comes after the games).
+
+## SDL3 platform layer
+**designed** (D045, with D014 amended). One `platform_sdl` library in CΔ implements window, input, audio device
+and file system over SDL3; a runner owns the loop where the system demands it.
+
+- `platform_sdl`: the factories, one internal event queue per consumer, `ke_window` with lifecycle, DPI and
+  screen mode; `res://` and `user://` over SDL storage; the audio device of D029.
+- The runner: init, frame, quit; `runner_desktop` and `runner_sdl` (main callbacks); templates in C and the SDK.
+- Lifecycle reactions: `AppSuspended`/`AppResumed` in the tree, presenting stopped, audio paused, LRU emptied.
+- GLFW and the `std` file system leave at parity.
+- Android for C and CΔ, its toolchain through dependency management; the browser after.
+- The console profile (D053): Pong exported statically, with the SDL_GPU device of D042, the callbacks
+  runner and only the pack in `res://` and saves in `user://`, run headless in CI.
+
+Done when: both Pongs and Breakout pass their tests over SDL on desktop, and the C Pong runs on Android.
+
+Leans on: CΔ in the engine (the plugin is CΔ).
+
+## Retro platforms
+**to design.** The engine fixes the contracts and proves each with one implementation; per-platform backends
+are the community's (D015). One GPU family at a time, the classic programmable family first.
+
+- Static build: the assembly composes parts linked into one binary (also serves wasm).
+- Platform implementations over SDL2, beside the SDL3 ones, in the same contracts.
+- A GPU contract per family with queryable capabilities (tiles and sprites; fixed function with T&L;
+  classic programmable; modern explicit, today's); a lighter inline ECS behind `ke_ecs` where flecs is too
+  heavy. The vtables stay on every platform.
+- A minimal GPU backend for one chosen target of the family, and the C Pong running on it.
+
+Done when: the C Pong runs on one target of the classic programmable family.
+
+Leans on: CΔ in the engine (new plugins are written in CΔ); SDL3 platform layer (for the shape of a second platform implementation).
+
+## C# on other platforms
+**shelved** (2026-12-04). C# on consoles needs a .NET runtime port per platform whichever runtime is
+chosen; it is a property of C# (D016), and waits for CΔ.
+
+- C# on consoles.
+- NativeAOT linked through Zig.
+
