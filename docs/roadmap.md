@@ -12,18 +12,6 @@ owed), **shelved** (kept, not planned).
 
 ---
 
-## Build health
-**done** (2026-12-05). The build stays small, fast and strict on a developer's machine and in CI.
-
-- The `.zig-cache` and `build/` stop growing without bound: the cache lives under `build/`, has a size cap.
-- `zig fmt --check` is a gate, the way `dotnet format` is.
-- The managed copy of native libraries follows the install prefix instead of `build/native/lib`.
-- A plugin library exports only its factories and log setter: third-party symbols are hidden.
-- The `visual` stage refuses to run outside the pinned CI image.
-
-Done when: a cold build and a rebuild after a header edit stay under a measured size; `zig fmt` and the
-symbol export check are stages of `verify.cs`.
-
 ## Headers by audience
 **ready** (D050).
 A game sees only what a game calls; a provider sees only what providers share. The surfaces keep their form
@@ -70,6 +58,99 @@ Done when: every document of `docs/` is normative or generated, and the gate run
 specification.
 
 Leans on: nothing.
+
+## Node surface
+**open** (D046). The node surface speaks of parts, names, text and references; the C SDK and the C games
+are on it, the rest follows.
+
+- Part structs without the `_component` suffix and without char arrays: text as text, names as `ke_name`,
+  in `components.h`, `node_types.h` and the rest of `src/c/`; bindings and projections regenerated.
+- The managed projection of node types and of their data.
+- The C# and CΔ SDKs and games on the new surface.
+
+Done when: the Pongs and Breakout in C, C# and CΔ pass their headless tests on the new surface, and no part
+struct of `src/c/` has a `_component` suffix or a char array.
+
+Leans on: CΔ in the engine (the CΔ twin).
+
+## Diagnostics
+**open** (D035). What a developer sees of a running game: shapes drawn over it, where its time goes, and a
+console to act on it.
+
+- `ke_debug_draw`: line, box, sphere, capsule, arrow and text, in the world or on the screen, with colour and
+  duration, from any job into a buffer per worker; a render pass with a small embedded bitmap font; `none`
+  for shipped builds.
+- Each domain's own sink of primitives in its contract, bridged to `ke_debug_draw` by a small part; which
+  domains draw is a setting. Physics 2D first.
+- `ke_profiler`: zones, frame marks, plots and durations; the job system opens a zone per system and per job;
+  GPU time through timestamp queries, handed as durations; the trace file (Chrome/Perfetto JSON through
+  `ke_io`, no thread) and `none`; a Tracy implementation after.
+- `ke_draw_list` and its render pass; `ke_tool_ui` over Dear ImGui through dcimgui drawing through it.
+
+Done when: Breakout in C shows its physics shapes when its setting asks, and its headless run writes a trace
+file the test reads back.
+
+Leans on: Render (the passes that draw); Commands and console (the console's UI is `ke_tool_ui`).
+
+## Commands and console
+**designed** (D049). Commands the game registers in code; a console as one client among others; every part
+optional.
+
+- `ke_commands`: name, arguments and result structs described by field tables, a handler run at the safe
+  point with a node context, the caller and the context; the engine's own commands (`quit`, `change_scene`,
+  `disconnect`, set a field or a slot).
+- Console variables as fields and slots through reflection; no second variable system.
+- The console: UI (`ke_tool_ui`, or the game's), history, a log destination filtered by level and library.
+- Evaluators: the small command parser; Lua 5.4 sandboxed (no `io`, `os`, `debug`, `package` or bytecode
+  `load`, `lua_pcall` everywhere, instruction and memory budgets as settings, one state per client).
+- Command files and binds on an action's edge.
+
+Done when: a headless test runs a command from the parser, from Lua and from a command file, each reaching the
+same handler with the same validated arguments, and a Lua evaluation over budget is refused.
+
+Leans on: Diagnostics (`ke_tool_ui`); Editing for remote clients.
+
+## Editing
+**designed** (D048, D018). Editing is an API; a CLI, an MCP server and a web GUI are its clients.
+
+- `ke_edit`: trees (a scene as an ECS world with no schedule, or a running game at the safe point) and
+  settings documents; operations validated, in transactions, with dry run; undo intrinsic per client;
+  every change a serialisable message with subscribers.
+- Addressing by path in the protocol, by entity in process; references kept as entities while open.
+- Saving only the differences against the scene an instance came from (D033, D034); a canonical scene format
+  and `ke-scene fmt`.
+- Reflection of node types, fields, parts, events, actions and commands, documented through docir.
+- `edit` behaviours that preview what code builds.
+- JSON-RPC 2.0 over stdio and WebSocket, localhost only, with a launch token; `ke-edit` and the MCP adapter;
+  the web GUI with the browser phase of D045; play-in-editor as a connected process.
+
+Done when: a headless test edits a scene through the protocol (set, add, reparent, override, undo), saves it,
+and reads back only the differences, and the same operations applied to a running world change it at the
+safe point.
+
+Leans on: docir (reflection); Commands and console (commands in the reflection).
+
+## Networking
+**designed** (D047). A transport, and one contract per family of synchronisation, each a game composes
+alone; authority per node.
+
+- `ke_network_transport`: host, connect, disconnect, declared channels, `poll` and `next`, per-peer
+  statistics; the loopback with seeded latency, jitter and loss, then ENet; WebRTC and WebSocket with the
+  browser; GameNetworkingSockets with platform services. Encryption, relay and NAT traversal in D052's forms.
+- `ke_replication`: authority and ownership per node, roles, `replicate(type, desc)` with quantization and
+  interpolation, network ids, spawn and scene changes, deltas since the last acknowledged state, relevance,
+  priority and bandwidth, input per tick, events with a network direction, `PlayerJoined` and `PlayerLeft`,
+  serialization on the job system, dedicated servers as a composition.
+- Prediction over replication: ticks and input echoes, history and re-simulation, the clock ahead by half the
+  round trip, lag compensation with a window of shapes.
+- The engine capabilities prediction needs: the scheduler re-running the fixed phase for a set of nodes and
+  scaling its step; the ECS capturing and restoring component columns.
+- `ke_rollback`, when a rung asks for it.
+
+Done when: the online Pong passes its headless test, server and client as two worlds over the loopback with
+latency and loss, the client's ball converging with the server's within a tolerance.
+
+Leans on: CΔ in the engine (every implementation is CΔ); Games ladder (Pong and the fixed step).
 
 ## Platform services
 **ready** (D051). Achievements, leaderboards, ownership and identity as small game surfaces, each provider
@@ -123,36 +204,6 @@ Done when: `check_engine_rules` checks each rule above over every contract with 
 
 Done when: two frames overlap in a headless test; a node waits on a time and on an event in C and C# tests.
 
-## Tests without a human eye
-**done** (2026-12-06). Every behaviour answers by itself in a gate; only the games are for people. The test net is
-language neutral on purpose: it is what every plugin rewritten in CΔ passes (D022).
-
-What exists: `runner_headless` ticks a fixed number of frames with a fixed `dt` and replays a key script from
-`[runner]` (`frames`, `dt`, `[[runner.script]]`); `tests/integration/c/pong_headless` runs the C Pong on it and
-only checks that a goal was scored; `tests/visual` compares two GPU-level captures against lavapipe goldens.
-
-1. **The C Pong end to end, asserted.** `pong_headless` composes through `ke_composition_standard_headless`
-   and the SDK defaults instead of its hand-written composition. It asserts, through probe nodes and events,
-   the whole loop: the menu goes to the match on Launch, a goal changes the score, the goal's sound node
-   spawns and is gone when it finishes, Quit returns to the menu, and a second Quit exits before the frame
-   budget. Every assertion names the frame window it expects, so a failure says what did not happen.
-2. **The C# Pong end to end**, the same script and the same assertions, in `KernelEngine.Integration.Tests`
-   on the headless composition.
-3. **Integrations without a window**, each a short scripted run with probes: input actions (maps, priority,
-   axis from a key pair), physics (fixed steps, a body under gravity lands where expected, a contact raises
-   its event), audio (a one-shot with release when done destroys its node, with no device), the asset
-   resolver (a glTF through the async IO, already covered: keep), scenes.
-4. **Render goldens per feature.** An offscreen composition: the `runtime` template plus the harness's own
-   instances (device, render, the texture target, `runner_headless`), never `desktop`; the target's `read` on
-   chosen frames gives images that `scripts/visual.cs` compares under lavapipe. Then one golden per feature: clear, textured mesh, PBR
-   directional (the metal quad at roughness 0.5), normal map, skybox and IBL, shadow, point/spot/many lights,
-   tonemap, transparency, UI with text, and a key frame of the C Pong. The capture is the `read` slot of
-   `ke_gpu_render_target` and the texture target as a part (D026).
-5. **Coverage** measured for our code only: C#, Zig and the C we write (the C SDK's inline functions, measured by running
-   the C integration executables under kcov); generated, vendored and third-party code is never covered.
-
-Done when: each item runs in `verify.cs`; the coverage report covers our code and nothing else.
-
 ## Implementation audit
 **ready.** Every implementation read once, plugin by plugin: the log it lacks, the defects it proves, the rule
 debt it carries. One commit per plugin or small group.
@@ -202,7 +253,7 @@ CΔ. After the ladder, the C code is reviewed for what is ugly and adjusted, the
 
 Done when: each game runs in C and CΔ and has its headless end to end test.
 
-Leans on: Tests without a human eye (for the end to end of each game); CΔ in the engine (for the CΔ twin); Assets (for the 3D rungs).
+Leans on: CΔ in the engine (for the CΔ twin); Assets (for the 3D rungs).
 
 ## Assets
 **designed** (D032). Sources import to a ready runtime format, one generic server loads every domain's kinds by
@@ -237,7 +288,7 @@ composed into quality.
   game surface and the texture target's settings set it; a golden per filter.
 - Later, behind extensions: SDF GI, ray tracing, the visibility buffer.
 
-Done when: per item, its golden in Tests without a human eye; the SDL_GPU backend passes the same goldens.
+Done when: per item, its golden; the SDL_GPU backend passes the same goldens.
 
 ## CΔ in the engine
 **open** (2026-12-06). `cdc` and `CDelta.Sdk` enter as the pinned packages of a CΔ release, fetched with their hash into a local
@@ -263,15 +314,15 @@ new plugin is written in CΔ, and a Zig plugin that needs refactoring moves to C
 Done when: Pong runs in CΔ and C# from CΔ's projections, kabic is gone, and the engine builds a plugin
 written in CΔ with its tests.
 
-Leans on: Tests without a human eye (the net every rewrite passes); CΔ's own kabic milestone.
+Leans on: CΔ's own kabic milestone.
 
 ## docir
-**to design, with the editor.** docir is a semantic model of the code; documentation and reflection are its
+**to design, with Editing** (D048 needs its reflection). docir is a semantic model of the code; documentation and reflection are its
 uses (D021). Reflection is built when the editor needs it.
 
 Done when: components of every game language register from docir's model, with no hand-written table.
 
-Leans on: Ecosystem and delivery (the editor).
+Leans on: Editing.
 
 ## Destruction and video
 **designed** (D055, D056). No rung asks for either; each lands with the first game that does.
@@ -285,11 +336,12 @@ Done when: a headless test breaks a `Destructible3D` and saves and loads the bro
 a video in step with its soundtrack.
 
 ## Ecosystem and delivery
-**to design.** What makes someone pick the engine on day one, and how a release reaches them.
+**to design**, except export (D053). What makes someone pick the engine on day one, and how a release
+reaches them.
 
 - A new CLI (`ke new`), a template and the NuGet package of the SDK.
 - Testing a node without starting the engine.
-- Editor, scene schema for IDEs, hot reload, debugger display.
+- A scene schema for IDEs, hot reload, debugger display.
 - The parts' schema (stage B of the factories redesign).
 - The docs site published.
 - CD: releases, versioning, changelog; macOS in CI.
@@ -300,7 +352,6 @@ a video in step with its soundtrack.
   API level, 64-bit ABIs; the AAB signed with the keystore the preset names.
 - A template of a platform package and a minimal console guide (portals for the NDA, SDL's console port,
   a console preset), built from what Android taught and marked untested.
-- Profiling (Tracy) and trace export.
 - To decide: rebranding, visual scripting, Zig scripting with hot reload.
 
 Done when: `ke new` makes a project that builds and runs from the published package.
@@ -338,11 +389,3 @@ are the community's (D015). One GPU family at a time, the classic programmable f
 Done when: the C Pong runs on one target of the classic programmable family.
 
 Leans on: CΔ in the engine (new plugins are written in CΔ); SDL3 platform layer (for the shape of a second platform implementation).
-
-## C# on other platforms
-**shelved** (2026-12-04). C# on consoles needs a .NET runtime port per platform whichever runtime is
-chosen; it is a property of C# (D016), and waits for CΔ.
-
-- C# on consoles.
-- NativeAOT linked through Zig.
-
