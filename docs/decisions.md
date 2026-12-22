@@ -760,7 +760,7 @@ with lag compensation; rollback when a rung of the ladder asks for it.
 
 ## Editing
 
-**D048. Editing is an API first; a CLI, an MCP server and a web GUI are its clients (2026-12-12).**
+**D048. Editing is an API first; a CLI, an MCP server and a web GUI are its clients (2026-12-12).** Emended by D060.
 *Model.* `ke_edit` opens documents of two kinds:
 - A tree: a scene, opened as an ECS world with no schedule, where nothing runs. A running game is the same
   world with its schedule, so one set of operations serves both. Each open node keeps its origin (the scene
@@ -967,7 +967,7 @@ The word "extension" names no engine mechanism; kabic's extensions (D006) are th
 ## Export and distribution
 
 **D053. Export is a step of the game's build: a preset is a target and a composition, the release links
-statically what its composition resolves, and the product carries what cannot be made later (2026-12-15).**
+statically what its composition resolves, and the product carries what cannot be made later (2026-12-15).** Emended by D060.
 *Presets.* Exporting is a function of the build package, `ke_build.export(b, preset)`, called from the game's
 own `build.zig`, the one native orchestrator. A preset is a value: target (system and one or more
 architectures: Android's ABIs in one AAB, macOS's universal binary), composition, optimisation mode
@@ -1076,7 +1076,8 @@ software cannot keep.
 ## Shader authoring
 
 **D057. Shaders: a game writes a surface in Slang, its parameters come from the shader, and every pass
-instances it through its own template (2026-12-16).** *Kinds.* A material implements a kind of the `ke`
+instances it through its own template (2026-12-16).** Emended by D060.
+*Kinds.* A material implements a kind of the `ke`
 module: `Surface3D` (`vertex`, then `fragment` filling a `SurfaceState`), `Sprite2D` (colour and UV before
 D040's lights, for sprites and tile layers), `Decal` (a `SurfaceState` from projected UVs, writing only the
 fields it sets, for `Decal3D`), `PostEffect` and `Sky`. A kind declares an associated `Varyings` type carried
@@ -1175,3 +1176,38 @@ software.
 *Logo.* A hooded reaper with a scythe, drawn in one colour, delivered as SVG: the full mark, and a reduced
 mark of hood and skull alone for sizes where the scythe and the thin lines vanish.
 
+## Distribution
+
+**D060. The engine is distributed as an installed prefix per target; no build system is privileged, and `ke`
+acts on the project (2026-12-22).** Emends D048, D053 and D057.
+*Prefix.* A release publishes one archive per target its CI builds: `include/`, `lib/`, `bin/`, `lib/cmake/`,
+`lib/pkgconfig/` and `licenses/<package>/`, with every official provider, each third-party library once, and
+the engine's tools for the host. It comes in two variants, shared for development and static for export.
+Windows is built for the GNU ABI; a game compiled with MSVC uses the shared variant, and a static MSVC prefix
+comes when a game asks.
+*Consumers.* A C game uses CMake: a small published script, fetched by URL and hash, picks the prefix of the
+target, and `find_package(Karnix)` does the rest. A CΔ game is a CΔ project: the NuGet package `Karnix`
+carries the SDK's sources and names the prefixes as `PrebuiltLibrary` items. A C# game uses the NuGet package
+`Karnix.Sdk`, with the desktop libraries inside, and needs no native toolchain to develop. Any other build
+reads the prefix through `pkg-config`.
+*`ke`.* `ke new` writes a project: its build, its project file, a `main` and a headless test, pinned to an
+engine version. Every other command runs the tools of the version the project pins, so `ke` and the project
+never disagree. `ke edit` replaces D048's `ke-edit`. The C header of a shader's parameters (D057) comes from a
+tool of the prefix, which any build runs as a step, and not from `ke_build`.
+*Export.* It is an API, and `ke export <preset>` is its loader. It resolves the release composition, writes a
+release prefix with the static libraries that composition uses and the build id, runs the build command the
+project file declares against that prefix, with the target's toolchain file and the preset's optimisation
+mode, and packages the result as D053 says. `ke_sdk_default_parts` belongs to the prefix and lists only the
+libraries the prefix holds, so the game's code is the same in both. A target whose providers do not load on
+the host waits for the parts' schema.
+*Platform packages.* A platform package holds a CMake toolchain file, the format SDKs already ship, the
+platform's providers, its packaging step and its templates; it is no longer a Zig package. A target with no
+published prefix is built from source with that file, by vcpkg and `cdc`, and holds only providers written in
+C or CΔ.
+*Third-party providers.* A provider is a package that depends on `spi/` and `data/`. It takes from the prefix
+the third-party libraries the prefix holds, and brings only the others.
+*Versions.* Everything official shares one SemVer version. A minor version only adds (D001, D002); a major one
+removes a contract.
+*Test.* In a clean container without the repository, `ke new` then `ke export linux` work in C and in CΔ from
+the packages of the release, and the exported artifact passes its headless test. On Windows the C path runs
+with `zig cc`.
