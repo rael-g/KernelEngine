@@ -151,14 +151,6 @@ internal static unsafe class Program
         for (nuint i = 0; i < count; i++) Check("add_part", assembly.AddPart(in all[i]));
     }
 
-    static void AddTemplate(IAssembly a, Result<Ke.ke_composition_handle, ResultError> created)
-    {
-        Ke.ke_composition_handle handle = default;
-        Check("template", created, &handle);
-        Check("compose", handle.Ref().Compose(a));
-        handle.Dispose();
-    }
-
     static void Compose(IAssembly a)
     {
         nuint count = 0;
@@ -197,9 +189,10 @@ internal static unsafe class Program
         s_part = new Ke.ke_part { name = "breakout_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots), slot_count = 2, create = &BreakoutCreate };
         Check("add_part", a.AddPart(in s_part));
 
-        AddTemplate(a, KernelEngine.Api.CompositionTemplateRuntimeCreate());
-        AddTemplate(a, KernelEngine.Api.CompositionTemplateAudioCreate());
-        AddTemplate(a, KernelEngine.Api.CompositionTemplatePhysics2dCreate());
+        Ke.ke_assembly* raw = AssemblyBridge.RawTable(a);
+        Check("template", raw->add_template(raw, &Ke.ke_composition_template_runtime_create));
+        Check("template", raw->add_template(raw, &Ke.ke_composition_template_audio_create));
+        Check("template", raw->add_template(raw, &Ke.ke_composition_template_physics2d_create));
         Check("add_instance", a.AddInstance("breakout_nodes", "breakout_nodes", null));
         Check("add_instance", a.AddInstance("runner", "runner_headless", "runner"));
     }

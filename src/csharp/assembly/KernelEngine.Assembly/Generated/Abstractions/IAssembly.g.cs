@@ -30,6 +30,10 @@ public interface IAssembly : IDisposable
     /// <param name="part">Must outlive the assembly.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     void AddPart(nint part);
+    /// <summary>Writes the composition composition_template creates into the assembly, then destroys it. The parts it names are the host's to add, and what is declared after it replaces what it said.</summary>
+    /// <param name="compositionTemplate">Called once, during the call.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    void AddTemplate(nint compositionTemplate);
     /// <summary>Declares the instance name of the part part, created with the section section of the configuration.</summary>
     /// <param name="name">An instance already declared by a part is replaced by this declaration: its part and section are replaced; what it was bound and ordered on its slots, and the binds of other instances to its name, stay and apply to the replacement, resolve reporting a bind to a slot its new part lacks. It counts as added now. A name given from outside, by add_external, cannot be declared again.</param>
     /// <param name="part">A part's name.</param>

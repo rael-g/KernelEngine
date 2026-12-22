@@ -41,6 +41,13 @@ typedef enum ke_assembly_failure {
 typedef void (*ke_assembly_report_fn)(void *ctx, ke_assembly_failure failure, const char *instance, const char *name,
                                       const char *detail);
 
+struct ke_composition_handle;
+
+/// Creates a composition, as the factory of a template does.
+/// @param out_composition [out] Receives the composition; left zeroed on failure.
+/// @return KE_OK, or why the composition could not be created.
+typedef ke_result (*ke_composition_template_fn)(struct ke_composition_handle *out_composition);
+
 /// [interface] Assembles instances of parts from a composition: which instances exist, of which part, with which
 /// section of settings, and which instance each slot is bound to. Nothing is created before the whole
 /// composition resolves. Every name is copied. Gathering records what it is given and checks nothing: every
@@ -62,6 +69,13 @@ typedef struct ke_assembly {
     /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p part; KE_RESULT_NOT_SUPPORTED after resolve;
     ///         KE_RESULT_OUT_OF_MEMORY.
     ke_result (*add_part)(struct ke_assembly *self, const ke_part *part);
+
+    /// Writes the composition @p composition_template creates into the assembly, then destroys it. The parts it names are the
+    /// host's to add, and what is declared after it replaces what it said.
+    /// @param composition_template Called once, during the call.
+    /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p composition_template; KE_RESULT_NOT_SUPPORTED after resolve;
+    ///         or the code the template or the composition failed with, what was written before a failure staying.
+    ke_result (*add_template)(struct ke_assembly *self, ke_composition_template_fn composition_template);
 
     /// Declares the instance @p name of the part @p part, created with the section @p section of the configuration.
     /// @param name [utf8] An instance already declared by a part is replaced by this declaration: its part and

@@ -30,6 +30,7 @@ test "every record is laid out as the header lays it out" {
     try expectSameLayout(abi.c.ke_composition_source, translated("ke_composition_source"));
     try expectSameLayout(abi.c.ke_composition_source_handle, translated("ke_composition_source_handle"));
     if (@hasDecl(c, "ke_assembly_report_fn")) try expectSameLayout(abi.c.ke_assembly_report_fn, c.ke_assembly_report_fn);
+    if (@hasDecl(c, "ke_composition_template_fn")) try expectSameLayout(abi.c.ke_composition_template_fn, c.ke_composition_template_fn);
     if (@hasDecl(c, "ke_log_callback")) try expectSameLayout(abi.c.ke_log_callback, c.ke_log_callback);
     if (@hasDecl(c, "ke_settings_key_func")) try expectSameLayout(abi.c.ke_settings_key_func, c.ke_settings_key_func);
 }
@@ -50,7 +51,7 @@ test "every constant is the header's value" {
     try std.testing.expectEqual(@as(i128, c.KE_RESULT_ASSEMBLY_UNRESOLVED), @as(i128, abi.c.KE_RESULT_ASSEMBLY_UNRESOLVED));
 }
 
-extern const layout_values: [28]c_ulonglong;
+extern const layout_values: [29]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -59,6 +60,7 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_assembly, "handle"),
         @offsetOf(abi.c.ke_assembly, "route_log"),
         @offsetOf(abi.c.ke_assembly, "add_part"),
+        @offsetOf(abi.c.ke_assembly, "add_template"),
         @offsetOf(abi.c.ke_assembly, "add_instance"),
         @offsetOf(abi.c.ke_assembly, "add_external"),
         @offsetOf(abi.c.ke_assembly, "bind"),

@@ -2,7 +2,6 @@
 
 #include <kernel_engine/assembly/templates/composition_template_desktop_create.h>
 #include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
-#include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
 #include <kernel_engine/sdk/defaults.h>
 
 #include <stdio.h>
@@ -32,31 +31,14 @@ static const ke_part_slot pong_slots[] = {
 
 static const ke_part pong_part = { .name = "pong_nodes", .slots = pong_slots, .slot_count = 2, .create = pong_create };
 
-typedef ke_result (*template_fn)(ke_composition_handle *out);
-
-static ke_result add_templates(ke_assembly *a)
-{
-    static const template_fn templates[] = {
-        ke_composition_template_desktop_create, ke_composition_template_physics2d_create,
-    };
-    ke_result made = KE_OK;
-    for (size_t i = 0; made == KE_OK && i < sizeof templates / sizeof templates[0]; ++i)
-    {
-        ke_composition_handle template_handle = { 0 };
-        made = templates[i](&template_handle);
-        if (made == KE_OK) made = template_handle.ref->compose(template_handle.ref, a);
-        if (template_handle.destroy) template_handle.destroy(template_handle.ref);
-    }
-    return made;
-}
-
 int main(void)
 {
     ke_sdk_host host;
     ke_result made = ke_sdk_host_open("pong", &host);
     ke_assembly *a = host.assembly.ref;
     if (made == KE_OK) made = ke_sdk_default_parts(a);
-    if (made == KE_OK) made = add_templates(a);
+    if (made == KE_OK) made = a->add_template(a, ke_composition_template_desktop_create);
+    if (made == KE_OK) made = a->add_template(a, ke_composition_template_physics2d_create);
     if (made == KE_OK) made = a->add_part(a, &pong_part);
     if (made == KE_OK) made = a->add_instance(a, "pong_nodes", "pong_nodes", NULL);
     if (made == KE_OK) made = ke_sdk_project_compose(&host);

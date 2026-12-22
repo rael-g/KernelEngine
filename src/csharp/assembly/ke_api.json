@@ -551,6 +551,22 @@
           "receiver": "struct ke_assembly *"
         },
         {
+          "name": "add_template",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Writes the composition composition_template creates into the assembly, then destroys it. The parts it names are the host\u0027s to add, and what is declared after it replaces what it said.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null composition_template; KE_RESULT_NOT_SUPPORTED after resolve; or the code the template or the composition failed with, what was written before a failure staying.",
+          "params": [
+            {
+              "name": "composition_template",
+              "type": "ke_composition_template_fn",
+              "tags": [],
+              "doc": "Called once, during the call."
+            }
+          ],
+          "receiver": "struct ke_assembly *"
+        },
+        {
           "name": "add_instance",
           "returns": "ke_result",
           "tags": [],
@@ -1061,6 +1077,21 @@
           "doc": "A line naming what was found: for a name nothing declares, the names of that kind that exist; for a slot with no candidate, the instances that provide its contract. Valid only during the call."
         }
       ]
+    },
+    {
+      "name": "ke_composition_template_fn",
+      "returns": "ke_result",
+      "doc": "Creates a composition, as the factory of a template does.",
+      "lanes": [
+        {
+          "name": "out_composition",
+          "type": "struct ke_composition_handle *",
+          "tags": [
+            "out"
+          ],
+          "doc": "Receives the composition; left zeroed on failure."
+        }
+      ]
     }
   ],
   "id_types": [],
@@ -1068,7 +1099,8 @@
   "type_aliases": {
     "ke_log_callback": "void (*)(void *, ke_log_level, const char *, const char *)",
     "ke_settings_key_func": "void (*)(const char *, void *)",
-    "ke_assembly_report_fn": "void (*)(void *, ke_assembly_failure, const char *, const char *, const char *)"
+    "ke_assembly_report_fn": "void (*)(void *, ke_assembly_failure, const char *, const char *, const char *)",
+    "ke_composition_template_fn": "ke_result (*)(struct ke_composition_handle *)"
   },
   "constants": [
     {

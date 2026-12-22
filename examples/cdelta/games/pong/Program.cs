@@ -19,18 +19,11 @@ internal static unsafe class Program
     public static PartSlots2 s_slots;
     public static Ke.ke_part s_part;
 
-    static uint AddTemplate(IAssembly assembly, Result<Ke.ke_composition_handle, ResultError> created)
-    {
-        if (created.TryGet(out Ke.ke_composition_handle handle, out ResultError failure) is false) return (uint)failure;
-        Result<Void, ResultError> composed = handle.Ref().Compose(assembly);
-        handle.Dispose();
-        return composed.TryGet(out _, out ResultError error) ? 0 : (uint)error;
-    }
-
     static uint Compose(IAssembly assembly)
     {
-        uint made = AddTemplate(assembly, KernelEngine.Api.CompositionTemplateDesktopCreate());
-        if (made == 0) made = AddTemplate(assembly, KernelEngine.Api.CompositionTemplatePhysics2dCreate());
+        Ke.ke_assembly* raw = AssemblyBridge.RawTable(assembly);
+        uint made = (uint)raw->add_template(raw, &Ke.ke_composition_template_desktop_create);
+        if (made == 0) made = (uint)raw->add_template(raw, &Ke.ke_composition_template_physics2d_create);
         s_slots[0] = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_slots[1] = new Ke.ke_part_slot { name = "shape_sets", contract = "ke_shape_sets_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots), slot_count = 2, create = &PongCreate };

@@ -35,8 +35,6 @@
 enum { PATH_CAPACITY = 4096, FRAME_CAPACITY = 1024 };
 
 typedef const ke_part *(*parts_fn)(size_t *out_count);
-typedef ke_result (*template_fn)(ke_composition_handle *out);
-
 typedef struct frame_sample
 {
     float   axis;
@@ -98,14 +96,8 @@ static void compose(ke_assembly *a, bool physics)
     };
     for (size_t i = 0; i < sizeof libraries / sizeof libraries[0]; ++i) add_parts(a, libraries[i]);
 
-    const template_fn templates[] = { ke_composition_template_runtime_create, ke_composition_template_physics2d_create };
-    for (size_t i = 0; i < (physics ? 2u : 1u); ++i)
-    {
-        ke_composition_handle template_handle;
-        check("template", templates[i](&template_handle));
-        check("compose", template_handle.ref->compose(template_handle.ref, a));
-        template_handle.destroy(template_handle.ref);
-    }
+    const ke_composition_template_fn templates[] = { ke_composition_template_runtime_create, ke_composition_template_physics2d_create };
+    for (size_t i = 0; i < (physics ? 2u : 1u); ++i) check("template", a->add_template(a, templates[i]));
     check("add_instance", a->add_instance(a, "runner", "runner_headless", "runner"));
 }
 

@@ -18,6 +18,9 @@ pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callco
 /// Receives one reason a composition cannot be assembled.
 pub const ke_assembly_report_fn = ?*const fn (?*anyopaque, abi_assembly.c.ke_assembly_failure, ?[*:0]const u8, ?[*:0]const u8, ?[*:0]const u8) callconv(.c) void;
 
+/// Creates a composition, as the factory of a template does.
+pub const ke_composition_template_fn = ?*const fn (?*abi_assembly.c.ke_composition_handle) callconv(.c) abi_result.c.ke_result;
+
 /// Creates the template `runtime`: the job and async systems, I/O, input, the world and the
 /// schedules of every phase laid out on the scheduler, the scene tree and its hierarchy, input
 /// actions, node types with every domain's node pack, assets and scene files, and the default of

@@ -7,6 +7,7 @@ const unsigned long long layout_values[] = {
     offsetof(ke_assembly, handle),
     offsetof(ke_assembly, route_log),
     offsetof(ke_assembly, add_part),
+    offsetof(ke_assembly, add_template),
     offsetof(ke_assembly, add_instance),
     offsetof(ke_assembly, add_external),
     offsetof(ke_assembly, bind),

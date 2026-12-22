@@ -161,6 +161,20 @@ fn addPart(self: ?*A.ke_assembly, part_in: ?*const P.ke_part) callconv(.c) abi_r
     });
 }
 
+/// Slot `add_template`.
+fn addTemplate(self: ?*A.ke_assembly, template_in: A.ke_composition_template_fn) callconv(.c) abi_result.c.ke_result {
+    _ = gathering(self) catch |err| return R.code(err);
+    const template = template_in orelse return R.code(error.InvalidArgument);
+    var composition = std.mem.zeroes(A.ke_composition_handle);
+    const created = template(&composition);
+    if (created != R.ok) {
+        log.warn("a composition template could not be created", .{});
+        return created;
+    }
+    defer composition.destroy.?(composition.ref);
+    return composition.ref.?.compose.?(composition.ref, self);
+}
+
 /// The instance named `name`, declared now when nothing named it yet; one only bound or ordered so far has
 /// no part and no external.
 fn declared(s: *State, name: ?[*:0]const u8) R.Error!*Instance {
@@ -697,7 +711,7 @@ export fn ke_assembly_default_create(configuration: ?*abi_configuration.c.ke_con
     const cfg = configuration orelse return R.code(error.InvalidArgument);
     const s = gpa.create(State) catch |err| return R.code(err);
     s.* = .{
-        .api = .{ .handle = null, .route_log = routeLog, .add_part = addPart, .add_instance = addInstance, .add_external = addExternal, .bind = bind, .order = order, .set_default = setDefault, .resolve = resolve, .advance = advance, .get = get },
+        .api = .{ .handle = null, .route_log = routeLog, .add_part = addPart, .add_template = addTemplate, .add_instance = addInstance, .add_external = addExternal, .bind = bind, .order = order, .set_default = setDefault, .resolve = resolve, .advance = advance, .get = get },
         .configuration = cfg,
         .arena = std.heap.ArenaAllocator.init(gpa),
     };
@@ -902,6 +916,61 @@ test "an instance is created after the only instance providing its slot's contra
     try createdIs(&.{ "gear_a", "wheel" });
     try testing.expectEqual(try rig.ref("cog", "ke_gear"), Probe.seen_slots[0]);
     try testing.expectEqual(R.code(error.NotFound), rig.a().get.?(rig.a(), "cog", "ke_wheel", &Probe.seen_slots[1]));
+}
+
+const WheelTemplate = struct {
+    var composition: A.ke_composition = undefined;
+    var destroyed: u32 = 0;
+    var creates: abi_result.c.ke_result = R.ok;
+
+    fn create(out: ?*A.ke_composition_handle) callconv(.c) abi_result.c.ke_result {
+        if (creates != R.ok) return creates;
+        composition = .{ .handle = null, .compose = compose };
+        out.?.* = .{ .ref = &composition, .destroy = destroyTemplate };
+        return R.ok;
+    }
+
+    fn compose(_: ?*A.ke_composition, assembly: ?*A.ke_assembly) callconv(.c) abi_result.c.ke_result {
+        const a = assembly.?;
+        const front = a.add_instance.?(a, "front", "wheel", null);
+        if (front != R.ok) return front;
+        return a.add_instance.?(a, "cog", "gear_a", null);
+    }
+
+    fn destroyTemplate(_: ?*A.ke_composition) callconv(.c) void {
+        destroyed += 1;
+    }
+};
+
+test "a template is composed into the assembly and destroyed, and what is declared after it replaces what it said" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    WheelTemplate.destroyed = 0;
+    WheelTemplate.creates = R.ok;
+    try rig.part(&wheel);
+    try rig.part(&gear_a);
+    try rig.part(&gear_b);
+    try R.check(rig.a().add_template.?(rig.a(), WheelTemplate.create));
+    try testing.expectEqual(@as(u32, 1), WheelTemplate.destroyed);
+    try rig.instance("cog", "gear_b");
+    try R.check(rig.resolve());
+    try R.check(rig.a().advance.?(rig.a()));
+    try createdIs(&.{ "gear_b", "wheel" });
+}
+
+test "a null template, one that cannot be created and one added after resolve are refused" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    WheelTemplate.destroyed = 0;
+    WheelTemplate.creates = R.code(error.OutOfMemory);
+    defer WheelTemplate.creates = R.ok;
+    try testing.expectEqual(R.code(error.InvalidArgument), rig.a().add_template.?(rig.a(), null));
+    try testing.expectEqual(R.code(error.OutOfMemory), rig.a().add_template.?(rig.a(), WheelTemplate.create));
+    try testing.expectEqual(@as(u32, 0), WheelTemplate.destroyed);
+    try R.check(rig.resolve());
+    try testing.expectEqual(R.code(error.NotSupported), rig.a().add_template.?(rig.a(), WheelTemplate.create));
 }
 
 test "a slot takes what the composition binds, else the contract's default, else the only candidate" {

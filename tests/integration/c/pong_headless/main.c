@@ -32,8 +32,6 @@
 enum { PATH_CAPACITY = 4096 };
 
 typedef const ke_part *(*parts_fn)(size_t *out_count);
-typedef ke_result (*template_fn)(ke_composition_handle *out);
-
 static pong_game game;
 
 static void die_result(const char *what, ke_result result)
@@ -162,14 +160,8 @@ static void compose(ke_assembly *a)
     for (size_t i = 0; i < sizeof libraries / sizeof libraries[0]; ++i) add_parts(a, libraries[i]);
     check("add_part", a->add_part(a, &pong_part));
 
-    static const template_fn templates[] = { ke_composition_template_runtime_create, ke_composition_template_audio_create, ke_composition_template_physics2d_create };
-    for (size_t i = 0; i < sizeof templates / sizeof templates[0]; ++i)
-    {
-        ke_composition_handle template_handle;
-        check("template", templates[i](&template_handle));
-        check("compose", template_handle.ref->compose(template_handle.ref, a));
-        template_handle.destroy(template_handle.ref);
-    }
+    static const ke_composition_template_fn templates[] = { ke_composition_template_runtime_create, ke_composition_template_audio_create, ke_composition_template_physics2d_create };
+    for (size_t i = 0; i < sizeof templates / sizeof templates[0]; ++i) check("template", a->add_template(a, templates[i]));
     check("add_instance", a->add_instance(a, "pong_nodes", "pong_nodes", NULL));
     check("add_instance", a->add_instance(a, "runner", "runner_headless", "runner"));
 }

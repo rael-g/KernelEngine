@@ -1303,18 +1303,19 @@ ke_part size=88 align=8
   set_log 80
 
 [assembly]
-ke_assembly size=88 align=8
+ke_assembly size=96 align=8
   handle 0
   route_log 8
   add_part 16
-  add_instance 24
-  add_external 32
-  bind 40
-  order 48
-  set_default 56
-  resolve 64
-  advance 72
-  get 80
+  add_template 24
+  add_instance 32
+  add_external 40
+  bind 48
+  order 56
+  set_default 64
+  resolve 72
+  advance 80
+  get 88
 ke_assembly_handle size=16 align=8
   ref 0
   destroy 8

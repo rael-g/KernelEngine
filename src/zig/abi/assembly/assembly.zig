@@ -48,6 +48,13 @@ pub const Assembly = struct {
                     return abi_result.c.KE_OK;
                 }
             }.call,
+            .add_template = &struct {
+                fn call(self: ?*c.ke_assembly, a0: c.ke_composition_template_fn) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.addTemplate(state, a0) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
             .add_instance = &struct {
                 fn call(self: ?*c.ke_assembly, a0: ?[*:0]const u8, a1: ?[*:0]const u8, a2: ?[*:0]const u8) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
@@ -117,6 +124,12 @@ pub const Assembly = struct {
     /// Makes part available to instances.
     pub fn addPart(self: Assembly, part: ?*const abi_part.c.ke_part) Error!void {
         try checkResult(self.ptr.add_part.?(self.ptr, part));
+    }
+
+    /// Writes the composition composition_template creates into the assembly, then destroys it. The
+    /// parts it names are the host's to add, and what is declared after it replaces what it said.
+    pub fn addTemplate(self: Assembly, composition_template: c.ke_composition_template_fn) Error!void {
+        try checkResult(self.ptr.add_template.?(self.ptr, composition_template));
     }
 
     /// Declares the instance name of the part part, created with the section section of the

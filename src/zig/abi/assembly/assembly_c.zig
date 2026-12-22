@@ -41,6 +41,9 @@ pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callco
 /// Receives one reason a composition cannot be assembled.
 pub const ke_assembly_report_fn = ?*const fn (?*anyopaque, ke_assembly_failure, ?[*:0]const u8, ?[*:0]const u8, ?[*:0]const u8) callconv(.c) void;
 
+/// Creates a composition, as the factory of a template does.
+pub const ke_composition_template_fn = ?*const fn (?*ke_composition_handle) callconv(.c) abi_result.c.ke_result;
+
 /// Assembles instances of parts from a composition: which instances exist, of which part, with
 /// which section of settings, and which instance each slot is bound to. Nothing is created
 /// before the whole composition resolves. Every name is copied. Gathering records what it is
@@ -54,6 +57,9 @@ pub const ke_assembly = extern struct {
     route_log: ?*const fn (?*ke_assembly, ke_log_callback, ?*anyopaque) callconv(.c) abi_result.c.ke_result = null,
     /// Makes part available to instances.
     add_part: ?*const fn (?*ke_assembly, ?*const abi_part.c.ke_part) callconv(.c) abi_result.c.ke_result = null,
+    /// Writes the composition composition_template creates into the assembly, then destroys it. The
+    /// parts it names are the host's to add, and what is declared after it replaces what it said.
+    add_template: ?*const fn (?*ke_assembly, ke_composition_template_fn) callconv(.c) abi_result.c.ke_result = null,
     /// Declares the instance name of the part part, created with the section section of the
     /// configuration.
     add_instance: ?*const fn (?*ke_assembly, ?[*:0]const u8, ?[*:0]const u8, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,

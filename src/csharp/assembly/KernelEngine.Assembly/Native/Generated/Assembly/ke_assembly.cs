@@ -18,6 +18,9 @@ public unsafe partial struct ke_assembly
     [NativeTypeName("ke_result (*)(struct ke_assembly *, const ke_part *)")]
     public delegate* unmanaged[Cdecl]<ke_assembly*, KernelEngine.Part.Native.ke_part*, KernelEngine.Result.Native.Result> add_part;
 
+    [NativeTypeName("ke_result (*)(struct ke_assembly *, ke_composition_template_fn)")]
+    public delegate* unmanaged[Cdecl]<ke_assembly*, delegate* unmanaged[Cdecl]<ke_composition_handle*, KernelEngine.Result.Native.Result>, KernelEngine.Result.Native.Result> add_template;
+
     [NativeTypeName("ke_result (*)(struct ke_assembly *, const char *, const char *, const char *)")]
     public delegate* unmanaged[Cdecl]<ke_assembly*, sbyte*, sbyte*, sbyte*, KernelEngine.Result.Native.Result> add_instance;
 

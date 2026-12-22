@@ -22,8 +22,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef ke_result (*template_fn)(ke_composition_handle *out);
-
 typedef struct bind_to
 {
     const char *slot;
@@ -126,14 +124,6 @@ static void add_parts(ke_assembly *assembly, const ke_part *(*parts)(size_t *))
     for (size_t i = 0; i < count; ++i) check("add_part", assembly->add_part(assembly, &all[i]));
 }
 
-static void add_template(ke_assembly *a, template_fn make)
-{
-    ke_composition_handle handle = { 0 };
-    check("template", make(&handle));
-    check("compose", handle.ref->compose(handle.ref, a));
-    handle.destroy(handle.ref);
-}
-
 static void compose(ke_assembly *a, ke_configuration *configuration)
 {
     check("default parts", ke_sdk_default_parts(a));
@@ -143,10 +133,10 @@ static void compose(ke_assembly *a, ke_configuration *configuration)
     add_parts(a, ke_render_shadow_parts);
     check("add_part", a->add_part(a, &pong_part));
 
-    add_template(a, ke_composition_template_runtime_create);
-    add_template(a, ke_composition_template_physics2d_create);
+    check("template", a->add_template(a, ke_composition_template_runtime_create));
+    check("template", a->add_template(a, ke_composition_template_physics2d_create));
 
-    add_template(a, ke_composition_template_render_create);
+    check("template", a->add_template(a, ke_composition_template_render_create));
     check("add_instance", a->add_instance(a, "target", "gpu_render_target_texture", "target"));
     for (size_t i = 0; i < sizeof optional_passes / sizeof optional_passes[0]; ++i)
     {

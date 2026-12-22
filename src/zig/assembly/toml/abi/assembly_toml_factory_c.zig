@@ -19,6 +19,9 @@ pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callco
 /// Receives one reason a composition cannot be assembled.
 pub const ke_assembly_report_fn = ?*const fn (?*anyopaque, abi_assembly.c.ke_assembly_failure, ?[*:0]const u8, ?[*:0]const u8, ?[*:0]const u8) callconv(.c) void;
 
+/// Creates a composition, as the factory of a template does.
+pub const ke_composition_template_fn = ?*const fn (?*abi_assembly.c.ke_composition_handle) callconv(.c) abi_result.c.ke_result;
+
 /// Creates a composition source that reads the table `[composition]` of a TOML file through
 /// file_system, synchronously; the file's other tables are left alone, so the composition can
 /// live in the project file, and a file without `[composition]` writes nothing. Inside it, each

@@ -140,14 +140,6 @@ internal static unsafe class Program
         for (nuint i = 0; i < count; i++) Check("add_part", raw->add_part(raw, &all[i]));
     }
 
-    static void AddTemplate(IAssembly a, delegate*<Ke.ke_composition_handle*, Ke.ke_result> create)
-    {
-        Ke.ke_composition_handle handle = default;
-        Check("template", create(&handle));
-        Check("compose", handle.Ref().Compose(a));
-        handle.Dispose();
-    }
-
     static void Compose(IAssembly a)
     {
         nuint count = 0;
@@ -187,9 +179,9 @@ internal static unsafe class Program
         Ke.ke_assembly* raw = AssemblyBridge.RawTable(a);
         Check("add_part", raw->add_part(raw, (Ke.ke_part*)Unsafe.AsPointer(ref s_part)));
 
-        AddTemplate(a, &Ke.ke_composition_template_runtime_create);
-        AddTemplate(a, &Ke.ke_composition_template_audio_create);
-        AddTemplate(a, &Ke.ke_composition_template_physics2d_create);
+        Check("template", raw->add_template(raw, &Ke.ke_composition_template_runtime_create));
+        Check("template", raw->add_template(raw, &Ke.ke_composition_template_audio_create));
+        Check("template", raw->add_template(raw, &Ke.ke_composition_template_physics2d_create));
         Check("add_instance", a.AddInstance("pong_nodes", "pong_nodes", null));
         Check("add_instance", a.AddInstance("runner", "runner_headless", "runner"));
     }
