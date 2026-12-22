@@ -1118,7 +1118,16 @@ ke_scene_files_handle size=16 align=8
   destroy 8
 
 [input_actions]
-ke_input_actions size=144 align=8
+ke_input_action_states size=64 align=8
+  handle 0
+  evaluate 8
+  is_action_down 16
+  was_action_pressed 24
+  was_action_released 32
+  get_axis1d 40
+  get_axis2d 48
+  get_axis3d 56
+ke_input_actions size=88 align=8
   handle 0
   add_map 8
   get_map_id 16
@@ -1130,13 +1139,6 @@ ke_input_actions size=144 align=8
   bind_mouse_button 64
   bind_key_pair 72
   bind_key_quad 80
-  evaluate 88
-  is_action_down 96
-  was_action_pressed 104
-  was_action_released 112
-  get_axis1d 120
-  get_axis2d 128
-  get_axis3d 136
 ke_input_actions_handle size=16 align=8
   ref 0
   destroy 8

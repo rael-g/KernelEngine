@@ -50,25 +50,4 @@ public unsafe partial struct ke_input_actions
 
     [NativeTypeName("ke_result (*)(struct ke_input_actions *, int32_t, ke_key, ke_key, ke_key, ke_key)")]
     public delegate* unmanaged[Cdecl]<ke_input_actions*, int, global::KernelEngine.Input.Key, global::KernelEngine.Input.Key, global::KernelEngine.Input.Key, global::KernelEngine.Input.Key, KernelEngine.Result.Native.Result> bind_key_quad;
-
-    [NativeTypeName("ke_result (*)(struct ke_input_actions *, const ke_input_snapshot *)")]
-    public delegate* unmanaged[Cdecl]<ke_input_actions*, global::KernelEngine.Input.InputSnapshot*, KernelEngine.Result.Native.Result> evaluate;
-
-    [NativeTypeName("bool (*)(struct ke_input_actions *, int32_t)")]
-    public delegate* unmanaged[Cdecl]<ke_input_actions*, int, bool> is_action_down;
-
-    [NativeTypeName("bool (*)(struct ke_input_actions *, int32_t)")]
-    public delegate* unmanaged[Cdecl]<ke_input_actions*, int, bool> was_action_pressed;
-
-    [NativeTypeName("bool (*)(struct ke_input_actions *, int32_t)")]
-    public delegate* unmanaged[Cdecl]<ke_input_actions*, int, bool> was_action_released;
-
-    [NativeTypeName("float (*)(struct ke_input_actions *, int32_t)")]
-    public delegate* unmanaged[Cdecl]<ke_input_actions*, int, float> get_axis1d;
-
-    [NativeTypeName("void (*)(struct ke_input_actions *, int32_t, float *, float *)")]
-    public delegate* unmanaged[Cdecl]<ke_input_actions*, int, float*, float*, void> get_axis2d;
-
-    [NativeTypeName("void (*)(struct ke_input_actions *, int32_t, float *, float *, float *)")]
-    public delegate* unmanaged[Cdecl]<ke_input_actions*, int, float*, float*, float*, void> get_axis3d;
 }

@@ -45,13 +45,4 @@ public interface IInputActions : IDisposable
     /// <summary>Adds a two-axis binding to an action: x is right minus left and y is up minus down. Fails as bind_key does.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     void BindKeyQuad(int actionId, Key up, Key down, Key left, Key right);
-    /// <summary>Runs one frame of evaluation against snapshot, making each action's held state, edges and axes current.</summary>
-    /// <exception cref="Exception">The native call failed.</exception>
-    void Evaluate(InputSnapshot snapshot);
-    bool IsActionDown(int actionId);
-    bool WasActionPressed(int actionId);
-    bool WasActionReleased(int actionId);
-    float GetAxis1D(int actionId);
-    (float OutX, float OutY) GetAxis2D(int actionId);
-    (float OutX, float OutY, float OutZ) GetAxis3D(int actionId);
 }

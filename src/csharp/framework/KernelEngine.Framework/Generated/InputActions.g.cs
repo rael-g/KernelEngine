@@ -25,7 +25,7 @@ public unsafe interface INativeInputActions
     global::System.Runtime.InteropServices.SafeHandle? Owner { get; }
 }
 
-/// <summary>Named actions grouped in maps, bound to keys and mouse buttons, evaluated once per frame against an input snapshot and polled. Maps are evaluated from the highest priority down, ties in the order they were added; a key or mouse button bound in an enabled map is not seen by any map evaluated after it. The actions of a disabled map are inactive.</summary>
+/// <summary>Named actions grouped in maps, bound to keys and mouse buttons. Maps are evaluated from the highest priority down, ties in the order they were added; a key or mouse button bound in an enabled map is not seen by any map evaluated after it. The actions of a disabled map are inactive. What an action reads as is `ke_input_action_states`, which the same instance provides.</summary>
 public unsafe partial class InputActions : IDisposable, INativeInputActions, IInputActions
 {
 
@@ -219,56 +219,6 @@ public unsafe partial class InputActions : IDisposable, INativeInputActions, IIn
     public void BindKeyQuad(int actionId, Key up, Key down, Key left, Key right)
     {
         NativeResult.ThrowIfFailed(Handle->bind_key_quad(Handle, actionId, (Key)up, (Key)down, (Key)left, (Key)right), "bind_key_quad");
-    }
-
-    /// <summary>Runs one frame of evaluation against snapshot, making each action's held state, edges and axes current.</summary>
-    /// <exception cref="Exception">The native call failed.</exception>
-    public void Evaluate(InputSnapshot snapshot)
-    {
-        NativeResult.ThrowIfFailed(Handle->evaluate(Handle, (InputSnapshot*)&snapshot), "evaluate");
-    }
-
-
-    public bool IsActionDown(int actionId)
-    {
-        return Handle->is_action_down(Handle, actionId);
-    }
-
-
-    public bool WasActionPressed(int actionId)
-    {
-        return Handle->was_action_pressed(Handle, actionId);
-    }
-
-
-    public bool WasActionReleased(int actionId)
-    {
-        return Handle->was_action_released(Handle, actionId);
-    }
-
-
-    public float GetAxis1D(int actionId)
-    {
-        return Handle->get_axis1d(Handle, actionId);
-    }
-
-
-    public (float OutX, float OutY) GetAxis2D(int actionId)
-    {
-        float outX;
-        float outY;
-        Handle->get_axis2d(Handle, actionId, &outX, &outY);
-        return (outX, outY);
-    }
-
-
-    public (float OutX, float OutY, float OutZ) GetAxis3D(int actionId)
-    {
-        float outX;
-        float outY;
-        float outZ;
-        Handle->get_axis3d(Handle, actionId, &outX, &outY, &outZ);
-        return (outX, outY, outZ);
     }
 
     /// <summary>Releases the native inputactions.</summary>

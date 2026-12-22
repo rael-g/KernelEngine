@@ -11,11 +11,11 @@ only through its vtable.
 
 | piece | contract | factory | receives | hands on |
 |---|---|---|---|---|
-| input actions | `ke_input_actions` | `ke_input_actions_create` | a configuration and the section it reads | named actions |
-| action evaluation | `ke_owner` | `ke_input_actions_evaluation_create` | `ke_input_actions`, `ke_input`, then the schedule and set its system joins | the "input.actions" system, evaluating the actions once per tick |
+| input actions | `ke_input_actions`, `ke_input_action_states` | `ke_input_actions_create` | a configuration and the section it reads | named actions |
+| action evaluation | `ke_owner` | `ke_input_actions_evaluation_create` | `ke_input_action_states`, `ke_input`, then the schedule and set its system joins | the "input.actions" system, evaluating the actions once per tick |
 | scene hierarchy | `ke_owner` | `ke_scene_hierarchy_create` | `ke_ecs`, then the schedule and set its system joins | world matrices, through one system |
 | scene tree | `ke_scene_tree` | `ke_scene_tree_create` | `ke_ecs` | nodes as entities |
-| node types | `ke_node_types`, `ke_nodes` | `ke_node_types_create` | `ke_scheduler`, `ke_ecs`, `ke_scene_tree`, an optional `ke_input_actions` | node types and event types, the roots a program adds in code; through `ke_nodes`, spawning and raising for a system that is not a behaviour |
+| node types | `ke_node_types`, `ke_nodes` | `ke_node_types_create` | `ke_scheduler`, `ke_ecs`, `ke_scene_tree`, an optional `ke_input_actions` with its `ke_input_action_states` | node types and event types, the roots a program adds in code; through `ke_nodes`, spawning and raising for a system that is not a behaviour |
 | node systems | `ke_owner` | `ke_node_types_systems_create` | `ke_node_types`, then a schedule and set for each of its four groups of systems | each behaviour a system of its schedule, for every type registered before or after |
 | scene files | `ke_scene_files` | `ke_scene_files_create` | `ke_ecs`, `ke_node_types`, `ke_nodes`, `ke_asset_resolver`, `ke_io` | the nodes a scene file describes, the `scene_slot` node type, and `open` for the first slot |
 | asset resolver | `ke_asset_resolver` | `ke_asset_resolver_create` | `ke_image_loader`, `ke_font_loader`, a project root, a `ke_io` | textures, meshes, materials, fonts; render service handles |

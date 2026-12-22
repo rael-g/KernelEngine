@@ -5,7 +5,7 @@
 
 namespace KernelEngine.Framework;
 
-/// <summary>Creates the module that evaluates actions: it registers the exclusive system "input.actions" in pre_update_set of pre_update, which each run advances input's frame and evaluates the maps against its snapshot. Destroying the module unregisters it.</summary>
+/// <summary>Creates the module that evaluates states: it registers the exclusive system "input.actions" in pre_update_set of pre_update, which each run advances input's frame and evaluates the maps against its snapshot. Destroying the module unregisters it.</summary>
 public sealed unsafe partial class InputActionsEvaluation : IDisposable
 {
 
@@ -50,14 +50,14 @@ public sealed unsafe partial class InputActionsEvaluation : IDisposable
         }
     }
 
-    /// <summary>Creates the module that evaluates actions: it registers the exclusive system "input.actions" in pre_update_set of pre_update, which each run advances input's frame and evaluates the maps against its snapshot. Destroying the module unregisters it.</summary>
-    /// <param name="actions">Created by ke_input_actions_create; must outlive the module.</param>
+    /// <summary>Creates the module that evaluates states: it registers the exclusive system "input.actions" in pre_update_set of pre_update, which each run advances input's frame and evaluates the maps against its snapshot. Destroying the module unregisters it.</summary>
+    /// <param name="states">Of the actions ke_input_actions_create made; must outlive the module.</param>
     /// <param name="input">Must outlive the module.</param>
     /// <param name="preUpdate">Must outlive the module.</param>
     /// <param name="preUpdateSet">The set of pre_update the system joins.</param>
-    public InputActionsEvaluation(KernelEngine.Framework.INativeInputActions actions, KernelEngine.Input.INativeInput input, KernelEngine.Schedule.INativeSchedule preUpdate, uint preUpdateSet) : this(Create(actions, input, preUpdate, preUpdateSet))
+    public InputActionsEvaluation(KernelEngine.Framework.INativeInputActionStates states, KernelEngine.Input.INativeInput input, KernelEngine.Schedule.INativeSchedule preUpdate, uint preUpdateSet) : this(Create(states, input, preUpdate, preUpdateSet))
     {
-        Hold(actions.Owner);
+        Hold(states.Owner);
         Hold(input.Owner);
         Hold(preUpdate.Owner);
     }
@@ -86,13 +86,13 @@ public sealed unsafe partial class InputActionsEvaluation : IDisposable
         _held.Clear();
     }
 
-    private static KernelEngine.Part.Native.ke_owner Create(KernelEngine.Framework.INativeInputActions actions, KernelEngine.Input.INativeInput input, KernelEngine.Schedule.INativeSchedule preUpdate, uint preUpdateSet)
+    private static KernelEngine.Part.Native.ke_owner Create(KernelEngine.Framework.INativeInputActionStates states, KernelEngine.Input.INativeInput input, KernelEngine.Schedule.INativeSchedule preUpdate, uint preUpdateSet)
     {
-        ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(states);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(preUpdate);
         KernelEngine.Part.Native.ke_owner handle;
-        NativeResult.ThrowIfFailed(KernelEngine.Framework.Native.NativeMethods.input_actions_evaluation_create(actions.Native, input.Native, preUpdate.Native, preUpdateSet, &handle), "ke_input_actions_evaluation_create");
+        NativeResult.ThrowIfFailed(KernelEngine.Framework.Native.NativeMethods.input_actions_evaluation_create(states.Native, input.Native, preUpdate.Native, preUpdateSet, &handle), "ke_input_actions_evaluation_create");
         return handle;
     }
 }

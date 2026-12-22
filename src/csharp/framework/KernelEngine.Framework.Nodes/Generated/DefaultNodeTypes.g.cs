@@ -5,7 +5,7 @@
 
 namespace KernelEngine.Framework.Nodes;
 
-/// <summary>Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed read `input_actions`. Their systems run once the node types systems module is created; a node's exit request goes to `scheduler`, which runs each schedule a hook of that module names as an executable whose user is the schedule. Every argument but `input_actions` and `out_types` must outlive the node types.</summary>
+/// <summary>Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed find an action in `input_actions` and read it in `input_action_states`. Their systems run once the node types systems module is created; a node's exit request goes to `scheduler`, which runs each schedule a hook of that module names as an executable whose user is the schedule. Every argument given but `out_types` must outlive the node types.</summary>
 public sealed unsafe partial class DefaultNodeTypes : KernelEngine.Framework.Nodes.NodeTypes
 {
 
@@ -50,26 +50,28 @@ public sealed unsafe partial class DefaultNodeTypes : KernelEngine.Framework.Nod
         }
     }
 
-    /// <summary>Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed read `input_actions`. Their systems run once the node types systems module is created; a node's exit request goes to `scheduler`, which runs each schedule a hook of that module names as an executable whose user is the schedule. Every argument but `input_actions` and `out_types` must outlive the node types.</summary>
+    /// <summary>Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed find an action in `input_actions` and read it in `input_action_states`. Their systems run once the node types systems module is created; a node's exit request goes to `scheduler`, which runs each schedule a hook of that module names as an executable whose user is the schedule. Every argument given but `out_types` must outlive the node types.</summary>
     /// <param name="scheduler"></param>
     /// <param name="ecs"></param>
     /// <param name="sceneTree"></param>
     /// <param name="inputActions">Without it, axis answers 0 and pressed false.</param>
-    public DefaultNodeTypes(KernelEngine.Scheduler.INativeScheduler scheduler, KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Framework.INativeSceneTree sceneTree, KernelEngine.Framework.INativeInputActions? inputActions = default) : base(Create(scheduler, ecs, sceneTree, inputActions))
+    /// <param name="inputActionStates">The states of input_actions; without it, axis answers 0 and pressed false.</param>
+    public DefaultNodeTypes(KernelEngine.Scheduler.INativeScheduler scheduler, KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Framework.INativeSceneTree sceneTree, KernelEngine.Framework.INativeInputActions? inputActions = default, KernelEngine.Framework.INativeInputActionStates? inputActionStates = default) : base(Create(scheduler, ecs, sceneTree, inputActions, inputActionStates))
     {
         Hold(scheduler.Owner);
         Hold(ecs.Owner);
         Hold(sceneTree.Owner);
         Hold(inputActions?.Owner);
+        Hold(inputActionStates?.Owner);
     }
 
-    private static KernelEngine.Framework.Nodes.Native.ke_node_types_handle Create(KernelEngine.Scheduler.INativeScheduler scheduler, KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Framework.INativeSceneTree sceneTree, KernelEngine.Framework.INativeInputActions? inputActions)
+    private static KernelEngine.Framework.Nodes.Native.ke_node_types_handle Create(KernelEngine.Scheduler.INativeScheduler scheduler, KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Framework.INativeSceneTree sceneTree, KernelEngine.Framework.INativeInputActions? inputActions, KernelEngine.Framework.INativeInputActionStates? inputActionStates)
     {
         ArgumentNullException.ThrowIfNull(scheduler);
         ArgumentNullException.ThrowIfNull(ecs);
         ArgumentNullException.ThrowIfNull(sceneTree);
         KernelEngine.Framework.Nodes.Native.ke_node_types_handle handle;
-        NativeResult.ThrowIfFailed(KernelEngine.Framework.Nodes.Native.NativeMethods.node_types_create(scheduler.Native, ecs.Native, sceneTree.Native, (inputActions is null ? null : inputActions.Native), &handle), "ke_node_types_create");
+        NativeResult.ThrowIfFailed(KernelEngine.Framework.Nodes.Native.NativeMethods.node_types_create(scheduler.Native, ecs.Native, sceneTree.Native, (inputActions is null ? null : inputActions.Native), (inputActionStates is null ? null : inputActionStates.Native), &handle), "ke_node_types_create");
         return handle;
     }
 }

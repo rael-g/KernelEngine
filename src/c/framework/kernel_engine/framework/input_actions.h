@@ -3,7 +3,6 @@
 
 #include <kernel_engine/result/result.h>
 #include <kernel_engine/input/key.h>
-#include <kernel_engine/input/snapshot.h>
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -20,10 +19,10 @@ extern "C"
         KE_ACTION_TYPE_AXIS3D = 3,
     } ke_action_type;
 
-    /** [interface] Named actions grouped in maps, bound to keys and mouse buttons, evaluated once
-     * per frame against an input snapshot and polled. Maps are evaluated from the highest priority
-     * down, ties in the order they were added; a key or mouse button bound in an enabled map is
-     * not seen by any map evaluated after it. The actions of a disabled map are inactive. */
+    /** [interface] Named actions grouped in maps, bound to keys and mouse buttons. Maps are evaluated
+     * from the highest priority down, ties in the order they were added; a key or mouse button bound
+     * in an enabled map is not seen by any map evaluated after it. The actions of a disabled map are
+     * inactive. What an action reads as is `ke_input_action_states`, which the same instance provides. */
     typedef struct ke_input_actions
     {
         void *handle;
@@ -73,24 +72,6 @@ extern "C"
          * Fails as bind_key does. */
         ke_result (*bind_key_quad)(struct ke_input_actions *self, int32_t action_id,
                                    ke_key up, ke_key down, ke_key left, ke_key right);
-
-        /** Runs one frame of evaluation against @p snapshot, making each action's held state,
-         * edges and axes current.
-         * @return KE_OK, or KE_RESULT_INVALID_ARGUMENT for a null @p snapshot, which changes
-         *         nothing. */
-        ke_result (*evaluate)(struct ke_input_actions *self, const ke_input_snapshot *snapshot);
-
-        bool (*is_action_down)(struct ke_input_actions *self, int32_t action_id);
-        bool (*was_action_pressed)(struct ke_input_actions *self, int32_t action_id);
-        bool (*was_action_released)(struct ke_input_actions *self, int32_t action_id);
-        float (*get_axis1d)(struct ke_input_actions *self, int32_t action_id);
-        /** @param out_x [out] @param out_y [out] */
-        void  (*get_axis2d)(struct ke_input_actions *self, int32_t action_id,
-                             float *out_x, float *out_y);
-        /** @param out_x [out] @param out_y [out] @param out_z [out] */
-        void  (*get_axis3d)(struct ke_input_actions *self, int32_t action_id,
-                             float *out_x, float *out_y, float *out_z);
-
     } ke_input_actions;
 
     /// [owner]

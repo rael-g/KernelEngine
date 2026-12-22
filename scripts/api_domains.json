@@ -778,7 +778,11 @@
     },
     {
       "name": "input_actions",
+      "providers": [
+        "ke_input_action_states"
+      ],
       "headers": [
+        "src/c/framework/kernel_engine/framework/input_action_states.h",
         "src/c/framework/kernel_engine/framework/input_actions.h"
       ],
       "includeDirs": [
@@ -1401,6 +1405,7 @@
       "headers": [
         "src/c/framework/kernel_engine/framework/components.h",
         "src/c/framework/kernel_engine/framework/scene_tree.h",
+        "src/c/framework/kernel_engine/framework/input_action_states.h",
         "src/c/framework/kernel_engine/framework/input_actions.h",
         "src/zig/framework/include/kernel_engine/framework/scene_tree_create.h",
         "src/zig/framework/include/kernel_engine/framework/input_actions_create.h",

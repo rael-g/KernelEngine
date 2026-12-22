@@ -121,6 +121,7 @@ const State = struct {
     ecs: *abi_ecs.c.ke_ecs,
     tree: *abi_scene_tree.c.ke_scene_tree,
     actions: ?*abi_input_actions.c.ke_input_actions,
+    action_states: ?*abi_input_actions.c.ke_input_action_states,
     status_cid: Cid,
     stamp_cid: Cid,
     target_cid: Cid,
@@ -354,7 +355,7 @@ fn axis(ctx: ?*abi_framework.c.ke_node_ctx, action: ?*const abi_framework.c.ke_a
     const w = walkOf(ctx) orelse return 0;
     const s = w.behaviour.owner.state;
     const id = actionNamed(s, (action orelse return 0).name) orelse return 0;
-    return s.actions.?.get_axis1d.?(s.actions.?, id);
+    return s.action_states.?.get_axis1d.?(s.action_states.?, id);
 }
 
 /// Slot `pressed`. Asks the input actions, false without them or for a name no map holds.
@@ -362,7 +363,7 @@ fn pressed(ctx: ?*abi_framework.c.ke_node_ctx, action: ?*const abi_framework.c.k
     const w = walkOf(ctx) orelse return false;
     const s = w.behaviour.owner.state;
     const id = actionNamed(s, (action orelse return false).name) orelse return false;
-    return s.actions.?.was_action_pressed.?(s.actions.?, id);
+    return s.action_states.?.was_action_pressed.?(s.action_states.?, id);
 }
 
 fn internName(s: *State, text: []const u8) ?[*:0]const u8 {
@@ -588,6 +589,7 @@ fn ctxFindType(ctx: ?*abi_framework.c.ke_node_ctx, name: ?[*:0]const u8, out_typ
 /// map holds is asked again on every read, so a map added later is seen, and is logged once.
 fn actionNamed(s: *State, name: ?[*:0]const u8) ?i32 {
     const actions = s.actions orelse return null;
+    if (s.action_states == null) return null;
     const text = name orelse return null;
     const key = std.mem.span(text);
     if (s.action_ids.get(key)) |id| return id;
@@ -1294,7 +1296,7 @@ export fn ke_node_types_systems_create(
     return R.ok;
 }
 
-fn create(loop: *abi_scheduler.c.ke_scheduler, ecs: *abi_ecs.c.ke_ecs, tree: *abi_scene_tree.c.ke_scene_tree, actions: ?*abi_input_actions.c.ke_input_actions) R.Error!abi_framework.c.ke_node_types_handle {
+fn create(loop: *abi_scheduler.c.ke_scheduler, ecs: *abi_ecs.c.ke_ecs, tree: *abi_scene_tree.c.ke_scene_tree, actions: ?*abi_input_actions.c.ke_input_actions, action_states: ?*abi_input_actions.c.ke_input_action_states) R.Error!abi_framework.c.ke_node_types_handle {
     var name_component: Cid = 0;
     try R.check(ecs.component_register.?(ecs, &abi_framework_components.c.ke_name_component_desc, &name_component));
     var status_cid: Cid = 0;
@@ -1324,6 +1326,7 @@ fn create(loop: *abi_scheduler.c.ke_scheduler, ecs: *abi_ecs.c.ke_ecs, tree: *ab
         .ecs = ecs,
         .tree = tree,
         .actions = actions,
+        .action_states = action_states,
         .status_cid = status_cid,
         .stamp_cid = stamp_cid,
         .target_cid = target_cid,
@@ -1347,6 +1350,7 @@ export fn ke_node_types_create(
     ecs_in: ?*abi_ecs.c.ke_ecs,
     tree_in: ?*abi_scene_tree.c.ke_scene_tree,
     actions: ?*abi_input_actions.c.ke_input_actions,
+    action_states: ?*abi_input_actions.c.ke_input_action_states,
     out_types: ?*abi_framework.c.ke_node_types_handle,
 ) callconv(.c) abi_result.c.ke_result {
     const out = out_types orelse return R.code(error.InvalidArgument);
@@ -1354,12 +1358,12 @@ export fn ke_node_types_create(
     const loop = loop_in orelse return R.code(error.InvalidArgument);
     const ecs = ecs_in orelse return R.code(error.InvalidArgument);
     const tree = tree_in orelse return R.code(error.InvalidArgument);
-    out.* = create(loop, ecs, tree, actions) catch |err| return R.code(err);
+    out.* = create(loop, ecs, tree, actions, action_states) catch |err| return R.code(err);
     return R.ok;
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_node_types_create, .{ .name = "node_types", .slots = &.{ "scheduler", "ecs", "scene_tree", "input_actions" }, .optional = &.{"input_actions"}, .also = &.{"ke_nodes"}, .provided = provided }),
+    part.of(ke_node_types_create, .{ .name = "node_types", .slots = &.{ "scheduler", "ecs", "scene_tree", "input_actions", "input_action_states" }, .optional = &.{ "input_actions", "input_action_states" }, .also = &.{"ke_nodes"}, .provided = provided }),
     part.of(ke_node_types_systems_create, .{ .name = "node_types_systems", .slots = &.{"types"}, .hooks = &.{
         "pre_update",
         "fixed_update",
@@ -1380,8 +1384,8 @@ var label_text: [8]u8 = .{0} ** 8;
 
 const test_sets = .{ .pre_update = 11, .update = 12, .fixed_update = 13, .post_update = 14 };
 
-fn createAttached(f: *Fixture, actions: ?*abi_input_actions.c.ke_input_actions, out: *abi_framework.c.ke_node_types_handle) !void {
-    try R.check(ke_node_types_create(f.loop.api(), f.ecs.api(), f.tree.api(), actions, out));
+fn createAttached(f: *Fixture, actions: ?*abi_input_actions.c.ke_input_actions, states: ?*abi_input_actions.c.ke_input_action_states, out: *abi_framework.c.ke_node_types_handle) !void {
+    try R.check(ke_node_types_create(f.loop.api(), f.ecs.api(), f.tree.api(), actions, states, out));
     var module: abi_part.c.ke_owner = undefined;
     const rt = f.rt.api();
     try R.check(ke_node_types_systems_create(out.ref, rt, test_sets.pre_update, rt, test_sets.fixed_update, rt, test_sets.update, rt, test_sets.post_update, &module));
@@ -1483,7 +1487,7 @@ const Fixture = struct {
         _ = f.ecs.when(.component_get).does(partOfRows);
         _ = f.rt.when(.register_system).does(recordSystem);
         _ = f.loop.when(.sequence).returns(@as(u64, 10));
-        try createAttached(f, null, &f.types);
+        try createAttached(f, null, null, &f.types);
         reap_params = registered[0];
         registered_count = 0;
     }
@@ -1609,7 +1613,7 @@ test "a type registered before the systems module gets its systems when the modu
     try f.init();
     defer f.deinit();
     var detached: abi_framework.c.ke_node_types_handle = undefined;
-    try R.check(ke_node_types_create(f.loop.api(), f.ecs.api(), f.tree.api(), null, &detached));
+    try R.check(ke_node_types_create(f.loop.api(), f.ecs.api(), f.tree.api(), null, null, &detached));
     defer detached.destroy.?(detached.ref);
     var d = paddleDesc();
     d.update = countVisits;
@@ -1694,10 +1698,13 @@ test "an action reference is looked up by name on its first read, action 0 among
     try actions.init();
     defer actions.deinit();
     _ = actions.when(.get_action_id).does(actionIdOf);
-    _ = actions.when(.was_action_pressed).returns(true);
+    var states: zsub.For(abi_input_actions.c.ke_input_action_states) = undefined;
+    try states.init();
+    defer states.deinit();
+    _ = states.when(.was_action_pressed).returns(true);
     var with_actions: abi_framework.c.ke_node_types_handle = undefined;
     registered_count = 0;
-    try createAttached(&f, actions.api(), &with_actions);
+    try createAttached(&f, actions.api(), states.api(), &with_actions);
     defer with_actions.destroy.?(with_actions.ref);
     var d = paddleDesc();
     d.update = readLaunch;

@@ -61,12 +61,12 @@ pub fn inputActionsCreate(settings: ?*abi_settings.c.ke_settings) Error!abi_inpu
     return written;
 }
 
-/// Creates the module that evaluates actions: it registers the exclusive system "input.actions"
+/// Creates the module that evaluates states: it registers the exclusive system "input.actions"
 /// in pre_update_set of pre_update, which each run advances input's frame and evaluates the maps
 /// against its snapshot. Destroying the module unregisters it.
-pub fn inputActionsEvaluationCreate(actions: ?*abi_input_actions.c.ke_input_actions, input: ?*abi_input.c.ke_input, pre_update: ?*abi_schedule.c.ke_schedule, pre_update_set: c.ke_schedule_set_id) Error!abi_part.c.ke_owner {
+pub fn inputActionsEvaluationCreate(states: ?*abi_input_actions.c.ke_input_action_states, input: ?*abi_input.c.ke_input, pre_update: ?*abi_schedule.c.ke_schedule, pre_update_set: c.ke_schedule_set_id) Error!abi_part.c.ke_owner {
     var written: abi_part.c.ke_owner = undefined;
-    try checkResult(c.ke_input_actions_evaluation_create(actions, input, pre_update, pre_update_set, &written));
+    try checkResult(c.ke_input_actions_evaluation_create(states, input, pre_update, pre_update_set, &written));
     return written;
 }
 
@@ -92,13 +92,13 @@ pub fn sceneTreeCreate(ecs: ?*abi_ecs.c.ke_ecs) Error!abi_scene_tree.c.ke_scene_
 }
 
 /// Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed
-/// read `input_actions`. Their systems run once the node types systems module is created; a
-/// node's exit request goes to `scheduler`, which runs each schedule a hook of that module names
-/// as an executable whose user is the schedule. Every argument but `input_actions` and
-/// `out_types` must outlive the node types.
-pub fn nodeTypesCreate(scheduler: ?*abi_scheduler.c.ke_scheduler, ecs: ?*abi_ecs.c.ke_ecs, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, input_actions: ?*abi_input_actions.c.ke_input_actions) Error!abi_framework.c.ke_node_types_handle {
+/// find an action in `input_actions` and read it in `input_action_states`. Their systems run
+/// once the node types systems module is created; a node's exit request goes to `scheduler`,
+/// which runs each schedule a hook of that module names as an executable whose user is the
+/// schedule. Every argument given but `out_types` must outlive the node types.
+pub fn nodeTypesCreate(scheduler: ?*abi_scheduler.c.ke_scheduler, ecs: ?*abi_ecs.c.ke_ecs, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, input_actions: ?*abi_input_actions.c.ke_input_actions, input_action_states: ?*abi_input_actions.c.ke_input_action_states) Error!abi_framework.c.ke_node_types_handle {
     var written: abi_framework.c.ke_node_types_handle = undefined;
-    try checkResult(c.ke_node_types_create(scheduler, ecs, scene_tree, input_actions, &written));
+    try checkResult(c.ke_node_types_create(scheduler, ecs, scene_tree, input_actions, input_action_states, &written));
     return written;
 }
 

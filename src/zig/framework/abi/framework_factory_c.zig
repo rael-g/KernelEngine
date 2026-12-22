@@ -113,10 +113,10 @@ pub extern fn ke_framework_set_log_callback(callback: ke_log_callback, ctx: ?*an
 /// evaluates the maps each tick.
 pub extern fn ke_input_actions_create(settings: ?*abi_settings.c.ke_settings, out_actions: ?*abi_input_actions.c.ke_input_actions_handle) abi_result.c.ke_result;
 
-/// Creates the module that evaluates actions: it registers the exclusive system "input.actions"
+/// Creates the module that evaluates states: it registers the exclusive system "input.actions"
 /// in pre_update_set of pre_update, which each run advances input's frame and evaluates the maps
 /// against its snapshot. Destroying the module unregisters it.
-pub extern fn ke_input_actions_evaluation_create(actions: ?*abi_input_actions.c.ke_input_actions, input: ?*abi_input.c.ke_input, pre_update: ?*abi_schedule.c.ke_schedule, pre_update_set: ke_schedule_set_id, out_module: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
+pub extern fn ke_input_actions_evaluation_create(states: ?*abi_input_actions.c.ke_input_action_states, input: ?*abi_input.c.ke_input, pre_update: ?*abi_schedule.c.ke_schedule, pre_update_set: ke_schedule_set_id, out_module: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
 
 /// Creates the module that keeps every world transform equal to its local transform composed
 /// with its parent's world transform: it registers one system in post_update_set of post_update,
@@ -132,11 +132,11 @@ pub extern fn ke_scene_hierarchy_create(ecs: ?*abi_ecs.c.ke_ecs, post_update: ?*
 pub extern fn ke_scene_tree_create(ecs: ?*abi_ecs.c.ke_ecs, out_tree: ?*abi_scene_tree.c.ke_scene_tree_handle) abi_result.c.ke_result;
 
 /// Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed
-/// read `input_actions`. Their systems run once the node types systems module is created; a
-/// node's exit request goes to `scheduler`, which runs each schedule a hook of that module names
-/// as an executable whose user is the schedule. Every argument but `input_actions` and
-/// `out_types` must outlive the node types.
-pub extern fn ke_node_types_create(scheduler: ?*abi_scheduler.c.ke_scheduler, ecs: ?*abi_ecs.c.ke_ecs, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, input_actions: ?*abi_input_actions.c.ke_input_actions, out_types: ?*abi_framework.c.ke_node_types_handle) abi_result.c.ke_result;
+/// find an action in `input_actions` and read it in `input_action_states`. Their systems run
+/// once the node types systems module is created; a node's exit request goes to `scheduler`,
+/// which runs each schedule a hook of that module names as an executable whose user is the
+/// schedule. Every argument given but `out_types` must outlive the node types.
+pub extern fn ke_node_types_create(scheduler: ?*abi_scheduler.c.ke_scheduler, ecs: ?*abi_ecs.c.ke_ecs, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, input_actions: ?*abi_input_actions.c.ke_input_actions, input_action_states: ?*abi_input_actions.c.ke_input_action_states, out_types: ?*abi_framework.c.ke_node_types_handle) abi_result.c.ke_result;
 
 /// Creates the module of types: it registers the ready and exit behaviours and the systems that
 /// clear the last tick's events in pre_update_set of pre_update, fixed update behaviours in

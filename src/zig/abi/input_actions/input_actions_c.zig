@@ -10,10 +10,31 @@ pub const KE_ACTION_TYPE_AXIS1D: ke_action_type = 1;
 pub const KE_ACTION_TYPE_AXIS2D: ke_action_type = 2;
 pub const KE_ACTION_TYPE_AXIS3D: ke_action_type = 3;
 
-/// Named actions grouped in maps, bound to keys and mouse buttons, evaluated once per frame
-/// against an input snapshot and polled. Maps are evaluated from the highest priority down, ties
-/// in the order they were added; a key or mouse button bound in an enabled map is not seen by
-/// any map evaluated after it. The actions of a disabled map are inactive.
+/// What the actions of a `ke_input_actions` read as, evaluated once per frame against an input
+/// snapshot and polled by the id the actions gave. The provider of `ke_input_actions` provides
+/// it over the same maps.
+pub const ke_input_action_states = extern struct {
+    handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
+    /// Runs one frame of evaluation against snapshot, making each action's held state, edges and
+    /// axes current.
+    evaluate: ?*const fn (?*ke_input_action_states, ?*const abi_input.c.ke_input_snapshot) callconv(.c) abi_result.c.ke_result = null,
+    /// Whether the action is active as of the last evaluation; false for an id no action has.
+    is_action_down: ?*const fn (?*ke_input_action_states, i32) callconv(.c) bool = null,
+    /// Whether the last evaluation made the action active; false for an id no action has.
+    was_action_pressed: ?*const fn (?*ke_input_action_states, i32) callconv(.c) bool = null,
+    /// Whether the last evaluation made the action inactive; false for an id no action has.
+    was_action_released: ?*const fn (?*ke_input_action_states, i32) callconv(.c) bool = null,
+    /// The value of a one-axis action; 0 for an id no action has.
+    get_axis1d: ?*const fn (?*ke_input_action_states, i32) callconv(.c) f32 = null,
+    get_axis2d: ?*const fn (?*ke_input_action_states, i32, ?*f32, ?*f32) callconv(.c) void = null,
+    get_axis3d: ?*const fn (?*ke_input_action_states, i32, ?*f32, ?*f32, ?*f32) callconv(.c) void = null,
+};
+
+/// Named actions grouped in maps, bound to keys and mouse buttons. Maps are evaluated from the
+/// highest priority down, ties in the order they were added; a key or mouse button bound in an
+/// enabled map is not seen by any map evaluated after it. The actions of a disabled map are
+/// inactive. What an action reads as is `ke_input_action_states`, which the same instance
+/// provides.
 pub const ke_input_actions = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     /// Adds an enabled map after those already present.
@@ -36,15 +57,6 @@ pub const ke_input_actions = extern struct {
     /// Adds a two-axis binding to an action: x is right minus left and y is up minus down. Fails as
     /// bind_key does.
     bind_key_quad: ?*const fn (?*ke_input_actions, i32, abi_input.c.ke_key, abi_input.c.ke_key, abi_input.c.ke_key, abi_input.c.ke_key) callconv(.c) abi_result.c.ke_result = null,
-    /// Runs one frame of evaluation against snapshot, making each action's held state, edges and
-    /// axes current.
-    evaluate: ?*const fn (?*ke_input_actions, ?*const abi_input.c.ke_input_snapshot) callconv(.c) abi_result.c.ke_result = null,
-    is_action_down: ?*const fn (?*ke_input_actions, i32) callconv(.c) bool = null,
-    was_action_pressed: ?*const fn (?*ke_input_actions, i32) callconv(.c) bool = null,
-    was_action_released: ?*const fn (?*ke_input_actions, i32) callconv(.c) bool = null,
-    get_axis1d: ?*const fn (?*ke_input_actions, i32) callconv(.c) f32 = null,
-    get_axis2d: ?*const fn (?*ke_input_actions, i32, ?*f32, ?*f32) callconv(.c) void = null,
-    get_axis3d: ?*const fn (?*ke_input_actions, i32, ?*f32, ?*f32, ?*f32) callconv(.c) void = null,
 };
 
 pub const ke_input_actions_handle = extern struct {

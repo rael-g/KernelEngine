@@ -2,6 +2,7 @@
 #define KERNEL_ENGINE_FRAMEWORK_NODE_TYPES_CREATE_H_
 
 #include <kernel_engine/ecs/ke_ecs.h>
+#include <kernel_engine/framework/input_action_states.h>
 #include <kernel_engine/framework/input_actions.h>
 #include <kernel_engine/framework/node_types.h>
 #include <kernel_engine/framework/scene_tree.h>
@@ -29,11 +30,13 @@ extern "C"
 #endif
 
     /// Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed
-    /// read `input_actions`. Their systems run once the node types systems module is created; a
+    /// find an action in `input_actions` and read it in `input_action_states`. Their systems run once the node types systems module is created; a
     /// node's exit request goes to `scheduler`, which runs each schedule a hook of that module names
-    /// as an executable whose user is the schedule. Every argument but `input_actions` and `out_types` must outlive
-    /// the node types.
+    /// as an executable whose user is the schedule. Every argument given but
+    /// `out_types` must outlive the node types.
     /// @param input_actions [borrowed,optional] Without it, axis answers 0 and pressed false.
+    /// @param input_action_states [borrowed,optional] The states of @p input_actions; without it, axis
+    ///        answers 0 and pressed false.
     /// @param out_types [out] Receives the node types; left zeroed on failure.
     /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p scheduler, @p ecs, @p scene_tree or
     ///         @p out_types; KE_RESULT_OUT_OF_MEMORY, or the code of the ecs that refused.
@@ -42,6 +45,7 @@ extern "C"
         ke_ecs                     *ecs,
         ke_scene_tree              *scene_tree,
         ke_input_actions           *input_actions,
+        ke_input_action_states     *input_action_states,
         ke_node_types_handle       *out_types);
 
 #ifdef __cplusplus
