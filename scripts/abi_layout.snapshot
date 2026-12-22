@@ -627,29 +627,32 @@ ke_body_state_2d size=24 align=4
   velocity_x 12
   velocity_y 16
   angular_velocity 20
-ke_physics_2d size=152 align=8
+ke_physics_2d size=144 align=8
   handle 0
   set_gravity 8
   step 16
   create_body 24
   destroy_body 32
-  create_shape_set 40
-  find_shape_set 48
-  retain_shape_set 56
-  release_shape_set 64
-  add_shape_set 72
-  set_body_damping 80
-  set_body_continuous 88
-  contacts 96
-  get_body_state 104
-  set_body_position 112
-  set_body_velocity 120
-  apply_impulse 128
-  set_body_fixed_rotation 136
-  set_body_gravity_scale 144
+  find_shape_set 40
+  retain_shape_set 48
+  release_shape_set 56
+  add_shape_set 64
+  set_body_damping 72
+  set_body_continuous 80
+  contacts 88
+  get_body_state 96
+  set_body_position 104
+  set_body_velocity 112
+  apply_impulse 120
+  set_body_fixed_rotation 128
+  set_body_gravity_scale 136
 ke_physics_2d_handle size=16 align=8
   ref 0
   destroy 8
+ke_shape_sets_2d size=24 align=8
+  handle 0
+  create 8
+  remove 16
 
 [physics_components]
 ke_static_body2d size=16 align=8

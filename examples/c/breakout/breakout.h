@@ -2,7 +2,7 @@
 #define BREAKOUT_BREAKOUT_H_
 
 #include <kernel_engine/framework/node_types.h>
-#include <kernel_engine/physics/physics_2d.h>
+#include <kernel_engine/physics/shape_sets_2d.h>
 #include <kernel_engine/sdk/field.h>
 #include <kernel_engine/sdk/node.h>
 
@@ -37,11 +37,11 @@ KE_STRUCT(breakout_brick, BREAKOUT_BRICK);
 KE_FIELD_TABLE(breakout_brick, BREAKOUT_BRICK);
 static const breakout_brick breakout_brick_initial = { .points = 10 };
 
-/** What Breakout's node types are given: the node types they register into, the physics their shape sets are made in, and the ids of their events. */
+/** What Breakout's node types are given: the node types they register into, the shape sets of the 2D world, and the ids of their events. */
 typedef struct breakout_game
 {
     ke_node_types  *types;
-    ke_physics_2d  *physics;
+    ke_shape_sets_2d *shape_sets;
     ke_part_id      node2d;
     ke_part_id      rigidbody2d;
     ke_part_id      kinematic_body2d;

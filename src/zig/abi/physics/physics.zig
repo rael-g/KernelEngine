@@ -68,14 +68,6 @@ pub const Physics2d = struct {
                     return T.destroyBody(state, a0);
                 }
             }.call,
-            .create_shape_set = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: ?[*:0]const u8, a1: ?[*]const c.ke_shape_desc_2d, a2: u32, a3: ?*c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    const value = T.createShapeSet(state, std.mem.span(a0 orelse return resultOf(error.Failed)), if (a1) |items| items[0..a2] else &.{}) catch |failure| return resultOf(failure);
-                    (a3 orelse return resultOf(error.Failed)).* = value;
-                    return abi_result.c.KE_OK;
-                }
-            }.call,
             .find_shape_set = &struct {
                 fn call(self: ?*c.ke_physics_2d, a0: ?[*:0]const u8, a1: ?*c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
@@ -186,14 +178,7 @@ pub const Physics2d = struct {
         return self.ptr.destroy_body.?(self.ptr, body);
     }
 
-    /// Creates an immutable shape set under a name, with one reference held by the caller.
-    pub fn createShapeSet(self: Physics2d, name: [:0]const u8, shapes: []const c.ke_shape_desc_2d) Error!c.ke_shape_set_2d {
-        var written: c.ke_shape_set_2d = undefined;
-        try checkResult(self.ptr.create_shape_set.?(self.ptr, name.ptr, shapes.ptr, @intCast(shapes.len), &written));
-        return written;
-    }
-
-    /// Finds a live shape set by name, without taking a reference.
+    /// Finds a shape set created through ke_shape_sets_2d by its name, without taking a reference.
     pub fn findShapeSet(self: Physics2d, name: [:0]const u8) Error!c.ke_shape_set_2d {
         var written: c.ke_shape_set_2d = undefined;
         try checkResult(self.ptr.find_shape_set.?(self.ptr, name.ptr, &written));
@@ -205,8 +190,8 @@ pub const Physics2d = struct {
         try checkResult(self.ptr.retain_shape_set.?(self.ptr, set));
     }
 
-    /// Gives up one reference to the set; the last one destroys it and frees its name. A body that
-    /// was given the set keeps its fixtures.
+    /// Gives up one reference taken with retain_shape_set. A set whose name was removed is destroyed
+    /// with its last reference; a body that was given the set keeps its fixtures.
     pub fn releaseShapeSet(self: Physics2d, set: c.ke_shape_set_2d) Error!void {
         try checkResult(self.ptr.release_shape_set.?(self.ptr, set));
     }
@@ -264,6 +249,42 @@ pub const Physics2d = struct {
     /// weightless, and a negative value makes it fall upward.
     pub fn setBodyGravityScale(self: Physics2d, body: c.ke_body_2d, scale: f32) void {
         return self.ptr.set_body_gravity_scale.?(self.ptr, body, scale);
+    }
+
+};
+
+pub const ShapeSets2d = struct {
+    ptr: *c.ke_shape_sets_2d,
+
+    /// The vtable whose slots call the methods of T, which embeds it as the named field.
+    pub fn implement(comptime T: type, comptime field: []const u8) c.ke_shape_sets_2d {
+        return .{
+            .create = &struct {
+                fn call(self: ?*c.ke_shape_sets_2d, a0: ?[*:0]const u8, a1: ?[*]const c.ke_shape_desc_2d, a2: u32) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.create(state, std.mem.span(a0 orelse return resultOf(error.Failed)), if (a1) |items| items[0..a2] else &.{}) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+            .remove = &struct {
+                fn call(self: ?*c.ke_shape_sets_2d, a0: ?[*:0]const u8) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.remove(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+        };
+    }
+
+    /// Creates an immutable shape set under a name.
+    pub fn create(self: ShapeSets2d, name: [:0]const u8, shapes: []const c.ke_shape_desc_2d) Error!void {
+        try checkResult(self.ptr.create.?(self.ptr, name.ptr, shapes.ptr, @intCast(shapes.len)));
+    }
+
+    /// Removes the set under a name, which is free at once. A body that was given the set keeps its
+    /// shapes.
+    pub fn remove(self: ShapeSets2d, name: [:0]const u8) Error!void {
+        try checkResult(self.ptr.remove.?(self.ptr, name.ptr));
     }
 
 };

@@ -9,7 +9,10 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
+        \\#include <kernel_engine/physics/body_2d.h>
+        \\#include <kernel_engine/physics/shape_2d.h>
         \\#include <kernel_engine/physics/physics_2d.h>
+        \\#include <kernel_engine/physics/shape_sets_2d.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../c/math"));

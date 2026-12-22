@@ -1,7 +1,7 @@
 #ifndef KERNEL_ENGINE_AUDIO_COMPONENTS_H_
 #define KERNEL_ENGINE_AUDIO_COMPONENTS_H_
 
-#include <kernel_engine/audio/audio.h>
+#include <kernel_engine/audio/sound_ids.h>
 #include <kernel_engine/ecs/transform.h>
 #include <kernel_engine/ecs/variant.h>
 #include <stdbool.h>

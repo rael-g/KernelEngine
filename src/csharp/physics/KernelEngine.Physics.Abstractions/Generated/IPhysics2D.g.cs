@@ -20,13 +20,7 @@ public interface IPhysics2D : IDisposable
     Body2d CreateBody(BodyType2D type, System.Numerics.Vector2 position);
     /// <summary>Destroys the body and all its fixtures. Safe on KE_BODY_2D_INVALID.</summary>
     void DestroyBody(Body2d body);
-    /// <summary>Creates an immutable shape set under a name, with one reference held by the caller.</summary>
-    /// <param name="name">The set's name, unique among live sets.</param>
-    /// <param name="shapes">The shapes of the set, copied.</param>
-    /// <returns>Receives the set; KE_SHAPE_SET_2D_INVALID on failure.</returns>
-    /// <exception cref="Exception">The native call failed.</exception>
-    ShapeSet2d CreateShapeSet(string name, ReadOnlySpan<ShapeDesc2d> shapes);
-    /// <summary>Finds a live shape set by name, without taking a reference.</summary>
+    /// <summary>Finds a shape set created through ke_shape_sets_2d by its name, without taking a reference.</summary>
     /// <param name="name">The set's name.</param>
     /// <returns>Receives the set; KE_SHAPE_SET_2D_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
@@ -34,7 +28,7 @@ public interface IPhysics2D : IDisposable
     /// <summary>Takes one more reference to the set.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     void RetainShapeSet(ShapeSet2d set);
-    /// <summary>Gives up one reference to the set; the last one destroys it and frees its name. A body that was given the set keeps its fixtures.</summary>
+    /// <summary>Gives up one reference taken with retain_shape_set. A set whose name was removed is destroyed with its last reference; a body that was given the set keeps its fixtures.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     void ReleaseShapeSet(ShapeSet2d set);
     /// <summary>Attaches every shape of the set to the body, each placed at its own offset.</summary>

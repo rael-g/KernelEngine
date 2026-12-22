@@ -231,7 +231,7 @@ static ke_result menu_update(ke_node_ctx *ctx, void *user_data, float dt)
     return KE_OK;
 }
 
-static ke_result make_shapes(ke_physics_2d *physics)
+static ke_result make_shapes(ke_shape_sets_2d *shape_sets)
 {
     const struct
     {
@@ -246,8 +246,7 @@ static ke_result make_shapes(ke_physics_2d *physics)
     for (size_t i = 0; i < sizeof shapes / sizeof shapes[0]; ++i)
     {
         const ke_shape_desc_2d shape = { .kind = KE_SHAPE_KIND_2D_BOX, .half_extents = shapes[i].half_extents, .friction = shapes[i].friction, .bounciness = 1.0f, .density = 1.0f };
-        ke_shape_set_2d set;
-        ke_result made = physics->create_shape_set(physics, shapes[i].name, &shape, 1, &set);
+        ke_result made = shape_sets->create(shape_sets, shapes[i].name, &shape, 1);
         if (made != KE_OK) return made;
     }
     return KE_OK;
@@ -269,7 +268,7 @@ static const ke_node_handler scoreboard_handlers[] = {
 
 ke_result pong_register(pong_game *game)
 {
-    KE_TRY(make_shapes(game->physics));
+    KE_TRY(make_shapes(game->shape_sets));
     ke_node_types *types = game->types;
     KE_TRY(types->find_part(types, KE_PART_NAME_TRANSFORM2D, &game->node2d));
     KE_TRY(types->find_part(types, KE_PART_NAME_RIGIDBODY2D, &game->rigidbody2d));

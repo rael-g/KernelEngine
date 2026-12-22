@@ -332,6 +332,7 @@
     {
       "name": "audio",
       "headers": [
+        "src/c/audio/kernel_engine/audio/sound_ids.h",
         "src/c/audio/kernel_engine/audio/audio.h"
       ],
       "includeDirs": [
@@ -349,8 +350,14 @@
     },
     {
       "name": "physics",
+      "providers": [
+        "ke_shape_sets_2d"
+      ],
       "headers": [
-        "src/c/physics/kernel_engine/physics/physics_2d.h"
+        "src/c/physics/kernel_engine/physics/body_2d.h",
+        "src/c/physics/kernel_engine/physics/shape_2d.h",
+        "src/c/physics/kernel_engine/physics/physics_2d.h",
+        "src/c/physics/kernel_engine/physics/shape_sets_2d.h"
       ],
       "includeDirs": [
         "src/c/configuration",
@@ -383,7 +390,8 @@
       "composeHeaders": [
         "src/c/math/kernel_engine/math/math.h",
         "src/c/ecs/kernel_engine/ecs/transform.h",
-        "src/c/physics/kernel_engine/physics/physics_2d.h"
+        "src/c/physics/kernel_engine/physics/body_2d.h",
+        "src/c/physics/kernel_engine/physics/shape_2d.h"
       ],
       "apiJson": "src/csharp/physics/components.ke_api.json",
       "namespace": "KernelEngine.Physics",
@@ -1267,6 +1275,7 @@
       "project": "src/csharp/audio/KernelEngine.Audio",
       "namespace": "KernelEngine.Audio.Native",
       "headers": [
+        "src/c/audio/kernel_engine/audio/sound_ids.h",
         "src/c/audio/kernel_engine/audio/audio.h",
         "src/c/audio/kernel_engine/audio/components.h"
       ],
@@ -1465,7 +1474,10 @@
       "project": "src/csharp/physics/KernelEngine.Physics",
       "namespace": "KernelEngine.Physics.Native",
       "headers": [
+        "src/c/physics/kernel_engine/physics/body_2d.h",
+        "src/c/physics/kernel_engine/physics/shape_2d.h",
         "src/c/physics/kernel_engine/physics/physics_2d.h",
+        "src/c/physics/kernel_engine/physics/shape_sets_2d.h",
         "src/c/physics/kernel_engine/physics/components.h"
       ],
       "library": "ke_physics_box2d",

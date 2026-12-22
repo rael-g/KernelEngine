@@ -3,6 +3,7 @@ using Std;
 namespace KernelEngine.Sdk;
 
 [Import("kernel_engine/framework/node_types.h", "kernel_engine/audio/node_types.h", "kernel_engine/physics/node_types.h",
+    "kernel_engine/physics/shape_sets_2d.h",
     "kernel_engine/render/ui/component_fields.h", "kernel_engine/ecs/component_fields.h", "kernel_engine/sdk/node.h",
     "kernel_engine/sdk/paths.h", "kernel_engine/sdk/defaults.h", "kernel_engine/assembly/default/assembly_default_create.h",
     "kernel_engine/assembly/templates/composition_template_audio_create.h",

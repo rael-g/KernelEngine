@@ -83,7 +83,7 @@ internal static unsafe class Program
 
     static Ke.ke_result BreakoutCreate(void* userData, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
     {
-        Ke.ke_result made = Breakout.Register(NodeTypesBridge.FromRaw(slots[0].instances[0]), Physics2dBridge.FromRaw(slots[1].instances[0]));
+        Ke.ke_result made = Breakout.Register(NodeTypesBridge.FromRaw(slots[0].instances[0]), ShapeSets2dBridge.FromRaw(slots[1].instances[0]));
         if (made == Ke.ke_result.KE_OK) *output = new Ke.ke_owner { @ref = Breakout.State(), destroy = &BreakoutRelease };
         return made;
     }
@@ -193,7 +193,7 @@ internal static unsafe class Program
         count = 0;
         AddParts(a, Ke.ke_runner_headless_parts(&count), count);
         s_slots[0] = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
-        s_slots[1] = new Ke.ke_part_slot { name = "physics", contract = "ke_physics_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
+        s_slots[1] = new Ke.ke_part_slot { name = "shape_sets", contract = "ke_shape_sets_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_part = new Ke.ke_part { name = "breakout_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots), slot_count = 2, create = &BreakoutCreate };
         Check("add_part", a.AddPart(in s_part));
 

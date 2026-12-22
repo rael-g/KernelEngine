@@ -1,5 +1,8 @@
 #include <stddef.h>
+#include <kernel_engine/physics/body_2d.h>
+#include <kernel_engine/physics/shape_2d.h>
 #include <kernel_engine/physics/physics_2d.h>
+#include <kernel_engine/physics/shape_sets_2d.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_body_2d),
     offsetof(ke_body_2d, bits),
@@ -36,7 +39,6 @@ const unsigned long long layout_values[] = {
     offsetof(ke_physics_2d, step),
     offsetof(ke_physics_2d, create_body),
     offsetof(ke_physics_2d, destroy_body),
-    offsetof(ke_physics_2d, create_shape_set),
     offsetof(ke_physics_2d, find_shape_set),
     offsetof(ke_physics_2d, retain_shape_set),
     offsetof(ke_physics_2d, release_shape_set),
@@ -53,5 +55,9 @@ const unsigned long long layout_values[] = {
     sizeof(ke_physics_2d_handle),
     offsetof(ke_physics_2d_handle, ref),
     offsetof(ke_physics_2d_handle, destroy),
+    sizeof(ke_shape_sets_2d),
+    offsetof(ke_shape_sets_2d, handle),
+    offsetof(ke_shape_sets_2d, create),
+    offsetof(ke_shape_sets_2d, remove),
     0,
 };

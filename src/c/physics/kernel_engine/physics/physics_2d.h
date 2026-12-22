@@ -1,7 +1,9 @@
-﻿#ifndef KERNEL_ENGINE_PHYSICS_PHYSICS_2D_H_
+#ifndef KERNEL_ENGINE_PHYSICS_PHYSICS_2D_H_
 #define KERNEL_ENGINE_PHYSICS_PHYSICS_2D_H_
 
 #include <kernel_engine/math/math.h>
+#include <kernel_engine/physics/body_2d.h>
+#include <kernel_engine/physics/shape_2d.h>
 #include <kernel_engine/result/result.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -10,62 +12,6 @@
 extern "C"
 {
 #endif
-
-    /** Opaque rigid-body handle owned by a ke_physics_2d instance. 0 is reserved as "invalid". */
-    typedef struct ke_body_2d { uint32_t bits; } ke_body_2d;
-#define KE_BODY_2D_INVALID ((ke_body_2d){ 0 })
-
-    typedef enum ke_body_type_2d
-    {
-        KE_BODY_TYPE_2D_STATIC    = 0, /**< Never moves; infinite mass. Floors, walls. */
-        KE_BODY_TYPE_2D_KINEMATIC = 1, /**< Moved by code (set_position/set_velocity), unaffected by forces. */
-        KE_BODY_TYPE_2D_DYNAMIC   = 2, /**< Driven by forces, collisions, gravity. */
-    } ke_body_type_2d;
-
-    /**
-     * Which of the 32 collision layers a fixture occupies, and which it tests
-     * against. Two fixtures touch only when each one's layer bit is set in the
-     * other's mask, so a mask written on one side alone never produces a contact.
-     */
-    typedef struct ke_collision_filter_2d
-    {
-        uint32_t layer;
-        uint32_t mask;
-    } ke_collision_filter_2d;
-
-    /** The shapes a set holds. */
-    typedef enum ke_shape_kind_2d
-    {
-        KE_SHAPE_KIND_2D_BOX    = 0, /**< Box, sized by half_extents. */
-        KE_SHAPE_KIND_2D_CIRCLE = 1, /**< Circle, sized by radius. */
-    } ke_shape_kind_2d;
-
-    /** Opaque handle to an immutable shape set owned by a ke_physics_2d instance. 0 is reserved as "invalid". */
-    typedef struct ke_shape_set_2d { uint32_t bits; } ke_shape_set_2d;
-#define KE_SHAPE_SET_2D_INVALID ((ke_shape_set_2d){ 0 })
-
-    /**
-     * One shape of a set: its kind and size, where it sits against the body origin, and its
-     * surface and mass.
-     */
-    typedef struct ke_shape_desc_2d
-    {
-        ke_shape_kind_2d kind;
-        /** Half-width and half-height. Read for a box. */
-        ke_vec2          half_extents;
-        /** Read for a circle. */
-        float            radius;
-        /** Where the shape's center sits from the body origin. */
-        ke_vec2          offset;
-        /** Radians, CCW positive, about the offset center. */
-        float            angle;
-        /** Coulomb friction against other shapes. 0 is frictionless. */
-        float            friction;
-        /** Bounciness. 0 absorbs the impact, 1 returns all of it. */
-        float            bounciness;
-        /** Mass per unit area. Drives the body's mass and inertia. */
-        float            density;
-    } ke_shape_desc_2d;
 
     typedef enum ke_contact_kind_2d
     {
@@ -131,18 +77,7 @@ extern "C"
         void (*destroy_body)(struct ke_physics_2d *self, ke_body_2d body);
 
         /**
-         * Creates an immutable shape set under a name, with one reference held by the caller.
-         * @param name [utf8] The set's name, unique among live sets.
-         * @param shapes [array_of:count] The shapes of the set, copied.
-         * @param out_set [out] Receives the set; KE_SHAPE_SET_2D_INVALID on failure.
-         * @return KE_OK, KE_RESULT_INVALID_ARGUMENT for a null name, shapes or out_set, no shape, or a
-         *         shape with a size that is not finite and positive, KE_RESULT_ALREADY_EXISTS for a name a
-         *         live set holds, or KE_RESULT_OUT_OF_MEMORY.
-         */
-        ke_result (*create_shape_set)(struct ke_physics_2d *self, const char *name, const ke_shape_desc_2d *shapes, uint32_t count, ke_shape_set_2d *out_set);
-
-        /**
-         * Finds a live shape set by name, without taking a reference.
+         * Finds a shape set created through ke_shape_sets_2d by its name, without taking a reference.
          * @param name [utf8] The set's name.
          * @param out_set [out] Receives the set; KE_SHAPE_SET_2D_INVALID when none has the name.
          * @return KE_OK, KE_RESULT_INVALID_ARGUMENT for a null name or out_set, or KE_RESULT_NOT_FOUND.
@@ -156,8 +91,8 @@ extern "C"
         ke_result (*retain_shape_set)(struct ke_physics_2d *self, ke_shape_set_2d set);
 
         /**
-         * Gives up one reference to the set; the last one destroys it and frees its name. A body
-         * that was given the set keeps its fixtures.
+         * Gives up one reference taken with retain_shape_set. A set whose name was removed is destroyed
+         * with its last reference; a body that was given the set keeps its fixtures.
          * @return KE_OK, or KE_RESULT_NOT_FOUND for a set that does not exist.
          */
         ke_result (*release_shape_set)(struct ke_physics_2d *self, ke_shape_set_2d set);

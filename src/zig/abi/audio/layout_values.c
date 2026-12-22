@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <kernel_engine/audio/sound_ids.h>
 #include <kernel_engine/audio/audio.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_audio),

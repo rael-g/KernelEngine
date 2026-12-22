@@ -1,6 +1,43 @@
 {
   "enums": [
     {
+      "name": "ke_body_type_2d",
+      "doc": null,
+      "values": [
+        {
+          "name": "KE_BODY_TYPE_2D_STATIC",
+          "value": 0,
+          "doc": "Never moves; infinite mass. Floors, walls."
+        },
+        {
+          "name": "KE_BODY_TYPE_2D_KINEMATIC",
+          "value": 1,
+          "doc": "Moved by code (set_position/set_velocity), unaffected by forces."
+        },
+        {
+          "name": "KE_BODY_TYPE_2D_DYNAMIC",
+          "value": 2,
+          "doc": "Driven by forces, collisions, gravity."
+        }
+      ]
+    },
+    {
+      "name": "ke_shape_kind_2d",
+      "doc": "The shapes a set holds.",
+      "values": [
+        {
+          "name": "KE_SHAPE_KIND_2D_BOX",
+          "value": 0,
+          "doc": "Box, sized by half_extents."
+        },
+        {
+          "name": "KE_SHAPE_KIND_2D_CIRCLE",
+          "value": 1,
+          "doc": "Circle, sized by radius."
+        }
+      ]
+    },
+    {
       "name": "ke_result_domain",
       "doc": "The domains that own a range of result codes. A domain\u0027s own codes are written \u0060KE_RESULT_CODE(KE_RESULT_DOMAIN_ \u003CDOMAIN \u003E, n)\u0060 in its header, with \u0060n\u0060 from 1 up.",
       "values": [
@@ -160,43 +197,6 @@
       "external": true
     },
     {
-      "name": "ke_body_type_2d",
-      "doc": null,
-      "values": [
-        {
-          "name": "KE_BODY_TYPE_2D_STATIC",
-          "value": 0,
-          "doc": "Never moves; infinite mass. Floors, walls."
-        },
-        {
-          "name": "KE_BODY_TYPE_2D_KINEMATIC",
-          "value": 1,
-          "doc": "Moved by code (set_position/set_velocity), unaffected by forces."
-        },
-        {
-          "name": "KE_BODY_TYPE_2D_DYNAMIC",
-          "value": 2,
-          "doc": "Driven by forces, collisions, gravity."
-        }
-      ]
-    },
-    {
-      "name": "ke_shape_kind_2d",
-      "doc": "The shapes a set holds.",
-      "values": [
-        {
-          "name": "KE_SHAPE_KIND_2D_BOX",
-          "value": 0,
-          "doc": "Box, sized by half_extents."
-        },
-        {
-          "name": "KE_SHAPE_KIND_2D_CIRCLE",
-          "value": 1,
-          "doc": "Circle, sized by radius."
-        }
-      ]
-    },
-    {
       "name": "ke_contact_kind_2d",
       "doc": null,
       "values": [
@@ -219,6 +219,38 @@
     }
   ],
   "structs": [
+    {
+      "name": "ke_body_2d",
+      "doc": "Opaque rigid-body handle owned by a ke_physics_2d instance. 0 is reserved as \u0022invalid\u0022.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "bits",
+          "type": "uint32_t",
+          "tags": [],
+          "doc": null
+        }
+      ]
+    },
+    {
+      "name": "ke_collision_filter_2d",
+      "doc": "Which of the 32 collision layers a fixture occupies, and which it tests against. Two fixtures touch only when each one\u0027s layer bit is set in the other\u0027s mask, so a mask written on one side alone never produces a contact.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "layer",
+          "type": "uint32_t",
+          "tags": [],
+          "doc": null
+        },
+        {
+          "name": "mask",
+          "type": "uint32_t",
+          "tags": [],
+          "doc": null
+        }
+      ]
+    },
     {
       "name": "ke_vec2",
       "doc": "Two floats, x then y.",
@@ -380,38 +412,6 @@
         }
       ],
       "external": true
-    },
-    {
-      "name": "ke_body_2d",
-      "doc": "Opaque rigid-body handle owned by a ke_physics_2d instance. 0 is reserved as \u0022invalid\u0022.",
-      "tags": [],
-      "fields": [
-        {
-          "name": "bits",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": null
-        }
-      ]
-    },
-    {
-      "name": "ke_collision_filter_2d",
-      "doc": "Which of the 32 collision layers a fixture occupies, and which it tests against. Two fixtures touch only when each one\u0027s layer bit is set in the other\u0027s mask, so a mask written on one side alone never produces a contact.",
-      "tags": [],
-      "fields": [
-        {
-          "name": "layer",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "mask",
-          "type": "uint32_t",
-          "tags": [],
-          "doc": null
-        }
-      ]
     },
     {
       "name": "ke_shape_set_2d",
@@ -655,50 +655,10 @@
           "receiver": "struct ke_physics_2d *"
         },
         {
-          "name": "create_shape_set",
-          "returns": "ke_result",
-          "tags": [],
-          "doc": "Creates an immutable shape set under a name, with one reference held by the caller.",
-          "return_doc": "KE_OK, KE_RESULT_INVALID_ARGUMENT for a null name, shapes or out_set, no shape, or a shape with a size that is not finite and positive, KE_RESULT_ALREADY_EXISTS for a name a live set holds, or KE_RESULT_OUT_OF_MEMORY.",
-          "params": [
-            {
-              "name": "name",
-              "type": "const char *",
-              "tags": [
-                "utf8"
-              ],
-              "doc": "The set\u0027s name, unique among live sets."
-            },
-            {
-              "name": "shapes",
-              "type": "const ke_shape_desc_2d *",
-              "tags": [
-                "array_of:count"
-              ],
-              "doc": "The shapes of the set, copied."
-            },
-            {
-              "name": "count",
-              "type": "uint32_t",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "out_set",
-              "type": "ke_shape_set_2d *",
-              "tags": [
-                "out"
-              ],
-              "doc": "Receives the set; KE_SHAPE_SET_2D_INVALID on failure."
-            }
-          ],
-          "receiver": "struct ke_physics_2d *"
-        },
-        {
           "name": "find_shape_set",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Finds a live shape set by name, without taking a reference.",
+          "doc": "Finds a shape set created through ke_shape_sets_2d by its name, without taking a reference.",
           "return_doc": "KE_OK, KE_RESULT_INVALID_ARGUMENT for a null name or out_set, or KE_RESULT_NOT_FOUND.",
           "params": [
             {
@@ -740,7 +700,7 @@
           "name": "release_shape_set",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Gives up one reference to the set; the last one destroys it and frees its name. A body that was given the set keeps its fixtures.",
+          "doc": "Gives up one reference taken with retain_shape_set. A set whose name was removed is destroyed with its last reference; a body that was given the set keeps its fixtures.",
           "return_doc": "KE_OK, or KE_RESULT_NOT_FOUND for a set that does not exist.",
           "params": [
             {
@@ -1034,6 +994,71 @@
           "return_doc": null,
           "params": [],
           "receiver": "ke_physics_2d *"
+        }
+      ]
+    },
+    {
+      "name": "ke_shape_sets_2d",
+      "doc": "The shapes the bodies of a 2D world take, made by a program under the names its nodes give. The provider of \u0060ke_physics_2d\u0060 provides it over the same world.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "handle",
+          "type": "void *",
+          "tags": [],
+          "doc": null
+        }
+      ],
+      "slots": [
+        {
+          "name": "create",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Creates an immutable shape set under a name.",
+          "return_doc": "KE_OK, KE_RESULT_INVALID_ARGUMENT for a null name or shapes, no shape, or a shape with a size that is not finite and positive, KE_RESULT_ALREADY_EXISTS for a name a set holds, or KE_RESULT_OUT_OF_MEMORY.",
+          "params": [
+            {
+              "name": "name",
+              "type": "const char *",
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The set\u0027s name, which no other set holds."
+            },
+            {
+              "name": "shapes",
+              "type": "const ke_shape_desc_2d *",
+              "tags": [
+                "array_of:count"
+              ],
+              "doc": "The shapes of the set, copied."
+            },
+            {
+              "name": "count",
+              "type": "uint32_t",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_shape_sets_2d *"
+        },
+        {
+          "name": "remove",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Removes the set under a name, which is free at once. A body that was given the set keeps its shapes.",
+          "return_doc": "KE_OK, KE_RESULT_INVALID_ARGUMENT for a null name, or KE_RESULT_NOT_FOUND.",
+          "params": [
+            {
+              "name": "name",
+              "type": "const char *",
+              "tags": [
+                "utf8"
+              ],
+              "doc": "The set\u0027s name."
+            }
+          ],
+          "receiver": "struct ke_shape_sets_2d *"
         }
       ]
     }

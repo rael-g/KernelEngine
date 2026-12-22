@@ -31,6 +31,7 @@ test "every record is laid out as the header lays it out" {
     try expectSameLayout(abi.c.ke_body_state_2d, translated("ke_body_state_2d"));
     try expectSameLayout(abi.c.ke_physics_2d, translated("ke_physics_2d"));
     try expectSameLayout(abi.c.ke_physics_2d_handle, translated("ke_physics_2d_handle"));
+    try expectSameLayout(abi.c.ke_shape_sets_2d, translated("ke_shape_sets_2d"));
 }
 
 test "every enum value is the header's value" {
@@ -53,7 +54,7 @@ test "every constant is the header's value" {
     try std.testing.expectEqualStrings(c.KE_PHYSICS_2D_SETTING_GRAVITY_Y, abi.c.KE_PHYSICS_2D_SETTING_GRAVITY_Y);
 }
 
-extern const layout_values: [53]c_ulonglong;
+extern const layout_values: [56]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -93,7 +94,6 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_physics_2d, "step"),
         @offsetOf(abi.c.ke_physics_2d, "create_body"),
         @offsetOf(abi.c.ke_physics_2d, "destroy_body"),
-        @offsetOf(abi.c.ke_physics_2d, "create_shape_set"),
         @offsetOf(abi.c.ke_physics_2d, "find_shape_set"),
         @offsetOf(abi.c.ke_physics_2d, "retain_shape_set"),
         @offsetOf(abi.c.ke_physics_2d, "release_shape_set"),
@@ -110,6 +110,10 @@ test "every size and offset is the one C computes" {
         @sizeOf(abi.c.ke_physics_2d_handle),
         @offsetOf(abi.c.ke_physics_2d_handle, "ref"),
         @offsetOf(abi.c.ke_physics_2d_handle, "destroy"),
+        @sizeOf(abi.c.ke_shape_sets_2d),
+        @offsetOf(abi.c.ke_shape_sets_2d, "handle"),
+        @offsetOf(abi.c.ke_shape_sets_2d, "create"),
+        @offsetOf(abi.c.ke_shape_sets_2d, "remove"),
     };
     for (expected, 0..) |value, at| try std.testing.expectEqual(layout_values[at], value);
 }

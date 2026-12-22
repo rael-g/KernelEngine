@@ -1,9 +1,6 @@
 ke_physics_2d ann.table(self: self)
 ke_physics_2d.handle ann.hidden
 ke_physics_2d.create_body.out_body ann.out
-ke_physics_2d.create_shape_set.name ann.text
-ke_physics_2d.create_shape_set.shapes ann.sequence(count: count)
-ke_physics_2d.create_shape_set.out_set ann.out
 ke_physics_2d.find_shape_set.name ann.text
 ke_physics_2d.find_shape_set.out_set ann.out
 ke_physics_2d.contacts.out_events ann.out ann.sequence(count: capacity)

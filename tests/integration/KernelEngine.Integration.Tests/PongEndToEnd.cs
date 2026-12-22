@@ -98,7 +98,7 @@ public class PongEndToEnd
         }).BuildServiceProvider();
         var host = services.GetRequiredService<KernelEngineHost>();
         host.Start();
-        Shapes.Create(services.GetRequiredKeyedService<IPhysics2D>("physics"));
+        Shapes.Create(services.GetRequiredKeyedService<IShapeSets2d>("physics"));
         var nodes = services.GetRequiredService<NodeWorld>();
         nodes.RegisterEvent<GoalScored>();
         nodes.RegisterEvent<ServeRequested>();

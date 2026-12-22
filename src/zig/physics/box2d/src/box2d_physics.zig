@@ -51,6 +51,7 @@ const Entry = struct {
 /// world must be driven from one thread at a time.
 const State = struct {
     api: abi_physics.c.ke_physics_2d,
+    shape_sets: abi_physics.c.ke_shape_sets_2d,
     jobs: *abi_job.c.ke_job_system,
     world: b2.b2WorldId,
     bodies: ?[*]Entry,
@@ -60,10 +61,11 @@ const State = struct {
     contacts: std.ArrayList(abi_physics.c.ke_contact_event_2d),
 };
 
-/// One position of the shape set table. A set's id is its position plus one; once its last reference
-/// is released the set is dead, its name and shapes are freed, and the position is not reused.
+/// One position of the shape set table. A set's id is its position plus one. Its name holds one
+/// reference; once the last is given up the set is dead, its shapes are freed, and the position is not
+/// reused.
 const Set = struct {
-    name: [:0]u8,
+    name: ?[:0]u8,
     shapes: []abi_physics.c.ke_shape_desc_2d,
     references: u32,
     live: bool,
@@ -71,6 +73,17 @@ const Set = struct {
 
 fn stateOf(self: *abi_physics.c.ke_physics_2d) *State {
     return @ptrCast(@alignCast(self.handle));
+}
+
+fn stateOfSets(self: ?*abi_physics.c.ke_shape_sets_2d) ?*State {
+    const sets = self orelse return null;
+    return @ptrCast(@alignCast(sets.handle orelse return null));
+}
+
+/// The part's `provided`: the instance's `ke_physics_2d`, then its `ke_shape_sets_2d`.
+fn provided(instance: ?*anyopaque, index: usize) callconv(.c) ?*anyopaque {
+    const api: *abi_physics.c.ke_physics_2d = @ptrCast(@alignCast(instance orelse return null));
+    return if (index == 0) api else &stateOf(api).shape_sets;
 }
 
 const log = std.log.scoped(.physics_2d_box2d);
@@ -252,28 +265,53 @@ fn validShape(shape: abi_physics.c.ke_shape_desc_2d) bool {
     return size_ok and std.math.isFinite(shape.offset.x) and std.math.isFinite(shape.offset.y) and std.math.isFinite(shape.angle);
 }
 
-/// Slot `create_shape_set`: copies the shapes and the name into a new set holding one reference.
-fn createShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, name_in: ?[*:0]const u8, shapes: ?[*]const abi_physics.c.ke_shape_desc_2d, count: u32, out_set: ?*abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
-    const out = out_set orelse return R.code(error.InvalidArgument);
-    out.* = abi_physics.c.KE_SHAPE_SET_2D_INVALID;
-    const self = self_in orelse return R.code(error.InvalidArgument);
-    if (self.handle == null) return R.code(error.InvalidArgument);
-    const name = name_in orelse return R.code(error.InvalidArgument);
+/// The position of the set holding `name`.
+fn setNamed(s: *State, name: []const u8) ?usize {
+    for (s.sets.items, 0..) |set, i| {
+        if (std.mem.eql(u8, set.name orelse continue, name)) return i;
+    }
+    return null;
+}
+
+/// Slot `create` of the shape sets: copies the shapes and the name into a new set, which the name keeps alive.
+fn createShapeSet(self: ?*abi_physics.c.ke_shape_sets_2d, name_in: ?[*:0]const u8, shapes: ?[*]const abi_physics.c.ke_shape_desc_2d, count: u32) callconv(.c) abi_result.c.ke_result {
+    const s = stateOfSets(self) orelse return R.code(error.InvalidArgument);
+    const name = std.mem.span(name_in orelse return R.code(error.InvalidArgument));
     const list = shapes orelse return R.code(error.InvalidArgument);
     if (count == 0) return R.code(error.InvalidArgument);
     for (list[0..count]) |shape| if (!validShape(shape)) {
-        log.warn("a shape set was refused: a shape has no usable size", .{});
+        log.warn("the shape set {s} was refused: a shape has no usable size", .{name});
         return R.code(error.InvalidArgument);
     };
-    const s = stateOf(self);
-    for (s.sets.items) |set| if (set.live and std.mem.eql(u8, set.name, std.mem.span(name))) return R.code(error.AlreadyExists);
+    if (setNamed(s, name) != null) {
+        log.warn("a shape set is already named {s}", .{name});
+        return R.code(error.AlreadyExists);
+    }
+    addSet(s, name, list[0..count]) catch |err| return R.code(err);
+    return R.ok;
+}
 
-    const owned_name = heap.gpa.dupeZ(u8, std.mem.span(name)) catch return R.code(error.OutOfMemory);
+fn addSet(s: *State, name: []const u8, shapes: []const abi_physics.c.ke_shape_desc_2d) R.Error!void {
+    const owned_name = heap.gpa.dupeZ(u8, name) catch return error.OutOfMemory;
     errdefer heap.gpa.free(owned_name);
-    const owned_shapes = heap.gpa.dupe(abi_physics.c.ke_shape_desc_2d, list[0..count]) catch return R.code(error.OutOfMemory);
+    const owned_shapes = heap.gpa.dupe(abi_physics.c.ke_shape_desc_2d, shapes) catch return error.OutOfMemory;
     errdefer heap.gpa.free(owned_shapes);
-    s.sets.append(heap.gpa, .{ .name = owned_name, .shapes = owned_shapes, .references = 1, .live = true }) catch return R.code(error.OutOfMemory);
-    out.* = .{ .bits = @intCast(s.sets.items.len) };
+    s.sets.append(heap.gpa, .{ .name = owned_name, .shapes = owned_shapes, .references = 1, .live = true }) catch return error.OutOfMemory;
+}
+
+/// Slot `remove` of the shape sets: frees the name and gives up the reference it held.
+fn removeShapeSet(self: ?*abi_physics.c.ke_shape_sets_2d, name_in: ?[*:0]const u8) callconv(.c) abi_result.c.ke_result {
+    const s = stateOfSets(self) orelse return R.code(error.InvalidArgument);
+    const name = std.mem.span(name_in orelse return R.code(error.InvalidArgument));
+    const set = &s.sets.items[
+        setNamed(s, name) orelse {
+            log.warn("no shape set is named {s}", .{name});
+            return R.code(error.NotFound);
+        }
+    ];
+    heap.gpa.free(set.name.?);
+    set.name = null;
+    giveUp(set);
     return R.ok;
 }
 
@@ -284,12 +322,9 @@ fn findShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, name_in: ?[*:0]const u8,
     const self = self_in orelse return R.code(error.InvalidArgument);
     if (self.handle == null) return R.code(error.InvalidArgument);
     const name = name_in orelse return R.code(error.InvalidArgument);
-    const s = stateOf(self);
-    for (s.sets.items, 0..) |set, i| if (set.live and std.mem.eql(u8, set.name, std.mem.span(name))) {
-        out.* = .{ .bits = @intCast(i + 1) };
-        return R.ok;
-    };
-    return R.code(error.NotFound);
+    const at = setNamed(stateOf(self), std.mem.span(name)) orelse return R.code(error.NotFound);
+    out.* = .{ .bits = @intCast(at + 1) };
+    return R.ok;
 }
 
 /// Slot `retain_shape_set`.
@@ -301,18 +336,23 @@ fn retainShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_s
     return R.ok;
 }
 
-/// Slot `release_shape_set`: the last reference frees the set's name and shapes and kills its position.
+/// Slot `release_shape_set`. The reference the name holds is not the caller's to give up.
 fn releaseShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
     if (self.handle == null) return R.code(error.InvalidArgument);
     const set = setOf(stateOf(self), id) orelse return R.code(error.NotFound);
-    set.references -= 1;
-    if (set.references == 0) freeSet(set);
+    if (set.name != null and set.references == 1) return R.code(error.NotFound);
+    giveUp(set);
     return R.ok;
 }
 
+fn giveUp(set: *Set) void {
+    set.references -= 1;
+    if (set.references == 0) freeSet(set);
+}
+
 fn freeSet(set: *Set) void {
-    heap.gpa.free(set.name);
+    if (set.name) |name| heap.gpa.free(name);
     heap.gpa.free(set.shapes);
     set.live = false;
 }
@@ -515,6 +555,7 @@ fn create(jobs: *abi_job.c.ke_job_system, params: *const Config) R.Error!abi_phy
     errdefer heap.gpa.destroy(s);
     s.* = .{
         .api = std.mem.zeroes(abi_physics.c.ke_physics_2d),
+        .shape_sets = .{ .create = createShapeSet, .remove = removeShapeSet },
         .jobs = jobs,
         .world = undefined,
         .bodies = null,
@@ -534,11 +575,11 @@ fn create(jobs: *abi_job.c.ke_job_system, params: *const Config) R.Error!abi_phy
     if (!b2.b2World_IsValid(s.world)) return error.General;
 
     s.api.handle = s;
+    s.shape_sets.handle = s;
     s.api.set_gravity = setGravity;
     s.api.step = step;
     s.api.create_body = createBody;
     s.api.destroy_body = destroyBody;
-    s.api.create_shape_set = createShapeSet;
     s.api.find_shape_set = findShapeSet;
     s.api.retain_shape_set = retainShapeSet;
     s.api.release_shape_set = releaseShapeSet;
@@ -557,7 +598,7 @@ fn create(jobs: *abi_job.c.ke_job_system, params: *const Config) R.Error!abi_phy
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_physics_2d_box2d_create, .{ .name = "physics_2d_box2d", .slots = &.{"job_system"}, .set_log = @ptrCast(&@import("log").Destination("ke_physics_2d_box2d").setLogCallback) }),
+    part.of(ke_physics_2d_box2d_create, .{ .name = "physics_2d_box2d", .slots = &.{"job_system"}, .also = &.{"ke_shape_sets_2d"}, .provided = provided, .set_log = @ptrCast(&@import("log").Destination("ke_physics_2d_box2d").setLogCallback) }),
 };
 
 /// The library's parts.
@@ -638,14 +679,29 @@ fn circleShape(h: abi_physics.c.ke_physics_2d_handle, body: abi_physics.c.ke_bod
     try attach(h, body, shape, null, false);
 }
 
+fn setsOf(h: abi_physics.c.ke_physics_2d_handle) *abi_physics.c.ke_shape_sets_2d {
+    return @ptrCast(@alignCast(provided(h.ref, 1).?));
+}
+
+fn createSet(h: abi_physics.c.ke_physics_2d_handle, name: ?[*:0]const u8, shape: *const abi_physics.c.ke_shape_desc_2d, count: u32) abi_result.c.ke_result {
+    const sets = setsOf(h);
+    return sets.create.?(sets, name, @ptrCast(shape), count);
+}
+
+fn removeSet(h: abi_physics.c.ke_physics_2d_handle, name: [*:0]const u8) abi_result.c.ke_result {
+    const sets = setsOf(h);
+    return sets.remove.?(sets, name);
+}
+
 fn attach(h: abi_physics.c.ke_physics_2d_handle, body: abi_physics.c.ke_body_2d, shape: abi_physics.c.ke_shape_desc_2d, filter: ?*const abi_physics.c.ke_collision_filter_2d, contact_events: bool) !void {
     var name_buffer: [32]u8 = undefined;
     set_counter += 1;
     const name = try std.fmt.bufPrintZ(&name_buffer, "shape_{d}", .{set_counter});
     var set: abi_physics.c.ke_shape_set_2d = undefined;
-    try R.check(h.ref.?.create_shape_set.?(h.ref, name.ptr, @ptrCast(&shape), 1, &set));
+    try R.check(createSet(h, name.ptr, &shape, 1));
+    try R.check(h.ref.?.find_shape_set.?(h.ref, name.ptr, &set));
     try R.check(h.ref.?.add_shape_set.?(h.ref, body, set, if (filter) |f| f.* else everything, contact_events));
-    try R.check(h.ref.?.release_shape_set.?(h.ref, set));
+    try R.check(removeSet(h, name.ptr));
 }
 
 fn newBody(h: abi_physics.c.ke_physics_2d_handle, body_type: abi_physics.c.ke_body_type_2d, x: f32, y: f32) !abi_physics.c.ke_body_2d {
@@ -921,7 +977,8 @@ test "the library's part is physics_2d_box2d, built from its factory" {
     const p = ke_physics_2d_box2d_parts(&count).?;
     try std.testing.expectEqual(@as(usize, 1), count);
     try std.testing.expectEqualStrings("physics_2d_box2d", std.mem.span(p.name.?));
-    try std.testing.expectEqual(@as(usize, 1), p.provides_count);
+    try std.testing.expectEqual(@as(usize, 2), p.provides_count);
+    try std.testing.expectEqualStrings("ke_shape_sets_2d", std.mem.span(@as([*]const ?[*:0]const u8, @ptrCast(p.provides.?))[1].?));
     try std.testing.expectEqual(@as(usize, 1), p.slot_count);
 }
 
@@ -929,52 +986,56 @@ fn sampleShape(half: f32) abi_physics.c.ke_shape_desc_2d {
     return .{ .kind = abi_physics.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = half, .y = half }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 1.0, .density = 1.0 };
 }
 
-test "a shape set is found by its name until its last reference is released" {
+test "a shape set is found by its name until it is removed, and lives while a reference is held" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
     const shape = sampleShape(0.5);
 
+    try R.check(createSet(h, "brick", &shape, 1));
     var set: abi_physics.c.ke_shape_set_2d = undefined;
-    try R.check(h.ref.?.create_shape_set.?(h.ref, "brick", @ptrCast(&shape), 1, &set));
+    try R.check(h.ref.?.find_shape_set.?(h.ref, "brick", &set));
     try testing.expect(set.bits != 0);
-    var found: abi_physics.c.ke_shape_set_2d = undefined;
-    try R.check(h.ref.?.find_shape_set.?(h.ref, "brick", &found));
-    try testing.expectEqual(set.bits, found.bits);
+    try testing.expectEqual(R.code(error.NotFound), h.ref.?.release_shape_set.?(h.ref, set));
 
     try R.check(h.ref.?.retain_shape_set.?(h.ref, set));
-    try R.check(h.ref.?.release_shape_set.?(h.ref, set));
-    try R.check(h.ref.?.find_shape_set.?(h.ref, "brick", &found));
-    try R.check(h.ref.?.release_shape_set.?(h.ref, set));
+    try R.check(removeSet(h, "brick"));
+    try testing.expectEqual(R.code(error.NotFound), removeSet(h, "brick"));
+    var found: abi_physics.c.ke_shape_set_2d = undefined;
     try testing.expectEqual(R.code(error.NotFound), h.ref.?.find_shape_set.?(h.ref, "brick", &found));
     try testing.expectEqual(@as(u32, 0), found.bits);
+    const body = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_STATIC, 0.0, 0.0);
+    try R.check(h.ref.?.add_shape_set.?(h.ref, body, set, everything, false));
+    try R.check(h.ref.?.release_shape_set.?(h.ref, set));
     try testing.expectEqual(R.code(error.NotFound), h.ref.?.release_shape_set.?(h.ref, set));
 }
 
-test "a shape set named twice is refused while the first lives and accepted once it is gone" {
+test "a shape set named twice is refused, and its name is free once removed, a body still holding the first" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
     const shape = sampleShape(0.5);
 
+    try R.check(createSet(h, "wall", &shape, 1));
     var first: abi_physics.c.ke_shape_set_2d = undefined;
+    try R.check(h.ref.?.find_shape_set.?(h.ref, "wall", &first));
+    try R.check(h.ref.?.retain_shape_set.?(h.ref, first));
+    try testing.expectEqual(R.code(error.AlreadyExists), createSet(h, "wall", &shape, 1));
+    try R.check(removeSet(h, "wall"));
+    try R.check(createSet(h, "wall", &shape, 1));
     var second: abi_physics.c.ke_shape_set_2d = undefined;
-    try R.check(h.ref.?.create_shape_set.?(h.ref, "wall", @ptrCast(&shape), 1, &first));
-    try testing.expectEqual(R.code(error.AlreadyExists), h.ref.?.create_shape_set.?(h.ref, "wall", @ptrCast(&shape), 1, &second));
-    try testing.expectEqual(@as(u32, 0), second.bits);
-    try R.check(h.ref.?.release_shape_set.?(h.ref, first));
-    try R.check(h.ref.?.create_shape_set.?(h.ref, "wall", @ptrCast(&shape), 1, &second));
+    try R.check(h.ref.?.find_shape_set.?(h.ref, "wall", &second));
+    try testing.expect(first.bits != second.bits);
 }
 
 test "a shape set with no shape, a null name or a shape without a size is refused" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
     var shape = sampleShape(0.5);
-    var set: abi_physics.c.ke_shape_set_2d = undefined;
 
-    try testing.expectEqual(R.code(error.InvalidArgument), h.ref.?.create_shape_set.?(h.ref, "none", @ptrCast(&shape), 0, &set));
-    try testing.expectEqual(R.code(error.InvalidArgument), h.ref.?.create_shape_set.?(h.ref, null, @ptrCast(&shape), 1, &set));
+    try testing.expectEqual(R.code(error.InvalidArgument), createSet(h, "none", &shape, 0));
+    try testing.expectEqual(R.code(error.InvalidArgument), createSet(h, null, &shape, 1));
     shape.half_extents = .{ .x = 0.0, .y = 0.5 };
-    try testing.expectEqual(R.code(error.InvalidArgument), h.ref.?.create_shape_set.?(h.ref, "flat", @ptrCast(&shape), 1, &set));
-    try testing.expectEqual(R.code(error.NotFound), h.ref.?.add_shape_set.?(h.ref, .{ .bits = 0 }, set, everything, false));
+    try testing.expectEqual(R.code(error.InvalidArgument), createSet(h, "flat", &shape, 1));
+    try testing.expectEqual(R.code(error.NotFound), h.ref.?.add_shape_set.?(h.ref, .{ .bits = 0 }, .{ .bits = 0 }, everything, false));
 }
 
 fn contactWorld(ball_events: bool, wall_events: bool) !struct { h: abi_physics.c.ke_physics_2d_handle, ball: abi_physics.c.ke_body_2d, wall: abi_physics.c.ke_body_2d } {
@@ -1113,8 +1174,7 @@ test "destroying a world frees the shape sets still alive and the contacts it re
     const w = try contactWorld(true, false);
     _ = try stepUntilContact(w.h, abi_physics.c.KE_CONTACT_KIND_2D_BEGIN);
     const shape = sampleShape(0.5);
-    var set: abi_physics.c.ke_shape_set_2d = undefined;
-    try R.check(w.h.ref.?.create_shape_set.?(w.h.ref, "kept", @ptrCast(&shape), 1, &set));
+    try R.check(createSet(w.h, "kept", &shape, 1));
     w.h.destroy.?(w.h.ref);
     try heap.expectNoLeaks();
 }

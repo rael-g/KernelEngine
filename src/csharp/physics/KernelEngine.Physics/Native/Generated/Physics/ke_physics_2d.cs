@@ -24,9 +24,6 @@ public unsafe partial struct ke_physics_2d
     [NativeTypeName("void (*)(struct ke_physics_2d *, ke_body_2d)")]
     public delegate* unmanaged[Cdecl]<ke_physics_2d*, global::KernelEngine.Physics.Body2d, void> destroy_body;
 
-    [NativeTypeName("ke_result (*)(struct ke_physics_2d *, const char *, const ke_shape_desc_2d *, uint32_t, ke_shape_set_2d *)")]
-    public delegate* unmanaged[Cdecl]<ke_physics_2d*, sbyte*, global::KernelEngine.Physics.ShapeDesc2d*, uint, global::KernelEngine.Physics.ShapeSet2d*, KernelEngine.Result.Native.Result> create_shape_set;
-
     [NativeTypeName("ke_result (*)(struct ke_physics_2d *, const char *, ke_shape_set_2d *)")]
     public delegate* unmanaged[Cdecl]<ke_physics_2d*, sbyte*, global::KernelEngine.Physics.ShapeSet2d*, KernelEngine.Result.Native.Result> find_shape_set;
 

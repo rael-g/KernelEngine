@@ -113,14 +113,12 @@ pub const ke_physics_2d = extern struct {
     create_body: ?*const fn (?*ke_physics_2d, ke_body_type_2d, abi_math.c.ke_vec2, ?*ke_body_2d) callconv(.c) abi_result.c.ke_result = null,
     /// Destroys the body and all its fixtures. Safe on KE_BODY_2D_INVALID.
     destroy_body: ?*const fn (?*ke_physics_2d, ke_body_2d) callconv(.c) void = null,
-    /// Creates an immutable shape set under a name, with one reference held by the caller.
-    create_shape_set: ?*const fn (?*ke_physics_2d, ?[*:0]const u8, ?[*]const ke_shape_desc_2d, u32, ?*ke_shape_set_2d) callconv(.c) abi_result.c.ke_result = null,
-    /// Finds a live shape set by name, without taking a reference.
+    /// Finds a shape set created through ke_shape_sets_2d by its name, without taking a reference.
     find_shape_set: ?*const fn (?*ke_physics_2d, ?[*:0]const u8, ?*ke_shape_set_2d) callconv(.c) abi_result.c.ke_result = null,
     /// Takes one more reference to the set.
     retain_shape_set: ?*const fn (?*ke_physics_2d, ke_shape_set_2d) callconv(.c) abi_result.c.ke_result = null,
-    /// Gives up one reference to the set; the last one destroys it and frees its name. A body that
-    /// was given the set keeps its fixtures.
+    /// Gives up one reference taken with retain_shape_set. A set whose name was removed is destroyed
+    /// with its last reference; a body that was given the set keeps its fixtures.
     release_shape_set: ?*const fn (?*ke_physics_2d, ke_shape_set_2d) callconv(.c) abi_result.c.ke_result = null,
     /// Attaches every shape of the set to the body, each placed at its own offset.
     add_shape_set: ?*const fn (?*ke_physics_2d, ke_body_2d, ke_shape_set_2d, ke_collision_filter_2d, bool) callconv(.c) abi_result.c.ke_result = null,
@@ -152,4 +150,15 @@ pub const ke_physics_2d = extern struct {
 pub const ke_physics_2d_handle = extern struct {
     ref: ?*ke_physics_2d = std.mem.zeroes(?*ke_physics_2d),
     destroy: ?*const fn (?*ke_physics_2d) callconv(.c) void = null,
+};
+
+/// The shapes the bodies of a 2D world take, made by a program under the names its nodes give.
+/// The provider of `ke_physics_2d` provides it over the same world.
+pub const ke_shape_sets_2d = extern struct {
+    handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
+    /// Creates an immutable shape set under a name.
+    create: ?*const fn (?*ke_shape_sets_2d, ?[*:0]const u8, ?[*]const ke_shape_desc_2d, u32) callconv(.c) abi_result.c.ke_result = null,
+    /// Removes the set under a name, which is free at once. A body that was given the set keeps its
+    /// shapes.
+    remove: ?*const fn (?*ke_shape_sets_2d, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,
 };

@@ -15,6 +15,7 @@
 #include <kernel_engine/physics/body2d/physics_body2d_parts.h>
 #include <kernel_engine/physics/box2d/physics_2d_box2d_parts.h>
 #include <kernel_engine/physics/node_types.h>
+#include <kernel_engine/physics/shape_sets_2d.h>
 #include <kernel_engine/render/ui/node_types.h>
 #include <kernel_engine/render/scene/render_scene_parts.h>
 #include <kernel_engine/render/ui/render_ui_parts.h>
@@ -306,11 +307,10 @@ static void spawn_body(ke_node_types *types, ke_nodes *nodes, ke_ecs_commands *c
     check(name, nodes->spawn(nodes, commands, type, name, stage, components, 2, &node));
 }
 
-static void make_box(ke_physics_2d *physics, const char *name, ke_vec2 half_extents)
+static void make_box(ke_shape_sets_2d *shape_sets, const char *name, ke_vec2 half_extents)
 {
     const ke_shape_desc_2d shape = { .kind = KE_SHAPE_KIND_2D_BOX, .half_extents = half_extents, .friction = 0.3f, .density = 1.0f };
-    ke_shape_set_2d set;
-    check(name, physics->create_shape_set(physics, name, &shape, 1, &set));
+    check(name, shape_sets->create(shape_sets, name, &shape, 1));
 }
 
 enum
@@ -343,9 +343,9 @@ static int run_physics(ke_assembly *a)
     check("rigidbody2d part", types->find_part(types, KE_PART_NAME_RIGIDBODY2D, &rigidbody2d_part));
     ke_node_type_id floor_type = KE_COMPONENT_INVALID;
     check("static_body2d type", types->find_type(types, KE_PART_NAME_STATIC_BODY2D, &floor_type));
-    ke_physics_2d *physics = instance_of(a, "physics", "ke_physics_2d");
-    make_box(physics, "test.box", (ke_vec2){ 0.5f, 0.5f });
-    make_box(physics, "test.floor", (ke_vec2){ 10.0f, 0.5f });
+    ke_shape_sets_2d *shape_sets = instance_of(a, "physics", "ke_shape_sets_2d");
+    make_box(shape_sets, "test.box", (ke_vec2){ 0.5f, 0.5f });
+    make_box(shape_sets, "test.floor", (ke_vec2){ 10.0f, 0.5f });
 
     ke_node_type_id stage_type = KE_COMPONENT_INVALID;
     check("node type", types->find_type(types, "node", &stage_type));

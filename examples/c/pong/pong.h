@@ -3,7 +3,7 @@
 
 #include <kernel_engine/audio/node_types.h>
 #include <kernel_engine/framework/node_types.h>
-#include <kernel_engine/physics/physics_2d.h>
+#include <kernel_engine/physics/shape_sets_2d.h>
 #include <kernel_engine/sdk/field.h>
 #include <kernel_engine/sdk/node.h>
 
@@ -31,11 +31,11 @@ KE_STRUCT(pong_match, PONG_MATCH);
 KE_FIELD_TABLE(pong_match, PONG_MATCH);
 static const pong_match pong_match_initial = { .score_volume = 1.0f, .launch = { .name = "Launch" }, .serving = true };
 
-/** What Pong's node types are given: the node types they register into, the physics their shape sets are made in, and the ids of their events. */
+/** What Pong's node types are given: the node types they register into, the shape sets of the 2D world, and the ids of their events. */
 typedef struct pong_game
 {
     ke_node_types  *types;
-    ke_physics_2d  *physics;
+    ke_shape_sets_2d *shape_sets;
     ke_part_id      node2d;
     ke_part_id      rigidbody2d;
     ke_part_id      kinematic_body2d;

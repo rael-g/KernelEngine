@@ -1,6 +1,7 @@
 #ifndef KERNEL_ENGINE_AUDIO_AUDIO_H_
 #define KERNEL_ENGINE_AUDIO_AUDIO_H_
 
+#include <kernel_engine/audio/sound_ids.h>
 #include <kernel_engine/result/result.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -9,14 +10,6 @@
 extern "C"
 {
 #endif
-
-    /** Opaque sound identifier owned by an audio backend. 0 is reserved as "invalid". */
-    typedef uint32_t ke_audio_sound;
-#define KE_AUDIO_SOUND_INVALID ((ke_audio_sound)0)
-
-    /** Opaque identifier of one playback of a sound, owned by an audio backend. 0 is reserved as "invalid". */
-    typedef uint32_t ke_audio_voice;
-#define KE_AUDIO_VOICE_INVALID ((ke_audio_voice)0)
 
     /**
      * [interface] Audio playback.

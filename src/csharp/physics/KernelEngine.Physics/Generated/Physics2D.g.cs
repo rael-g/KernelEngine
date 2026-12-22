@@ -147,29 +147,7 @@ public unsafe partial class Physics2D : IDisposable, INativePhysics2d, IPhysics2
         Handle->destroy_body(Handle, body);
     }
 
-    /// <summary>Creates an immutable shape set under a name, with one reference held by the caller.</summary>
-    /// <param name="name">The set's name, unique among live sets.</param>
-    /// <param name="shapes">The shapes of the set, copied.</param>
-    /// <returns>Receives the set; KE_SHAPE_SET_2D_INVALID on failure.</returns>
-    /// <exception cref="Exception">The native call failed.</exception>
-    public ShapeSet2d CreateShapeSet(string name, ReadOnlySpan<ShapeDesc2d> shapes)
-    {
-        var nameText = name ?? "";
-        var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
-        Span<byte> nameBytes = nameSize <= 512 ? stackalloc byte[512] : new byte[nameSize];
-        nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
-        fixed (byte* namePtr = nameBytes)
-        {
-            fixed (ShapeDesc2d* shapesPtr = shapes)
-            {
-                ShapeSet2d resultOut = default;
-                NativeResult.ThrowIfFailed(Handle->create_shape_set(Handle, (sbyte*)namePtr, shapesPtr, (uint)shapes.Length, &resultOut), "create_shape_set");
-                return resultOut;
-            }
-        }
-    }
-
-    /// <summary>Finds a live shape set by name, without taking a reference.</summary>
+    /// <summary>Finds a shape set created through ke_shape_sets_2d by its name, without taking a reference.</summary>
     /// <param name="name">The set's name.</param>
     /// <returns>Receives the set; KE_SHAPE_SET_2D_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
@@ -194,7 +172,7 @@ public unsafe partial class Physics2D : IDisposable, INativePhysics2d, IPhysics2
         NativeResult.ThrowIfFailed(Handle->retain_shape_set(Handle, set), "retain_shape_set");
     }
 
-    /// <summary>Gives up one reference to the set; the last one destroys it and frees its name. A body that was given the set keeps its fixtures.</summary>
+    /// <summary>Gives up one reference taken with retain_shape_set. A set whose name was removed is destroyed with its last reference; a body that was given the set keeps its fixtures.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     public void ReleaseShapeSet(ShapeSet2d set)
     {
