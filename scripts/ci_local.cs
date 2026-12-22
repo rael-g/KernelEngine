@@ -24,6 +24,8 @@ if (updateGolden && stages.Count == 0) stages = ["build", "visual"];
 if (windows && stages.Count == 0) stages = ["cross-windows", "test-windows", "test-managed-windows"];
 var Image = windows ? WineImage : BaseImage;
 
+if (!workingTree && !SubmodulesAreOnTheirRemotes()) return 1;
+
 if (rebuildImage || !Succeeds("docker", "image", "inspect", BaseImage))
 {
     Console.WriteLine("--- building the CI image (Ubuntu 24.04, Zig, .NET, the windowing headers ci.yml installs)");
@@ -97,6 +99,32 @@ finally
 {
     if (keep) Console.WriteLine($"--- kept {checkout}");
     else if (Directory.Exists(checkout)) Remove(checkout);
+}
+
+bool SubmodulesAreOnTheirRemotes()
+{
+    var modules = Output("git", "-C", rootDir, "config", "--blob", "HEAD:.gitmodules", "--get-regexp", @"^submodule\..*\.path$");
+    var probe = Path.Combine(rootDir, "build", "ci", $"{CheckoutPrefix}{Environment.ProcessId}-remotes");
+    if (Run("git", "init", "--quiet", "--bare", probe) != 0) return false;
+    try
+    {
+        var published = true;
+        foreach (var line in modules.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var key = line[..line.IndexOf(' ')];
+            var path = line[(key.Length + 1)..];
+            var url = Output("git", "-C", rootDir, "config", "--blob", "HEAD:.gitmodules", "--get", $"{key[..^".path".Length]}.url").Trim();
+            var commit = Output("git", "-C", rootDir, "rev-parse", $"HEAD:{path}").Trim();
+            if (Run("git", "-C", probe, "fetch", "--quiet", "--depth", "1", "--filter=tree:0", url, commit) == 0) continue;
+            Console.Error.WriteLine($"FAIL {path} is pinned at {commit}, which {url} did not serve; push the submodule before the engine");
+            published = false;
+        }
+        return published;
+    }
+    finally
+    {
+        Directory.Delete(probe, recursive: true);
+    }
 }
 
 void Remove(string directory)
