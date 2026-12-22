@@ -836,7 +836,7 @@ or none.
 ## Headers by audience
 
 **D050. The contracts are split by audience into data, api and spi; implementations are providers
-(2026-12-15).** *Roots.* `src/c/` holds three roots, each with a directory per domain, the include text
+(2026-12-15).** Emended by D061. *Roots.* `src/c/` holds three roots, each with a directory per domain, the include text
 unchanged (`kernel_engine/<domain>/...`):
 - `data/`: the vocabulary both sides share (parts, events, math, `ke_result`, keys, log levels, `ke_settings`,
   `ke_part`);
@@ -877,6 +877,34 @@ after registration; state outside nodes misses D047's rollback snapshot and hot 
 D048 and D049 are api. D029's nodes are api, its device and mixer spi.
 *Considered and dropped.* Concrete API functions, and a trampoline library over the tables: compared on
 Breakout, they only turned `ctx->x(ctx` into `ke_node_x(ctx`, and the arrow is idiomatic C.
+
+**D061. Which half of a surface is the game's, checked against the games; a game and its tests build without
+`spi/` (2026-12-22).** Emends D050.
+*Whole in `api/`.* The assembly, the composition and the runner, since the game composes (D025);
+`ke_configuration`, since what the project file sets, code sets first (rule 9). `ke_configuration_source` is
+spi, and a provider reads `ke_settings`, which is data.
+*Whole in `spi/`, for now.* `window` and `scene_files`: no game calls a slot of theirs. The api half of a
+surface is born with the first slot a game calls (D045's title and screen mode, D034's `save`), never as an
+empty contract.
+*Split.*
+- `ke_node_types` keeps `register_type`, `register_event`, `find_type` and `find_part`, and gains
+  `add_root(type, name, fields, size)`: a node at the root, created before the first tick, refused after it.
+  What takes a command queue or serves the framework (`spawn`, `raise`, `initial`, `carries`, `handles`,
+  `set_text`, `name`) is spi, and so is the queue: `commands` leaves `ke_node_ctx`.
+- 2D shapes: the api creates and removes a shape set by name; the world, spi, finds, retains and adds it.
+  Queries come when a game asks.
+- `ke_input_actions`: maps, actions and bindings are api; `evaluate` and the reads are spi, since a node reads
+  actions through its context.
+
+*Data.* The types a part's fields use go down to `data/` (body type, collision filter, sound ids), with
+`ke_part`, `ke_settings`, `ke_completion` and the ECS ids and field tables. The Zig ABI packages follow the
+three roots.
+*C SDK.* The host becomes a compiled library, `ke_sdk`, whose `ke_sdk_host` shows only the configuration and
+the assembly. The list of default parts is a second library, `ke_sdk_defaults`, so a headless program links no
+window and no GPU. The node and field macros stay in headers.
+*Nodes.* The behaviour by a set of parts and the restricted `parallel_for` move to the Node surface arc, their
+headers designed first.
+*Test.* The games and their headless tests, in C, C# and CΔ, build with no `spi/` root.
 
 ## Platform services
 
