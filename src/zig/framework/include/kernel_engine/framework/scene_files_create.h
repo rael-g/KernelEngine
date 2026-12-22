@@ -4,6 +4,7 @@
 #include <kernel_engine/asset/asset_resolver.h>
 #include <kernel_engine/ecs/ke_ecs.h>
 #include <kernel_engine/framework/node_types.h>
+#include <kernel_engine/framework/nodes.h>
 #include <kernel_engine/framework/scene_files.h>
 #include <kernel_engine/io/io.h>
 #include <kernel_engine/scheduling/schedule.h>
@@ -30,7 +31,7 @@ extern "C"
 #endif
 #endif
 
-    /// Creates scene files that spawn through `node_types`, look components up and write their
+    /// Creates scene files that spawn through @p nodes, look components up and write their
     /// fields through `ecs`, resolve a `res://` path through `assets` and read every file through
     /// `io`; each must outlive the scene files. It registers through `node_types` the node type
     /// `scene_slot`, carrying a ke_scene_slot_component, whose update replaces a slot's children
@@ -43,13 +44,14 @@ extern "C"
     /// @param first_scene_set The set of @p first_scene the system joins.
     /// @param settings [borrowed] Read during the call: `first_scene`, none by default.
     /// @param out_files [out] Receives the scene files; left zeroed on failure.
-    /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p ecs, @p node_types, @p assets,
-    ///         @p io, @p first_scene, @p settings or @p out_files, settings it refuses, or a first
+    /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p ecs, @p node_types, @p nodes,
+    ///         @p assets, @p io, @p first_scene, @p settings or @p out_files, settings it refuses, or a first
     ///         scene longer than a slot holds; KE_RESULT_OUT_OF_MEMORY; the node types' code when
     ///         they refuse the scene slot type, or the schedule's when it refuses the system.
     KE_FRAMEWORK_API ke_result ke_scene_files_create(
         ke_ecs                *ecs,
         ke_node_types         *node_types,
+        ke_nodes              *nodes,
         ke_asset_resolver     *assets,
         ke_io                 *io,
         ke_schedule           *first_scene,

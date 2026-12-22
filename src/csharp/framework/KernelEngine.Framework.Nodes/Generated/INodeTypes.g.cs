@@ -21,13 +21,6 @@ public interface INodeTypes : IDisposable
     /// <returns>Receives the event's id.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     EventId RegisterEvent(string name, nuint size, nuint alignment, EventForm form);
-    /// <summary>Records a node of type named name under parent into commands, its fields and the components its type names in `with` holding their initial values. The one way a node is created: a behaviour's ctx-&gt;spawn is this call with its own commands.</summary>
-    /// <param name="commands">The queue the node is recorded into.</param>
-    /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>
-    /// <param name="components">Components the node starts with in place of its type's initial values.</param>
-    /// <returns>Usable as a reference at once; the node exists once the commands are applied.</returns>
-    /// <exception cref="Exception">The native call failed.</exception>
-    Entity Spawn(IEcsCommands commands, NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default);
     /// <summary>The id of the type registered under name.</summary>
     /// <param name="name">The name its desc gave, `node` for the base type.</param>
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
@@ -37,27 +30,8 @@ public interface INodeTypes : IDisposable
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     PartId FindPart(string name);
-    /// <summary>The bytes a node of type is born with in part.</summary>
-    /// <returns>The part's registered size of bytes, valid while the node types live; NULL when the type was never registered or does not carry the part.</returns>
-    nint Initial(NodeTypeId type, PartId part);
-    /// <summary>Whether a node of type carries part: its fields or one its type names in `with`.</summary>
-    /// <returns>false for a type never registered.</returns>
-    bool Carries(NodeTypeId type, PartId part);
-    /// <summary>Whether the type of node has a handler for event.</summary>
-    /// <returns>false for a node that is not of a registered type or an event never registered.</returns>
-    bool Handles(Entity node, EventId @event);
-    /// <summary>Records data as an event of type event into commands, for a system that is not a behaviour; delivered as `ke_node_ctx.raise_to` says.</summary>
-    /// <param name="commands">The queue the event is recorded into.</param>
-    /// <param name="target">The addressee; KE_ENTITY_INVALID addresses every node.</param>
-    /// <param name="data">Copied.</param>
+    /// <summary>Makes a node of type at the root in code, before the program's first tick: it exists when that tick starts, and its `ready` runs in it.</summary>
+    /// <param name="fields">The node's fields in place of its type's initial value, copied with the texts and names they hold; NULL with size 0 keeps the initial value.</param>
     /// <exception cref="Exception">The native call failed.</exception>
-    void Raise<TData>(IEcsCommands commands, EventId @event, Entity target, in TData data) where TData : unmanaged;
-    /// <summary>Replaces the text a field holds as the node context's `set_text` does, for a system that is not a behaviour: a scene loader writing the fields of a node it has not attached yet.</summary>
-    /// <param name="field">A `ke_text` field.</param>
-    /// <param name="text">Copied.</param>
-    /// <exception cref="Exception">The native call failed.</exception>
-    void SetText(nint field, string text);
-    /// <summary>The interned name for text, as the node context's `name` answers it.</summary>
-    /// <returns>The name; NULL for a null text or when memory is short.</returns>
-    Name Name(string text);
+    void AddRoot<TFields>(NodeTypeId type, string name, in TFields fields) where TFields : unmanaged;
 }

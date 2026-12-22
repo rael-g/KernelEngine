@@ -6,7 +6,6 @@ pub fn build(b: *std.Build) void {
 
     const abi = b.addModule("abi", .{ .root_source_file = b.path("audio_node_types.zig") });
     abi.addImport("audio_components", b.dependency("abi_audio_components", .{}).module("abi"));
-    abi.addImport("ecs", b.dependency("abi_ecs", .{}).module("abi"));
     abi.addImport("framework", b.dependency("abi_framework", .{}).module("abi"));
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
     abi.addImport("spatial", b.dependency("abi_spatial", .{}).module("abi"));

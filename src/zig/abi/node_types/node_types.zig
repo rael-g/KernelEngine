@@ -23,12 +23,6 @@ pub const NodeCtx = struct {
     /// The vtable whose slots call the methods of T, which embeds it as the named field.
     pub fn implement(comptime T: type, comptime field: []const u8) c.ke_node_ctx {
         return .{
-            .commands = &struct {
-                fn call(self: ?*c.ke_node_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*abi_ecs.c.ke_ecs_commands)));
-                    return T.commands(state);
-                }
-            }.call,
             .next = &struct {
                 fn call(self: ?*c.ke_node_ctx, a0: ?*c.ke_node_cursor) callconv(.c) bool {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(bool)));
@@ -141,11 +135,6 @@ pub const NodeCtx = struct {
                 }
             }.call,
         };
-    }
-
-    /// The queue structural changes are recorded into.
-    pub fn commands(self: NodeCtx) ?*abi_ecs.c.ke_ecs_commands {
-        return self.ptr.commands.?(self.ptr);
     }
 
     /// Moves to the next node, or the next pair of a node and an event.
@@ -277,14 +266,6 @@ pub const NodeTypes = struct {
                     return abi_result.c.KE_OK;
                 }
             }.call,
-            .spawn = &struct {
-                fn call(self: ?*c.ke_node_types, a0: ?*abi_ecs.c.ke_ecs_commands, a1: c.ke_node_type_id, a2: ?[*:0]const u8, a3: c.ke_entity, a4: ?[*]const c.ke_node_component, a5: u32, a6: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    const value = T.spawn(state, a0, a1, std.mem.span(a2 orelse return resultOf(error.Failed)), a3, if (a4) |items| items[0..a5] else &.{}) catch |failure| return resultOf(failure);
-                    (a6 orelse return resultOf(error.Failed)).* = value;
-                    return abi_result.c.KE_OK;
-                }
-            }.call,
             .find_type = &struct {
                 fn call(self: ?*c.ke_node_types, a0: ?[*:0]const u8, a1: ?*c.ke_node_type_id) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
@@ -301,42 +282,11 @@ pub const NodeTypes = struct {
                     return abi_result.c.KE_OK;
                 }
             }.call,
-            .initial = &struct {
-                fn call(self: ?*c.ke_node_types, a0: c.ke_node_type_id, a1: c.ke_part_id) callconv(.c) ?*const anyopaque {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*const anyopaque)));
-                    return T.initial(state, a0, a1);
-                }
-            }.call,
-            .carries = &struct {
-                fn call(self: ?*c.ke_node_types, a0: c.ke_node_type_id, a1: c.ke_part_id) callconv(.c) bool {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(bool)));
-                    return T.carries(state, a0, a1);
-                }
-            }.call,
-            .handles = &struct {
-                fn call(self: ?*c.ke_node_types, a0: c.ke_entity, a1: c.ke_event_id) callconv(.c) bool {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(bool)));
-                    return T.handles(state, a0, a1);
-                }
-            }.call,
-            .raise = &struct {
-                fn call(self: ?*c.ke_node_types, a0: ?*abi_ecs.c.ke_ecs_commands, a1: c.ke_event_id, a2: c.ke_entity, a3: ?*const anyopaque, a4: usize) callconv(.c) abi_result.c.ke_result {
+            .add_root = &struct {
+                fn call(self: ?*c.ke_node_types, a0: c.ke_node_type_id, a1: ?[*:0]const u8, a2: ?*const anyopaque, a3: usize) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    T.raise(state, a0, a1, a2, a3, a4) catch |failure| return resultOf(failure);
+                    T.addRoot(state, a0, std.mem.span(a1 orelse return resultOf(error.Failed)), a2, a3) catch |failure| return resultOf(failure);
                     return abi_result.c.KE_OK;
-                }
-            }.call,
-            .set_text = &struct {
-                fn call(self: ?*c.ke_node_types, a0: ?*c.ke_text, a1: ?[*:0]const u8) callconv(.c) abi_result.c.ke_result {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    T.setText(state, a0, std.mem.span(a1 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
-                    return abi_result.c.KE_OK;
-                }
-            }.call,
-            .name = &struct {
-                fn call(self: ?*c.ke_node_types, a0: ?[*:0]const u8) callconv(.c) c.ke_name {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(c.ke_name)));
-                    return T.name(state, std.mem.span(a0 orelse return std.mem.zeroes(c.ke_name)));
                 }
             }.call,
         };
@@ -361,60 +311,25 @@ pub const NodeTypes = struct {
         return written;
     }
 
-    /// Records a node of type named name under parent into commands, its fields and the components
-    /// its type names in `with` holding their initial values. The one way a node is created: a
-    /// behaviour's ctx->spawn is this call with its own commands.
-    pub fn spawn(self: NodeTypes, commands: ?*abi_ecs.c.ke_ecs_commands, @"type": c.ke_node_type_id, name_: [:0]const u8, parent: c.ke_entity, components: []const c.ke_node_component) Error!c.ke_entity {
-        var written: c.ke_entity = undefined;
-        try checkResult(self.ptr.spawn.?(self.ptr, commands, @"type", name_.ptr, parent, components.ptr, @intCast(components.len), &written));
-        return written;
-    }
-
     /// The id of the type registered under name.
-    pub fn findType(self: NodeTypes, name_: [:0]const u8) Error!c.ke_node_type_id {
+    pub fn findType(self: NodeTypes, name: [:0]const u8) Error!c.ke_node_type_id {
         var written: c.ke_node_type_id = undefined;
-        try checkResult(self.ptr.find_type.?(self.ptr, name_.ptr, &written));
+        try checkResult(self.ptr.find_type.?(self.ptr, name.ptr, &written));
         return written;
     }
 
     /// The id of the part registered under name, an engine part named by its `KE_PART_NAME_*`
     /// constant or one the game registered.
-    pub fn findPart(self: NodeTypes, name_: [:0]const u8) Error!c.ke_part_id {
+    pub fn findPart(self: NodeTypes, name: [:0]const u8) Error!c.ke_part_id {
         var written: c.ke_part_id = undefined;
-        try checkResult(self.ptr.find_part.?(self.ptr, name_.ptr, &written));
+        try checkResult(self.ptr.find_part.?(self.ptr, name.ptr, &written));
         return written;
     }
 
-    /// The bytes a node of type is born with in part.
-    pub fn initial(self: NodeTypes, @"type": c.ke_node_type_id, part: c.ke_part_id) ?*const anyopaque {
-        return self.ptr.initial.?(self.ptr, @"type", part);
-    }
-
-    /// Whether a node of type carries part: its fields or one its type names in `with`.
-    pub fn carries(self: NodeTypes, @"type": c.ke_node_type_id, part: c.ke_part_id) bool {
-        return self.ptr.carries.?(self.ptr, @"type", part);
-    }
-
-    /// Whether the type of node has a handler for event.
-    pub fn handles(self: NodeTypes, node: c.ke_entity, event: c.ke_event_id) bool {
-        return self.ptr.handles.?(self.ptr, node, event);
-    }
-
-    /// Records data as an event of type event into commands, for a system that is not a behaviour;
-    /// delivered as `ke_node_ctx.raise_to` says.
-    pub fn raise(self: NodeTypes, commands: ?*abi_ecs.c.ke_ecs_commands, event: c.ke_event_id, target: c.ke_entity, data: ?*const anyopaque, size: usize) Error!void {
-        try checkResult(self.ptr.raise.?(self.ptr, commands, event, target, data, size));
-    }
-
-    /// Replaces the text a field holds as the node context's `set_text` does, for a system that is
-    /// not a behaviour: a scene loader writing the fields of a node it has not attached yet.
-    pub fn setText(self: NodeTypes, field: ?*c.ke_text, text: [:0]const u8) Error!void {
-        try checkResult(self.ptr.set_text.?(self.ptr, field, text.ptr));
-    }
-
-    /// The interned name for text, as the node context's `name` answers it.
-    pub fn name(self: NodeTypes, text: [:0]const u8) c.ke_name {
-        return self.ptr.name.?(self.ptr, text.ptr);
+    /// Makes a node of type at the root in code, before the program's first tick: it exists when
+    /// that tick starts, and its `ready` runs in it.
+    pub fn addRoot(self: NodeTypes, @"type": c.ke_node_type_id, name: [:0]const u8, fields: ?*const anyopaque, size: usize) Error!void {
+        try checkResult(self.ptr.add_root.?(self.ptr, @"type", name.ptr, fields, size));
     }
 
 };

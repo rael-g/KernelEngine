@@ -34,7 +34,6 @@ test "every record is laid out as the header lays it out" {
     try expectSameLayout(abi.c.ke_node_types, translated("ke_node_types"));
     try expectSameLayout(abi.c.ke_node_types_handle, translated("ke_node_types_handle"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
-    if (@hasDecl(c, "ke_defer_fn")) try expectSameLayout(abi.c.ke_defer_fn, c.ke_defer_fn);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
     if (@hasDecl(c, "ke_event_id")) try expectSameLayout(abi.c.ke_event_id, c.ke_event_id);
     if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
@@ -44,8 +43,6 @@ test "every record is laid out as the header lays it out" {
     if (@hasDecl(c, "ke_node_type_id")) try expectSameLayout(abi.c.ke_node_type_id, c.ke_node_type_id);
     if (@hasDecl(c, "ke_node_update_fn")) try expectSameLayout(abi.c.ke_node_update_fn, c.ke_node_update_fn);
     if (@hasDecl(c, "ke_part_id")) try expectSameLayout(abi.c.ke_part_id, c.ke_part_id);
-    if (@hasDecl(c, "ke_query_id")) try expectSameLayout(abi.c.ke_query_id, c.ke_query_id);
-    if (@hasDecl(c, "ke_removal_tracker")) try expectSameLayout(abi.c.ke_removal_tracker, c.ke_removal_tracker);
     if (@hasDecl(c, "ke_text")) try expectSameLayout(abi.c.ke_text, c.ke_text);
 }
 
@@ -55,7 +52,7 @@ test "every enum value is the header's value" {
     try std.testing.expectEqual(@as(i64, c.KE_EVENT_BROADCAST), @as(i64, abi.c.KE_EVENT_BROADCAST));
 }
 
-extern const layout_values: [73]c_ulonglong;
+extern const layout_values: [66]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -98,7 +95,6 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node_type_desc, "user_data"),
         @sizeOf(abi.c.ke_node_ctx),
         @offsetOf(abi.c.ke_node_ctx, "handle"),
-        @offsetOf(abi.c.ke_node_ctx, "commands"),
         @offsetOf(abi.c.ke_node_ctx, "next"),
         @offsetOf(abi.c.ke_node_ctx, "part"),
         @offsetOf(abi.c.ke_node_ctx, "set_text"),
@@ -120,15 +116,9 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node_types, "handle"),
         @offsetOf(abi.c.ke_node_types, "register_type"),
         @offsetOf(abi.c.ke_node_types, "register_event"),
-        @offsetOf(abi.c.ke_node_types, "spawn"),
         @offsetOf(abi.c.ke_node_types, "find_type"),
         @offsetOf(abi.c.ke_node_types, "find_part"),
-        @offsetOf(abi.c.ke_node_types, "initial"),
-        @offsetOf(abi.c.ke_node_types, "carries"),
-        @offsetOf(abi.c.ke_node_types, "handles"),
-        @offsetOf(abi.c.ke_node_types, "raise"),
-        @offsetOf(abi.c.ke_node_types, "set_text"),
-        @offsetOf(abi.c.ke_node_types, "name"),
+        @offsetOf(abi.c.ke_node_types, "add_root"),
         @sizeOf(abi.c.ke_node_types_handle),
         @offsetOf(abi.c.ke_node_types_handle, "ref"),
         @offsetOf(abi.c.ke_node_types_handle, "destroy"),

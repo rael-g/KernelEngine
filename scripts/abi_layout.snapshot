@@ -1060,42 +1060,47 @@ ke_node_type_desc size=96 align=8
   exit 72
   handlers 80
   user_data 88
-ke_node_ctx size=152 align=8
+ke_node_ctx size=144 align=8
   handle 0
-  commands 8
-  next 16
-  part 24
-  set_text 32
-  name 40
-  parent 48
-  child 56
-  first_child 64
-  next_sibling 72
-  axis 80
-  pressed 88
-  spawn 96
-  destroy 104
-  change_scene 112
-  raise 120
-  exit 128
-  find_type 136
-  raise_to 144
-ke_node_types size=96 align=8
+  next 8
+  part 16
+  set_text 24
+  name 32
+  parent 40
+  child 48
+  first_child 56
+  next_sibling 64
+  axis 72
+  pressed 80
+  spawn 88
+  destroy 96
+  change_scene 104
+  raise 112
+  exit 120
+  find_type 128
+  raise_to 136
+ke_node_types size=48 align=8
   handle 0
   register_type 8
   register_event 16
-  spawn 24
-  find_type 32
-  find_part 40
-  initial 48
-  carries 56
-  handles 64
-  raise 72
-  set_text 80
-  name 88
+  find_type 24
+  find_part 32
+  add_root 40
 ke_node_types_handle size=16 align=8
   ref 0
   destroy 8
+
+[nodes]
+ke_nodes size=72 align=8
+  handle 0
+  commands 8
+  spawn 16
+  initial 24
+  carries 32
+  handles 40
+  raise 48
+  set_text 56
+  name 64
 
 [scene_files]
 ke_scene_slot_component size=512 align=1

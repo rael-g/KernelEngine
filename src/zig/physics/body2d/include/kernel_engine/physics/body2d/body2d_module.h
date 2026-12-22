@@ -4,6 +4,7 @@
 
 #include <kernel_engine/ecs/ecs.h>
 #include <kernel_engine/framework/node_types.h>
+#include <kernel_engine/framework/nodes.h>
 #include <kernel_engine/physics/physics_2d.h>
 #include <kernel_engine/assembly/part.h>
 #include <kernel_engine/scheduling/schedule.h>
@@ -32,7 +33,8 @@ extern "C" {
  *        destroys the bodies it created.
  * @param ecs        Resolves the component ids; borrowed.
  * @param physics    The world to drive; borrowed, must outlive the module.
- * @param types Tells which nodes handle the collision events and receives them; borrowed, must outlive the module.
+ * @param types Takes the registration of the collision events; borrowed, must outlive the module.
+ * @param nodes Tells which nodes handle the collision events and receives them; borrowed, must outlive the module.
  * @param fixed_post_update Borrowed, must outlive the module.
  * @param fixed_post_update_set The set of @p fixed_post_update the system joins.
  * @param out_module [out] Receives the module; left zeroed on failure.
@@ -41,7 +43,7 @@ extern "C" {
  *         nothing left registered.
  */
 KE_PHYSICS_BODY2D_API ke_result ke_physics_body2d_create(
-    ke_ecs *ecs, ke_physics_2d *physics, ke_node_types *types,
+    ke_ecs *ecs, ke_physics_2d *physics, ke_node_types *types, ke_nodes *nodes,
     ke_schedule *fixed_post_update, ke_schedule_set_id fixed_post_update_set,
     ke_owner *out_module);
 

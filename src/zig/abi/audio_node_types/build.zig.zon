@@ -5,7 +5,6 @@
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .abi_audio_components = .{ .path = "../audio_components" },
-        .abi_ecs = .{ .path = "../ecs" },
         .abi_framework = .{ .path = "../framework" },
         .abi_result = .{ .path = "../result" },
         .abi_spatial = .{ .path = "../spatial" },

@@ -8,10 +8,10 @@ const abi_ecs = @import("abi_ecs");
 const abi_framework = @import("abi_framework");
 const abi_result = @import("abi_result");
 
-/// What writing the fields the ecs does not write needs: the node types that own names and texts,
+/// What writing the fields the ecs does not write needs: the nodes that own names and texts,
 /// and who takes the path a node reference is written as.
 pub const Host = struct {
-    types: ?*abi_framework.c.ke_node_types = null,
+    nodes: ?*abi_framework.c.ke_nodes = null,
     context: ?*anyopaque = null,
     node_ref: ?*const fn (context: ?*anyopaque, slot: *u64, path: [*:0]const u8) bool = null,
 };
@@ -26,13 +26,13 @@ fn writeHosted(host: Host, base: [*]u8, field: *const abi_ecs.c.ke_component_fie
     const slot: *?[*:0]const u8 = @ptrCast(@alignCast(base + field.offset));
     switch (field.type) {
         abi_ecs_variant.c.KE_VARIANT_NAME => {
-            const types = host.types orelse return false;
-            slot.* = types.name.?(types, text) orelse return false;
+            const nodes = host.nodes orelse return false;
+            slot.* = nodes.name.?(nodes, text) orelse return false;
             return true;
         },
         abi_ecs_variant.c.KE_VARIANT_TEXT => {
-            const types = host.types orelse return false;
-            return types.set_text.?(types, slot, text) == abi_result.c.KE_OK;
+            const nodes = host.nodes orelse return false;
+            return nodes.set_text.?(nodes, slot, text) == abi_result.c.KE_OK;
         },
         else => {
             const take = host.node_ref orelse return false;

@@ -11,8 +11,6 @@ pub const ke_name = ?[*:0]const u8;
 pub const ke_node_ref = ke_entity;
 pub const ke_node_type_id = ke_component_id;
 pub const ke_part_id = ke_component_id;
-pub const ke_query_id = u64;
-pub const ke_removal_tracker = u64;
 pub const ke_text = ?[*:0]const u8;
 
 /// How an event reaches the nodes whose types handle it.
@@ -21,11 +19,6 @@ pub const ke_event_form = c_uint;
 pub const KE_EVENT_ADDRESSED: ke_event_form = 0;
 /// Raised to no node with `raise`, and read by every node whose type handles it.
 pub const KE_EVENT_BROADCAST: ke_event_form = 1;
-
-/// A structural operation applied when the queue holding it is drained. `user` points at the
-/// copy of the payload passed to defer; `ecs` is the live world. A failure is returned, and the
-/// queue stops there: the operations recorded after it are dropped.
-pub const ke_defer_fn = ?*const fn (?*abi_ecs.c.ke_ecs, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// One call of the update or fixed_update of a type over its nodes. The body walks them with
 /// next, which fills a cursor with each node in turn.
@@ -136,12 +129,10 @@ pub const ke_node_type_desc = extern struct {
 };
 
 /// What a behaviour is given. Behaviours run one at a time, never two at once, so a body may
-/// read any node; it changes structure (a node, a component, an event) only through the calls
-/// that record into `commands`, applied after the body returns.
+/// read any node; what it changes in the structure (a node, an event) is applied after the body
+/// returns.
 pub const ke_node_ctx = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
-    /// The queue structural changes are recorded into.
-    commands: ?*const fn (?*ke_node_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands = null,
     /// Moves to the next node, or the next pair of a node and an event.
     next: ?*const fn (?*ke_node_ctx, ?*ke_node_cursor) callconv(.c) bool = null,
     /// A part of any node, the current node's or another's: its fields or one its type names in
@@ -203,29 +194,14 @@ pub const ke_node_types = extern struct {
     /// node, and every node whose type handles it reads it. `raise` refuses an addressed event,
     /// `raise_to` a broadcast one.
     register_event: ?*const fn (?*ke_node_types, ?*const ke_event_desc, ?*ke_event_id) callconv(.c) abi_result.c.ke_result = null,
-    /// Records a node of type named name under parent into commands, its fields and the components
-    /// its type names in `with` holding their initial values. The one way a node is created: a
-    /// behaviour's ctx->spawn is this call with its own commands.
-    spawn: ?*const fn (?*ke_node_types, ?*abi_ecs.c.ke_ecs_commands, ke_node_type_id, ?[*:0]const u8, ke_entity, ?[*]const ke_node_component, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
     /// The id of the type registered under name.
     find_type: ?*const fn (?*ke_node_types, ?[*:0]const u8, ?*ke_node_type_id) callconv(.c) abi_result.c.ke_result = null,
     /// The id of the part registered under name, an engine part named by its `KE_PART_NAME_*`
     /// constant or one the game registered.
     find_part: ?*const fn (?*ke_node_types, ?[*:0]const u8, ?*ke_part_id) callconv(.c) abi_result.c.ke_result = null,
-    /// The bytes a node of type is born with in part.
-    initial: ?*const fn (?*ke_node_types, ke_node_type_id, ke_part_id) callconv(.c) ?*const anyopaque = null,
-    /// Whether a node of type carries part: its fields or one its type names in `with`.
-    carries: ?*const fn (?*ke_node_types, ke_node_type_id, ke_part_id) callconv(.c) bool = null,
-    /// Whether the type of node has a handler for event.
-    handles: ?*const fn (?*ke_node_types, ke_entity, ke_event_id) callconv(.c) bool = null,
-    /// Records data as an event of type event into commands, for a system that is not a behaviour;
-    /// delivered as `ke_node_ctx.raise_to` says.
-    raise: ?*const fn (?*ke_node_types, ?*abi_ecs.c.ke_ecs_commands, ke_event_id, ke_entity, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
-    /// Replaces the text a field holds as the node context's `set_text` does, for a system that is
-    /// not a behaviour: a scene loader writing the fields of a node it has not attached yet.
-    set_text: ?*const fn (?*ke_node_types, ?*ke_text, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,
-    /// The interned name for text, as the node context's `name` answers it.
-    name: ?*const fn (?*ke_node_types, ?[*:0]const u8) callconv(.c) ke_name = null,
+    /// Makes a node of type at the root in code, before the program's first tick: it exists when
+    /// that tick starts, and its `ready` runs in it.
+    add_root: ?*const fn (?*ke_node_types, ke_node_type_id, ?[*:0]const u8, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
 };
 
 pub const ke_node_types_handle = extern struct {

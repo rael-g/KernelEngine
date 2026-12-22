@@ -53,14 +53,16 @@ public sealed unsafe partial class PhysicsBody2D : IDisposable
     /// <summary>Creates the module that creates, steps and syncs 2D bodies: it registers its system in fixed_post_update_set of fixed_post_update. Destroying the module unregisters it and destroys the bodies it created.</summary>
     /// <param name="ecs">Resolves the component ids; borrowed.</param>
     /// <param name="physics">The world to drive; borrowed, must outlive the module.</param>
-    /// <param name="types">Tells which nodes handle the collision events and receives them; borrowed, must outlive the module.</param>
+    /// <param name="types">Takes the registration of the collision events; borrowed, must outlive the module.</param>
+    /// <param name="nodes">Tells which nodes handle the collision events and receives them; borrowed, must outlive the module.</param>
     /// <param name="fixedPostUpdate">Borrowed, must outlive the module.</param>
     /// <param name="fixedPostUpdateSet">The set of fixed_post_update the system joins.</param>
-    public PhysicsBody2D(KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Physics.INativePhysics2d physics, KernelEngine.Framework.Nodes.INativeNodeTypes types, KernelEngine.Schedule.INativeSchedule fixedPostUpdate, uint fixedPostUpdateSet) : this(Create(ecs, physics, types, fixedPostUpdate, fixedPostUpdateSet))
+    public PhysicsBody2D(KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Physics.INativePhysics2d physics, KernelEngine.Framework.Nodes.INativeNodeTypes types, KernelEngine.Framework.Nodes.INativeNodes nodes, KernelEngine.Schedule.INativeSchedule fixedPostUpdate, uint fixedPostUpdateSet) : this(Create(ecs, physics, types, nodes, fixedPostUpdate, fixedPostUpdateSet))
     {
         Hold(ecs.Owner);
         Hold(physics.Owner);
         Hold(types.Owner);
+        Hold(nodes.Owner);
         Hold(fixedPostUpdate.Owner);
     }
 
@@ -88,14 +90,15 @@ public sealed unsafe partial class PhysicsBody2D : IDisposable
         _held.Clear();
     }
 
-    private static KernelEngine.Part.Native.ke_owner Create(KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Physics.INativePhysics2d physics, KernelEngine.Framework.Nodes.INativeNodeTypes types, KernelEngine.Schedule.INativeSchedule fixedPostUpdate, uint fixedPostUpdateSet)
+    private static KernelEngine.Part.Native.ke_owner Create(KernelEngine.Ecs.INativeEcs ecs, KernelEngine.Physics.INativePhysics2d physics, KernelEngine.Framework.Nodes.INativeNodeTypes types, KernelEngine.Framework.Nodes.INativeNodes nodes, KernelEngine.Schedule.INativeSchedule fixedPostUpdate, uint fixedPostUpdateSet)
     {
         ArgumentNullException.ThrowIfNull(ecs);
         ArgumentNullException.ThrowIfNull(physics);
         ArgumentNullException.ThrowIfNull(types);
+        ArgumentNullException.ThrowIfNull(nodes);
         ArgumentNullException.ThrowIfNull(fixedPostUpdate);
         KernelEngine.Part.Native.ke_owner handle;
-        NativeResult.ThrowIfFailed(KernelEngine.Physics.Native.NativeMethods.physics_body2d_create(ecs.Native, physics.Native, types.Native, fixedPostUpdate.Native, fixedPostUpdateSet, &handle), "ke_physics_body2d_create");
+        NativeResult.ThrowIfFailed(KernelEngine.Physics.Native.NativeMethods.physics_body2d_create(ecs.Native, physics.Native, types.Native, nodes.Native, fixedPostUpdate.Native, fixedPostUpdateSet, &handle), "ke_physics_body2d_create");
         return handle;
     }
 }

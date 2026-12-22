@@ -9,7 +9,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
+        \\#include <kernel_engine/framework/node_ids.h>
         \\#include <kernel_engine/framework/node_types.h>
+        \\#include <kernel_engine/framework/nodes.h>
         \\#include <kernel_engine/framework/scene_files.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });

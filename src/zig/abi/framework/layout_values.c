@@ -1,5 +1,7 @@
 #include <stddef.h>
+#include <kernel_engine/framework/node_ids.h>
 #include <kernel_engine/framework/node_types.h>
+#include <kernel_engine/framework/nodes.h>
 #include <kernel_engine/framework/scene_files.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_node_component),
@@ -43,7 +45,6 @@ const unsigned long long layout_values[] = {
     offsetof(ke_scene_slot_component, loaded),
     sizeof(ke_node_ctx),
     offsetof(ke_node_ctx, handle),
-    offsetof(ke_node_ctx, commands),
     offsetof(ke_node_ctx, next),
     offsetof(ke_node_ctx, part),
     offsetof(ke_node_ctx, set_text),
@@ -65,18 +66,22 @@ const unsigned long long layout_values[] = {
     offsetof(ke_node_types, handle),
     offsetof(ke_node_types, register_type),
     offsetof(ke_node_types, register_event),
-    offsetof(ke_node_types, spawn),
     offsetof(ke_node_types, find_type),
     offsetof(ke_node_types, find_part),
-    offsetof(ke_node_types, initial),
-    offsetof(ke_node_types, carries),
-    offsetof(ke_node_types, handles),
-    offsetof(ke_node_types, raise),
-    offsetof(ke_node_types, set_text),
-    offsetof(ke_node_types, name),
+    offsetof(ke_node_types, add_root),
     sizeof(ke_node_types_handle),
     offsetof(ke_node_types_handle, ref),
     offsetof(ke_node_types_handle, destroy),
+    sizeof(ke_nodes),
+    offsetof(ke_nodes, handle),
+    offsetof(ke_nodes, commands),
+    offsetof(ke_nodes, spawn),
+    offsetof(ke_nodes, initial),
+    offsetof(ke_nodes, carries),
+    offsetof(ke_nodes, handles),
+    offsetof(ke_nodes, raise),
+    offsetof(ke_nodes, set_text),
+    offsetof(ke_nodes, name),
     sizeof(ke_scene_files),
     offsetof(ke_scene_files, handle),
     offsetof(ke_scene_files, instantiate),

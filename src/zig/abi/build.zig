@@ -31,6 +31,7 @@ pub fn build(b: *std.Build) void {
         "abi_mesh",
         "abi_mesh_data",
         "abi_node_types",
+        "abi_nodes",
         "abi_part",
         "abi_physics",
         "abi_physics_components",

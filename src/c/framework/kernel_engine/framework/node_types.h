@@ -3,7 +3,7 @@
 
 #include <kernel_engine/result/result.h>
 #include <kernel_engine/ecs/ecs.h>
-#include <kernel_engine/ecs/commands.h>
+#include <kernel_engine/framework/node_ids.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -12,23 +12,6 @@
 extern "C"
 {
 #endif
-
-    /// [id] A part of a node, found by name with `find_part`: the same integer as a component id.
-    typedef ke_component_id ke_part_id;
-
-    /// [id] An event type registered with `register_event`: the same integer as a component id.
-    typedef ke_component_id ke_event_id;
-
-    /// [id] A node type registered with `register_type`: the same integer as a component id.
-    typedef ke_component_id ke_node_type_id;
-
-    /// [borrowed] A component a spawned node starts with in place of its type's initial value.
-    typedef struct ke_node_component
-    {
-        ke_component_id component; ///< One of the components the type carries.
-        const void     *data;      ///< [array_of:size] The component's bytes, copied by the spawn.
-        size_t          size;      ///< The component's registered size.
-    } ke_node_component;
 
     /// [bag] A component every node of a type carries beside its fields, and how it is born. A table of
     /// them ends with an entry whose `component` is NULL.
@@ -123,15 +106,11 @@ extern "C"
     } ke_node_cursor;
 
     /// What a behaviour is given. Behaviours run one at a time, never two at once, so a body
-    /// may read any node; it changes structure (a node, a component, an event) only through
-    /// the calls that record into `commands`, applied after the body returns.
+    /// may read any node; what it changes in the structure (a node, an event) is applied after
+    /// the body returns.
     struct ke_node_ctx
     {
         void *handle;
-
-        /// The queue structural changes are recorded into.
-        /// @return [borrowed] The queue, valid for the call.
-        ke_ecs_commands *(*commands)(ke_node_ctx *self);
 
         /// Moves to the next node, or the next pair of a node and an event.
         /// @param out_cursor [out] Receives where the walk stands; its node is KE_ENTITY_INVALID
@@ -186,8 +165,8 @@ extern "C"
         /// @param parent KE_ENTITY_INVALID places it at the root.
         /// @param components [array_of:component_count, default:empty] Components the node starts
         ///                   with in place of its type's initial values.
-        /// @param out_node [out] Usable as a reference at once; the node exists once the commands
-        ///                 are applied.
+        /// @param out_node [out] Usable as a reference at once; the node exists once the body
+        ///                 returned.
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a component the type does not carry or
         ///         one whose size is not its registered size;
         ///         KE_RESULT_NOT_FOUND for a type never registered, or the queue's code.
@@ -306,21 +285,6 @@ extern "C"
         /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless event or a form that is neither, or the ecs's code.
         ke_result (*register_event)(struct ke_node_types *self, const ke_event_desc *event, ke_event_id *out_event);
 
-        /// Records a node of @p type named @p name under @p parent into @p commands, its fields
-        /// and the components its type names in `with` holding their initial values. The one
-        /// way a node is created: a behaviour's ctx->spawn is this call with its own commands.
-        /// @param commands The queue the node is recorded into.
-        /// @param name     [utf8]
-        /// @param parent   KE_ENTITY_INVALID places it at the root.
-        /// @param components [array_of:component_count, default:empty] Components the node starts
-        ///                   with in place of its type's initial values.
-        /// @param out_node [out] Usable as a reference at once; the node exists once the commands
-        ///                 are applied.
-        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for null commands, a component the type
-        ///         does not carry or one whose size is not its registered size; KE_RESULT_NOT_FOUND for a type never registered, or the queue's code.
-        ke_result (*spawn)(struct ke_node_types *self, ke_ecs_commands *commands, ke_node_type_id type, const char *name,
-                           ke_entity parent, const ke_node_component *components, uint32_t component_count, ke_entity *out_node);
-
         /// The id of the type registered under @p name.
         /// @param name [utf8] The name its desc gave, `node` for the base type.
         /// @param out_type [out] Receives the id; KE_COMPONENT_INVALID when none has the name.
@@ -336,39 +300,15 @@ extern "C"
         ///         KE_RESULT_NOT_FOUND for a name no part was registered under.
         ke_result (*find_part)(struct ke_node_types *self, const char *name, ke_part_id *out_part);
 
-        /// The bytes a node of @p type is born with in @p part.
-        /// @return [borrowed] The part's registered size of bytes, valid while the node types
-        ///         live; NULL when the type was never registered or does not carry the part.
-        const void *(*initial)(struct ke_node_types *self, ke_node_type_id type, ke_part_id part);
-
-        /// Whether a node of @p type carries @p part: its fields or one its type names in `with`.
-        /// @return false for a type never registered.
-        bool (*carries)(struct ke_node_types *self, ke_node_type_id type, ke_part_id part);
-
-        /// Whether the type of @p node has a handler for @p event.
-        /// @return false for a node that is not of a registered type or an event never registered.
-        bool (*handles)(struct ke_node_types *self, ke_entity node, ke_event_id event);
-
-        /// Records @p data as an event of type @p event into @p commands, for a system that is not
-        /// a behaviour; delivered as `ke_node_ctx.raise_to` says.
-        /// @param commands The queue the event is recorded into.
-        /// @param target The addressee; KE_ENTITY_INVALID addresses every node.
-        /// @param data [bytes_of:size] Copied.
-        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for null commands or a size that is not the
-        ///         event's; KE_RESULT_NOT_FOUND for an event never registered; or the queue's code.
-        ke_result (*raise)(struct ke_node_types *self, ke_ecs_commands *commands, ke_event_id event, ke_entity target, const void *data, size_t size);
-
-        /// Replaces the text a field holds as the node context's `set_text` does, for a system that is
-        /// not a behaviour: a scene loader writing the fields of a node it has not attached yet.
-        /// @param field [inout] A `ke_text` field.
-        /// @param text  [utf8] Copied.
-        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument; KE_RESULT_OUT_OF_MEMORY.
-        ke_result (*set_text)(struct ke_node_types *self, ke_text *field, const char *text);
-
-        /// The interned name for @p text, as the node context's `name` answers it.
-        /// @param text [utf8]
-        /// @return [borrowed] The name; NULL for a null @p text or when memory is short.
-        ke_name (*name)(struct ke_node_types *self, const char *text);
+        /// Makes a node of @p type at the root in code, before the program's first tick: it exists when that
+        /// tick starts, and its `ready` runs in it.
+        /// @param name   [utf8]
+        /// @param fields [bytes_of:size] The node's fields in place of its type's initial value, copied with
+        ///               the texts and names they hold; NULL with size 0 keeps the initial value.
+        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p name or a size that is not the fields' size;
+        ///         KE_RESULT_NOT_FOUND for a type never registered; KE_RESULT_NOT_SUPPORTED once the first
+        ///         tick started; KE_RESULT_OUT_OF_MEMORY; or the code the node was refused with.
+        ke_result (*add_root)(struct ke_node_types *self, ke_node_type_id type, const char *name, const void *fields, size_t size);
     } ke_node_types;
 
     /// [owner]

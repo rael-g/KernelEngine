@@ -1,0 +1,12 @@
+.{
+    .name = .abi_nodes,
+    .version = "0.1.0",
+    .fingerprint = 0x0736677a17c06c99,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_ecs = .{ .path = "../ecs" },
+        .abi_framework = .{ .path = "../framework" },
+        .abi_result = .{ .path = "../result" },
+    },
+    .paths = .{"."},
+}

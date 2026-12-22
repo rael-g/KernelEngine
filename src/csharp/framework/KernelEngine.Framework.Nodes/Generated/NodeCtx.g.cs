@@ -23,7 +23,7 @@ public unsafe interface INativeNodeCtx
     global::System.Runtime.InteropServices.SafeHandle? Owner { get; }
 }
 
-/// <summary>What a behaviour is given. Behaviours run one at a time, never two at once, so a body may read any node; it changes structure (a node, a component, an event) only through the calls that record into `commands`, applied after the body returns.</summary>
+/// <summary>What a behaviour is given. Behaviours run one at a time, never two at once, so a body may read any node; what it changes in the structure (a node, an event) is applied after the body returns.</summary>
 public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
 {
 
@@ -109,13 +109,6 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         _owned = native;
         _destroy = null;
         _owner = null;
-    }
-
-    /// <summary>The queue structural changes are recorded into.</summary>
-    /// <returns>The queue, valid for the call.</returns>
-    public IEcsCommands Commands()
-    {
-        return EcsCommands.Borrow(Handle->commands(Handle));
     }
 
     /// <summary>Moves to the next node, or the next pair of a node and an event.</summary>
@@ -217,7 +210,7 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
     /// <summary>Records a node of type named name under parent, its fields and the components its type names in `with` holding their initial values.</summary>
     /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>
     /// <param name="components">Components the node starts with in place of its type's initial values.</param>
-    /// <returns>Usable as a reference at once; the node exists once the commands are applied.</returns>
+    /// <returns>Usable as a reference at once; the node exists once the body returned.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     public Entity Spawn(NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default)
     {

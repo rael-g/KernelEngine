@@ -206,7 +206,6 @@ internal static unsafe class Program
     {
         INodeTypes nodes = NodeTypesBridge.FromRaw(InstanceOf(a, "node_types", "ke_node_types"));
         Ke.ke_node_types* types = NodeTypesBridge.RawTable(nodes);
-        ISchedule preUpdate = ScheduleBridge.FromRaw(InstanceOf(a, "pre_update", "ke_schedule"));
         uint scoreChanged = Pong.State()->ScoreChanged;
         Ke.ke_node_handler* handlers = stackalloc Ke.ke_node_handler[2];
         handlers[0] = new Ke.ke_node_handler { @event = "pong.score_changed", on = &ProbeOn, size = (nuint)sizeof(ScoreChanged) };
@@ -217,8 +216,7 @@ internal static unsafe class Program
         s_matchComponent = matchComponent;
         uint type = (uint)KernelEngine.Api.ComponentInvalid;
         Check("register the probe", types->register_type(types, &probe, &type));
-        ulong node = default;
-        Check("spawn the probe", nodes.Spawn(preUpdate.Commands(), type, "Probe", default, default).TryGet(out node, out ResultError spawnError) ? Ke.ke_result.KE_OK : (Ke.ke_result)spawnError);
+        Check("add the probe", types->add_root(types, type, "Probe", null, 0));
     }
 
     static void Expect(bool ok, byte* what, uint first, uint last)

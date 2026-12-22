@@ -21,11 +21,6 @@ pub const ke_schedule_set_id = u32;
 pub const ke_schedule_system_id = u64;
 pub const ke_text = ?[*:0]const u8;
 
-/// A structural operation applied when the queue holding it is drained. `user` points at the
-/// copy of the payload passed to defer; `ecs` is the live world. A failure is returned, and the
-/// queue stops there: the operations recorded after it are dropped.
-pub const ke_defer_fn = ?*const fn (?*abi_ecs.c.ke_ecs, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
-
 /// One call of the update or fixed_update of a type over its nodes. The body walks them with
 /// next, which fills a cursor with each node in turn.
 pub const ke_node_update_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
@@ -36,6 +31,11 @@ pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopa
 /// One call of the handler of an event over every pair of a node of its type and an event raised
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+
+/// A structural operation applied when the queue holding it is drained. `user` points at the
+/// copy of the payload passed to defer; `ecs` is the live world. A failure is returned, and the
+/// queue stops there: the operations recorded after it are dropped.
+pub const ke_defer_fn = ?*const fn (?*abi_ecs.c.ke_ecs, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// Receives one line a plugin library logged. Each plugin library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library
@@ -59,7 +59,7 @@ pub const ke_schedule_condition_fn = ?*const fn (?*anyopaque, ?*bool) callconv(.
 /// Creates the module that creates, steps and syncs 2D bodies: it registers its system in
 /// fixed_post_update_set of fixed_post_update. Destroying the module unregisters it and destroys
 /// the bodies it created.
-pub extern fn ke_physics_body2d_create(ecs: ?*abi_ecs.c.ke_ecs, physics: ?*abi_physics.c.ke_physics_2d, types: ?*abi_framework.c.ke_node_types, fixed_post_update: ?*abi_schedule.c.ke_schedule, fixed_post_update_set: ke_schedule_set_id, out_module: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
+pub extern fn ke_physics_body2d_create(ecs: ?*abi_ecs.c.ke_ecs, physics: ?*abi_physics.c.ke_physics_2d, types: ?*abi_framework.c.ke_node_types, nodes: ?*abi_framework.c.ke_nodes, fixed_post_update: ?*abi_schedule.c.ke_schedule, fixed_post_update_set: ke_schedule_set_id, out_module: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
 
 /// Sends every line ke_physics_body2d logs to callback, with ctx; a NULL callback sends them
 /// back to stderr, where they go until this is called. Called once, before the library logs.

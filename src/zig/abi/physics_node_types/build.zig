@@ -5,7 +5,6 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
 
     const abi = b.addModule("abi", .{ .root_source_file = b.path("physics_node_types.zig") });
-    abi.addImport("ecs", b.dependency("abi_ecs", .{}).module("abi"));
     abi.addImport("framework", b.dependency("abi_framework", .{}).module("abi"));
     abi.addImport("physics_components", b.dependency("abi_physics_components", .{}).module("abi"));
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));

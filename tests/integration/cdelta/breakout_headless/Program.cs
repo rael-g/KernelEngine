@@ -215,7 +215,6 @@ internal static unsafe class Program
     static void SpawnProbe(IAssembly a)
     {
         INodeTypes nodes = NodeTypesBridge.FromRaw(InstanceOf(a, "node_types", "ke_node_types"));
-        ISchedule preUpdate = ScheduleBridge.FromRaw(InstanceOf(a, "pre_update", "ke_schedule"));
         Ke.ke_node_handler* handlers = stackalloc Ke.ke_node_handler[2];
         handlers[0] = new Ke.ke_node_handler { @event = "breakout.score_changed", on = &ProbeOn, size = (nuint)sizeof(ScoreChanged) };
         handlers[1] = default;
@@ -225,8 +224,7 @@ internal static unsafe class Program
         s_brickComponent = brickComponent;
         uint type = 0;
         Check("register the probe", nodes.RegisterType(in probe), &type);
-        ulong node = 0;
-        Check("spawn the probe", nodes.Spawn(preUpdate.Commands(), type, "Probe", default, default), &node);
+        Check("add the probe", nodes.AddRoot(type, "Probe", default));
     }
 
     static void Expect(bool ok, byte* what, uint first, uint last)

@@ -1,4 +1,5 @@
 #include <stddef.h>
+#include <kernel_engine/framework/node_ids.h>
 #include <kernel_engine/framework/node_types.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_node_component),
@@ -39,7 +40,6 @@ const unsigned long long layout_values[] = {
     offsetof(ke_node_type_desc, user_data),
     sizeof(ke_node_ctx),
     offsetof(ke_node_ctx, handle),
-    offsetof(ke_node_ctx, commands),
     offsetof(ke_node_ctx, next),
     offsetof(ke_node_ctx, part),
     offsetof(ke_node_ctx, set_text),
@@ -61,15 +61,9 @@ const unsigned long long layout_values[] = {
     offsetof(ke_node_types, handle),
     offsetof(ke_node_types, register_type),
     offsetof(ke_node_types, register_event),
-    offsetof(ke_node_types, spawn),
     offsetof(ke_node_types, find_type),
     offsetof(ke_node_types, find_part),
-    offsetof(ke_node_types, initial),
-    offsetof(ke_node_types, carries),
-    offsetof(ke_node_types, handles),
-    offsetof(ke_node_types, raise),
-    offsetof(ke_node_types, set_text),
-    offsetof(ke_node_types, name),
+    offsetof(ke_node_types, add_root),
     sizeof(ke_node_types_handle),
     offsetof(ke_node_types_handle, ref),
     offsetof(ke_node_types_handle, destroy),

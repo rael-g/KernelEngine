@@ -13,9 +13,6 @@ namespace KernelEngine.Framework.Nodes;
 /// <summary>The nodectx contract game code depends on, so a caller names a capability rather than the <see cref="NodeCtx"/> that carries it.</summary>
 public interface INodeCtx : IDisposable
 {
-    /// <summary>The queue structural changes are recorded into.</summary>
-    /// <returns>The queue, valid for the call.</returns>
-    IEcsCommands Commands();
     /// <summary>Moves to the next node, or the next pair of a node and an event.</summary>
     /// <param name="outCursor">Receives where the walk stands; its node is KE_ENTITY_INVALID once there is none left.</param>
     /// <returns>false when there is none left.</returns>
@@ -48,7 +45,7 @@ public interface INodeCtx : IDisposable
     /// <summary>Records a node of type named name under parent, its fields and the components its type names in `with` holding their initial values.</summary>
     /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>
     /// <param name="components">Components the node starts with in place of its type's initial values.</param>
-    /// <returns>Usable as a reference at once; the node exists once the commands are applied.</returns>
+    /// <returns>Usable as a reference at once; the node exists once the body returned.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     Entity Spawn(NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default);
     /// <summary>Marks node and its descendants as leaving the tree: no behaviour but `exit` visits them again, and they are removed once each has run its exit.</summary>

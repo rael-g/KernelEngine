@@ -20,9 +20,6 @@ public unsafe partial struct ke_node_ctx
 {
     public void* handle;
 
-    [NativeTypeName("ke_ecs_commands *(*)(ke_node_ctx *)")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, KernelEngine.Ecs.Native.ke_ecs_commands*> commands;
-
     [NativeTypeName("bool (*)(ke_node_ctx *, ke_node_cursor *)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, NodeCursor*, bool> next;
 

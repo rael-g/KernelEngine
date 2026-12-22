@@ -18,9 +18,9 @@ const resultOf = abi_result.resultOf;
 /// Creates the module that creates, steps and syncs 2D bodies: it registers its system in
 /// fixed_post_update_set of fixed_post_update. Destroying the module unregisters it and destroys
 /// the bodies it created.
-pub fn physicsBody2dCreate(ecs: ?*abi_ecs.c.ke_ecs, physics: ?*abi_physics.c.ke_physics_2d, types: ?*abi_framework.c.ke_node_types, fixed_post_update: ?*abi_schedule.c.ke_schedule, fixed_post_update_set: c.ke_schedule_set_id) Error!abi_part.c.ke_owner {
+pub fn physicsBody2dCreate(ecs: ?*abi_ecs.c.ke_ecs, physics: ?*abi_physics.c.ke_physics_2d, types: ?*abi_framework.c.ke_node_types, nodes: ?*abi_framework.c.ke_nodes, fixed_post_update: ?*abi_schedule.c.ke_schedule, fixed_post_update_set: c.ke_schedule_set_id) Error!abi_part.c.ke_owner {
     var written: abi_part.c.ke_owner = undefined;
-    try checkResult(c.ke_physics_body2d_create(ecs, physics, types, fixed_post_update, fixed_post_update_set, &written));
+    try checkResult(c.ke_physics_body2d_create(ecs, physics, types, nodes, fixed_post_update, fixed_post_update_set, &written));
     return written;
 }
 

@@ -11,6 +11,7 @@ SDK `src/csharp/framework/KernelEngine.Framework.Nodes/` and its generator
 | part | where | receives | hands on |
 |---|---|---|---|
 | `ke_node_types` | the framework plugin | a `ke_node_type_desc`: name, fields, initial bytes, `with`, behaviours, handlers; a `ke_event_desc` per event | a tag per type, its fields registered as a component, each `with` part registered by its description, one system per behaviour and per handler; an id per event and per part found |
+| `ke_nodes` | the framework plugin, over the same types | a system that is not a behaviour | the queue of the behaviour running, spawn, raise, and what a type carries and handles |
 | `ke_node_ctx` | the framework plugin | a behaviour's call | the walk over the nodes, the parts of any node, text and names, the tree, spawn and destroy, events, actions by reference, the scene slot, exit |
 | C SDK `field.h`, `node.h` | `src/sdk/c/kernel_engine/sdk/` | a field list, a struct type, an event's data type, a format | the reflection a descriptor needs (`KE_STRUCT`, `KE_FIELD_TABLE`, `KE_NODE_FIELDS`, `KE_EVENT_DATA`), `KE_TRY`, `KE_COUNT`, formatted text (`ke_sdk_set_textf`, `ke_sdk_label_textf`) |
 | `node_types.h` | each domain that declares components: `render`, `render/ui`, `audio`, `physics`; `spatial_node_types.h` in `framework` | nothing | the domain's node types as data: each component's initial value, each type's `with`, each pointing at the description its component's contract declares |

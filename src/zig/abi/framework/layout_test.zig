@@ -34,6 +34,7 @@ test "every record is laid out as the header lays it out" {
     try expectSameLayout(abi.c.ke_node_ctx, translated("ke_node_ctx"));
     try expectSameLayout(abi.c.ke_node_types, translated("ke_node_types"));
     try expectSameLayout(abi.c.ke_node_types_handle, translated("ke_node_types_handle"));
+    try expectSameLayout(abi.c.ke_nodes, translated("ke_nodes"));
     try expectSameLayout(abi.c.ke_scene_files, translated("ke_scene_files"));
     try expectSameLayout(abi.c.ke_scene_files_handle, translated("ke_scene_files_handle"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
@@ -64,7 +65,7 @@ test "every constant is the header's value" {
     try std.testing.expectEqualStrings(c.KE_PART_NAME_SCENE_SLOT, abi.c.KE_PART_NAME_SCENE_SLOT);
 }
 
-extern const layout_values: [83]c_ulonglong;
+extern const layout_values: [86]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -110,7 +111,6 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_scene_slot_component, "loaded"),
         @sizeOf(abi.c.ke_node_ctx),
         @offsetOf(abi.c.ke_node_ctx, "handle"),
-        @offsetOf(abi.c.ke_node_ctx, "commands"),
         @offsetOf(abi.c.ke_node_ctx, "next"),
         @offsetOf(abi.c.ke_node_ctx, "part"),
         @offsetOf(abi.c.ke_node_ctx, "set_text"),
@@ -132,18 +132,22 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node_types, "handle"),
         @offsetOf(abi.c.ke_node_types, "register_type"),
         @offsetOf(abi.c.ke_node_types, "register_event"),
-        @offsetOf(abi.c.ke_node_types, "spawn"),
         @offsetOf(abi.c.ke_node_types, "find_type"),
         @offsetOf(abi.c.ke_node_types, "find_part"),
-        @offsetOf(abi.c.ke_node_types, "initial"),
-        @offsetOf(abi.c.ke_node_types, "carries"),
-        @offsetOf(abi.c.ke_node_types, "handles"),
-        @offsetOf(abi.c.ke_node_types, "raise"),
-        @offsetOf(abi.c.ke_node_types, "set_text"),
-        @offsetOf(abi.c.ke_node_types, "name"),
+        @offsetOf(abi.c.ke_node_types, "add_root"),
         @sizeOf(abi.c.ke_node_types_handle),
         @offsetOf(abi.c.ke_node_types_handle, "ref"),
         @offsetOf(abi.c.ke_node_types_handle, "destroy"),
+        @sizeOf(abi.c.ke_nodes),
+        @offsetOf(abi.c.ke_nodes, "handle"),
+        @offsetOf(abi.c.ke_nodes, "commands"),
+        @offsetOf(abi.c.ke_nodes, "spawn"),
+        @offsetOf(abi.c.ke_nodes, "initial"),
+        @offsetOf(abi.c.ke_nodes, "carries"),
+        @offsetOf(abi.c.ke_nodes, "handles"),
+        @offsetOf(abi.c.ke_nodes, "raise"),
+        @offsetOf(abi.c.ke_nodes, "set_text"),
+        @offsetOf(abi.c.ke_nodes, "name"),
         @sizeOf(abi.c.ke_scene_files),
         @offsetOf(abi.c.ke_scene_files, "handle"),
         @offsetOf(abi.c.ke_scene_files, "instantiate"),

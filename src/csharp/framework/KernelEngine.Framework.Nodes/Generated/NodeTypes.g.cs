@@ -154,45 +154,6 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
         }
     }
 
-    /// <summary>Records a node of type named name under parent into commands, its fields and the components its type names in `with` holding their initial values. The one way a node is created: a behaviour's ctx-&gt;spawn is this call with its own commands.</summary>
-    /// <param name="commands">The queue the node is recorded into.</param>
-    /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>
-    /// <param name="components">Components the node starts with in place of its type's initial values.</param>
-    /// <returns>Usable as a reference at once; the node exists once the commands are applied.</returns>
-    /// <exception cref="Exception">The native call failed.</exception>
-    public Entity Spawn(IEcsCommands commands, NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default)
-    {
-        var nameText = name ?? "";
-        var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
-        Span<byte> nameBytes = nameSize <= 512 ? stackalloc byte[512] : new byte[nameSize];
-        nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
-        fixed (byte* namePtr = nameBytes)
-        {
-            var componentsPins = new System.Buffers.MemoryHandle[components.Length];
-            var componentsNative = new ke_node_component[components.Length];
-            try
-            {
-                for (var componentsAt = 0; componentsAt < components.Length; componentsAt++)
-                {
-                    componentsNative[componentsAt].component = components[componentsAt].Component;
-                    componentsPins[componentsAt] = components[componentsAt].Data.Pin();
-                    componentsNative[componentsAt].data = (void*)componentsPins[componentsAt].Pointer;
-                    componentsNative[componentsAt].size = (nuint)components[componentsAt].Data.Length;
-                }
-                fixed (ke_node_component* componentsPtr = componentsNative)
-                {
-                    Entity resultOut = default;
-                    NativeResult.ThrowIfFailed(DrainRaised(Handle->spawn(Handle, ((INativeEcsCommands)commands).Native, type, (sbyte*)namePtr, parent, componentsPtr, (uint)components.Length, &resultOut)), "spawn");
-                    return resultOut;
-                }
-            }
-            finally
-            {
-                for (var componentsAt = 0; componentsAt < componentsPins.Length; componentsAt++) componentsPins[componentsAt].Dispose();
-            }
-        }
-    }
-
     /// <summary>The id of the type registered under name.</summary>
     /// <param name="name">The name its desc gave, `node` for the base type.</param>
     /// <returns>Receives the id; KE_COMPONENT_INVALID when none has the name.</returns>
@@ -228,67 +189,21 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
         }
     }
 
-    /// <summary>The bytes a node of type is born with in part.</summary>
-    /// <returns>The part's registered size of bytes, valid while the node types live; NULL when the type was never registered or does not carry the part.</returns>
-    public nint Initial(NodeTypeId type, PartId part)
-    {
-        return (nint)Handle->initial(Handle, type, part);
-    }
-
-    /// <summary>Whether a node of type carries part: its fields or one its type names in `with`.</summary>
-    /// <returns>false for a type never registered.</returns>
-    public bool Carries(NodeTypeId type, PartId part)
-    {
-        return Handle->carries(Handle, type, part);
-    }
-
-    /// <summary>Whether the type of node has a handler for event.</summary>
-    /// <returns>false for a node that is not of a registered type or an event never registered.</returns>
-    public bool Handles(Entity node, EventId @event)
-    {
-        return Handle->handles(Handle, node, @event);
-    }
-
-    /// <summary>Records data as an event of type event into commands, for a system that is not a behaviour; delivered as `ke_node_ctx.raise_to` says.</summary>
-    /// <param name="commands">The queue the event is recorded into.</param>
-    /// <param name="target">The addressee; KE_ENTITY_INVALID addresses every node.</param>
-    /// <param name="data">Copied.</param>
+    /// <summary>Makes a node of type at the root in code, before the program's first tick: it exists when that tick starts, and its `ready` runs in it.</summary>
+    /// <param name="fields">The node's fields in place of its type's initial value, copied with the texts and names they hold; NULL with size 0 keeps the initial value.</param>
     /// <exception cref="Exception">The native call failed.</exception>
-    public void Raise<TData>(IEcsCommands commands, EventId @event, Entity target, in TData data) where TData : unmanaged
+    public void AddRoot<TFields>(NodeTypeId type, string name, in TFields fields) where TFields : unmanaged
     {
-        fixed (TData* dataPtr = &data)
+        var nameText = name ?? "";
+        var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
+        Span<byte> nameBytes = nameSize <= 512 ? stackalloc byte[512] : new byte[nameSize];
+        nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
+        fixed (byte* namePtr = nameBytes)
         {
-            NativeResult.ThrowIfFailed(DrainRaised(Handle->raise(Handle, ((INativeEcsCommands)commands).Native, @event, target, (void*)dataPtr, (nuint)sizeof(TData))), "raise");
-        }
-    }
-
-    /// <summary>Replaces the text a field holds as the node context's `set_text` does, for a system that is not a behaviour: a scene loader writing the fields of a node it has not attached yet.</summary>
-    /// <param name="field">A `ke_text` field.</param>
-    /// <param name="text">Copied.</param>
-    /// <exception cref="Exception">The native call failed.</exception>
-    public void SetText(nint field, string text)
-    {
-        var textText = text ?? "";
-        var textSize = System.Text.Encoding.UTF8.GetMaxByteCount(textText.Length) + 1;
-        Span<byte> textBytes = textSize <= 512 ? stackalloc byte[512] : new byte[textSize];
-        textBytes[System.Text.Encoding.UTF8.GetBytes(textText, textBytes)] = 0;
-        fixed (byte* textPtr = textBytes)
-        {
-            NativeResult.ThrowIfFailed(DrainRaised(Handle->set_text(Handle, (sbyte**)field, (sbyte*)textPtr)), "set_text");
-        }
-    }
-
-    /// <summary>The interned name for text, as the node context's `name` answers it.</summary>
-    /// <returns>The name; NULL for a null text or when memory is short.</returns>
-    public Name Name(string text)
-    {
-        var textText = text ?? "";
-        var textSize = System.Text.Encoding.UTF8.GetMaxByteCount(textText.Length) + 1;
-        Span<byte> textBytes = textSize <= 512 ? stackalloc byte[512] : new byte[textSize];
-        textBytes[System.Text.Encoding.UTF8.GetBytes(textText, textBytes)] = 0;
-        fixed (byte* textPtr = textBytes)
-        {
-            return new Name((nint)Handle->name(Handle, (sbyte*)textPtr));
+            fixed (TFields* fieldsPtr = &fields)
+            {
+                NativeResult.ThrowIfFailed(DrainRaised(Handle->add_root(Handle, type, (sbyte*)namePtr, (void*)fieldsPtr, (nuint)sizeof(TFields))), "add_root");
+            }
         }
     }
 

@@ -169,12 +169,10 @@ static void *instance_of(ke_assembly *a, const char *name, const char *contract)
 static void spawn_capture_probe(ke_assembly *a)
 {
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
-    ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
     const ke_node_type_desc probe = { .name = "test.capture", .update = capture_update };
     ke_node_type_id type = KE_COMPONENT_INVALID;
     check("register the probe", types->register_type(types, &probe, &type));
-    ke_entity node = KE_ENTITY_INVALID;
-    check("spawn the probe", types->spawn(types, pre_update->commands(pre_update), type, "Capture", KE_ENTITY_INVALID, NULL, 0, &node));
+    check("add the probe", types->add_root(types, type, "Capture", NULL, 0));
 }
 
 int main(int argc, char **argv)

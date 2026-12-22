@@ -8,6 +8,7 @@
 #include <kernel_engine/ecs/ecs_flecs_parts.h>
 #include <kernel_engine/file_system/std/file_system_std_create.h>
 #include <kernel_engine/framework/framework_parts.h>
+#include <kernel_engine/framework/nodes.h>
 #include <kernel_engine/input/default/input_default_parts.h>
 #include <kernel_engine/io/std/io_std_parts.h>
 #include <kernel_engine/job/enki/job_system_enki_parts.h>
@@ -137,9 +138,7 @@ static ke_node_type_id register_node(ke_node_types *types, const ke_node_type_de
 static void spawn_at_startup(ke_assembly *a, ke_node_type_id type, const char *name)
 {
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
-    ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
-    ke_entity node = KE_ENTITY_INVALID;
-    check(name, types->spawn(types, pre_update->commands(pre_update), type, name, KE_ENTITY_INVALID, NULL, 0, &node));
+    check(name, types->add_root(types, type, name, NULL, 0));
 }
 
 static void expect(bool ok, const char *what, uint32_t first, uint32_t last)
@@ -293,7 +292,7 @@ static ke_result physics_probe_update(ke_node_ctx *ctx, void *user_data, float d
     return KE_OK;
 }
 
-static void spawn_body(ke_node_types *types, ke_ecs_commands *commands, ke_entity stage, ke_node_type_id type, const char *name, ke_vec2 position, const char *body_component, const void *body, size_t body_size)
+static void spawn_body(ke_node_types *types, ke_nodes *nodes, ke_ecs_commands *commands, ke_entity stage, ke_node_type_id type, const char *name, ke_vec2 position, const char *body_component, const void *body, size_t body_size)
 {
     ke_part_id transform_id = KE_COMPONENT_INVALID;
     ke_part_id body_id = KE_COMPONENT_INVALID;
@@ -304,7 +303,7 @@ static void spawn_body(ke_node_types *types, ke_ecs_commands *commands, ke_entit
     pose.position = position;
     const ke_node_component components[] = { { transform_id, &pose, sizeof pose }, { body_id, body, body_size } };
     ke_entity node = KE_ENTITY_INVALID;
-    check(name, types->spawn(types, commands, type, name, stage, components, 2, &node));
+    check(name, nodes->spawn(nodes, commands, type, name, stage, components, 2, &node));
 }
 
 static void make_box(ke_physics_2d *physics, const char *name, ke_vec2 half_extents)
@@ -335,6 +334,7 @@ static int run_physics(ke_assembly *a)
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
     ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
     ke_ecs_commands *commands = pre_update->commands(pre_update);
+    ke_nodes *nodes = instance_of(a, "node_types", "ke_nodes");
 
     const ke_node_type_desc faller_desc = { .name = "test.faller", KE_NODE_FIELDS(faller), .with = ke_rigidbody2d_node_with, .fixed_update = faller_fixed_update };
     ke_node_type_id faller_type = register_node(types, &faller_desc);
@@ -350,19 +350,19 @@ static int run_physics(ke_assembly *a)
     ke_node_type_id stage_type = KE_COMPONENT_INVALID;
     check("node type", types->find_type(types, "node", &stage_type));
     ke_entity stage = KE_ENTITY_INVALID;
-    check("stage", types->spawn(types, commands, stage_type, "Stage", KE_ENTITY_INVALID, NULL, 0, &stage));
+    check("stage", nodes->spawn(nodes, commands, stage_type, "Stage", KE_ENTITY_INVALID, NULL, 0, &stage));
     ke_rigidbody2d free_body = ke_rigidbody2d_node_initial;
     free_body.shapes = "test.box";
     free_body.collision_mask = 0;
-    spawn_body(types, commands, stage, faller_type, "Free", (ke_vec2){ 5.0f, FREE_START_Y }, KE_PART_NAME_RIGIDBODY2D, &free_body, sizeof free_body);
+    spawn_body(types, nodes, commands, stage, faller_type, "Free", (ke_vec2){ 5.0f, FREE_START_Y }, KE_PART_NAME_RIGIDBODY2D, &free_body, sizeof free_body);
     ke_rigidbody2d lander_body = ke_rigidbody2d_node_initial;
     lander_body.shapes = "test.box";
     lander_body.collision_mask = ALL_LAYERS;
-    spawn_body(types, commands, stage, faller_type, "Lander", (ke_vec2){ 0.0f, 5.0f }, KE_PART_NAME_RIGIDBODY2D, &lander_body, sizeof lander_body);
+    spawn_body(types, nodes, commands, stage, faller_type, "Lander", (ke_vec2){ 0.0f, 5.0f }, KE_PART_NAME_RIGIDBODY2D, &lander_body, sizeof lander_body);
     ke_static_body2d floor_body = ke_static_body2d_node_initial;
     floor_body.shapes = "test.floor";
     floor_body.collision_mask = ALL_LAYERS;
-    spawn_body(types, commands, stage, floor_type, "Floor", (ke_vec2){ 0.0f, 0.0f }, KE_PART_NAME_STATIC_BODY2D, &floor_body, sizeof floor_body);
+    spawn_body(types, nodes, commands, stage, floor_type, "Floor", (ke_vec2){ 0.0f, 0.0f }, KE_PART_NAME_STATIC_BODY2D, &floor_body, sizeof floor_body);
 
     const ke_node_type_desc probe = { .name = "test.physics_probe", .update = physics_probe_update };
     spawn_at_startup(a, register_node(types, &probe), "Probe");
