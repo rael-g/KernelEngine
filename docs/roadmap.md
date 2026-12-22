@@ -123,7 +123,7 @@ Leans on: Diagnostics (`ke_tool_ui`); Editing for remote clients.
   and `ke-scene fmt`.
 - Reflection of node types, fields, parts, events, actions and commands, documented through docir.
 - `edit` behaviours that preview what code builds.
-- JSON-RPC 2.0 over stdio and WebSocket, localhost only, with a launch token; `ke-edit` and the MCP adapter;
+- JSON-RPC 2.0 over stdio and WebSocket, localhost only, with a launch token; `ke edit` (D060) and the MCP adapter;
   the web GUI with the browser phase of D045; play-in-editor as a connected process.
 
 Done when: a headless test edits a scene through the protocol (set, add, reparent, override, undo), saves it,
@@ -240,7 +240,7 @@ CΔ. After the ladder, the C code is reviewed for what is ugly and adjusted, the
      then the render steps 5a and 5b (D042); particles over Effekseer (D043); soft bodies over Jolt (D044); animation part 3 of D031 (IK, morph targets, spring bones).
   Joints wait for the first game that asks for them.
 - Shader authoring (D057), with the rungs: the 2D platformer brings `Sprite2D`, the reflection table and its
-  projections (the C header by `ke_build`, C#, CΔ), reload on save and the `ke` globals; the small 3D game
+  projections (the C header by a tool of the prefix (D060), C#, CΔ), reload on save and the `ke` globals; the small 3D game
   brings `Surface3D` with parameters and render state, `standard` replacing `ke_material_spec` (examples, the
   `.material` loader, the C# framework), `material_overrides`, `[Instance]` and vertex attribute checks.
 - Accessibility the engine owes (D054), each with the rung that builds its domain: the toggle modifier with
@@ -310,6 +310,11 @@ new plugin is written in CΔ, and a Zig plugin that needs refactoring moves to C
 - Hot reload of CΔ code is CΔ's own (in-process function patching by `cdc` in development builds); the engine
   only guarantees a safe point between frames, state outside game code, and layout migration through
   reflection (D021).
+- The engine's build moves to CΔ projects once D313 of CΔ lands: vcpkg through `CDelta.Vcpkg`, wgpu as a
+  `PrebuiltLibrary`, and slangc and `zig build` as targets that run an external tool pinned by hash.
+  `build.zig` shrinks to the Zig plugins and leaves with the last of them.
+- CΔ providers build with `AllocationPanics` set to `Deny`, so an allocation that could panic is a compile error
+  (rule 5 of AGENTS.md).
 - What the engine trips on in CΔ is raised with CΔ.
 - AGENTS.md states CΔ as the engine's language and "every language is a language" for game code.
 
@@ -338,10 +343,14 @@ Done when: a headless test breaks a `Destructible3D` and saves and loads the bro
 a video in step with its soundtrack.
 
 ## Ecosystem and delivery
-**to design**, except export (D053). What makes someone pick the engine on day one, and how a release
+**to design**, except distribution (D060) and export (D053). What makes someone pick the engine on day one, and how a release
 reaches them.
 
-- A new CLI (`ke new`), a template and the NuGet package of the SDK.
+- Distribution for C (D060), first: the prefix published per target, shared and static, with the licenses and
+  the host's tools; the CMake script and the C template; `ke new`.
+- Distribution for CΔ (D060), after D313 of CΔ: the NuGet package `Karnix`, its template, and the build from
+  source with a toolchain file.
+- The NuGet package `Karnix.Sdk` for C#, with the desktop libraries inside, and its template.
 - Testing a node without starting the engine.
 - A scene schema for IDEs, hot reload, debugger display.
 - The parts' schema (stage B of the factories redesign).
@@ -349,16 +358,16 @@ reaches them.
 - The name Karnix outside the code (D059): the trademark search (Brazil, United States, Korea), then the
   repository, the site and the package identifiers; the logo as SVG, full and reduced, and the icons from it.
 - CD: releases, versioning, changelog; macOS in CI.
-- Export (D053): every provider also built static; `ke_build.export` with presets as values and the project
-  file's presets section; the release composition resolved at build time; the deterministic, layered pack;
+- Export (D053, D060): every provider also built static; the export API with presets as values, `ke export` and
+  the project file's presets section; the release prefix, and the game's declared build run against it; the release composition resolved at build time; the deterministic, layered pack;
   symbols kept apart, the notices file, the build id; zip packages first; store adapters when a game ships.
 - Android export defaults in the template: native libraries aligned to 16 KB pages, Play's current minimum
   API level, 64-bit ABIs; the AAB signed with the keystore the preset names.
-- A template of a platform package and a minimal console guide (portals for the NDA, SDL's console port,
+- A template of a platform package (a CMake toolchain file, providers, packaging) and a minimal console guide (portals for the NDA, SDL's console port,
   a console preset), built from what Android taught and marked untested.
 - To decide: rebranding, visual scripting, Zig scripting with hot reload.
 
-Done when: `ke new` makes a project that builds and runs from the published package.
+Done when: D060's test passes, in C and in CΔ.
 
 Leans on: Games ladder (the doctrine says the ecosystem comes after the games).
 
