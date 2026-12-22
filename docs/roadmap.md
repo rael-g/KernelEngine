@@ -13,15 +13,17 @@ owed), **shelved** (kept, not planned).
 ---
 
 ## Headers by audience
-**ready** (D050).
+**ready** (D050, D061).
 A game sees only what a game calls; a provider sees only what providers share. The surfaces keep their form
 (vtables, `ctx->x(ctx, ...)`); what changes is who reaches them.
 
 - Three roots of `src/c/`, named by audience, the include text unchanged: `data/` (shared vocabulary), `api/`
   (surfaces a game calls), `spi/` (surfaces providers implement and consume); `api/` and `spi/` include only
   `data/`, and each build's include roots make the compiler enforce who sees what.
-- Mixed surfaces split whole, never slot by slot: `physics_2d`, `input_actions`, `window`, `assembly`,
-  `node_types`, `scene_files`.
+- Mixed surfaces split whole: `node_types` (with `add_root`, a node made in code before the first tick), 2D
+  shapes by name, `input_actions`. The assembly, the runner and `ke_configuration` are `api/` whole; `window`
+  and `scene_files` are `spi/` until a game calls a slot of theirs.
+- The C SDK's host is a compiled library, `ke_sdk`, and the list of default parts another, `ke_sdk_defaults`.
 - A provider's `_parts.h` and `_log.h` include only `data/`; `_create.h` is not bound for games.
 - The assembly takes templates as a slot (`a->add_template(a, <template factory>)`).
 - Optional capability in D052's forms: a part may be on demand (made only when a slot consumes it); a factory
@@ -30,12 +32,11 @@ A game sees only what a game calls; a provider sees only what providers share. T
 - Implementations are named providers: contract → provider → part → instance.
 - `AGENTS.md` speaks of providers and of the three roots, reworded in its audit (D058).
 - The name Karnix in the code (D059): includes `karnix/<domain>/...`, guards `KARNIX_*`, C# namespaces and
-  packages `Karnix.*`, moved with the roots; `ke_` unchanged.
-- Nodes: a behaviour by a set of parts beside by type; a `parallel_for` with a context restricted to one
-  node; game state in nodes and `user_data` immutable after registration. Behaviours stay exclusive.
+  packages `Karnix.*`, renamed after the roots move; `ke_` unchanged.
 - Bindings: the SDKs from `api/` and `data/`, a provider-author package from `spi/` and `data/`.
 
-Done when: a game's build has no `spi/` root and still builds, the C# SDK binds no `_create.h`,
+Done when: the C and CΔ games and their headless tests build with no `spi/` root (the C# ones join when the Node
+surface arc brings them back to the solution), the C# SDK binds no `_create.h`,
 `check_engine_rules` checks the include directions with a ceiling of zero, and no "plugin" names an
 implementation.
 
@@ -69,6 +70,8 @@ are on it, the rest follows.
   in `components.h`, `node_types.h` and the rest of `src/c/`; bindings and projections regenerated.
 - The managed projection of node types and of their data.
 - The C# and CΔ SDKs and games on the new surface.
+- A behaviour by a set of parts beside by type, and a `parallel_for` with a context restricted to one node
+  (D050), their headers designed first; game state in nodes and `user_data` immutable after registration.
 
 Done when: the Pongs and Breakout in C, C# and CΔ pass their headless tests on the new surface, and no part
 struct of `src/c/` has a `_component` suffix or a char array.
