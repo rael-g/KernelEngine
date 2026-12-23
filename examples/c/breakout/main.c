@@ -42,6 +42,10 @@ int main(void)
     if (made == KE_OK) made = a->add_template(a, ke_composition_template_physics2d_create);
     if (made == KE_OK) made = a->add_part(a, &breakout_part);
     if (made == KE_OK) made = a->add_instance(a, "breakout_nodes", "breakout_nodes", NULL);
+    if (made == KE_OK) made = a->add_instance(a, "debug_draw", "render_debug_draw", "debug_draw");
+    if (made == KE_OK) made = a->bind(a, "debug_draw", "render_queue", "render_queue");
+    if (made == KE_OK) made = a->add_instance(a, "physics_debug", "debug_physics_2d", "physics_debug");
+    if (made == KE_OK) made = a->bind(a, "physics_debug", "render_prepare", "render_prepare");
     if (made == KE_OK) made = ke_sdk_project_compose(&host);
     if (made == KE_OK) made = ke_sdk_host_start(&host);
     if (made == KE_OK) made = ke_sdk_host_run(&host);
