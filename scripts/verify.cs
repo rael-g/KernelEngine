@@ -78,8 +78,10 @@ List<Step> ManagedWindowsTests()
         return [new Step("test-managed-windows needs DOTNET_WINDOWS_ROOT, the Windows .NET SDK the wine ci image carries", "false", [])];
     var prefix = Path.Combine(rootDir, "build", "cross-windows");
     var artifacts = Path.Combine(rootDir, "build", "artifacts-windows");
+    var solution = File.ReadAllText(Path.Combine(rootDir, "Karnix.slnx"));
     var steps = new List<Step>();
-    foreach (var project in new[] { "csharp", "integration" }.SelectMany(dir => Directory.EnumerateFiles(Path.Combine(rootDir, "tests", dir), "*.csproj", SearchOption.AllDirectories)).Order())
+    foreach (var project in new[] { "csharp", "integration" }.SelectMany(dir => Directory.EnumerateFiles(Path.Combine(rootDir, "tests", dir), "*.csproj", SearchOption.AllDirectories))
+        .Where(project => solution.Contains($"\"{Path.GetRelativePath(rootDir, project).Replace('\\', '/')}\"")).Order())
     {
         var name = Path.GetFileNameWithoutExtension(project);
         var assembly = Path.Combine(artifacts, "bin", name, "debug", name + ".dll");
