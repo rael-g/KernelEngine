@@ -781,6 +781,7 @@ pub fn build(b: *std.Build) void {
     };
     const pong_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("c_pong_headless{s}", .{ctx.exe_suffix}))});
     pong_headless_run.expectExitCode(0);
+    pong_headless_run.has_side_effects = true;
     pong_headless_run.step.dependOn(&pong_headless.step);
     for (pong_headless_files) |f| {
         b.getInstallStep().dependOn(f);
@@ -803,6 +804,7 @@ pub fn build(b: *std.Build) void {
     };
     const breakout_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("c_breakout_headless{s}", .{ctx.exe_suffix}))});
     breakout_headless_run.expectExitCode(0);
+    breakout_headless_run.has_side_effects = true;
     breakout_headless_run.step.dependOn(&breakout_headless.step);
     for (breakout_headless_files) |f| {
         b.getInstallStep().dependOn(f);
@@ -822,6 +824,7 @@ pub fn build(b: *std.Build) void {
     for ([_][]const u8{ "input", "physics", "scenes", "text" }) |scenario| {
         const run = b.addSystemCommand(&.{ b.getInstallPath(.bin, b.fmt("c_engine_headless{s}", .{ctx.exe_suffix})), scenario });
         run.expectExitCode(0);
+        run.has_side_effects = true;
         run.step.dependOn(&engine_headless.step);
         const project = &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ engine_headless_dir, scenario, "Project" }) }, b.fmt("bin/engine_headless/{s}/Project", .{scenario})).step;
         b.getInstallStep().dependOn(project);
@@ -928,6 +931,7 @@ pub fn build(b: *std.Build) void {
         };
         const cdelta_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("cdelta_pong_headless{s}", .{ctx.exe_suffix}))});
         cdelta_headless_run.expectExitCode(0);
+        cdelta_headless_run.has_side_effects = true;
         cdelta_headless_run.step.dependOn(&cdelta_headless.step);
         for (cdelta_headless_files) |f| {
             b.getInstallStep().dependOn(f);
@@ -957,6 +961,7 @@ pub fn build(b: *std.Build) void {
         };
         const cdelta_breakout_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("cdelta_breakout_headless{s}", .{ctx.exe_suffix}))});
         cdelta_breakout_headless_run.expectExitCode(0);
+        cdelta_breakout_headless_run.has_side_effects = true;
         cdelta_breakout_headless_run.step.dependOn(&cdelta_breakout_headless.step);
         for (cdelta_breakout_headless_files) |f| {
             b.getInstallStep().dependOn(f);
