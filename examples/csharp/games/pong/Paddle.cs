@@ -1,7 +1,7 @@
 using System.Numerics;
 
-using KernelEngine.Framework.Nodes;
-using KernelEngine.Framework.Nodes.Native;
+using Karnix.Framework.Nodes;
+using Karnix.Framework.Nodes.Native;
 
 namespace Pong;
 

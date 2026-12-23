@@ -7,7 +7,7 @@ pub fn build(b: *std.Build) void {
     const mod = b.addModule("node_catalogue", .{ .root_source_file = b.path("node_catalogue.zig"), .target = target, .optimize = optimize });
     const tests_mod = b.createModule(.{ .root_source_file = b.path("node_catalogue.zig"), .target = target, .optimize = optimize });
     for ([_]*std.Build.Module{ mod, tests_mod }) |m| {
-        m.addImport("abi_framework", b.dependency("abi_framework", .{}).module("abi"));
+        m.addImport("abi_node_types", b.dependency("abi_node_types", .{}).module("abi"));
         m.addImport("abi_part", b.dependency("abi_part", .{}).module("abi"));
         m.addImport("abi_result", b.dependency("abi_result", .{}).module("abi"));
         m.addImport("result", b.dependency("ke_result", .{}).module("result"));

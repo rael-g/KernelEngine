@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_render_camera",
         .root = "src/render_camera.zig",
         .abi = &.{

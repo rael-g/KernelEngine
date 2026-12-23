@@ -1,5 +1,5 @@
-using KernelEngine;
-using KernelEngine.Sdk;
+using Karnix;
+using Karnix.Sdk;
 using Std;
 
 internal struct BrickSpawned
@@ -528,23 +528,23 @@ internal static unsafe class Breakout
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result MakeShape(IPhysics2d physics, CString name, Ke.ke_shape_kind_2d kind, float halfWidth, float halfHeight, float radius)
+    static Ke.ke_result MakeShape(IShapeSets2d shapeSets, CString name, Ke.ke_shape_kind_2d kind, float halfWidth, float halfHeight, float radius)
     {
         var shape = new Ke.ke_shape_desc_2d
         {
             kind = kind, half_extents = new Ke.ke_vec2 { x = halfWidth, y = halfHeight }, radius = radius,
             friction = 0.0f, bounciness = 1.0f, density = 1.0f,
         };
-        return physics.CreateShapeSet(name, new ReadOnlySpan<Ke.ke_shape_desc_2d>(&shape, 1)).TryGet(out _, out ResultError error) ? Ke.ke_result.KE_OK : (Ke.ke_result)(uint)error;
+        return shapeSets.Create(name, new ReadOnlySpan<Ke.ke_shape_desc_2d>(&shape, 1)).TryGet(out _, out ResultError error) ? Ke.ke_result.KE_OK : (Ke.ke_result)(uint)error;
     }
 
-    static Ke.ke_result MakeShapes(IPhysics2d physics)
+    static Ke.ke_result MakeShapes(IShapeSets2d shapeSets)
     {
-        Ke.ke_result made = MakeShape(physics, "breakout.ball", Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_CIRCLE, 0.0f, 0.0f, BallRadius);
-        if (made == Ke.ke_result.KE_OK) made = MakeShape(physics, "breakout.paddle", Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_BOX, PaddleHalfWidth, PaddleHalfHeight, 0.0f);
-        if (made == Ke.ke_result.KE_OK) made = MakeShape(physics, "breakout.brick", Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_BOX, BrickHalfWidth, BrickHalfHeight, 0.0f);
-        if (made == Ke.ke_result.KE_OK) made = MakeShape(physics, "breakout.wall_side", Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_BOX, WallHalfThickness, WallSideHalfHeight, 0.0f);
-        if (made == Ke.ke_result.KE_OK) made = MakeShape(physics, "breakout.wall_top", Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_BOX, WallTopHalfWidth, WallHalfThickness, 0.0f);
+        Ke.ke_result made = MakeShape(shapeSets, "breakout.ball", Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_CIRCLE, 0.0f, 0.0f, BallRadius);
+        if (made == Ke.ke_result.KE_OK) made = MakeShape(shapeSets, "breakout.paddle", Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_BOX, PaddleHalfWidth, PaddleHalfHeight, 0.0f);
+        if (made == Ke.ke_result.KE_OK) made = MakeShape(shapeSets, "breakout.brick", Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_BOX, BrickHalfWidth, BrickHalfHeight, 0.0f);
+        if (made == Ke.ke_result.KE_OK) made = MakeShape(shapeSets, "breakout.wall_side", Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_BOX, WallHalfThickness, WallSideHalfHeight, 0.0f);
+        if (made == Ke.ke_result.KE_OK) made = MakeShape(shapeSets, "breakout.wall_top", Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_BOX, WallTopHalfWidth, WallHalfThickness, 0.0f);
         return made;
     }
 
@@ -556,9 +556,9 @@ internal static unsafe class Breakout
         return Ke.ke_result.KE_OK;
     }
 
-    public static Ke.ke_result Register(INodeTypes types, IPhysics2d physics)
+    public static Ke.ke_result Register(INodeTypes types, IShapeSets2d shapeSets)
     {
-        Ke.ke_result made = MakeShapes(physics);
+        Ke.ke_result made = MakeShapes(shapeSets);
         if (made != Ke.ke_result.KE_OK) return made;
         Game* game = State();
         if (!types.FindPart(Ke.KE_PART_NAME_TRANSFORM2D).TryGet(out game->Node2d, out ResultError missing)) return (Ke.ke_result)(uint)missing;

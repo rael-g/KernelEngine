@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_asset_stb_image",
         .root = "src/stb_image_loader.zig",
         .abi = &.{ "abi_part", "abi_mesh_data", "abi_image_loader", "abi_asset_stb_image_factory", "abi_io", "abi_result" },

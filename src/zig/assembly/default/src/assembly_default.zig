@@ -46,7 +46,7 @@ const Instance = struct {
     positions: [][]usize = &.{},
     made: ?P.ke_owner = null,
     added: usize = 0,
-    candidate: bool = false,
+    candidates: std.ArrayListUnmanaged(usize) = .empty,
     dropped: bool = false,
 
     fn isExternal(self: *const Instance) bool {
@@ -159,6 +159,20 @@ fn addPart(self: ?*A.ke_assembly, part_in: ?*const P.ke_part) callconv(.c) abi_r
         if (entry.found_existing) break :blk s.problem(A.KE_ASSEMBLY_FAILURE_DUPLICATE, null, s.copy(part.name) catch |err| break :blk err, "two parts are named {s}", .{name});
         entry.value_ptr.* = part;
     });
+}
+
+/// Slot `add_template`.
+fn addTemplate(self: ?*A.ke_assembly, template_in: A.ke_composition_template_fn) callconv(.c) abi_result.c.ke_result {
+    _ = gathering(self) catch |err| return R.code(err);
+    const template = template_in orelse return R.code(error.InvalidArgument);
+    var composition = std.mem.zeroes(A.ke_composition_handle);
+    const created = template(&composition);
+    if (created != R.ok) {
+        log.warn("a composition template could not be created", .{});
+        return created;
+    }
+    defer composition.destroy.?(composition.ref);
+    return composition.ref.?.compose.?(composition.ref, self);
 }
 
 /// The instance named `name`, declared now when nothing named it yet; one only bound or ordered so far has
@@ -335,7 +349,7 @@ fn resolveSlots(s: *State, report: *Report, at: usize) R.Error!void {
                 if (s.by_name.get(d)) |j| try chosen.append(s.names(), j) else report.add(A.KE_ASSEMBLY_FAILURE_UNKNOWN_NAME, null, contract, "the default of {s} is {s}, which is no instance", .{ contract, d });
             } else {
                 try providing(s, contract, at, &chosen);
-                for (chosen.items) |j| s.instances.items[j].candidate = true;
+                try self.candidates.appendSlice(s.names(), chosen.items);
                 if (chosen.items.len > 1) {
                     try s.replaced("{s}.{s} takes {s}, the last added of {s}", .{ self.name, slot_name, s.instances.items[lastAdded(s, chosen.items)[0]].name, try instanceNames(s, chosen.items) });
                     chosen.items = lastAdded(s, chosen.items);
@@ -353,9 +367,6 @@ fn resolveSlots(s: *State, report: *Report, at: usize) R.Error!void {
         if (!many and explicit and chosen.items.len > 1) {
             try s.replaced("{s}.{s} is bound to {s}, replacing {s}", .{ self.name, slot_name, s.instances.items[chosen.items[chosen.items.len - 1]].name, try instanceNames(s, chosen.items[0 .. chosen.items.len - 1]) });
             chosen.items = chosen.items[chosen.items.len - 1 ..];
-        }
-        if (slot.cardinality == P.KE_PART_CARDINALITY_ONE and chosen.items.len == 0 and !explicit) {
-            report.add(A.KE_ASSEMBLY_FAILURE_UNSATISFIED, self.name, slot_name, "{s}.{s} takes one {s} and no instance provides it", .{ self.name, slot_name, contract });
         }
         self.slots[k] = try orderSlot(s, report, self, slot_name, chosen.items);
     }
@@ -410,9 +421,22 @@ fn lastAdded(s: *State, candidates: []usize) []usize {
     return candidates[0..1];
 }
 
-/// Marks every instance that was a candidate for a slot, lost every one and is consumed by no instance that stays,
-/// until no instance more is marked.
+/// Marks every instance that is not to be made. First those on demand that no instance that stays takes: what they
+/// would have taken neither won nor lost a slot. Then, with them, every instance that was a candidate for a slot of
+/// the others, lost every one and is consumed by no instance that stays.
 fn dropUnconsumed(s: *State) R.Error!void {
+    const droppable = try s.names().alloc(bool, s.instances.items.len);
+    for (s.instances.items, droppable) |*self, *d| d.* = if (self.part) |part| part.on_demand else false;
+    try dropWhile(s, droppable);
+    for (s.instances.items) |*self| {
+        if (self.dropped) continue;
+        for (self.candidates.items) |j| droppable[j] = true;
+    }
+    try dropWhile(s, droppable);
+}
+
+/// Marks the `droppable` instances consumed by no instance that stays, until no instance more is marked.
+fn dropWhile(s: *State, droppable: []const bool) R.Error!void {
     const consumed = try s.names().alloc(bool, s.instances.items.len);
     var changed = true;
     while (changed) {
@@ -425,7 +449,7 @@ fn dropUnconsumed(s: *State) R.Error!void {
             };
         }
         for (s.instances.items, 0..) |*self, j| {
-            if (self.dropped or !self.candidate or consumed[j]) continue;
+            if (self.dropped or !droppable[j] or consumed[j]) continue;
             self.dropped = true;
             changed = true;
         }
@@ -481,6 +505,19 @@ fn orderSlot(s: *State, report: *Report, self: *const Instance, slot: []const u8
     }
     for (sorted) |*v| v.* = chosen[v.*];
     return sorted;
+}
+
+/// The slots that take exactly one instance and have none, of the instances that are to be made.
+fn checkSatisfied(s: *State, report: *Report) void {
+    for (s.instances.items) |*self| {
+        const part = self.part orelse continue;
+        if (self.dropped) continue;
+        for (slotsOf(part), self.slots) |slot, targets| {
+            const slot_name = std.mem.span(slot.name.?);
+            if (slot.cardinality != P.KE_PART_CARDINALITY_ONE or targets.len > 0 or anyBinding(self, slot_name)) continue;
+            report.add(A.KE_ASSEMBLY_FAILURE_UNSATISFIED, self.name, slot_name, "{s}.{s} takes one {s} and no instance provides it", .{ self.name, slot_name, std.mem.span(slot.contract.?) });
+        }
+    }
 }
 
 /// Two instances of different parts created with one section: the keys one reads, the other refuses.
@@ -552,6 +589,7 @@ fn resolveAll(s: *State, report: *Report) R.Error!void {
         try resolveSlots(s, report, at);
     }
     try dropUnconsumed(s);
+    checkSatisfied(s, report);
     checkSections(s, report);
     var defaults = s.defaults.iterator();
     while (defaults.next()) |d| if (s.by_name.get(d.value_ptr.*) == null)
@@ -576,6 +614,7 @@ fn make(s: *State, at: usize) R.Error!void {
     if (self.section) |section| try R.check(s.configuration.section.?(s.configuration, section.ptr, &settings));
     var made: P.ke_owner = undefined;
     R.check(part.create.?(part.user_data, if (bound.len > 0) &bound[0] else null, settings, &made)) catch |err| {
+        if (err == error.NotSupported) return leaveOut(s, at);
         log.warn("creating {s}, an instance of {s}, failed: {t}", .{ self.name, self.part_name.?, err });
         return err;
     };
@@ -585,6 +624,36 @@ fn make(s: *State, at: usize) R.Error!void {
         try R.check(ready(made.ref, &completion));
         s.waiting = completion;
     }
+}
+
+/// Takes the instance at `at`, which this machine does not support, out of every slot that took it; fails when one of
+/// them takes exactly one.
+fn leaveOut(s: *State, at: usize) R.Error!void {
+    const self = &s.instances.items[at];
+    for (s.instances.items) |*other| {
+        if (other.dropped or other.part == null) continue;
+        for (slotsOf(other.part.?), other.slots) |slot, targets| {
+            if (slot.cardinality != P.KE_PART_CARDINALITY_ONE or indexIn(targets, at) == null) continue;
+            log.warn("{s}, an instance of {s}, is not supported on this machine, and {s}.{s} takes exactly one", .{ self.name, self.part_name.?, other.name, std.mem.span(slot.name.?) });
+            return error.NotSupported;
+        }
+    }
+    log.warn("{s}, an instance of {s}, is left out: it is not supported on this machine", .{ self.name, self.part_name.? });
+    self.dropped = true;
+    for (s.instances.items) |*other| for (0..other.slots.len) |k| {
+        const i = indexIn(other.slots[k], at) orelse continue;
+        const position = other.positions[k][i];
+        other.slots[k] = without(other.slots[k], i);
+        other.positions[k] = without(other.positions[k], i);
+        for (other.positions) |of_slot| for (of_slot) |*p| {
+            if (p.* > position) p.* -= 1;
+        };
+    };
+}
+
+fn without(list: []usize, i: usize) []usize {
+    std.mem.copyForwards(usize, list[i..], list[i + 1 ..]);
+    return list[0 .. list.len - 1];
 }
 
 fn pumpAll(s: *State) void {
@@ -697,7 +766,7 @@ export fn ke_assembly_default_create(configuration: ?*abi_configuration.c.ke_con
     const cfg = configuration orelse return R.code(error.InvalidArgument);
     const s = gpa.create(State) catch |err| return R.code(err);
     s.* = .{
-        .api = .{ .handle = null, .route_log = routeLog, .add_part = addPart, .add_instance = addInstance, .add_external = addExternal, .bind = bind, .order = order, .set_default = setDefault, .resolve = resolve, .advance = advance, .get = get },
+        .api = .{ .handle = null, .route_log = routeLog, .add_part = addPart, .add_template = addTemplate, .add_instance = addInstance, .add_external = addExternal, .bind = bind, .order = order, .set_default = setDefault, .resolve = resolve, .advance = advance, .get = get },
         .configuration = cfg,
         .arena = std.heap.ArenaAllocator.init(gpa),
     };
@@ -715,6 +784,7 @@ const Probe = struct {
     var destroyed: [8][]const u8 = undefined;
     var destroyed_count: usize = 0;
     var fail_on: ?[]const u8 = null;
+    var fail_with: R.Error = error.Io;
     var seen_slots: [4]?*anyopaque = .{ null, null, null, null };
     var seen_count: usize = 0;
     var pumps: usize = 0;
@@ -727,6 +797,7 @@ const Probe = struct {
         created_count = 0;
         destroyed_count = 0;
         fail_on = null;
+        fail_with = error.Io;
         seen_count = 0;
         pumps = 0;
         logs_set = 0;
@@ -740,7 +811,7 @@ var things: [8]Thing = undefined;
 fn thingCreate(user_data: ?*anyopaque, bound: ?*const P.ke_part_bound, settings: ?*abi_settings.c.ke_settings, out: ?*P.ke_owner) callconv(.c) abi_result.c.ke_result {
     const part: *const P.ke_part = @ptrCast(@alignCast(user_data.?));
     const name = std.mem.span(part.name.?);
-    if (Probe.fail_on) |f| if (std.mem.eql(u8, f, name)) return R.code(error.Io);
+    if (Probe.fail_on) |f| if (std.mem.eql(u8, f, name)) return R.code(Probe.fail_with);
     if (bound) |b| {
         const all: [*]const P.ke_part_bound = @ptrCast(b);
         for (0..@min(part.slot_count, 2)) |k| if (all[k].count > 0) for (@as([*]const usize, @ptrCast(all[k].positions.?))[0..all[k].count], 0..) |pos, i| {
@@ -806,6 +877,11 @@ const gear_slow: P.ke_part = .{ .name = "gear_slow", .provides = &gear_contract[
 const wheel: P.ke_part = .{ .name = "wheel", .provides = &wheel_contract[0], .provides_count = 1, .slots = &one_gear[0], .slot_count = 1, .user_data = @constCast(&wheel), .create = thingCreate };
 const axle: P.ke_part = .{ .name = "axle", .provides = &axle_contract[0], .provides_count = 1, .slots = &many_gears[0], .slot_count = 1, .user_data = @constCast(&axle), .create = thingCreate };
 const loop_wheel: P.ke_part = .{ .name = "loop_wheel", .provides = &gear_contract[0], .provides_count = 1, .slots = &one_gear[0], .slot_count = 1, .user_data = @constCast(&loop_wheel), .create = thingCreate };
+
+const spare_gear: P.ke_part = .{ .name = "spare_gear", .provides = &gear_contract[0], .provides_count = 1, .on_demand = true, .user_data = @constCast(&spare_gear), .create = thingCreate };
+const spare_wheel: P.ke_part = .{ .name = "spare_wheel", .provides = &wheel_contract[0], .provides_count = 1, .slots = &one_gear[0], .slot_count = 1, .on_demand = true, .user_data = @constCast(&spare_wheel), .create = thingCreate };
+const maybe_gear = [_]P.ke_part_slot{.{ .name = "gear", .contract = "ke_gear", .cardinality = P.KE_PART_CARDINALITY_OPTIONAL }};
+const coaster: P.ke_part = .{ .name = "coaster", .slots = &maybe_gear[0], .slot_count = 1, .user_data = @constCast(&coaster), .create = thingCreate };
 
 const Rig = struct {
     cfg: zsub.For(abi_configuration.c.ke_configuration),
@@ -904,6 +980,61 @@ test "an instance is created after the only instance providing its slot's contra
     try testing.expectEqual(R.code(error.NotFound), rig.a().get.?(rig.a(), "cog", "ke_wheel", &Probe.seen_slots[1]));
 }
 
+const WheelTemplate = struct {
+    var composition: A.ke_composition = undefined;
+    var destroyed: u32 = 0;
+    var creates: abi_result.c.ke_result = R.ok;
+
+    fn create(out: ?*A.ke_composition_handle) callconv(.c) abi_result.c.ke_result {
+        if (creates != R.ok) return creates;
+        composition = .{ .handle = null, .compose = compose };
+        out.?.* = .{ .ref = &composition, .destroy = destroyTemplate };
+        return R.ok;
+    }
+
+    fn compose(_: ?*A.ke_composition, assembly: ?*A.ke_assembly) callconv(.c) abi_result.c.ke_result {
+        const a = assembly.?;
+        const front = a.add_instance.?(a, "front", "wheel", null);
+        if (front != R.ok) return front;
+        return a.add_instance.?(a, "cog", "gear_a", null);
+    }
+
+    fn destroyTemplate(_: ?*A.ke_composition) callconv(.c) void {
+        destroyed += 1;
+    }
+};
+
+test "a template is composed into the assembly and destroyed, and what is declared after it replaces what it said" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    WheelTemplate.destroyed = 0;
+    WheelTemplate.creates = R.ok;
+    try rig.part(&wheel);
+    try rig.part(&gear_a);
+    try rig.part(&gear_b);
+    try R.check(rig.a().add_template.?(rig.a(), WheelTemplate.create));
+    try testing.expectEqual(@as(u32, 1), WheelTemplate.destroyed);
+    try rig.instance("cog", "gear_b");
+    try R.check(rig.resolve());
+    try R.check(rig.a().advance.?(rig.a()));
+    try createdIs(&.{ "gear_b", "wheel" });
+}
+
+test "a null template, one that cannot be created and one added after resolve are refused" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    WheelTemplate.destroyed = 0;
+    WheelTemplate.creates = R.code(error.OutOfMemory);
+    defer WheelTemplate.creates = R.ok;
+    try testing.expectEqual(R.code(error.InvalidArgument), rig.a().add_template.?(rig.a(), null));
+    try testing.expectEqual(R.code(error.OutOfMemory), rig.a().add_template.?(rig.a(), WheelTemplate.create));
+    try testing.expectEqual(@as(u32, 0), WheelTemplate.destroyed);
+    try R.check(rig.resolve());
+    try testing.expectEqual(R.code(error.NotSupported), rig.a().add_template.?(rig.a(), WheelTemplate.create));
+}
+
 test "a slot takes what the composition binds, else the contract's default, else the only candidate" {
     var rig: Rig = undefined;
     try rig.init();
@@ -969,6 +1100,111 @@ test "an instance that lost a slot but is bound to another is created" {
     try R.check(rig.resolve());
     try R.check(rig.a().advance.?(rig.a()));
     try testing.expectEqual(@as(usize, 4), Probe.created_count);
+}
+
+test "an instance on demand is made only when a slot takes it" {
+    var unused: Rig = undefined;
+    try unused.init();
+    try unused.part(&spare_gear);
+    try unused.part(&axle);
+    try unused.instance("spare", "spare_gear");
+    try unused.instance("shaft", "axle");
+    try R.check(unused.resolve());
+    try R.check(unused.a().advance.?(unused.a()));
+    try createdIs(&.{"axle"});
+    unused.deinit();
+
+    var used: Rig = undefined;
+    try used.init();
+    defer used.deinit();
+    try used.part(&spare_gear);
+    try used.part(&coaster);
+    try used.instance("spare", "spare_gear");
+    try used.instance("ride", "coaster");
+    try R.check(used.resolve());
+    try R.check(used.a().advance.?(used.a()));
+    try createdIs(&.{ "spare_gear", "coaster" });
+}
+
+test "an instance on demand that nothing takes costs nothing: its empty slot is no mistake, and what it would take stays" {
+    var empty: Rig = undefined;
+    try empty.init();
+    try empty.part(&spare_wheel);
+    try empty.instance("spare", "spare_wheel");
+    try R.check(empty.resolve());
+    try R.check(empty.a().advance.?(empty.a()));
+    try createdIs(&.{});
+    empty.deinit();
+
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&spare_wheel);
+    try rig.part(&gear_a);
+    try rig.instance("spare", "spare_wheel");
+    try rig.instance("cog", "gear_a");
+    try R.check(rig.resolve());
+    try R.check(rig.a().advance.?(rig.a()));
+    try createdIs(&.{"gear_a"});
+}
+
+test "an instance this machine does not support is left out, and an optional slot it would have filled stays empty" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&gear_a);
+    try rig.part(&coaster);
+    try rig.instance("cog", "gear_a");
+    try rig.instance("ride", "coaster");
+    try R.check(rig.resolve());
+    Probe.fail_on = "gear_a";
+    Probe.fail_with = error.NotSupported;
+    Probe.seen_count = 9;
+    try R.check(rig.a().advance.?(rig.a()));
+    try createdIs(&.{"coaster"});
+    try testing.expectEqual(@as(usize, 0), Probe.seen_count);
+    try testing.expectEqual(R.code(error.NotFound), rig.a().get.?(rig.a(), "cog", "ke_gear", &Probe.seen_slots[0]));
+}
+
+test "an instance this machine does not support, taken by a slot that takes exactly one, fails the assembly" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&gear_a);
+    try rig.part(&wheel);
+    try rig.instance("cog", "gear_a");
+    try rig.instance("front", "wheel");
+    try R.check(rig.resolve());
+    Probe.fail_on = "gear_a";
+    Probe.fail_with = error.NotSupported;
+    try testing.expectEqual(R.code(error.NotSupported), rig.a().advance.?(rig.a()));
+    try createdIs(&.{});
+}
+
+test "the instances left in slots that take many keep their order and are counted without the one left out" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+    try rig.part(&gear_a);
+    try rig.part(&gear_b);
+    try rig.part(&gearbox);
+    try rig.instance("a", "gear_a");
+    try rig.instance("b", "gear_b");
+    try rig.instance("c", "gear_a");
+    try rig.instance("box", "gearbox");
+    try R.check(rig.a().bind.?(rig.a(), "box", "front", "b"));
+    try R.check(rig.a().bind.?(rig.a(), "box", "front", "a"));
+    try R.check(rig.a().bind.?(rig.a(), "box", "back", "c"));
+    try R.check(rig.a().order.?(rig.a(), "box", null, "b", "a"));
+    try R.check(rig.a().order.?(rig.a(), "box", null, "a", "c"));
+    try R.check(rig.resolve());
+    Probe.fail_on = "gear_b";
+    Probe.fail_with = error.NotSupported;
+    try R.check(rig.a().advance.?(rig.a()));
+    try testing.expectEqual(@as(usize, 1), Probe.seen_count);
+    try testing.expectEqual(try rig.ref("a", "ke_gear"), Probe.seen_slots[0]);
+    try testing.expectEqual(@as(usize, 0), Probe.seen_positions[0][0]);
+    try testing.expectEqual(@as(usize, 1), Probe.seen_positions[1][0]);
 }
 
 test "every reason a composition cannot be assembled is reported together, and nothing is created" {

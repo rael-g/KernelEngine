@@ -950,8 +950,175 @@
   ],
   "vtables": [
     {
+      "name": "ke_input_action_states",
+      "doc": "What the actions of a \u0060ke_input_actions\u0060 read as, evaluated once per frame against an input snapshot and polled by the id the actions gave. The provider of \u0060ke_input_actions\u0060 provides it over the same maps.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "handle",
+          "type": "void *",
+          "tags": [],
+          "doc": null
+        }
+      ],
+      "slots": [
+        {
+          "name": "evaluate",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Runs one frame of evaluation against snapshot, making each action\u0027s held state, edges and axes current.",
+          "return_doc": "KE_OK, or KE_RESULT_INVALID_ARGUMENT for a null snapshot, which changes nothing.",
+          "params": [
+            {
+              "name": "snapshot",
+              "type": "const ke_input_snapshot *",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_input_action_states *"
+        },
+        {
+          "name": "is_action_down",
+          "returns": "_Bool",
+          "tags": [],
+          "doc": "Whether the action is active as of the last evaluation; false for an id no action has.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "action_id",
+              "type": "int32_t",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_input_action_states *"
+        },
+        {
+          "name": "was_action_pressed",
+          "returns": "_Bool",
+          "tags": [],
+          "doc": "Whether the last evaluation made the action active; false for an id no action has.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "action_id",
+              "type": "int32_t",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_input_action_states *"
+        },
+        {
+          "name": "was_action_released",
+          "returns": "_Bool",
+          "tags": [],
+          "doc": "Whether the last evaluation made the action inactive; false for an id no action has.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "action_id",
+              "type": "int32_t",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_input_action_states *"
+        },
+        {
+          "name": "get_axis1d",
+          "returns": "float",
+          "tags": [],
+          "doc": "The value of a one-axis action; 0 for an id no action has.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "action_id",
+              "type": "int32_t",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_input_action_states *"
+        },
+        {
+          "name": "get_axis2d",
+          "returns": "void",
+          "tags": [],
+          "doc": null,
+          "return_doc": null,
+          "params": [
+            {
+              "name": "action_id",
+              "type": "int32_t",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "out_x",
+              "type": "float *",
+              "tags": [
+                "out"
+              ],
+              "doc": null
+            },
+            {
+              "name": "out_y",
+              "type": "float *",
+              "tags": [
+                "out"
+              ],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_input_action_states *"
+        },
+        {
+          "name": "get_axis3d",
+          "returns": "void",
+          "tags": [],
+          "doc": null,
+          "return_doc": null,
+          "params": [
+            {
+              "name": "action_id",
+              "type": "int32_t",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "out_x",
+              "type": "float *",
+              "tags": [
+                "out"
+              ],
+              "doc": null
+            },
+            {
+              "name": "out_y",
+              "type": "float *",
+              "tags": [
+                "out"
+              ],
+              "doc": null
+            },
+            {
+              "name": "out_z",
+              "type": "float *",
+              "tags": [
+                "out"
+              ],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_input_action_states *"
+        }
+      ]
+    },
+    {
       "name": "ke_input_actions",
-      "doc": "Named actions grouped in maps, bound to keys and mouse buttons, evaluated once per frame against an input snapshot and polled. Maps are evaluated from the highest priority down, ties in the order they were added; a key or mouse button bound in an enabled map is not seen by any map evaluated after it. The actions of a disabled map are inactive.",
+      "doc": "Named actions grouped in maps, bound to keys and mouse buttons. Maps are evaluated from the highest priority down, ties in the order they were added; a key or mouse button bound in an enabled map is not seen by any map evaluated after it. The actions of a disabled map are inactive. What an action reads as is \u0060ke_input_action_states\u0060, which the same instance provides.",
       "tags": [
         "interface"
       ],
@@ -1199,158 +1366,6 @@
               "name": "right",
               "type": "ke_key",
               "tags": [],
-              "doc": null
-            }
-          ],
-          "receiver": "struct ke_input_actions *"
-        },
-        {
-          "name": "evaluate",
-          "returns": "ke_result",
-          "tags": [],
-          "doc": "Runs one frame of evaluation against snapshot, making each action\u0027s held state, edges and axes current.",
-          "return_doc": "KE_OK, or KE_RESULT_INVALID_ARGUMENT for a null snapshot, which changes nothing.",
-          "params": [
-            {
-              "name": "snapshot",
-              "type": "const ke_input_snapshot *",
-              "tags": [],
-              "doc": null
-            }
-          ],
-          "receiver": "struct ke_input_actions *"
-        },
-        {
-          "name": "is_action_down",
-          "returns": "_Bool",
-          "tags": [],
-          "doc": null,
-          "return_doc": null,
-          "params": [
-            {
-              "name": "action_id",
-              "type": "int32_t",
-              "tags": [],
-              "doc": null
-            }
-          ],
-          "receiver": "struct ke_input_actions *"
-        },
-        {
-          "name": "was_action_pressed",
-          "returns": "_Bool",
-          "tags": [],
-          "doc": null,
-          "return_doc": null,
-          "params": [
-            {
-              "name": "action_id",
-              "type": "int32_t",
-              "tags": [],
-              "doc": null
-            }
-          ],
-          "receiver": "struct ke_input_actions *"
-        },
-        {
-          "name": "was_action_released",
-          "returns": "_Bool",
-          "tags": [],
-          "doc": null,
-          "return_doc": null,
-          "params": [
-            {
-              "name": "action_id",
-              "type": "int32_t",
-              "tags": [],
-              "doc": null
-            }
-          ],
-          "receiver": "struct ke_input_actions *"
-        },
-        {
-          "name": "get_axis1d",
-          "returns": "float",
-          "tags": [],
-          "doc": null,
-          "return_doc": null,
-          "params": [
-            {
-              "name": "action_id",
-              "type": "int32_t",
-              "tags": [],
-              "doc": null
-            }
-          ],
-          "receiver": "struct ke_input_actions *"
-        },
-        {
-          "name": "get_axis2d",
-          "returns": "void",
-          "tags": [],
-          "doc": null,
-          "return_doc": null,
-          "params": [
-            {
-              "name": "action_id",
-              "type": "int32_t",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "out_x",
-              "type": "float *",
-              "tags": [
-                "out"
-              ],
-              "doc": null
-            },
-            {
-              "name": "out_y",
-              "type": "float *",
-              "tags": [
-                "out"
-              ],
-              "doc": null
-            }
-          ],
-          "receiver": "struct ke_input_actions *"
-        },
-        {
-          "name": "get_axis3d",
-          "returns": "void",
-          "tags": [],
-          "doc": null,
-          "return_doc": null,
-          "params": [
-            {
-              "name": "action_id",
-              "type": "int32_t",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "out_x",
-              "type": "float *",
-              "tags": [
-                "out"
-              ],
-              "doc": null
-            },
-            {
-              "name": "out_y",
-              "type": "float *",
-              "tags": [
-                "out"
-              ],
-              "doc": null
-            },
-            {
-              "name": "out_z",
-              "type": "float *",
-              "tags": [
-                "out"
-              ],
               "doc": null
             }
           ],

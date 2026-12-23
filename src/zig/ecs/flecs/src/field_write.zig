@@ -3,7 +3,7 @@
 
 const abi_ecs_variant = @import("abi_ecs_variant");
 const std = @import("std");
-const abi_ecs = @import("abi_ecs");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_math = @import("abi_math");
 
 /// Accepts a float or an integer; any other variant has no float reading.
@@ -69,19 +69,19 @@ fn asVec2(v: *const abi_ecs_variant.c.ke_variant) ?abi_math.c.ke_vec2 {
 }
 
 /// Copies the bytes to the field's offset only when their count is the field's size.
-fn writeBytes(base: [*]u8, field: *const abi_ecs.c.ke_component_field, src: []const u8) bool {
+fn writeBytes(base: [*]u8, field: *const abi_ecs_components.c.ke_component_field, src: []const u8) bool {
     if (src.len != field.size) return false;
     @memcpy(base[field.offset..][0..src.len], src);
     return true;
 }
 
-fn writeValue(base: [*]u8, field: *const abi_ecs.c.ke_component_field, value: anytype) bool {
+fn writeValue(base: [*]u8, field: *const abi_ecs_components.c.ke_component_field, value: anytype) bool {
     return writeBytes(base, field, std.mem.asBytes(&value));
 }
 
 /// Stores the low bytes of the integer when the field's size is one of the integer widths
 /// of one, two, four or eight bytes, and refuses any other size.
-fn writeInt(base: [*]u8, field: *const abi_ecs.c.ke_component_field, value: i64) bool {
+fn writeInt(base: [*]u8, field: *const abi_ecs_components.c.ke_component_field, value: i64) bool {
     return switch (field.size) {
         1 => writeBytes(base, field, std.mem.asBytes(&@as(u8, @truncate(@as(u64, @bitCast(value)))))),
         2 => writeBytes(base, field, std.mem.asBytes(&@as(u16, @truncate(@as(u64, @bitCast(value)))))),
@@ -95,7 +95,7 @@ fn writeInt(base: [*]u8, field: *const abi_ecs.c.ke_component_field, value: i64)
 /// the field's declared type. Returns false, and stores nothing, when the component, the
 /// field or the value pointer is null, when the value's variant type does not convert to
 /// the declared type, or when the field's size does not fit that type.
-pub fn write(component: ?*anyopaque, field: ?*const abi_ecs.c.ke_component_field, value: ?*const abi_ecs_variant.c.ke_variant) bool {
+pub fn write(component: ?*anyopaque, field: ?*const abi_ecs_components.c.ke_component_field, value: ?*const abi_ecs_variant.c.ke_variant) bool {
     const base: [*]u8 = @ptrCast(component orelse return false);
     const f = field orelse return false;
     const v = value orelse return false;
@@ -146,7 +146,7 @@ pub fn write(component: ?*anyopaque, field: ?*const abi_ecs.c.ke_component_field
 /// Stores the default of each field among the first entries of the table, as many as the
 /// count gives, through `write`. Defaults of the null variant are skipped. A default that
 /// `write` refuses is passed over with no report, and its field keeps the bytes it held.
-pub fn seedDefaults(component: ?*anyopaque, fields: ?[*]const abi_ecs.c.ke_component_field, field_count: u32) void {
+pub fn seedDefaults(component: ?*anyopaque, fields: ?[*]const abi_ecs_components.c.ke_component_field, field_count: u32) void {
     if (component == null) return;
     const table = fields orelse return;
     for (table[0..field_count]) |*f| {
@@ -166,7 +166,7 @@ const Probe = extern struct {
     label: [8]u8,
 };
 
-fn fieldOf(comptime name: [:0]const u8, kind: abi_ecs_variant.c.ke_variant_type) abi_ecs.c.ke_component_field {
+fn fieldOf(comptime name: [:0]const u8, kind: abi_ecs_variant.c.ke_variant_type) abi_ecs_components.c.ke_component_field {
     return .{ .name = name, .type = kind, .offset = @offsetOf(Probe, name), .size = @sizeOf(@FieldType(Probe, name)) };
 }
 
@@ -234,7 +234,7 @@ test "a field with a default starts there, and one without keeps its bytes" {
     var p = std.mem.zeroes(Probe);
     var amount = fieldOf("amount", abi_ecs_variant.c.KE_VARIANT_FLOAT);
     amount.default_value = vFloat(1.0);
-    const table = [_]abi_ecs.c.ke_component_field{ amount, fieldOf("count", abi_ecs_variant.c.KE_VARIANT_INT) };
+    const table = [_]abi_ecs_components.c.ke_component_field{ amount, fieldOf("count", abi_ecs_variant.c.KE_VARIANT_INT) };
     seedDefaults(&p, &table, table.len);
     try testing.expectEqual(@as(f32, 1.0), p.amount);
     try testing.expectEqual(@as(i32, 0), p.count);

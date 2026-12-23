@@ -10,6 +10,7 @@ pub const _DllMainCRTStartup = @import("dll_entry")._DllMainCRTStartup;
 
 const c = @import("c");
 const abi_ecs = @import("abi_ecs");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_ecs_flecs_factory = @import("abi_ecs_flecs_factory");
 const abi_part = @import("abi_part");
 const part = @import("part");
@@ -96,7 +97,7 @@ const QueryCacheEntry = struct {
 /// the caller's table only has to live for the call; freed with the state.
 const LayoutEntry = struct {
     cid: abi_ecs.c.ke_component_id,
-    fields: [*]const abi_ecs.c.ke_component_field,
+    fields: [*]const abi_ecs_components.c.ke_component_field,
     field_count: u32,
 };
 
@@ -109,7 +110,7 @@ fn freeText(text: ?[*:0]const u8) void {
     if (text) |t| heap.gpa.free(std.mem.span(t)[0 .. std.mem.len(t) + 1]);
 }
 
-fn freeFields(fields: []abi_ecs.c.ke_component_field) void {
+fn freeFields(fields: []abi_ecs_components.c.ke_component_field) void {
     for (fields) |f| {
         freeText(f.name);
         if (f.default_value.type == abi_ecs_variant.c.KE_VARIANT_STRING) freeText(f.default_value.unnamed_0.s);
@@ -122,8 +123,8 @@ fn freeFields(fields: []abi_ecs.c.ke_component_field) void {
     heap.gpa.free(fields);
 }
 
-fn copyFields(source: []const abi_ecs.c.ke_component_field) error{OutOfMemory}![]abi_ecs.c.ke_component_field {
-    const fields = try heap.gpa.alloc(abi_ecs.c.ke_component_field, source.len);
+fn copyFields(source: []const abi_ecs_components.c.ke_component_field) error{OutOfMemory}![]abi_ecs_components.c.ke_component_field {
+    const fields = try heap.gpa.alloc(abi_ecs_components.c.ke_component_field, source.len);
     for (fields, source) |*f, from| f.* = .{ .name = null, .type = from.type, .offset = from.offset, .size = from.size, .default_value = from.default_value, .enum_names = null, .enum_count = 0 };
     errdefer freeFields(fields);
     for (fields, source) |*f, from| {
@@ -304,7 +305,7 @@ fn nameEquals(a: [*c]const u8, b: [*c]const u8) bool {
 
 /// Index of the first field where two tables disagree in type, offset, size or name, or the length
 /// of the shorter table when only the lengths differ. Null when the tables are identical.
-fn firstLayoutDiff(a: []const abi_ecs.c.ke_component_field, b: []const abi_ecs.c.ke_component_field) ?usize {
+fn firstLayoutDiff(a: []const abi_ecs_components.c.ke_component_field, b: []const abi_ecs_components.c.ke_component_field) ?usize {
     const common = @min(a.len, b.len);
     for (0..common) |i| {
         if (a[i].type != b[i].type or a[i].offset != b[i].offset or a[i].size != b[i].size) return i;
@@ -314,7 +315,7 @@ fn firstLayoutDiff(a: []const abi_ecs.c.ke_component_field, b: []const abi_ecs.c
 }
 
 /// Whether every field ends within `element_size` bytes.
-fn layoutFitsSize(fields: []const abi_ecs.c.ke_component_field, element_size: usize) bool {
+fn layoutFitsSize(fields: []const abi_ecs_components.c.ke_component_field, element_size: usize) bool {
     for (fields) |f| {
         if (@as(usize, f.offset) + @as(usize, f.size) > element_size) return false;
     }
@@ -328,14 +329,14 @@ fn isRegistered(s: *State, cid: abi_ecs.c.ke_component_id) bool {
     return false;
 }
 
-fn tableLength(table: ?*const abi_ecs.c.ke_component_field) u32 {
-    const entries: [*]const abi_ecs.c.ke_component_field = @ptrCast(table orelse return 0);
+fn tableLength(table: ?*const abi_ecs_components.c.ke_component_field) u32 {
+    const entries: [*]const abi_ecs_components.c.ke_component_field = @ptrCast(table orelse return 0);
     var n: u32 = 0;
     while (entries[n].name != null) n += 1;
     return n;
 }
 
-fn layoutOf(s: *State, cid: abi_ecs.c.ke_component_id) ?[]const abi_ecs.c.ke_component_field {
+fn layoutOf(s: *State, cid: abi_ecs.c.ke_component_id) ?[]const abi_ecs_components.c.ke_component_field {
     const ls = s.layouts orelse return null;
     for (0..s.layout_count) |i| {
         if (ls[i].cid == cid) return ls[i].fields[0..ls[i].field_count];
@@ -348,7 +349,7 @@ fn layoutOf(s: *State, cid: abi_ecs.c.ke_component_id) ?[]const abi_ecs.c.ke_com
 fn rememberLayout(
     s: *State,
     cid: abi_ecs.c.ke_component_id,
-    fields: [*]const abi_ecs.c.ke_component_field,
+    fields: [*]const abi_ecs_components.c.ke_component_field,
     field_count: u32,
 ) bool {
     const copied = copyFields(fields[0..field_count]) catch return false;
@@ -465,7 +466,7 @@ fn entityDestroy(self_in: ?*abi_ecs.c.ke_ecs, entity: abi_ecs.c.ke_entity) callc
 /// is zero and what disagrees is logged.
 fn componentRegister(
     self_in: ?*abi_ecs.c.ke_ecs,
-    params: [*c]const abi_ecs.c.ke_component_desc,
+    params: [*c]const abi_ecs_components.c.ke_component_desc,
     out_cid: ?*abi_ecs.c.ke_component_id,
 ) callconv(.c) abi_result.c.ke_result {
     const out = out_cid orelse return R.code(error.InvalidArgument);
@@ -479,10 +480,10 @@ fn componentRegister(
     if (size != 0 and (alignment == 0 or !std.math.isPowerOfTwo(alignment))) {
         return refuse("component '{s}': alignment {d} is not a power of two", .{ name, alignment });
     }
-    const fields: ?[*]const abi_ecs.c.ke_component_field = @ptrCast(params.*.fields);
+    const fields: ?[*]const abi_ecs_components.c.ke_component_field = @ptrCast(params.*.fields);
     const field_count = tableLength(params.*.fields);
 
-    const incoming: ?[]const abi_ecs.c.ke_component_field =
+    const incoming: ?[]const abi_ecs_components.c.ke_component_field =
         if (fields != null and field_count > 0) fields.?[0..field_count] else null;
 
     if (incoming) |inc| {
@@ -560,7 +561,7 @@ fn componentRegister(
 /// same name, type and size copied from the old one, which is then removed; the field table, the
 /// cached query, the registered queries and the removal observers that name the component are
 /// rebuilt on the new flecs id, and only then is the old component deleted.
-fn migrate(s: *State, cid: abi_ecs.c.ke_component_id, name: [*:0]const u8, size: usize, alignment: usize, inc: []const abi_ecs.c.ke_component_field) error{ OutOfMemory, InvalidArgument }!void {
+fn migrate(s: *State, cid: abi_ecs.c.ke_component_id, name: [*:0]const u8, size: usize, alignment: usize, inc: []const abi_ecs_components.c.ke_component_field) error{ OutOfMemory, InvalidArgument }!void {
     const old_id = idOf(s, cid);
     const old_fields = try copyFields(layoutOf(s, cid).?);
     defer freeFields(old_fields);
@@ -683,7 +684,7 @@ fn refuse(comptime fmt: []const u8, args: anytype) abi_result.c.ke_result {
 fn componentLookup(
     self_in: ?*abi_ecs.c.ke_ecs,
     name: [*c]const u8,
-    out_meta: [*c]abi_ecs.c.ke_component_meta,
+    out_meta: [*c]abi_ecs_components.c.ke_component_meta,
 ) callconv(.c) bool {
     const self = self_in orelse return false;
     if (self.handle == null or name == null) return false;
@@ -712,7 +713,7 @@ fn componentLookup(
 }
 
 /// Slot `component_meta`. Answers from the flecs type info and the remembered field table of the cid.
-fn componentMeta(self_in: ?*abi_ecs.c.ke_ecs, cid: abi_ecs.c.ke_component_id, out_meta: ?*abi_ecs.c.ke_component_meta) callconv(.c) bool {
+fn componentMeta(self_in: ?*abi_ecs.c.ke_ecs, cid: abi_ecs.c.ke_component_id, out_meta: ?*abi_ecs_components.c.ke_component_meta) callconv(.c) bool {
     const self = self_in orelse return false;
     if (self.handle == null or cid == 0) return false;
     const s = stateOf(self);
@@ -825,7 +826,7 @@ fn componentSize(self_in: ?*abi_ecs.c.ke_ecs, cid: abi_ecs.c.ke_component_id) ca
 
 /// Slot `component_field_write`. Converts and writes through `field_write`, which holds no state,
 /// so the ecs only refuses a null argument or a value the conversion refuses.
-fn componentFieldWrite(self_in: ?*abi_ecs.c.ke_ecs, component: ?*anyopaque, place: ?*const abi_ecs.c.ke_component_field, value: ?*const abi_ecs_variant.c.ke_variant) callconv(.c) abi_result.c.ke_result {
+fn componentFieldWrite(self_in: ?*abi_ecs.c.ke_ecs, component: ?*anyopaque, place: ?*const abi_ecs_components.c.ke_component_field, value: ?*const abi_ecs_variant.c.ke_variant) callconv(.c) abi_result.c.ke_result {
     _ = self_in orelse return R.code(error.InvalidArgument);
     if (!field_write.write(component, place, value)) return R.code(error.InvalidArgument);
     return R.ok;
@@ -1069,7 +1070,7 @@ fn destroy(self_in: ?*abi_ecs.c.ke_ecs) callconv(.c) void {
     heap.gpa.destroy(s);
 }
 
-/// The factory the plugin exports. Its settings are read once through `Settings`. A failure after the world exists finalizes it and frees the state,
+/// The factory the provider exports. Its settings are read once through `Settings`. A failure after the world exists finalizes it and frees the state,
 /// leaving the handle zeroed.
 /// Slot `pair`. A pair id is flecs's own pair of the relation's component entity and the target, or
 /// flecs's wildcard for KE_ENTITY_WILDCARD.
@@ -1082,7 +1083,7 @@ fn pair(self_in: ?*abi_ecs.c.ke_ecs, relation: abi_ecs.c.ke_component_id, target
         log.warn("a pair needs a registered relation and a target, given {d} and {d}", .{ relation, target });
         return R.code(error.InvalidArgument);
     }
-    const second: c.ecs_entity_t = if (target == abi_ecs.c.KE_ENTITY_WILDCARD) c.EcsWildcard else @intCast(target);
+    const second: c.ecs_entity_t = if (target == abi_ecs_components.c.KE_ENTITY_WILDCARD) c.EcsWildcard else @intCast(target);
     out.* = cidFor(s, c.ecs_make_pair(rel, second)) catch return R.code(error.OutOfMemory);
     return R.ok;
 }
@@ -1095,7 +1096,7 @@ fn pairParts(self_in: ?*abi_ecs.c.ke_ecs, cid: abi_ecs.c.ke_component_id, out_re
     const relation = s.cids.get(pairFirst(id)) orelse return false;
     const second = pairSecond(id);
     if (out_relation) |r| r.* = relation;
-    if (out_target) |t| t.* = if (second == c.EcsWildcard) abi_ecs.c.KE_ENTITY_WILDCARD else second;
+    if (out_target) |t| t.* = if (second == c.EcsWildcard) abi_ecs_components.c.KE_ENTITY_WILDCARD else second;
     return true;
 }
 
@@ -1507,7 +1508,7 @@ fn made() !abi_ecs.c.ke_ecs_handle {
     return madeWith(null);
 }
 
-fn register(h: abi_ecs.c.ke_ecs_handle, params: *const abi_ecs.c.ke_component_desc) R.Error!abi_ecs.c.ke_component_id {
+fn register(h: abi_ecs.c.ke_ecs_handle, params: *const abi_ecs_components.c.ke_component_desc) R.Error!abi_ecs.c.ke_component_id {
     var cid: abi_ecs.c.ke_component_id = 0;
     try R.check(h.ref.?.component_register.?(h.ref, params, &cid));
     return cid;
@@ -1544,7 +1545,7 @@ fn registerDesc(h: abi_ecs.c.ke_ecs_handle, desc: abi_ecs.c.ke_ecs_query_desc) R
 }
 
 fn sized(h: abi_ecs.c.ke_ecs_handle, name: [*:0]const u8) R.Error!abi_ecs.c.ke_component_id {
-    return register(h, &abi_ecs.c.ke_component_desc{ .name = name, .size = 4, .alignment = 4, .fields = null });
+    return register(h, &abi_ecs_components.c.ke_component_desc{ .name = name, .size = 4, .alignment = 4, .fields = null });
 }
 
 fn term(cid: abi_ecs.c.ke_component_id, access: c_uint) abi_ecs.c.ke_ecs_query_term {
@@ -1600,10 +1601,10 @@ test "componentRegister rejects re-registering a name with a different size" {
     const handle = try made();
     defer handle.destroy.?(handle.ref);
 
-    const first = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "dup_name", .size = 8, .alignment = 4, .fields = null });
+    const first = try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "dup_name", .size = 8, .alignment = 4, .fields = null });
     try testing.expect(first != 0);
 
-    try testing.expectError(error.InvalidArgument, register(handle, &abi_ecs.c.ke_component_desc{ .name = "dup_name", .size = 16, .alignment = 4, .fields = null }));
+    try testing.expectError(error.InvalidArgument, register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "dup_name", .size = 16, .alignment = 4, .fields = null }));
 }
 
 test "a component keeps the alignment it was registered with, and a lookup reports it" {
@@ -1611,9 +1612,9 @@ test "a component keeps the alignment it was registered with, and a lookup repor
     defer handle.destroy.?(handle.ref);
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "aligned4", .size = 12, .alignment = 4, .fields = null }, &cid));
+    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "aligned4", .size = 12, .alignment = 4, .fields = null }, &cid));
     try testing.expect(cid != 0);
-    var meta = std.mem.zeroes(abi_ecs.c.ke_component_meta);
+    var meta = std.mem.zeroes(abi_ecs_components.c.ke_component_meta);
     try testing.expect(handle.ref.?.component_lookup.?(handle.ref, "aligned4", &meta));
     try testing.expectEqual(@as(usize, 4), meta.alignment);
 }
@@ -1623,8 +1624,8 @@ test "a component's meta is found by its id, and an unknown id finds none" {
     defer handle.destroy.?(handle.ref);
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "by_id", .size = 8, .alignment = 8, .fields = null }, &cid));
-    var meta = std.mem.zeroes(abi_ecs.c.ke_component_meta);
+    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "by_id", .size = 8, .alignment = 8, .fields = null }, &cid));
+    var meta = std.mem.zeroes(abi_ecs_components.c.ke_component_meta);
     try testing.expect(handle.ref.?.component_meta.?(handle.ref, cid, &meta));
     try testing.expectEqual(cid, meta.cid);
     try testing.expectEqual(@as(usize, 8), meta.size);
@@ -1637,8 +1638,8 @@ test "a tag registered with size zero is found by lookup with size zero" {
     defer handle.destroy.?(handle.ref);
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "node.paddle", .size = 0, .alignment = 0, .fields = null }, &cid));
-    var meta = std.mem.zeroes(abi_ecs.c.ke_component_meta);
+    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "node.paddle", .size = 0, .alignment = 0, .fields = null }, &cid));
+    var meta = std.mem.zeroes(abi_ecs_components.c.ke_component_meta);
     try testing.expect(handle.ref.?.component_lookup.?(handle.ref, "node.paddle", &meta));
     try testing.expectEqual(cid, meta.cid);
     try testing.expectEqual(@as(usize, 0), meta.size);
@@ -1647,7 +1648,7 @@ test "a tag registered with size zero is found by lookup with size zero" {
 test "component_get answers an address for a tag the entity holds and null for one it does not" {
     const handle = try made();
     defer handle.destroy.?(handle.ref);
-    const tag = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "held_tag", .size = 0, .alignment = 0, .fields = null });
+    const tag = try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "held_tag", .size = 0, .alignment = 0, .fields = null });
     const holder = try spawn(handle);
     const other = try spawn(handle);
     _ = try attach(handle, holder, tag);
@@ -1660,7 +1661,7 @@ test "an entity that was never registered as a component is not found by lookup"
     defer handle.destroy.?(handle.ref);
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "scope.inner", .size = 4, .alignment = 4, .fields = null }, &cid));
+    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "scope.inner", .size = 4, .alignment = 4, .fields = null }, &cid));
     try testing.expect(!handle.ref.?.component_lookup.?(handle.ref, "scope", null));
 }
 
@@ -1669,25 +1670,25 @@ test "a sized component with an alignment of zero is refused, not given a defaul
     defer handle.destroy.?(handle.ref);
 
     var ignored: abi_ecs.c.ke_component_id = 0;
-    try testing.expectError(error.InvalidArgument, R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "unaligned", .size = 12, .alignment = 0, .fields = null }, &ignored)));
+    try testing.expectError(error.InvalidArgument, R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "unaligned", .size = 12, .alignment = 0, .fields = null }, &ignored)));
 }
 
 test "componentRegister rejects re-registering a name with a different alignment" {
     const handle = try made();
     defer handle.destroy.?(handle.ref);
 
-    _ = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "realigned", .size = 16, .alignment = 4, .fields = null });
-    try testing.expectError(error.InvalidArgument, register(handle, &abi_ecs.c.ke_component_desc{ .name = "realigned", .size = 16, .alignment = 16, .fields = null }));
+    _ = try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "realigned", .size = 16, .alignment = 4, .fields = null });
+    try testing.expectError(error.InvalidArgument, register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "realigned", .size = 16, .alignment = 16, .fields = null }));
 }
 
 test "componentRegister refuses an alignment that is not a power of two" {
     const handle = try made();
     defer handle.destroy.?(handle.ref);
 
-    try testing.expectError(error.InvalidArgument, register(handle, &abi_ecs.c.ke_component_desc{ .name = "odd_align", .size = 12, .alignment = 3, .fields = null }));
+    try testing.expectError(error.InvalidArgument, register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "odd_align", .size = 12, .alignment = 3, .fields = null }));
 }
 
-fn field(name: [*c]const u8, t: abi_ecs_variant.c.ke_variant_type, offset: u32, size: u32) abi_ecs.c.ke_component_field {
+fn field(name: [*c]const u8, t: abi_ecs_variant.c.ke_variant_type, offset: u32, size: u32) abi_ecs_components.c.ke_component_field {
     return .{
         .name = name,
         .type = t,
@@ -1697,16 +1698,16 @@ fn field(name: [*c]const u8, t: abi_ecs_variant.c.ke_variant_type, offset: u32, 
     };
 }
 
-const swapped_a = [_]abi_ecs.c.ke_component_field{
+const swapped_a = [_]abi_ecs_components.c.ke_component_field{
     field("layers", abi_ecs_variant.c.KE_VARIANT_INT, 0, 4),
     field("ior", abi_ecs_variant.c.KE_VARIANT_FLOAT, 4, 4),
 };
-const swapped_a_table = swapped_a ++ [_]abi_ecs.c.ke_component_field{.{}};
-const swapped_b = [_]abi_ecs.c.ke_component_field{
+const swapped_a_table = swapped_a ++ [_]abi_ecs_components.c.ke_component_field{.{}};
+const swapped_b = [_]abi_ecs_components.c.ke_component_field{
     field("ior", abi_ecs_variant.c.KE_VARIANT_FLOAT, 0, 4),
     field("layers", abi_ecs_variant.c.KE_VARIANT_INT, 4, 4),
 };
-const swapped_b_table = swapped_b ++ [_]abi_ecs.c.ke_component_field{.{}};
+const swapped_b_table = swapped_b ++ [_]abi_ecs_components.c.ke_component_field{.{}};
 
 test "two layouts of the same size disagree at the first field that moved" {
     try testing.expectEqual(@as(?usize, 0), firstLayoutDiff(&swapped_a, &swapped_b));
@@ -1714,13 +1715,13 @@ test "two layouts of the same size disagree at the first field that moved" {
 }
 
 test "a field that kept its place but changed meaning still counts as a difference" {
-    const as_float = [_]abi_ecs.c.ke_component_field{field("value", abi_ecs_variant.c.KE_VARIANT_FLOAT, 0, 4)};
-    const as_int = [_]abi_ecs.c.ke_component_field{field("value", abi_ecs_variant.c.KE_VARIANT_INT, 0, 4)};
+    const as_float = [_]abi_ecs_components.c.ke_component_field{field("value", abi_ecs_variant.c.KE_VARIANT_FLOAT, 0, 4)};
+    const as_int = [_]abi_ecs_components.c.ke_component_field{field("value", abi_ecs_variant.c.KE_VARIANT_INT, 0, 4)};
     try testing.expectEqual(@as(?usize, 0), firstLayoutDiff(&as_float, &as_int));
 }
 
 test "a layout that ran out of fields disagrees at the first one the other still has" {
-    const shorter = [_]abi_ecs.c.ke_component_field{field("ior", abi_ecs_variant.c.KE_VARIANT_FLOAT, 0, 4)};
+    const shorter = [_]abi_ecs_components.c.ke_component_field{field("ior", abi_ecs_variant.c.KE_VARIANT_FLOAT, 0, 4)};
     try testing.expectEqual(@as(?usize, 1), firstLayoutDiff(&shorter, &swapped_b));
     try testing.expectEqual(@as(?usize, 1), firstLayoutDiff(&swapped_b, &shorter));
 }
@@ -1735,18 +1736,18 @@ test "componentRegister migrates a second layout the size check cannot tell apar
     const handle = try made();
     defer handle.destroy.?(handle.ref);
 
-    const first = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "swapped", .size = 8, .alignment = 4, .fields = &swapped_a_table[0] });
+    const first = try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "swapped", .size = 8, .alignment = 4, .fields = &swapped_a_table[0] });
     try testing.expect(first != 0);
 
-    try testing.expectEqual(first, try register(handle, &abi_ecs.c.ke_component_desc{ .name = "swapped", .size = 8, .alignment = 4, .fields = &swapped_b_table[0] }));
+    try testing.expectEqual(first, try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "swapped", .size = 8, .alignment = 4, .fields = &swapped_b_table[0] }));
 }
 
 test "componentRegister accepts a second registration describing the same layout" {
     const handle = try made();
     defer handle.destroy.?(handle.ref);
 
-    const first = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "agreed", .size = 8, .alignment = 4, .fields = &swapped_a_table[0] });
-    const second = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "agreed", .size = 8, .alignment = 4, .fields = &swapped_a_table[0] });
+    const first = try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "agreed", .size = 8, .alignment = 4, .fields = &swapped_a_table[0] });
+    const second = try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "agreed", .size = 8, .alignment = 4, .fields = &swapped_a_table[0] });
     try testing.expectEqual(first, second);
 }
 
@@ -1754,8 +1755,8 @@ test "a registrant with no table still joins one that has one, on size alone" {
     const handle = try made();
     defer handle.destroy.?(handle.ref);
 
-    const described = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "partial", .size = 8, .alignment = 4, .fields = &swapped_a_table[0] });
-    const tableless = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "partial", .size = 8, .alignment = 4, .fields = null });
+    const described = try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "partial", .size = 8, .alignment = 4, .fields = &swapped_a_table[0] });
+    const tableless = try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "partial", .size = 8, .alignment = 4, .fields = null });
     try testing.expectEqual(described, tableless);
 }
 
@@ -1764,13 +1765,13 @@ test "the table of the first registrant to carry one describes the component aft
     defer handle.destroy.?(handle.ref);
 
     var tableless: abi_ecs.c.ke_component_id = 0;
-    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "late_table", .size = 8, .alignment = 4, .fields = null }, &tableless));
+    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "late_table", .size = 8, .alignment = 4, .fields = null }, &tableless));
     {
         var ignored: abi_ecs.c.ke_component_id = 0;
-        try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "late_table", .size = 8, .alignment = 4, .fields = &swapped_a_table[0] }, &ignored));
+        try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "late_table", .size = 8, .alignment = 4, .fields = &swapped_a_table[0] }, &ignored));
     }
 
-    var meta: abi_ecs.c.ke_component_meta = undefined;
+    var meta: abi_ecs_components.c.ke_component_meta = undefined;
     try testing.expect(handle.ref.?.component_lookup.?(handle.ref, "late_table", &meta));
     try testing.expectEqual(tableless, meta.cid);
     try testing.expectEqual(@as(u32, swapped_a.len), meta.field_count);
@@ -1784,14 +1785,14 @@ test "a field table is copied, names and enum names with it, so the caller's may
     var name_buf = "speed".*;
     var choice_buf = "fast".*;
     var choices = [_]?[*:0]const u8{&choice_buf};
-    var fields = [_]abi_ecs.c.ke_component_field{ .{ .name = &name_buf, .type = abi_ecs_variant.c.KE_VARIANT_INT, .offset = 0, .size = 4, .enum_names = @ptrCast(&choices), .enum_count = 1 }, .{} };
+    var fields = [_]abi_ecs_components.c.ke_component_field{ .{ .name = &name_buf, .type = abi_ecs_variant.c.KE_VARIANT_INT, .offset = 0, .size = 4, .enum_names = @ptrCast(&choices), .enum_count = 1 }, .{} };
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "copied_table", .size = 4, .alignment = 4, .fields = &fields[0] }, &cid));
+    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "copied_table", .size = 4, .alignment = 4, .fields = &fields[0] }, &cid));
     @memset(&name_buf, 'x');
     @memset(&choice_buf, 'x');
     fields[0].offset = 99;
 
-    var meta: abi_ecs.c.ke_component_meta = undefined;
+    var meta: abi_ecs_components.c.ke_component_meta = undefined;
     try testing.expect(handle.ref.?.component_lookup.?(handle.ref, "copied_table", &meta));
     try testing.expectEqualStrings("speed", std.mem.span(meta.fields.?[0].name.?));
     try testing.expectEqual(@as(u32, 0), meta.fields.?[0].offset);
@@ -1804,10 +1805,10 @@ test "a field with no enum names is copied without a list, whatever pointer came
     defer handle.destroy.?(handle.ref);
 
     var none = [_]?[*:0]const u8{null};
-    const fields = [_]abi_ecs.c.ke_component_field{ .{ .name = "name", .type = abi_ecs_variant.c.KE_VARIANT_STRING, .offset = 0, .size = 4, .enum_names = @ptrCast(&none), .enum_count = 0 }, .{} };
+    const fields = [_]abi_ecs_components.c.ke_component_field{ .{ .name = "name", .type = abi_ecs_variant.c.KE_VARIANT_STRING, .offset = 0, .size = 4, .enum_names = @ptrCast(&none), .enum_count = 0 }, .{} };
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "no_enum", .size = 4, .alignment = 4, .fields = &fields[0] }, &cid));
-    var meta: abi_ecs.c.ke_component_meta = undefined;
+    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "no_enum", .size = 4, .alignment = 4, .fields = &fields[0] }, &cid));
+    var meta: abi_ecs_components.c.ke_component_meta = undefined;
     try testing.expect(handle.ref.?.component_lookup.?(handle.ref, "no_enum", &meta));
     try testing.expect(meta.fields.?[0].enum_names == null);
 }
@@ -1816,15 +1817,15 @@ test "componentRegister refuses a table describing bytes the component does not 
     const handle = try made();
     defer handle.destroy.?(handle.ref);
 
-    try testing.expectError(error.InvalidArgument, register(handle, &abi_ecs.c.ke_component_desc{ .name = "too_small", .size = 4, .alignment = 4, .fields = &swapped_a_table[0] }));
+    try testing.expectError(error.InvalidArgument, register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "too_small", .size = 4, .alignment = 4, .fields = &swapped_a_table[0] }));
 }
 
 test "componentRegister is idempotent for a repeated identical size" {
     const handle = try made();
     defer handle.destroy.?(handle.ref);
 
-    const first = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "same_name", .size = 12, .alignment = 4, .fields = null });
-    const second = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "same_name", .size = 12, .alignment = 4, .fields = null });
+    const first = try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "same_name", .size = 12, .alignment = 4, .fields = null });
+    const second = try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "same_name", .size = 12, .alignment = 4, .fields = null });
     try testing.expectEqual(first, second);
 }
 
@@ -1838,7 +1839,7 @@ pub fn debugRunAbortHook(msg: [*:0]const u8) void {
 test "a check flecs fails is answered as an invalid argument instead of an abort" {
     const handle = try made();
     defer handle.destroy.?(handle.ref);
-    const tag = try register(handle, &abi_ecs.c.ke_component_desc{ .name = "refusal_tag", .size = 0, .alignment = 0, .fields = null });
+    const tag = try register(handle, &abi_ecs_components.c.ke_component_desc{ .name = "refusal_tag", .size = 0, .alignment = 0, .fields = null });
     const entity = try spawn(handle);
     _ = try attach(handle, entity, tag);
 
@@ -1939,7 +1940,7 @@ test "a reserved id is not in the world until something materializes it" {
     const e = handle.ref.?.*;
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "reserve_probe", .size = 4, .alignment = 4, .fields = null }, &cid));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "reserve_probe", .size = 4, .alignment = 4, .fields = null }, &cid));
     const reserved = try reserve(handle);
     try testing.expect(e.component_get.?(handle.ref, reserved, cid) == null);
 
@@ -1953,7 +1954,7 @@ test "attaching to a reserved id materializes it without a separate call" {
     const e = handle.ref.?.*;
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "attach_probe", .size = 4, .alignment = 4, .fields = null }, &cid));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "attach_probe", .size = 4, .alignment = 4, .fields = null }, &cid));
     const reserved = try reserve(handle);
 
     const slot = (try attach(handle, reserved, cid)) orelse return error.TestUnexpectedResult;
@@ -1968,7 +1969,7 @@ test "materializing an id twice is a no-op rather than a second entity" {
     const e = handle.ref.?.*;
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "twice_probe", .size = 4, .alignment = 4, .fields = null }, &cid));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "twice_probe", .size = 4, .alignment = 4, .fields = null }, &cid));
     const reserved = try reserve(handle);
     try R.check(e.entity_materialize.?(handle.ref, reserved));
     const slot = (try attach(handle, reserved, cid)) orelse return error.TestUnexpectedResult;
@@ -1985,7 +1986,7 @@ test "materializing an id the world already owns leaves it alone" {
     const e = handle.ref.?.*;
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "owned_probe", .size = 4, .alignment = 4, .fields = null }, &cid));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "owned_probe", .size = 4, .alignment = 4, .fields = null }, &cid));
     const created = try spawn(handle);
     const slot = (try attach(handle, created, cid)) orelse return error.TestUnexpectedResult;
     @as(*u32, @ptrCast(@alignCast(slot))).* = 99;
@@ -2016,7 +2017,7 @@ test "a reserved entity that was destroyed does not come back on the next attach
     const e = handle.ref.?.*;
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "revive_probe", .size = 4, .alignment = 4, .fields = null }, &cid));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "revive_probe", .size = 4, .alignment = 4, .fields = null }, &cid));
     const reserved = try reserve(handle);
     try testing.expect((try attach(handle, reserved, cid)) != null);
 
@@ -2032,7 +2033,7 @@ const Layered = extern struct {
     ior: f32,
 };
 
-fn defaulted(name: [*c]const u8, t: abi_ecs_variant.c.ke_variant_type, offset: u32, size: u32, v: abi_ecs_variant.c.ke_variant) abi_ecs.c.ke_component_field {
+fn defaulted(name: [*c]const u8, t: abi_ecs_variant.c.ke_variant_type, offset: u32, size: u32, v: abi_ecs_variant.c.ke_variant) abi_ecs_components.c.ke_component_field {
     return .{ .name = name, .type = t, .offset = offset, .size = size, .default_value = v };
 }
 
@@ -2050,7 +2051,7 @@ fn floatVariant(f: f64) abi_ecs_variant.c.ke_variant {
     return v;
 }
 
-const layered_fields = [_]abi_ecs.c.ke_component_field{
+const layered_fields = [_]abi_ecs_components.c.ke_component_field{
     defaulted("layers", abi_ecs_variant.c.KE_VARIANT_INT, 0, 4, intVariant(1)),
     defaulted("ior", abi_ecs_variant.c.KE_VARIANT_FLOAT, 4, 4, floatVariant(1.5)),
     .{},
@@ -2062,7 +2063,7 @@ test "attaching a component seeds the defaults its field table declares" {
     const e = handle.ref.?.*;
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "layered", .size = @sizeOf(Layered), .alignment = @alignOf(Layered), .fields = &layered_fields[0] }, &cid));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "layered", .size = @sizeOf(Layered), .alignment = @alignOf(Layered), .fields = &layered_fields[0] }, &cid));
     try testing.expect(cid != 0);
 
     const entity = try spawn(handle);
@@ -2079,7 +2080,7 @@ test "attaching a component that is already there keeps the value it holds" {
     const e = handle.ref.?.*;
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "layered_twice", .size = @sizeOf(Layered), .alignment = @alignOf(Layered), .fields = &layered_fields[0] }, &cid));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "layered_twice", .size = @sizeOf(Layered), .alignment = @alignOf(Layered), .fields = &layered_fields[0] }, &cid));
     const entity = try spawn(handle);
 
     const first: *Layered = @ptrCast(@alignCast((try attach(handle, entity, cid)).?));
@@ -2095,7 +2096,7 @@ test "a component registered without a field table still attaches zeroed" {
     const e = handle.ref.?.*;
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "untabled", .size = @sizeOf(Layered), .alignment = @alignOf(Layered), .fields = null }, &cid));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "untabled", .size = @sizeOf(Layered), .alignment = @alignOf(Layered), .fields = null }, &cid));
     const entity = try spawn(handle);
     const v: *const Layered = @ptrCast(@alignCast((try attach(handle, entity, cid)).?));
 
@@ -2108,7 +2109,7 @@ test "a component attached over memory a destroyed entity dirtied still arrives 
     const e = handle.ref.?.*;
 
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "recycled", .size = @sizeOf(Layered), .alignment = @alignOf(Layered), .fields = null }, &cid));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "recycled", .size = @sizeOf(Layered), .alignment = @alignOf(Layered), .fields = null }, &cid));
     const first = try spawn(handle);
     const dirty: [*]u8 = @ptrCast((try attach(handle, first, cid)).?);
     @memset(dirty[0..@sizeOf(Layered)], 0xAA);
@@ -2126,9 +2127,9 @@ test "registering the same component tuple twice returns one query, and another 
     const e = handle.ref.?.*;
 
     var a: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "dedup_a", .size = 4, .alignment = 4, .fields = null }, &a));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "dedup_a", .size = 4, .alignment = 4, .fields = null }, &a));
     var b: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "dedup_b", .size = 4, .alignment = 4, .fields = null }, &b));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "dedup_b", .size = 4, .alignment = 4, .fields = null }, &b));
     const ab = [_]abi_ecs.c.ke_component_id{ a, b };
     const ba = [_]abi_ecs.c.ke_component_id{ b, a };
 
@@ -2144,10 +2145,10 @@ test "resolving a query into too small an array reports every segment it matches
     const e = handle.ref.?.*;
 
     var shared: abi_ecs.c.ke_component_id = 0;
-    try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "resolve_shared", .size = 4, .alignment = 4, .fields = null }, &shared));
+    try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "resolve_shared", .size = 4, .alignment = 4, .fields = null }, &shared));
     var extras: [4]abi_ecs.c.ke_component_id = undefined;
     const names = [_][*:0]const u8{ "resolve_x0", "resolve_x1", "resolve_x2", "resolve_x3" };
-    for (&extras, names) |*cid, name| try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = name, .size = 4, .alignment = 4, .fields = null }, cid));
+    for (&extras, names) |*cid, name| try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = name, .size = 4, .alignment = 4, .fields = null }, cid));
 
     for (0..16) |mask| {
         const entity = try spawn(handle);
@@ -2182,7 +2183,7 @@ test "a query over twelve components resolves with a column for each" {
 
     var cids: [12]abi_ecs.c.ke_component_id = undefined;
     const names = [_][*:0]const u8{ "wide_0", "wide_1", "wide_2", "wide_3", "wide_4", "wide_5", "wide_6", "wide_7", "wide_8", "wide_9", "wide_10", "wide_11" };
-    for (&cids, names) |*cid, name| try R.check(e.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = name, .size = 4, .alignment = 4, .fields = null }, cid));
+    for (&cids, names) |*cid, name| try R.check(e.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = name, .size = 4, .alignment = 4, .fields = null }, cid));
 
     const entity = try spawn(handle);
     for (cids) |cid| try testing.expect((try attach(handle, entity, cid)) != null);
@@ -2205,7 +2206,7 @@ test "a query matches only entities having every with component and none of the 
     const h = try made();
     defer h.destroy.?(h.ref);
     const pos = try sized(h, "filter_pos");
-    const tag = try register(h, &abi_ecs.c.ke_component_desc{ .name = "filter_tag", .size = 0, .alignment = 0, .fields = null });
+    const tag = try register(h, &abi_ecs_components.c.ke_component_desc{ .name = "filter_tag", .size = 0, .alignment = 0, .fields = null });
     const hidden = try sized(h, "filter_hidden");
     const plain = try spawn(h);
     _ = try attach(h, plain, pos);
@@ -2290,8 +2291,8 @@ test "a segment beyond the resolve's capacity keeps its change for the next reso
 test "a singleton is seeded once, kept by a second add, matched by no query, and gone after its removal" {
     const h = try made();
     defer h.destroy.?(h.ref);
-    const fields = [_]abi_ecs.c.ke_component_field{ defaulted("value", abi_ecs_variant.c.KE_VARIANT_INT, 0, 4, intVariant(9)), .{} };
-    const cid = try register(h, &abi_ecs.c.ke_component_desc{ .name = "singleton_value", .size = 4, .alignment = 4, .fields = &fields[0] });
+    const fields = [_]abi_ecs_components.c.ke_component_field{ defaulted("value", abi_ecs_variant.c.KE_VARIANT_INT, 0, 4, intVariant(9)), .{} };
+    const cid = try register(h, &abi_ecs_components.c.ke_component_desc{ .name = "singleton_value", .size = 4, .alignment = 4, .fields = &fields[0] });
     try testing.expectEqual(null, h.ref.?.singleton_get.?(h.ref, cid));
     var data: ?*anyopaque = null;
     try R.check(h.ref.?.singleton_add.?(h.ref, cid, &data));
@@ -2322,7 +2323,7 @@ test "two worlds share no component, entity or query" {
     const entity = try spawn(a);
     _ = try attach(a, entity, pos);
     _ = try queryOf(a, &.{pos});
-    var meta: abi_ecs.c.ke_component_meta = undefined;
+    var meta: abi_ecs_components.c.ke_component_meta = undefined;
     try testing.expect(!b.ref.?.component_lookup.?(b.ref, "world_pos", &meta));
     try testing.expectEqual(null, b.ref.?.component_get.?(b.ref, entity, pos));
     var r: Resolved = .{};
@@ -2341,7 +2342,7 @@ test "a pair is a component of its own, and a wildcard query reports the pair ea
     var likes_any: abi_ecs.c.ke_component_id = 0;
     try R.check(h.ref.?.pair.?(h.ref, likes, a, &likes_a));
     try R.check(h.ref.?.pair.?(h.ref, likes, b, &likes_b));
-    try R.check(h.ref.?.pair.?(h.ref, likes, abi_ecs.c.KE_ENTITY_WILDCARD, &likes_any));
+    try R.check(h.ref.?.pair.?(h.ref, likes, abi_ecs_components.c.KE_ENTITY_WILDCARD, &likes_any));
     try testing.expect(likes_a != likes_b);
     const stored: *i32 = @ptrCast(@alignCast((try attach(h, fan, likes_a)).?));
     stored.* = 7;
@@ -2437,7 +2438,7 @@ test "registering a name again with another field table moves every value by fie
     defer h.destroy.?(h.ref);
     const V1 = extern struct { hp: i32, speed: f32 };
     const V2 = extern struct { speed: f32, armor: i32, hp: i32 };
-    const v1 = [_]abi_ecs.c.ke_component_field{
+    const v1 = [_]abi_ecs_components.c.ke_component_field{
         .{ .name = "hp", .type = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(V1, "hp"), .size = 4, .default_value = std.mem.zeroes(abi_ecs_variant.c.ke_variant), .enum_names = null, .enum_count = 0 },
         .{ .name = "speed", .type = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(V1, "speed"), .size = 4, .default_value = std.mem.zeroes(abi_ecs_variant.c.ke_variant), .enum_names = null, .enum_count = 0 },
         .{},
@@ -2445,7 +2446,7 @@ test "registering a name again with another field table moves every value by fie
     var armor_default = std.mem.zeroes(abi_ecs_variant.c.ke_variant);
     armor_default.type = abi_ecs_variant.c.KE_VARIANT_INT;
     armor_default.unnamed_0.i = 5;
-    const v2 = [_]abi_ecs.c.ke_component_field{
+    const v2 = [_]abi_ecs_components.c.ke_component_field{
         .{ .name = "speed", .type = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(V2, "speed"), .size = 4, .default_value = std.mem.zeroes(abi_ecs_variant.c.ke_variant), .enum_names = null, .enum_count = 0 },
         .{ .name = "armor", .type = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(V2, "armor"), .size = 4, .default_value = armor_default, .enum_names = null, .enum_count = 0 },
         .{ .name = "hp", .type = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(V2, "hp"), .size = 4, .default_value = std.mem.zeroes(abi_ecs_variant.c.ke_variant), .enum_names = null, .enum_count = 0 },
@@ -2484,7 +2485,7 @@ test "the library's part is ecs_flecs, built from its factory" {
 test "creating, filling and destroying an ecs leaves no block allocated" {
     const handle = try made();
     var cid: abi_ecs.c.ke_component_id = 0;
-    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs.c.ke_component_desc{ .name = "leak_probe", .size = 8, .alignment = 4, .fields = null }, &cid));
+    try R.check(handle.ref.?.component_register.?(handle.ref, &abi_ecs_components.c.ke_component_desc{ .name = "leak_probe", .size = 8, .alignment = 4, .fields = null }, &cid));
     const entity = try spawn(handle);
     try testing.expect((try attach(handle, entity, cid)) != null);
     handle.destroy.?(handle.ref);

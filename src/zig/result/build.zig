@@ -1,12 +1,12 @@
 const std = @import("std");
 const ke_build = @import("ke_build");
 
-/// The `result` module, for a plugin build that imports this file as `ke_result`.
+/// The `result` module, for a provider build that imports this file as `ke_result`.
 pub fn result(b: *std.Build) *std.Build.Module {
     return b.dependencyFromBuildZig(@This(), .{}).module("result");
 }
 
-/// The `dll_entry` module, for a plugin build that imports this file as `ke_result`.
+/// The `dll_entry` module, for a provider build that imports this file as `ke_result`.
 pub fn dllEntry(b: *std.Build) *std.Build.Module {
     return b.dependencyFromBuildZig(@This(), .{}).module("dll_entry");
 }

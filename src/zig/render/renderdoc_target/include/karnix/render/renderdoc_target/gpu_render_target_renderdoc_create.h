@@ -1,0 +1,41 @@
+#ifndef KARNIX_RENDER_RENDERDOC_TARGET_GPU_RENDER_TARGET_RENDERDOC_CREATE_H_
+#define KARNIX_RENDER_RENDERDOC_TARGET_GPU_RENDER_TARGET_RENDERDOC_CREATE_H_
+
+#include <karnix/result/result.h>
+#include <karnix/render/gpu/gpu_render_target.h>
+#include <karnix/common/export.h>
+
+#ifndef KE_GPU_RENDER_TARGET_RENDERDOC_API
+#  ifdef KE_GPU_RENDER_TARGET_RENDERDOC_EXPORT
+#    define KE_GPU_RENDER_TARGET_RENDERDOC_API KE_EXPORT
+#  else
+#    define KE_GPU_RENDER_TARGET_RENDERDOC_API KE_IMPORT
+#  endif
+#endif
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+/**
+ * @brief Creates a render target that draws into another one and has RenderDoc capture the chosen
+ *        frames, each from its acquire to its present. RenderDoc must already be loaded into the
+ *        process. Where the capture files go is set when the process is launched.
+ * @param inner Borrowed, must outlive the target; every call is forwarded to it.
+ * @param first_frame The first frame captured, counting from zero the frames the target presented.
+ * @param frame_count How many consecutive frames are captured, each into its own capture file.
+ * @return KE_OK, or on failure: KE_RESULT_INVALID_ARGUMENT for a NULL inner target,
+ *         KE_RESULT_NOT_FOUND when RenderDoc is not loaded into the process.
+ * @param out_target [out] Receives the handle; left zeroed on failure.
+ */
+KE_GPU_RENDER_TARGET_RENDERDOC_API ke_result
+ke_gpu_render_target_renderdoc_create(ke_gpu_render_target *inner,
+                                      uint32_t first_frame, uint32_t frame_count,
+                                      ke_gpu_render_target_handle *out_target);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

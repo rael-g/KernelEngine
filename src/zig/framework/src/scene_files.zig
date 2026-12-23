@@ -6,8 +6,12 @@ const std = @import("std");
 const c = @import("c");
 const abi_asset_resolver = @import("abi_asset_resolver");
 const abi_ecs = @import("abi_ecs");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_ecs_variant = @import("abi_ecs_variant");
-const abi_framework = @import("abi_framework");
+const abi_node_ids = @import("abi_node_ids");
+const abi_node_types = @import("abi_node_types");
+const abi_nodes = @import("abi_nodes");
+const abi_scene_files = @import("abi_scene_files");
 const abi_io = @import("abi_io");
 const abi_result = @import("abi_result");
 const part = @import("part");
@@ -28,7 +32,7 @@ const log = std.log.scoped(.framework);
 
 const Entity = abi_ecs.c.ke_entity;
 const Cid = abi_ecs.c.ke_component_id;
-const invalid = abi_ecs.c.KE_ENTITY_INVALID;
+const invalid = abi_ecs_components.c.KE_ENTITY_INVALID;
 const res_prefix = "res://";
 const base_type = "node";
 const type_tag_prefix = "node.";
@@ -40,15 +44,16 @@ const component_alignment: std.mem.Alignment = .@"16";
 /// system of the first scene hook, whose user data is this record, and `opened` turns true on its
 /// first run.
 const State = struct {
-    api: abi_framework.c.ke_scene_files,
+    api: abi_scene_files.c.ke_scene_files,
     ecs: *abi_ecs.c.ke_ecs,
-    types: *abi_framework.c.ke_node_types,
+    types: *abi_node_types.c.ke_node_types,
+    nodes: *abi_nodes.c.ke_nodes,
     assets: *abi_asset_resolver.c.ke_asset_resolver,
     io: *abi_io.c.ke_io,
     reads: pending_reads.Reads,
     first_schedule: *abi_schedule.c.ke_schedule,
     first_set: [1]abi_schedule.c.ke_schedule_set_id,
-    first_scene: @FieldType(abi_framework.c.ke_scene_slot_component, "path") = std.mem.zeroes(@FieldType(abi_framework.c.ke_scene_slot_component, "path")),
+    first_scene: @FieldType(abi_scene_files.c.ke_scene_slot_component, "path") = std.mem.zeroes(@FieldType(abi_scene_files.c.ke_scene_slot_component, "path")),
     opener: ?abi_schedule.c.ke_schedule_system_id = null,
     opened: bool = false,
 };
@@ -59,7 +64,7 @@ const Settings = struct {
     first_scene: ?[:0]const u8 = null,
 };
 
-fn stateOf(self: ?*abi_framework.c.ke_scene_files) ?*State {
+fn stateOf(self: ?*abi_scene_files.c.ke_scene_files) ?*State {
     const api = self orelse return null;
     return @ptrCast(@alignCast(api.handle orelse return null));
 }
@@ -221,27 +226,27 @@ fn entryKey(key: []const u8) bool {
     return false;
 }
 
-fn lookup(s: *State, comptime fmt: []const u8, args: anytype) ?abi_ecs.c.ke_component_meta {
+fn lookup(s: *State, comptime fmt: []const u8, args: anytype) ?abi_ecs_components.c.ke_component_meta {
     const z = std.fmt.allocPrintSentinel(heap.gpa, fmt, args, 0) catch return null;
     defer heap.gpa.free(z);
-    var meta = std.mem.zeroes(abi_ecs.c.ke_component_meta);
+    var meta = std.mem.zeroes(abi_ecs_components.c.ke_component_meta);
     if (!s.ecs.component_lookup.?(s.ecs, z.ptr, &meta)) return null;
     return meta;
 }
 
-fn resolveBlock(s: *State, tag: Cid, type_name: []const u8, block: []const u8) ?abi_ecs.c.ke_component_meta {
+fn resolveBlock(s: *State, tag: Cid, type_name: []const u8, block: []const u8) ?abi_ecs_components.c.ke_component_meta {
     if (lookup(s, "{s}", .{block})) |meta| {
-        if (s.types.carries.?(s.types, tag, meta.cid)) return meta;
+        if (s.nodes.carries.?(s.nodes, tag, meta.cid)) return meta;
     }
     const dot = std.mem.lastIndexOfScalar(u8, type_name, '.') orelse return null;
     const meta = lookup(s, "{s}.{s}", .{ type_name[0..dot], block }) orelse return null;
-    return if (s.types.carries.?(s.types, tag, meta.cid)) meta else null;
+    return if (s.nodes.carries.?(s.nodes, tag, meta.cid)) meta else null;
 }
 
-fn pendingFor(s: *State, pending: *std.ArrayList(Pending), tag: Cid, meta: abi_ecs.c.ke_component_meta) R.Error!*Pending {
+fn pendingFor(s: *State, pending: *std.ArrayList(Pending), tag: Cid, meta: abi_ecs_components.c.ke_component_meta) R.Error!*Pending {
     for (pending.items) |*p| if (p.cid == meta.cid) return p;
     const bytes = heap.gpa.alignedAlloc(u8, component_alignment, meta.size) catch return error.OutOfMemory;
-    if (s.types.initial.?(s.types, tag, meta.cid)) |born| @memcpy(bytes, @as([*]const u8, @ptrCast(born))[0..meta.size]) else @memset(bytes, 0);
+    if (s.nodes.initial.?(s.nodes, tag, meta.cid)) |born| @memcpy(bytes, @as([*]const u8, @ptrCast(born))[0..meta.size]) else @memset(bytes, 0);
     pending.append(heap.gpa, .{ .cid = meta.cid, .bytes = bytes }) catch {
         heap.gpa.free(bytes);
         return error.OutOfMemory;
@@ -254,7 +259,7 @@ const RefSink = struct { load: *Load, from: Entity };
 fn writeBlocks(load: *Load, node: Entity, tbl: *c.toml_table_t, tag: Cid, type_name: []const u8, pending: *std.ArrayList(Pending)) R.Error!void {
     const s = load.s;
     var sink: RefSink = .{ .load = load, .from = node };
-    const host: fields_apply.Host = .{ .types = s.types, .context = &sink, .node_ref = Load.takeRef };
+    const host: fields_apply.Host = .{ .nodes = s.nodes, .context = &sink, .node_ref = Load.takeRef };
     var i: c_int = 0;
     while (c.toml_key_in(tbl, i)) |key_z| : (i += 1) {
         const key = std.mem.span(key_z);
@@ -331,7 +336,7 @@ fn processEntry(load: *Load, base_dir: []const u8, tbl: *c.toml_table_t, names: 
     }).cid;
 
     var node: Entity = invalid;
-    try R.check(s.types.spawn.?(s.types, load.commands, tag, name, parent, null, 0, &node));
+    try R.check(s.nodes.spawn.?(s.nodes, load.commands, tag, name, parent, null, 0, &node));
 
     var pending: std.ArrayList(Pending) = .empty;
     errdefer freePending(&pending);
@@ -397,31 +402,31 @@ fn loadFile(load: *Load, path: [*:0]const u8, outer: Outer) R.Error!Entity {
 }
 
 /// Slot `open`. Spawns a scene slot at the root holding the path, through the node types.
-fn open(self: ?*abi_framework.c.ke_scene_files, commands_in: ?*abi_ecs.c.ke_ecs_commands, path_in: ?[*:0]const u8, out_slot: ?*Entity) callconv(.c) abi_result.c.ke_result {
+fn open(self: ?*abi_scene_files.c.ke_scene_files, commands_in: ?*abi_ecs.c.ke_ecs_commands, path_in: ?[*:0]const u8, out_slot: ?*Entity) callconv(.c) abi_result.c.ke_result {
     if (out_slot) |out| out.* = invalid;
     const s = stateOf(self) orelse return R.code(error.InvalidArgument);
     const commands = commands_in orelse return R.code(error.InvalidArgument);
     const path = std.mem.span(path_in orelse return R.code(error.InvalidArgument));
-    var slot = std.mem.zeroes(abi_framework.c.ke_scene_slot_component);
+    var slot = std.mem.zeroes(abi_scene_files.c.ke_scene_slot_component);
     if (path.len >= slot.path.len) {
         log.warn("scene files: scene path {s} is longer than a slot holds", .{path});
         return R.code(error.InvalidArgument);
     }
     @memcpy(slot.path[0..path.len], path);
-    var type_cid: Cid = abi_ecs.c.KE_COMPONENT_INVALID;
-    var slot_cid: Cid = abi_ecs.c.KE_COMPONENT_INVALID;
-    var rc = s.types.find_type.?(s.types, abi_framework.c.KE_PART_NAME_SCENE_SLOT, &type_cid);
-    if (rc == R.ok) rc = s.types.find_part.?(s.types, abi_framework.c.KE_PART_NAME_SCENE_SLOT, &slot_cid);
+    var type_cid: Cid = abi_ecs_components.c.KE_COMPONENT_INVALID;
+    var slot_cid: Cid = abi_ecs_components.c.KE_COMPONENT_INVALID;
+    var rc = s.types.find_type.?(s.types, abi_scene_files.c.KE_PART_NAME_SCENE_SLOT, &type_cid);
+    if (rc == R.ok) rc = s.types.find_part.?(s.types, abi_scene_files.c.KE_PART_NAME_SCENE_SLOT, &slot_cid);
     if (rc != R.ok) return rc;
-    const given = [_]abi_framework.c.ke_node_component{.{ .component = slot_cid, .data = &slot, .size = @sizeOf(abi_framework.c.ke_scene_slot_component) }};
+    const given = [_]abi_node_ids.c.ke_node_component{.{ .component = slot_cid, .data = &slot, .size = @sizeOf(abi_scene_files.c.ke_scene_slot_component) }};
     var node: Entity = invalid;
-    rc = s.types.spawn.?(s.types, commands, type_cid, "Scene", invalid, &given, given.len, &node);
+    rc = s.nodes.spawn.?(s.nodes, commands, type_cid, "Scene", invalid, &given, given.len, &node);
     if (out_slot) |out| out.* = node;
     return rc;
 }
 
 /// Slot `instantiate`.
-fn instantiate(self: ?*abi_framework.c.ke_scene_files, path_in: ?[*:0]const u8, parent: Entity, commands_in: ?*abi_ecs.c.ke_ecs_commands, out_root: ?*Entity) callconv(.c) abi_result.c.ke_result {
+fn instantiate(self: ?*abi_scene_files.c.ke_scene_files, path_in: ?[*:0]const u8, parent: Entity, commands_in: ?*abi_ecs.c.ke_ecs_commands, out_root: ?*Entity) callconv(.c) abi_result.c.ke_result {
     if (out_root) |r| r.* = invalid;
     const s = stateOf(self) orelse return R.code(error.InvalidArgument);
     const path_ref = path_in orelse return R.code(error.InvalidArgument);
@@ -459,18 +464,18 @@ fn openFirst(ctx: ?*abi_schedule.c.ke_schedule_ctx, user_data: ?*anyopaque, _: f
     return opened;
 }
 
-fn vtDestroy(self: ?*abi_framework.c.ke_scene_files) callconv(.c) void {
+fn vtDestroy(self: ?*abi_scene_files.c.ke_scene_files) callconv(.c) void {
     const s = stateOf(self) orelse return;
     if (s.opener) |id| _ = s.first_schedule.unregister_system.?(s.first_schedule, id);
     s.reads.deinit(s.io);
     heap.gpa.destroy(s);
 }
 
-const Slot = abi_framework.c.ke_scene_slot_component;
+const Slot = abi_scene_files.c.ke_scene_slot_component;
 
-const slot_fields = [_]abi_ecs.c.ke_component_field{
+const slot_fields = [_]abi_ecs_components.c.ke_component_field{
     .{ .name = "path", .type = abi_ecs_variant.c.KE_VARIANT_STRING, .offset = @offsetOf(Slot, "path"), .size = @sizeOf(@FieldType(Slot, "path")) },
-    std.mem.zeroes(abi_ecs.c.ke_component_field),
+    std.mem.zeroes(abi_ecs_components.c.ke_component_field),
 };
 
 /// Whether every file the scene at `path` reads has been read; false only while a read goes on.
@@ -491,15 +496,16 @@ fn prepared(s: *State, path: [*:0]const u8, commands: *abi_ecs.c.ke_ecs_commands
 /// last instantiated has its children destroyed and the file at its path instantiated under it,
 /// once every file it reads has been read: until then the slot is left as it is. A
 /// file that cannot be instantiated is reported and not retried until the path changes again.
-fn slotUpdate(ctx: ?*abi_framework.c.ke_node_ctx, user_data: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
+fn slotUpdate(ctx: ?*abi_node_types.c.ke_node_ctx, user_data: ?*anyopaque, _: f32) callconv(.c) abi_result.c.ke_result {
     const s: *State = @ptrCast(@alignCast(user_data orelse return R.code(error.InvalidArgument)));
     const node = ctx orelse return R.code(error.InvalidArgument);
-    var cursor: abi_framework.c.ke_node_cursor = undefined;
+    const commands = s.nodes.commands.?(s.nodes) orelse return R.code(error.InvalidArgument);
+    var cursor: abi_node_types.c.ke_node_cursor = undefined;
     while (node.next.?(node, &cursor)) {
         const slot: *Slot = @ptrCast(@alignCast(cursor.fields orelse continue));
         const path = std.mem.sliceTo(&slot.path, 0);
         if (std.mem.eql(u8, path, std.mem.sliceTo(&slot.loaded, 0))) continue;
-        if (path.len != 0 and !prepared(s, @ptrCast(&slot.path), node.commands.?(node).?)) continue;
+        if (path.len != 0 and !prepared(s, @ptrCast(&slot.path), commands)) continue;
         var child = node.first_child.?(node, cursor.self);
         while (child != invalid) {
             const after = node.next_sibling.?(node, child);
@@ -509,7 +515,7 @@ fn slotUpdate(ctx: ?*abi_framework.c.ke_node_ctx, user_data: ?*anyopaque, _: f32
         }
         slot.loaded = slot.path;
         if (path.len == 0) continue;
-        const loaded = instantiate(&s.api, @ptrCast(&slot.path), cursor.self, node.commands.?(node), null);
+        const loaded = instantiate(&s.api, @ptrCast(&slot.path), cursor.self, commands, null);
         if (loaded != R.ok) log.warn("scene slot: instantiating {s} failed", .{path});
     }
     return R.ok;
@@ -517,30 +523,32 @@ fn slotUpdate(ctx: ?*abi_framework.c.ke_node_ctx, user_data: ?*anyopaque, _: f32
 
 /// Factory. It registers the `scene_slot` node type through the node types and, with a first scene
 /// in the settings, the system that opens it in `first_scene_set` of `first_scene`. A null ecs, node
-/// types, asset resolver, io, schedule, settings or out handle fails as an invalid argument, as do
+/// types, nodes, asset resolver, io, schedule, settings or out handle fails as an invalid argument, as do
 /// settings it refuses or a first scene longer than a slot holds; a failed allocation fails as out
 /// of memory, and a refused registration with the node types' or the schedule's code; each leaves
 /// the handle zeroed.
 export fn ke_scene_files_create(
     ecs_in: ?*abi_ecs.c.ke_ecs,
-    types_in: ?*abi_framework.c.ke_node_types,
+    types_in: ?*abi_node_types.c.ke_node_types,
+    nodes_in: ?*abi_nodes.c.ke_nodes,
     assets_in: ?*abi_asset_resolver.c.ke_asset_resolver,
     io_in: ?*abi_io.c.ke_io,
     first_scene_in: ?*abi_schedule.c.ke_schedule,
     first_scene_set: abi_schedule.c.ke_schedule_set_id,
     settings_in: ?*abi_settings.c.ke_settings,
-    out_files: ?*abi_framework.c.ke_scene_files_handle,
+    out_files: ?*abi_scene_files.c.ke_scene_files_handle,
 ) callconv(.c) abi_result.c.ke_result {
     const out = out_files orelse return R.code(error.InvalidArgument);
-    out.* = std.mem.zeroes(abi_framework.c.ke_scene_files_handle);
+    out.* = std.mem.zeroes(abi_scene_files.c.ke_scene_files_handle);
     const ecs = ecs_in orelse return R.code(error.InvalidArgument);
     const types = types_in orelse return R.code(error.InvalidArgument);
+    const nodes = nodes_in orelse return R.code(error.InvalidArgument);
     const assets = assets_in orelse return R.code(error.InvalidArgument);
     const io = io_in orelse return R.code(error.InvalidArgument);
     const first = first_scene_in orelse return R.code(error.InvalidArgument);
     const settings = settings_schema.read(Settings, settings_in orelse return R.code(error.InvalidArgument)) catch |err| return R.code(err);
     const s = heap.gpa.create(State) catch return R.code(error.OutOfMemory);
-    s.* = .{ .api = .{ .instantiate = &instantiate, .open = &open }, .ecs = ecs, .types = types, .assets = assets, .io = io, .reads = .{ .gpa = heap.gpa }, .first_schedule = first, .first_set = .{first_scene_set} };
+    s.* = .{ .api = .{ .instantiate = &instantiate, .open = &open }, .ecs = ecs, .types = types, .nodes = nodes, .assets = assets, .io = io, .reads = .{ .gpa = heap.gpa }, .first_schedule = first, .first_set = .{first_scene_set} };
     s.api.handle = s;
     if (settings.first_scene) |path| {
         if (path.len >= s.first_scene.len) {
@@ -566,14 +574,14 @@ export fn ke_scene_files_create(
         }
         s.opener = id;
     }
-    var slot_desc = std.mem.zeroes(abi_framework.c.ke_node_type_desc);
-    slot_desc.name = abi_framework.c.KE_PART_NAME_SCENE_SLOT;
+    var slot_desc = std.mem.zeroes(abi_node_types.c.ke_node_type_desc);
+    slot_desc.name = abi_scene_files.c.KE_PART_NAME_SCENE_SLOT;
     slot_desc.fields_size = @sizeOf(Slot);
     slot_desc.fields_alignment = @alignOf(Slot);
     slot_desc.fields = &slot_fields[0];
     slot_desc.update = slotUpdate;
     slot_desc.user_data = s;
-    var tag: Cid = abi_ecs.c.KE_COMPONENT_INVALID;
+    var tag: Cid = abi_ecs_components.c.KE_COMPONENT_INVALID;
     const registered = types.register_type.?(types, &slot_desc, &tag);
     if (registered != R.ok) {
         vtDestroy(&s.api);
@@ -584,7 +592,7 @@ export fn ke_scene_files_create(
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_scene_files_create, .{ .name = "scene_files", .slots = &.{ "ecs", "node_types", "assets", "io" }, .hooks = &.{"first_scene"} }),
+    part.of(ke_scene_files_create, .{ .name = "scene_files", .slots = &.{ "ecs", "node_types", "nodes", "assets", "io" }, .hooks = &.{"first_scene"} }),
 };
 
 const testing = std.testing;
@@ -594,16 +602,16 @@ const served_files = @import("served_files_test.zig");
 const Paddle = extern struct { speed: f32, half: f32 };
 const Pose = extern struct { x: f32, y: f32 };
 
-const paddle_fields = [_]abi_ecs.c.ke_component_field{
+const paddle_fields = [_]abi_ecs_components.c.ke_component_field{
     .{ .name = "speed", .type = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(Paddle, "speed"), .size = 4 },
     .{ .name = "half", .type = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(Paddle, "half"), .size = 4 },
 };
-const pose_fields = [_]abi_ecs.c.ke_component_field{
+const pose_fields = [_]abi_ecs_components.c.ke_component_field{
     .{ .name = "x", .type = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(Pose, "x"), .size = 4 },
     .{ .name = "y", .type = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(Pose, "y"), .size = 4 },
 };
 
-const Known = struct { name: []const u8, meta: abi_ecs.c.ke_component_meta };
+const Known = struct { name: []const u8, meta: abi_ecs_components.c.ke_component_meta };
 const components = [_]Known{
     .{ .name = "node.node", .meta = .{ .cid = 1 } },
     .{ .name = "node.pong.paddle", .meta = .{ .cid = 2 } },
@@ -630,13 +638,13 @@ fn writeFloat(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_field_write)) abi
     return R.ok;
 }
 
-fn carriesKnown(args: zsub.For(abi_framework.c.ke_node_types).Args(.carries)) bool {
+fn carriesKnown(args: zsub.For(abi_nodes.c.ke_nodes).Args(.carries)) bool {
     return args[1] == 2 and (args[2] == 3 or args[2] == 4);
 }
 
 const paddle_born: Paddle = .{ .speed = 7, .half = 0 };
 
-fn bornPaddle(args: zsub.For(abi_framework.c.ke_node_types).Args(.initial)) ?*const anyopaque {
+fn bornPaddle(args: zsub.For(abi_nodes.c.ke_nodes).Args(.initial)) ?*const anyopaque {
     return if (args[1] == 2 and args[2] == 3) &paddle_born else null;
 }
 
@@ -644,7 +652,7 @@ const Spawned = struct { tag: Cid, name: [32]u8, parent: Entity };
 var spawned: [8]Spawned = undefined;
 var spawned_count: usize = 0;
 
-fn spawnNode(args: zsub.For(abi_framework.c.ke_node_types).Args(.spawn)) abi_result.c.ke_result {
+fn spawnNode(args: zsub.For(abi_nodes.c.ke_nodes).Args(.spawn)) abi_result.c.ke_result {
     var row: Spawned = .{ .tag = args[2], .name = std.mem.zeroes([32]u8), .parent = args[4] };
     const name = std.mem.span(args[3].?);
     @memcpy(row.name[0..name.len], name);
@@ -673,9 +681,9 @@ fn resolveRes(args: zsub.For(abi_asset_resolver.c.ke_asset_resolver).Args(.resol
     return R.ok;
 }
 
-var slot_type: abi_framework.c.ke_node_type_desc = undefined;
+var slot_type: abi_node_types.c.ke_node_type_desc = undefined;
 
-fn keepSlotType(args: zsub.For(abi_framework.c.ke_node_types).Args(.register_type)) abi_result.c.ke_result {
+fn keepSlotType(args: zsub.For(abi_node_types.c.ke_node_types).Args(.register_type)) abi_result.c.ke_result {
     slot_type = args[1].?.*;
     args[2].?.* = 60;
     return R.ok;
@@ -686,55 +694,50 @@ const FakeSlotCtx = struct {
     var visited = false;
     var destroyed: [4]Entity = undefined;
     var destroyed_count: usize = 0;
-    var queue: ?*abi_ecs.c.ke_ecs_commands = null;
 
-    fn next(_: ?*abi_framework.c.ke_node_ctx, out: ?*abi_framework.c.ke_node_cursor) callconv(.c) bool {
+    fn next(_: ?*abi_node_types.c.ke_node_ctx, out: ?*abi_node_types.c.ke_node_cursor) callconv(.c) bool {
         if (visited) return false;
         visited = true;
         out.?.self = 10;
         out.?.fields = &slot;
         return true;
     }
-    fn commands(_: ?*abi_framework.c.ke_node_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
-        return queue;
-    }
-    fn firstChild(_: ?*abi_framework.c.ke_node_ctx, node: Entity) callconv(.c) Entity {
+    fn firstChild(_: ?*abi_node_types.c.ke_node_ctx, node: Entity) callconv(.c) Entity {
         return if (node == 10) 50 else invalid;
     }
-    fn nextSibling(_: ?*abi_framework.c.ke_node_ctx, node: Entity) callconv(.c) Entity {
+    fn nextSibling(_: ?*abi_node_types.c.ke_node_ctx, node: Entity) callconv(.c) Entity {
         return if (node == 50) 51 else invalid;
     }
-    fn destroy(_: ?*abi_framework.c.ke_node_ctx, node: Entity) callconv(.c) abi_result.c.ke_result {
+    fn destroy(_: ?*abi_node_types.c.ke_node_ctx, node: Entity) callconv(.c) abi_result.c.ke_result {
         destroyed[destroyed_count] = node;
         destroyed_count += 1;
         return R.ok;
     }
-    fn run(queued: *abi_ecs.c.ke_ecs_commands) !void {
+    fn run() !void {
         visited = false;
-        queue = queued;
         destroyed_count = 0;
-        var ctx = std.mem.zeroes(abi_framework.c.ke_node_ctx);
+        var ctx = std.mem.zeroes(abi_node_types.c.ke_node_ctx);
         ctx.next = next;
         ctx.first_child = firstChild;
         ctx.next_sibling = nextSibling;
         ctx.destroy = destroy;
-        ctx.commands = commands;
         try R.check(slot_type.update.?(&ctx, slot_type.user_data, 0));
     }
 };
 
 const Fixture = struct {
     ecs: zsub.For(abi_ecs.c.ke_ecs) = undefined,
-    types: zsub.For(abi_framework.c.ke_node_types) = undefined,
+    types: zsub.For(abi_node_types.c.ke_node_types) = undefined,
+    nodes: zsub.For(abi_nodes.c.ke_nodes) = undefined,
     assets: zsub.For(abi_asset_resolver.c.ke_asset_resolver) = undefined,
     commands: zsub.For(abi_ecs.c.ke_ecs_commands) = undefined,
     first: zsub.For(abi_schedule.c.ke_schedule) = undefined,
     settings: settings_schema.Fixed = settings_schema.Fixed.init(&.{}),
-    files: abi_framework.c.ke_scene_files_handle = undefined,
+    files: abi_scene_files.c.ke_scene_files_handle = undefined,
 
     fn init(f: *Fixture) !void {
         try f.prepare();
-        try R.check(ke_scene_files_create(f.ecs.api(), f.types.api(), f.assets.api(), served_files.io(), f.first.api(), 7, &f.settings.api, &f.files));
+        try R.check(ke_scene_files_create(f.ecs.api(), f.types.api(), f.nodes.api(), f.assets.api(), served_files.io(), f.first.api(), 7, &f.settings.api, &f.files));
     }
 
     fn prepare(f: *Fixture) !void {
@@ -742,13 +745,15 @@ const Fixture = struct {
         attached_count = 0;
         try f.ecs.init();
         try f.types.init();
+        try f.nodes.init();
         try f.assets.init();
         try f.commands.init();
         _ = f.ecs.when(.component_lookup).does(lookupKnown);
         _ = f.ecs.when(.component_field_write).does(writeFloat);
-        _ = f.types.when(.carries).does(carriesKnown);
-        _ = f.types.when(.initial).does(bornPaddle);
-        _ = f.types.when(.spawn).does(spawnNode);
+        _ = f.nodes.when(.carries).does(carriesKnown);
+        _ = f.nodes.when(.initial).does(bornPaddle);
+        _ = f.nodes.when(.spawn).does(spawnNode);
+        _ = f.nodes.when(.commands).returns(f.commands.api());
         _ = f.types.when(.register_type).does(keepSlotType);
         _ = f.assets.when(.resolve_path).does(resolveRes);
         _ = f.commands.when(.attach).does(recordAttach);
@@ -760,6 +765,7 @@ const Fixture = struct {
         f.first.deinit();
         f.commands.deinit();
         f.assets.deinit();
+        f.nodes.deinit();
         f.types.deinit();
         f.ecs.deinit();
     }
@@ -826,11 +832,11 @@ test "a slot whose path changed has its children destroyed and the scene instant
     defer served_files.remove("/scenes/menu.scene.toml");
     FakeSlotCtx.slot = std.mem.zeroes(Slot);
     @memcpy(FakeSlotCtx.slot.path[0.."/scenes/menu.scene.toml".len], "/scenes/menu.scene.toml");
-    try FakeSlotCtx.run(f.commands.api());
+    try FakeSlotCtx.run();
     try testing.expectEqual(@as(usize, 2), FakeSlotCtx.destroyed_count);
     try testing.expectEqual(@as(usize, 1), spawned_count);
     try testing.expectEqual(@as(Entity, 10), spawned[0].parent);
-    try FakeSlotCtx.run(f.commands.api());
+    try FakeSlotCtx.run();
     try testing.expectEqual(@as(usize, 0), FakeSlotCtx.destroyed_count);
     try testing.expectEqual(@as(usize, 1), spawned_count);
 }
@@ -841,7 +847,7 @@ test "an emptied slot only destroys its children" {
     defer f.deinit();
     FakeSlotCtx.slot = std.mem.zeroes(Slot);
     FakeSlotCtx.slot.loaded[0] = 'x';
-    try FakeSlotCtx.run(f.commands.api());
+    try FakeSlotCtx.run();
     try testing.expectEqual(@as(usize, 2), FakeSlotCtx.destroyed_count);
     try testing.expectEqual(@as(usize, 0), spawned_count);
 }
@@ -932,19 +938,19 @@ test "a missing file is not found and an entry without a name is refused" {
 
 var opened_path: [64]u8 = .{0} ** 64;
 
-fn findSlot(args: zsub.For(abi_framework.c.ke_node_types).Args(.find_type)) abi_result.c.ke_result {
-    args[2].?.* = if (std.mem.eql(u8, std.mem.span(args[1].?), abi_framework.c.KE_PART_NAME_SCENE_SLOT)) 70 else abi_ecs.c.KE_COMPONENT_INVALID;
+fn findSlot(args: zsub.For(abi_node_types.c.ke_node_types).Args(.find_type)) abi_result.c.ke_result {
+    args[2].?.* = if (std.mem.eql(u8, std.mem.span(args[1].?), abi_scene_files.c.KE_PART_NAME_SCENE_SLOT)) 70 else abi_ecs_components.c.KE_COMPONENT_INVALID;
     return if (args[2].?.* == 70) R.ok else R.code(error.NotFound);
 }
 
-fn findSlotPart(args: zsub.For(abi_framework.c.ke_node_types).Args(.find_part)) abi_result.c.ke_result {
+fn findSlotPart(args: zsub.For(abi_node_types.c.ke_node_types).Args(.find_part)) abi_result.c.ke_result {
     args[2].?.* = 71;
     return R.ok;
 }
 
-fn recordOpen(args: zsub.For(abi_framework.c.ke_node_types).Args(.spawn)) abi_result.c.ke_result {
+fn recordOpen(args: zsub.For(abi_nodes.c.ke_nodes).Args(.spawn)) abi_result.c.ke_result {
     const given = args[5].?[0];
-    const slot: *const abi_framework.c.ke_scene_slot_component = @ptrCast(@alignCast(given.data.?));
+    const slot: *const abi_scene_files.c.ke_scene_slot_component = @ptrCast(@alignCast(given.data.?));
     @memcpy(&opened_path, slot.path[0..opened_path.len]);
     args[7].?.* = 5;
     return if (args[2] == 70 and args[4] == invalid and given.component == 71 and args[6] == 1) R.ok else R.code(error.InvalidArgument);
@@ -956,12 +962,12 @@ test "open spawns a scene slot at the root holding the path, and refuses one lon
     defer f.deinit();
     _ = f.types.when(.find_type).does(findSlot);
     _ = f.types.when(.find_part).does(findSlotPart);
-    _ = f.types.when(.spawn).does(recordOpen);
+    _ = f.nodes.when(.spawn).does(recordOpen);
     var slot: Entity = invalid;
     try R.check(f.files.ref.?.open.?(f.files.ref, f.commands.api(), "res://scenes/Menu.scene.toml", &slot));
     try testing.expectEqual(@as(Entity, 5), slot);
     try testing.expectEqualStrings("res://scenes/Menu.scene.toml", std.mem.sliceTo(&opened_path, 0));
-    const long = "x" ** abi_framework.c.KE_SCENE_SLOT_MAX_PATH;
+    const long = "x" ** abi_scene_files.c.KE_SCENE_SLOT_MAX_PATH;
     try testing.expectEqual(R.code(error.InvalidArgument), f.files.ref.?.open.?(f.files.ref, f.commands.api(), long, &slot));
 }
 
@@ -979,10 +985,10 @@ test "with a first scene, a system in the hook's set opens it on its first run o
     _ = f.first.when(.register_system).does(keepFirst);
     _ = f.types.when(.find_type).does(findSlot);
     _ = f.types.when(.find_part).does(findSlotPart);
-    _ = f.types.when(.spawn).does(recordOpen);
+    _ = f.nodes.when(.spawn).does(recordOpen);
     const pairs = [_]settings_schema.Pair{.{ .key = "first_scene", .value = .{ .string = "res://scenes/Menu.scene.toml" } }};
     f.settings = settings_schema.Fixed.init(&pairs);
-    try R.check(ke_scene_files_create(f.ecs.api(), f.types.api(), f.assets.api(), served_files.io(), f.first.api(), 7, &f.settings.api, &f.files));
+    try R.check(ke_scene_files_create(f.ecs.api(), f.types.api(), f.nodes.api(), f.assets.api(), served_files.io(), f.first.api(), 7, &f.settings.api, &f.files));
     try testing.expectEqual(@as(abi_schedule.c.ke_schedule_set_id, 7), first_desc.sets.?[0]);
     try testing.expect(first_desc.exclusive);
     var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
@@ -992,7 +998,7 @@ test "with a first scene, a system in the hook's set opens it on its first run o
     try R.check(first_desc.execute.?(&ctx, first_desc.user_data, 0));
     try testing.expectEqualStrings("res://scenes/Menu.scene.toml", std.mem.sliceTo(&opened_path, 0));
     try R.check(first_desc.execute.?(&ctx, first_desc.user_data, 0));
-    try f.types.received(.spawn).times(1);
+    try f.nodes.received(.spawn).times(1);
     f.deinit();
     try f.first.received(.unregister_system).where(zsub.argIs(1, @as(abi_schedule.c.ke_schedule_system_id, 12))).times(1);
 }
@@ -1001,11 +1007,11 @@ test "without a first scene no system is registered, and one longer than a slot 
     var f: Fixture = .{};
     try f.init();
     try f.first.received(.register_system).never();
-    const long = "x" ** abi_framework.c.KE_SCENE_SLOT_MAX_PATH;
+    const long = "x" ** abi_scene_files.c.KE_SCENE_SLOT_MAX_PATH;
     const pairs = [_]settings_schema.Pair{.{ .key = "first_scene", .value = .{ .string = long } }};
     var too_long = settings_schema.Fixed.init(&pairs);
-    var refused: abi_framework.c.ke_scene_files_handle = undefined;
-    try testing.expectEqual(R.code(error.InvalidArgument), ke_scene_files_create(f.ecs.api(), f.types.api(), f.assets.api(), served_files.io(), f.first.api(), 7, &too_long.api, &refused));
+    var refused: abi_scene_files.c.ke_scene_files_handle = undefined;
+    try testing.expectEqual(R.code(error.InvalidArgument), ke_scene_files_create(f.ecs.api(), f.types.api(), f.nodes.api(), f.assets.api(), served_files.io(), f.first.api(), 7, &too_long.api, &refused));
     try testing.expect(refused.ref == null);
     f.deinit();
 }

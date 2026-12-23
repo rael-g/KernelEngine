@@ -12,20 +12,20 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/asset/assimp/asset_assimp_log.h>
-        \\#include <kernel_engine/asset/assimp/assimp_loader.h>
-        \\#include <kernel_engine/asset/assimp/asset_assimp_parts.h>
+        \\#include <karnix/asset/assimp/asset_assimp_log.h>
+        \\#include <karnix/asset/assimp/assimp_loader.h>
+        \\#include <karnix/asset/assimp/asset_assimp_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../include"));
     translated.addIncludePath(b.path("../../../common/include"));
-    translated.addIncludePath(b.path("../../../../c/asset"));
-    translated.addIncludePath(b.path("../../../../c/tasks"));
-    translated.addIncludePath(b.path("../../../../c/io"));
-    translated.addIncludePath(b.path("../../../../c/logger"));
-    translated.addIncludePath(b.path("../../../../c/assembly"));
-    translated.addIncludePath(b.path("../../../../c/result"));
-    translated.addIncludePath(b.path("../../../../c/configuration"));
+    translated.addIncludePath(b.path("../../../../c/spi/asset"));
+    translated.addIncludePath(b.path("../../../../c/data/tasks"));
+    translated.addIncludePath(b.path("../../../../c/spi/io"));
+    translated.addIncludePath(b.path("../../../../c/data/logger"));
+    translated.addIncludePath(b.path("../../../../c/data/assembly"));
+    translated.addIncludePath(b.path("../../../../c/data/result"));
+    translated.addIncludePath(b.path("../../../../c/data/configuration"));
     const tests = b.addTest(.{ .root_module = b.createModule(.{
         .root_source_file = b.path("layout_test.zig"),
         .link_libc = true,
@@ -39,12 +39,12 @@ pub fn build(b: *std.Build) void {
     tests.root_module.addCSourceFile(.{ .file = b.path("layout_values.c") });
     tests.root_module.addIncludePath(b.path("../include"));
     tests.root_module.addIncludePath(b.path("../../../common/include"));
-    tests.root_module.addIncludePath(b.path("../../../../c/asset"));
-    tests.root_module.addIncludePath(b.path("../../../../c/tasks"));
-    tests.root_module.addIncludePath(b.path("../../../../c/io"));
-    tests.root_module.addIncludePath(b.path("../../../../c/logger"));
-    tests.root_module.addIncludePath(b.path("../../../../c/assembly"));
-    tests.root_module.addIncludePath(b.path("../../../../c/result"));
-    tests.root_module.addIncludePath(b.path("../../../../c/configuration"));
+    tests.root_module.addIncludePath(b.path("../../../../c/spi/asset"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/tasks"));
+    tests.root_module.addIncludePath(b.path("../../../../c/spi/io"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/logger"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/assembly"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/result"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/configuration"));
     b.step("test", "Check the asset_assimp_factory ABI against its headers").dependOn(&b.addRunArtifact(tests).step);
 }

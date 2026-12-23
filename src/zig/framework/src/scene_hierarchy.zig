@@ -6,6 +6,7 @@ const abi_spatial_contract = @import("abi_spatial_contract");
 const std = @import("std");
 
 const abi_ecs = @import("abi_ecs");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_part = @import("abi_part");
 const abi_math = @import("abi_math");
 const abi_result = @import("abi_result");
@@ -72,9 +73,9 @@ fn pushSubtree(s: *State, root: abi_ecs.c.ke_entity) void {
         s.order.append(heap.gpa, entity) catch return;
         const h = hierarchyOf(s, entity) orelse continue;
         var child = h.first_child;
-        while (child != abi_ecs.c.KE_ENTITY_INVALID) {
+        while (child != abi_ecs_components.c.KE_ENTITY_INVALID) {
             s.stack.append(heap.gpa, child) catch break;
-            child = if (hierarchyOf(s, child)) |ch| ch.next_sibling else abi_ecs.c.KE_ENTITY_INVALID;
+            child = if (hierarchyOf(s, child)) |ch| ch.next_sibling else abi_ecs_components.c.KE_ENTITY_INVALID;
         }
     }
 }
@@ -92,7 +93,7 @@ fn flatten(s: *State, ctx: ?*abi_schedule.c.ke_schedule_ctx) void {
         const seg = segs.?[si];
         const hs: [*]const abi_framework_components.c.ke_hierarchy_component = @ptrCast(@alignCast(seg.columns.?[0].?));
         for (0..seg.count) |i| {
-            if (hs[i].parent == abi_ecs.c.KE_ENTITY_INVALID) pushSubtree(s, seg.entities.?[i]);
+            if (hs[i].parent == abi_ecs_components.c.KE_ENTITY_INVALID) pushSubtree(s, seg.entities.?[i]);
         }
     }
 }
@@ -115,7 +116,7 @@ fn propagateSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: 
 
         const parent_world = blk: {
             const hier = h orelse break :blk &identity;
-            if (hier.parent == abi_ecs.c.KE_ENTITY_INVALID) break :blk &identity;
+            if (hier.parent == abi_ecs_components.c.KE_ENTITY_INVALID) break :blk &identity;
             const pw = worldTransformOf(s, hier.parent) orelse break :blk &identity;
             break :blk &pw.matrix;
         };

@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_job_system_enki",
         .root = "src/job_system_enki.zig",
         .abi = &.{ "abi_part", "abi_completion", "abi_job", "abi_job_system_enki_factory", "abi_result", "abi_settings" },

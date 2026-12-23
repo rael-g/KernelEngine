@@ -1,0 +1,10 @@
+.{
+    .name = .abi_resource_cache,
+    .version = "0.1.0",
+    .fingerprint = 0x4d37bad1179e16d1,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_result = .{ .path = "../../data/result" },
+    },
+    .paths = .{"."},
+}

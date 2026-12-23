@@ -1,4 +1,4 @@
-//! The `ke_schedule` plugin: it orders the systems of one world by what they touch and the sets
+//! The `ke_schedule` provider: it orders the systems of one world by what they touch and the sets
 //! they join, and runs them wave by wave across a task pool, over an ecs it borrows.
 
 const std = @import("std");

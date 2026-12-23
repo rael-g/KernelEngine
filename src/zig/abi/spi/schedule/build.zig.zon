@@ -1,0 +1,15 @@
+.{
+    .name = .abi_schedule,
+    .version = "0.1.0",
+    .fingerprint = 0x7f99a67e63174675,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_completion = .{ .path = "../../data/completion" },
+        .abi_ecs = .{ .path = "../ecs" },
+        .abi_ecs_components = .{ .path = "../../data/ecs_components" },
+        .abi_job = .{ .path = "../job" },
+        .abi_result = .{ .path = "../../data/result" },
+        .abi_settings = .{ .path = "../../data/settings" },
+    },
+    .paths = .{"."},
+}

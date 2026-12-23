@@ -292,7 +292,7 @@ ke_gpu_command_encoder_handle size=16 align=8
 ke_gpu_command_buffer_handle size=16 align=8
   ref 0
   destroy 8
-ke_gpu_device size=280 align=8
+ke_gpu_device size=272 align=8
   handle 0
   get_default_queue 8
   queue_submit 16
@@ -321,13 +321,12 @@ ke_gpu_device size=280 align=8
   map_buffer_write 200
   unmap_buffer 208
   get_capabilities 216
-  query_extension 224
-  shader_language 232
-  get_ndc_convention 240
-  create_render_pipeline_async 248
-  flush_pipeline_compiles 256
-  map_buffer_read 264
-  destroy_compute_pipeline 272
+  shader_language 224
+  get_ndc_convention 232
+  create_render_pipeline_async 240
+  flush_pipeline_compiles 248
+  map_buffer_read 256
+  destroy_compute_pipeline 264
 ke_gpu_device_handle size=16 align=8
   ref 0
   destroy 8
@@ -627,29 +626,32 @@ ke_body_state_2d size=24 align=4
   velocity_x 12
   velocity_y 16
   angular_velocity 20
-ke_physics_2d size=152 align=8
+ke_physics_2d size=144 align=8
   handle 0
   set_gravity 8
   step 16
   create_body 24
   destroy_body 32
-  create_shape_set 40
-  find_shape_set 48
-  retain_shape_set 56
-  release_shape_set 64
-  add_shape_set 72
-  set_body_damping 80
-  set_body_continuous 88
-  contacts 96
-  get_body_state 104
-  set_body_position 112
-  set_body_velocity 120
-  apply_impulse 128
-  set_body_fixed_rotation 136
-  set_body_gravity_scale 144
+  find_shape_set 40
+  retain_shape_set 48
+  release_shape_set 56
+  add_shape_set 64
+  set_body_damping 72
+  set_body_continuous 80
+  contacts 88
+  get_body_state 96
+  set_body_position 104
+  set_body_velocity 112
+  apply_impulse 120
+  set_body_fixed_rotation 128
+  set_body_gravity_scale 136
 ke_physics_2d_handle size=16 align=8
   ref 0
   destroy 8
+ke_shape_sets_2d size=24 align=8
+  handle 0
+  create 8
+  remove 16
 
 [physics_components]
 ke_static_body2d size=16 align=8
@@ -1060,42 +1062,47 @@ ke_node_type_desc size=96 align=8
   exit 72
   handlers 80
   user_data 88
-ke_node_ctx size=152 align=8
+ke_node_ctx size=144 align=8
   handle 0
-  commands 8
-  next 16
-  part 24
-  set_text 32
-  name 40
-  parent 48
-  child 56
-  first_child 64
-  next_sibling 72
-  axis 80
-  pressed 88
-  spawn 96
-  destroy 104
-  change_scene 112
-  raise 120
-  exit 128
-  find_type 136
-  raise_to 144
-ke_node_types size=96 align=8
+  next 8
+  part 16
+  set_text 24
+  name 32
+  parent 40
+  child 48
+  first_child 56
+  next_sibling 64
+  axis 72
+  pressed 80
+  spawn 88
+  destroy 96
+  change_scene 104
+  raise 112
+  exit 120
+  find_type 128
+  raise_to 136
+ke_node_types size=48 align=8
   handle 0
   register_type 8
   register_event 16
-  spawn 24
-  find_type 32
-  find_part 40
-  initial 48
-  carries 56
-  handles 64
-  raise 72
-  set_text 80
-  name 88
+  find_type 24
+  find_part 32
+  add_root 40
 ke_node_types_handle size=16 align=8
   ref 0
   destroy 8
+
+[nodes]
+ke_nodes size=72 align=8
+  handle 0
+  commands 8
+  spawn 16
+  initial 24
+  carries 32
+  handles 40
+  raise 48
+  set_text 56
+  name 64
 
 [scene_files]
 ke_scene_slot_component size=512 align=1
@@ -1110,7 +1117,16 @@ ke_scene_files_handle size=16 align=8
   destroy 8
 
 [input_actions]
-ke_input_actions size=144 align=8
+ke_input_action_states size=64 align=8
+  handle 0
+  evaluate 8
+  is_action_down 16
+  was_action_pressed 24
+  was_action_released 32
+  get_axis1d 40
+  get_axis2d 48
+  get_axis3d 56
+ke_input_actions size=88 align=8
   handle 0
   add_map 8
   get_map_id 16
@@ -1122,13 +1138,6 @@ ke_input_actions size=144 align=8
   bind_mouse_button 64
   bind_key_pair 72
   bind_key_quad 80
-  evaluate 88
-  is_action_down 96
-  was_action_pressed 104
-  was_action_released 112
-  get_axis1d 120
-  get_axis2d 128
-  get_axis3d 136
 ke_input_actions_handle size=16 align=8
   ref 0
   destroy 8
@@ -1279,32 +1288,34 @@ ke_part_bound size=24 align=8
 ke_owner size=16 align=8
   ref 0
   destroy 8
-ke_part size=88 align=8
+ke_part size=96 align=8
   name 0
   provides 8
   provides_count 16
   slots 24
   slot_count 32
-  user_data 40
-  create 48
-  provided 56
-  ready 64
-  pump 72
-  set_log 80
+  on_demand 40
+  user_data 48
+  create 56
+  provided 64
+  ready 72
+  pump 80
+  set_log 88
 
 [assembly]
-ke_assembly size=88 align=8
+ke_assembly size=96 align=8
   handle 0
   route_log 8
   add_part 16
-  add_instance 24
-  add_external 32
-  bind 40
-  order 48
-  set_default 56
-  resolve 64
-  advance 72
-  get 80
+  add_template 24
+  add_instance 32
+  add_external 40
+  bind 48
+  order 56
+  set_default 64
+  resolve 72
+  advance 80
+  get 88
 ke_assembly_handle size=16 align=8
   ref 0
   destroy 8

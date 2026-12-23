@@ -1,4 +1,4 @@
-//! The functions every plugin's `build.zig` shares.
+//! The functions every provider's `build.zig` shares.
 
 const std = @import("std");
 
@@ -25,13 +25,13 @@ pub fn cImports(b: *std.Build, from: *std.Build.Module, header: std.Build.LazyPa
     return tc.createModule();
 }
 
-/// A C header a plugin translates, and the name its translation is imported under.
+/// A C header a provider translates, and the name its translation is imported under.
 pub const Translation = struct {
     name: []const u8,
     header: []const u8,
 };
 
-/// A module of a Zig package the plugin's `build.zig.zon` declares, and the name it is imported
+/// A module of a Zig package the provider's `build.zig.zon` declares, and the name it is imported
 /// under.
 pub const Package = struct {
     name: []const u8,
@@ -39,13 +39,13 @@ pub const Package = struct {
     module: []const u8,
 };
 
-/// What a plugin is built from. `abi`, `common`, `packages` and the shared
-/// `log`, `result` and `dll_entry` modules are looked up among the dependencies the plugin's own
-/// `build.zig.zon` declares, so a plugin reaches only what it declared. `third_party` declares the options of the libraries the
-/// plugin wraps and adds their include paths and libraries to the library's module and the
+/// What a provider is built from. `abi`, `common`, `packages` and the shared
+/// `log`, `result` and `dll_entry` modules are looked up among the dependencies the provider's own
+/// `build.zig.zon` declares, so a provider reaches only what it declared. `third_party` declares the options of the libraries the
+/// provider wraps and adds their include paths and libraries to the library's module and the
 /// tests' module, before the translations are made; what only the tests link goes to the tests'
 /// module alone.
-pub const Plugin = struct {
+pub const Library = struct {
     name: []const u8,
     root: []const u8,
     abi: []const []const u8 = &.{},
@@ -57,7 +57,7 @@ pub const Plugin = struct {
     tests: []const u8,
 };
 
-/// The modules a plugin is built from: the library's, then the tests' one followed by one per
+/// The modules a provider is built from: the library's, then the tests' one followed by one per
 /// extra root, which a test reaches through an artifact of its own.
 pub const Modules = struct {
     lib: *std.Build.Module,
@@ -72,19 +72,19 @@ pub const Modules = struct {
     }
 };
 
-/// What `plugin` built: the `test` step, which a plugin with extra roots extends, and the modules
+/// What `library` built: the `test` step, which a provider with extra roots extends, and the modules
 /// of those roots, in the order the description lists them.
 pub const Built = struct {
     test_step: *std.Build.Step,
     extra: []const *std.Build.Module,
 };
 
-/// Builds the plugin `description` describes: its shared library, installed under `lib`, and its
+/// Builds the shared library `description` describes, installed under `lib`, and its
 /// tests, run by the `test` step. They are built from twin modules, so what `third_party` adds
 /// to the tests' modules alone stays out of the library; each extra root gets a module
-/// configured as the tests' one. The tests are measured as `coverage` describes, over the plugin's
+/// configured as the tests' one. The tests are measured as `coverage` describes, over the provider's
 /// `src`.
-pub fn plugin(b: *std.Build, description: Plugin) Built {
+pub fn library(b: *std.Build, description: Library) Built {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
@@ -132,7 +132,7 @@ fn exportOnlyEngineSymbols(b: *std.Build, lib: *std.Build.Step.Compile) void {
 /// step runs them under kcov, installs the report under `coverage` and names it `coverage` for a
 /// consumer. The sources are matched by their path from `src/zig/`, so a test binary compiled where
 /// the tree is reached by another absolute path is still measured. The C the tests compile is measured
-/// beside them: the plugin's `third_party/` directory and the contract and SDK headers under `src/c/` and `src/sdk/c/`. Without the option it changes
+/// beside them: the provider's `third_party/` directory and the contract and SDK headers under `src/c/` and `src/sdk/c/`. Without the option it changes
 /// nothing. Call it once per build.
 pub fn coverage(b: *std.Build, name: []const u8, tests: *std.Build.Step.Compile, sources: []const u8) void {
     const kcov = b.option(std.Build.LazyPath, "kcov", "kcov executable the coverage step runs the tests under") orelse return;

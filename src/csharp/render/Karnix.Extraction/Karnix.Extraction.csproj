@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\common\Karnix.Common\Karnix.Common.csproj" />
+    <ProjectReference Include="..\..\assembly\Karnix.Part\Karnix.Part.csproj" />
+    <ProjectReference Include="..\..\result\Karnix.Result\Karnix.Result.csproj" />
+    <ProjectReference Include="..\..\ecs\Karnix.Ecs\Karnix.Ecs.csproj" />
+    <ProjectReference Include="..\..\tasks\Karnix.Completion\Karnix.Completion.csproj" />
+    <ProjectReference Include="..\..\scheduling\Karnix.Schedule\Karnix.Schedule.csproj" />
+    <ProjectReference Include="..\..\scheduling\Karnix.Scheduler\Karnix.Scheduler.csproj" />
+    <ProjectReference Include="..\..\logger\Karnix.Logger.Interop\Karnix.Logger.Interop.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <NativeDep Include="ke_extraction_default" />
+  </ItemGroup>
+
+  <Import Project="../../NativeDependencies.targets" />
+</Project>

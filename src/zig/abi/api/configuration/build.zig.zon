@@ -1,0 +1,11 @@
+.{
+    .name = .abi_configuration,
+    .version = "0.1.0",
+    .fingerprint = 0x6c080ba6c07b1058,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_result = .{ .path = "../../data/result" },
+        .abi_settings = .{ .path = "../../data/settings" },
+    },
+    .paths = .{"."},
+}

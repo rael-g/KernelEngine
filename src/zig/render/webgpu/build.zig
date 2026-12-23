@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_gpu_device_webgpu",
         .root = "src/gpu_device_webgpu.zig",
         .abi = &.{ "abi_part", "abi_render_gpu", "abi_asset_resolver", "abi_gpu_device_webgpu_factory", "abi_render", "abi_result", "abi_async", "abi_completion", "abi_window", "abi_settings" },

@@ -1,28 +1,24 @@
 #include "pong.h"
 
-#include <kernel_engine/assembly/default/assembly_default_create.h>
-#include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
-#include <kernel_engine/assembly/templates/composition_template_render_create.h>
-#include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
-#include <kernel_engine/configuration/configuration_create.h>
-#include <kernel_engine/configuration/toml/configuration_toml.h>
-#include <kernel_engine/file_system/std/file_system_std_create.h>
-#include <kernel_engine/render/cluster/render_cluster_parts.h>
-#include <kernel_engine/render/shadow/render_shadow_parts.h>
-#include <kernel_engine/render/texture_target/gpu_render_target_texture_parts.h>
-#include <kernel_engine/runner/headless/runner_headless_parts.h>
-#include <kernel_engine/scheduling/runner.h>
-#include <kernel_engine/sdk/defaults.h>
-#include <kernel_engine/sdk/node.h>
-#include <kernel_engine/sdk/paths.h>
+#include <karnix/assembly/templates/composition_template_physics2d_create.h>
+#include <karnix/assembly/templates/composition_template_render_create.h>
+#include <karnix/assembly/templates/composition_template_runtime_create.h>
+#include <karnix/render/cluster/render_cluster_parts.h>
+#include <karnix/render/gpu/gpu_device.h>
+#include <karnix/render/gpu/gpu_render_target.h>
+#include <karnix/render/shadow/render_shadow_parts.h>
+#include <karnix/render/texture_target/gpu_render_target_texture_parts.h>
+#include <karnix/runner/headless/runner_headless_parts.h>
+#include <karnix/scheduling/runner.h>
+#include <karnix/sdk/defaults.h>
+#include <karnix/sdk/node.h>
+#include <karnix/sdk/host.h>
 
 #include <stb_image_write.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-typedef ke_result (*template_fn)(ke_composition_handle *out);
 
 typedef struct bind_to
 {
@@ -71,12 +67,6 @@ static void print_log(void *ctx, ke_log_level level, const char *scope, const ch
     fprintf(stderr, "[%s] (%d): %s\n", scope, (int)level, message);
 }
 
-static void print_failure(void *ctx, ke_assembly_failure failure, const char *instance_name, const char *name, const char *detail)
-{
-    (void)ctx;
-    fprintf(stderr, "unresolved (%d): %s %s: %s\n", (int)failure, instance_name ? instance_name : "-", name ? name : "-", detail);
-}
-
 static void pong_release(void *ref)
 {
     (void)ref;
@@ -87,7 +77,7 @@ static ke_result pong_create(void *user_data, const ke_part_bound *slots, ke_set
     (void)user_data;
     (void)settings;
     game.types = slots[0].instances[0];
-    game.physics = slots[1].instances[0];
+    game.shape_sets = slots[1].instances[0];
     ke_result made = pong_register(&game);
     if (made == KE_OK) *out = (ke_owner){ .ref = &game, .destroy = pong_release };
     return made;
@@ -95,7 +85,7 @@ static ke_result pong_create(void *user_data, const ke_part_bound *slots, ke_set
 
 static const ke_part_slot pong_slots[] = {
     { .name = "node_types", .contract = "ke_node_types", .cardinality = KE_PART_CARDINALITY_ONE },
-    { .name = "physics", .contract = "ke_physics_2d", .cardinality = KE_PART_CARDINALITY_ONE },
+    { .name = "shape_sets", .contract = "ke_shape_sets_2d", .cardinality = KE_PART_CARDINALITY_ONE },
 };
 
 static const ke_part pong_part = { .name = "pong_nodes", .slots = pong_slots, .slot_count = 2, .create = pong_create };
@@ -126,14 +116,6 @@ static void add_parts(ke_assembly *assembly, const ke_part *(*parts)(size_t *))
     for (size_t i = 0; i < count; ++i) check("add_part", assembly->add_part(assembly, &all[i]));
 }
 
-static void add_template(ke_assembly *a, template_fn make)
-{
-    ke_composition_handle handle = { 0 };
-    check("template", make(&handle));
-    check("compose", handle.ref->compose(handle.ref, a));
-    handle.destroy(handle.ref);
-}
-
 static void compose(ke_assembly *a, ke_configuration *configuration)
 {
     check("default parts", ke_sdk_default_parts(a));
@@ -143,10 +125,10 @@ static void compose(ke_assembly *a, ke_configuration *configuration)
     add_parts(a, ke_render_shadow_parts);
     check("add_part", a->add_part(a, &pong_part));
 
-    add_template(a, ke_composition_template_runtime_create);
-    add_template(a, ke_composition_template_physics2d_create);
+    check("template", a->add_template(a, ke_composition_template_runtime_create));
+    check("template", a->add_template(a, ke_composition_template_physics2d_create));
 
-    add_template(a, ke_composition_template_render_create);
+    check("template", a->add_template(a, ke_composition_template_render_create));
     check("add_instance", a->add_instance(a, "target", "gpu_render_target_texture", "target"));
     for (size_t i = 0; i < sizeof optional_passes / sizeof optional_passes[0]; ++i)
     {
@@ -169,50 +151,24 @@ static void *instance_of(ke_assembly *a, const char *name, const char *contract)
 static void spawn_capture_probe(ke_assembly *a)
 {
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
-    ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
     const ke_node_type_desc probe = { .name = "test.capture", .update = capture_update };
     ke_node_type_id type = KE_COMPONENT_INVALID;
     check("register the probe", types->register_type(types, &probe, &type));
-    ke_entity node = KE_ENTITY_INVALID;
-    check("spawn the probe", types->spawn(types, pre_update->commands(pre_update), type, "Capture", KE_ENTITY_INVALID, NULL, 0, &node));
+    check("add the probe", types->add_root(types, type, "Capture", NULL, 0));
 }
 
 int main(int argc, char **argv)
 {
     if (argc < 3) die("usage: c_golden_capture <scene name> <output.png>");
-    char scenes_dir[4096];
-    char scene_dir[4096 + 256];
-    if (!ke_sdk_beside_executable(scenes_dir, sizeof scenes_dir, "golden_scenes")) die_result("finding the scenes", KE_RESULT_NOT_FOUND);
-    snprintf(scene_dir, sizeof scene_dir, "%s/%s", scenes_dir, argv[1]);
-    char project_file[4096 + 16];
-    snprintf(project_file, sizeof project_file, "%s/Project", scene_dir);
-
-    ke_file_system_handle files;
-    check("file system", ke_file_system_std_create(scene_dir, &files));
-    ke_configuration_handle configuration;
-    check("configuration", ke_configuration_create(&configuration));
-    ke_configuration_source_handle source;
-    check("configuration source", ke_configuration_toml_create(files.ref, &source));
-    check("loading the project", source.ref->load(source.ref, configuration.ref, project_file));
-    capture_frame = configuration.ref->get_int(configuration.ref, "capture", "frame", 0);
-    char shader_dir[4096];
-    char font[4096 + 64];
-    if (!ke_sdk_beside_executable(shader_dir, sizeof shader_dir, "shaders")) die_result("finding the shaders", KE_RESULT_NOT_FOUND);
-    check("binder settings", configuration.ref->set_string(configuration.ref, "binder", "shader_dir", shader_dir));
-    check("service settings", configuration.ref->set_string(configuration.ref, "service", "shader_dir", shader_dir));
-    snprintf(font, sizeof font, "%s/assets/fonts/LiberationSans-Regular.ttf", scene_dir);
-    check("labels settings", configuration.ref->set_string(configuration.ref, "labels", "default_font", font));
-
-    ke_assembly_handle assembly;
-    check("assembly", ke_assembly_default_create(configuration.ref, &assembly));
-    ke_assembly *a = assembly.ref;
+    char project[256];
+    snprintf(project, sizeof project, "golden_scenes/%s", argv[1]);
+    ke_sdk_host host;
+    check("opening the project", ke_sdk_host_open(project, &host));
+    capture_frame = host.configuration->get_int(host.configuration, "capture", "frame", 0);
+    ke_assembly *a = host.assembly;
     check("route_log", a->route_log(a, print_log, NULL));
-    check("add_external", a->add_external(a, "file_system", "ke_file_system", files.ref));
-    compose(a, configuration.ref);
-    check("resolve", a->resolve(a, print_failure, NULL));
-    ke_result made = KE_RESULT_PENDING;
-    while (made == KE_RESULT_PENDING) made = a->advance(a);
-    check("advance", made);
+    compose(a, host.configuration);
+    check("start", ke_sdk_host_start(&host));
 
     target = instance_of(a, "target", "ke_gpu_render_target");
     spawn_capture_probe(a);
@@ -236,9 +192,6 @@ int main(int argc, char **argv)
     printf("%s %s\n", written ? "wrote" : "failed to write", argv[2]);
     free(pixels);
 
-    assembly.destroy(assembly.ref);
-    source.destroy(source.ref);
-    configuration.destroy(configuration.ref);
-    files.destroy(files.ref);
+    ke_sdk_host_close(&host);
     return written ? 0 : 1;
 }

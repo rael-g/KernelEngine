@@ -9,7 +9,7 @@ the bug.
 
 | question | where the answer is |
 |---|---|
-| what does a contract require? | its header under `src/c/<domain>/`: the header is the API |
+| what does a contract require? | its header under `src/c/{data,api,spi}/<domain>/`: the header is the API |
 | what is a symbol or a file for? | `build/native/bin/docir query <name> src`, then the code at the location it gives |
 | which plugins exist? | `grep 'ctx.member("' build.zig`: a plugin not declared there is not built |
 | how does sim hand off to render? | `src/zig/render/extraction_default/src/extraction_default.zig`, read there and never from prose |
@@ -25,14 +25,14 @@ zig build test --prefix build/native --cache-dir build/zig-cache --global-cache-
 zig build docs --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global  # reference pages from the sources
 zig build coverage -Dcoverage --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global  # Zig test coverage, Linux
 dotnet build
-dotnet test KernelEngine.slnx
+dotnet test Karnix.slnx
 dotnet run scripts/verify.cs              # every stage the CI runs; name one to run it alone (build, gates, docs, ...)
 dotnet run scripts/ci_local.cs            # verify.cs in a fresh clone inside the CI image; --windows for the Windows target
 ```
 
 - The root `build.zig` is the only native orchestrator. It fetches vcpkg itself (manifest mode, no
   `VCPKG_ROOT`) and builds each plugin as a path dependency declared in `build.zig.zon`. Each plugin's own
-  `build.zig` is a description handed to `ke_build.plugin` (`src/zig/build/build.zig`) and builds standalone.
+  `build.zig` is a description handed to `ke_build.library` (`src/zig/build/build.zig`) and builds standalone.
 - `--cache-dir` and `--global-cache-dir` are required; without them Zig caches into `.zig-cache/` at the root
   and into the home directory. Everything fetched or produced lands under `build/`, except `zig-pkg/` at the
   root.
@@ -65,39 +65,42 @@ dotnet run scripts/ci_local.cs            # verify.cs in a fresh clone inside th
 ## Architecture
 
 ```
-Layer 4  C# managed    src/csharp/<domain>/KernelEngine.*/        game code, framework, wrappers
+Layer 4  C# managed    src/csharp/<domain>/Karnix.*/        game code, framework, wrappers
 Layer 3  C# bindings   src/csharp/<domain>/*/Native/Generated/    ClangSharp and kabic output
 Layer 2  plugins       src/zig/<domain>/<plugin>/                 every implementation
-Layer 1  contracts     src/c/<domain>/kernel_engine/<domain>/     ABI-stable vtables, headers only
+Layer 1  contracts     src/c/<audience>/<domain>/                 ABI-stable vtables, headers only
 ```
 
 **Contracts.** `src/c/` holds headers and nothing else, and is the sole source of public engine API: C ABI,
-every surface a struct of function pointers obtained from a factory. Each domain is its own include path,
-so a consumer sees only the domains it asks for; there is no umbrella header.
+every surface a struct of function pointers obtained from a factory. It has three roots, by who reads them:
+`data/` is the vocabulary everyone shares, `api/` the surfaces a game calls, `spi/` the ones implementations
+share among themselves. `api/` and `spi/` include `data/`, never each other, and a game builds without `spi/`.
+Each domain of a root is its own include path, so a consumer sees only what it asks for; there is no umbrella
+header.
 
 **Plugins.** `src/zig/` holds implementations and no contract. A plugin is a shared library exporting one
-create function per factory header (`<plugin>/include/kernel_engine/<domain>/...`), one log-callback
+create function per factory header (`<plugin>/include/karnix/<domain>/...`), one log-callback
 setter, and its parts (`<library>_parts`, a `ke_part` per factory whose arguments are only dependencies,
 hooks and settings, made with the `part` package); everything else is a vtable that factory returns. It logs
 with `std.log`, the host sets where each library's log goes, and the host injects every dependency.
 
-**Assembly.** A host adds the parts of the libraries it links to a `ke_assembly` (`src/c/assembly/`) and
+**Assembly.** A host adds the parts of the libraries it links to a `ke_assembly` (`src/c/api/assembly/`) and
 writes a composition over them: which instances exist, with which section of the project file, bound to
 which. A composition is code first (`ke_composition`; the SDK ships the templates `runtime`, `desktop` and `physics2d`, none required) and a file on top
 (`ke_composition_source`, which reads the `[composition]` table of the project file); resolving it reports every mistake at once, and the instances are made in dependency order and destroyed in
 reverse. Contract types reach a plugin through the ABI
-packages kabic generates (`src/zig/abi/<domain>/`).
+packages kabic generates (`src/zig/abi/<audience>/<package>/`).
 
 **Bindings.** One `Native/` directory per managed project, configured from the `bindings` array of
 `scripts/api_domains.json`. ClangSharp produces the raw surface; kabic produces the idiomatic projection
 from the headers' doc tags. kabic's generic output is the default: accept it if it is enough, otherwise ask
 whether the concept belongs in kabic's core, and only a concept that is neither goes to an extension.
 
-**Managed.** Each factory is a class wrapping its vtable. Game code starts from `KernelEngine.Sdk` and
-`KernelEngine.Sdk.Defaults` (`src/csharp/sdk/`); a complete game is
+**Managed.** Each factory is a class wrapping its vtable. Game code starts from `Karnix.Sdk` and
+`Karnix.Sdk.Defaults` (`src/csharp/sdk/`); a complete game is
 [`examples/csharp/games/pong/`](examples/csharp/games/pong/Program.cs); its C twin is
 [`examples/c/pong/`](examples/c/pong/main.c). No service locator: the assembly composes the engine, the C#
-container only holds the `KernelEngineHost` and services over the instances it made, and each plugin still
+container only holds the `KarnixHost` and services over the instances it made, and each plugin still
 receives its dependencies through its factory.
 
 **Dependencies** enter through vcpkg, NuGet or `build.zig.zon`; then a pinned fetch step in the root
@@ -135,7 +138,7 @@ The full rules are in [`docs/conventions/docs.md`](docs/conventions/docs.md).
 ### C and Zig
 
 - `snake_case` with a `ke_` prefix on everything crossing the ABI; `.h` headers guarded by
-  `KERNEL_ENGINE_<DOMAIN>_<NAME>_H_`. Contract headers declare vtable shapes only: no export macros, no
+  `KARNIX_<DOMAIN>_<NAME>_H_`. Contract headers declare vtable shapes only: no export macros, no
   plain functions.
 - A call that can fail returns `ke_result`, writes its value through a last `out_` parameter, and logs the
   reason with `log.warn`. Callers check it.

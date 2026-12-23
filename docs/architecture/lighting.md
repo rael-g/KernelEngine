@@ -1,12 +1,12 @@
 # Lighting
 
 This is a map: the parts that produce light data, what each hands on, and the two passes that
-consume it. How a part works inside is on the generated page of its file. Plugins are under
+consume it. How a part works inside is on the generated page of its file. Providers are under
 `src/zig/render/`, shared shader modules under `src/shaders/`.
 
 ## The parts
 
-| part | plugin | receives | hands on |
+| part | provider | receives | hands on |
 |---|---|---|---|
 | shadow | shadow | the directional light, meshes with a world transform, `ke_view_space`, the settings of the map's shape | the map and the light buffer, published in the frame |
 | cluster | cluster | point and spot lights, the camera, `ke_view_space` | its light buffers and grid, published in the frame |
@@ -46,7 +46,7 @@ shading shaders in the grid uniform.
 
 ## What the parts agree on without a contract
 
-These are string literals and numbers in the plugins. No header declares them.
+These are string literals and numbers in the providers. No header declares them.
 
 - The bind group sets of the shading passes. Set 0 is the per-frame uniform at binding 0, the
   shadow buffer, map and sampler at 4 to 6 and the environment cube and sampler at 7 and 8;

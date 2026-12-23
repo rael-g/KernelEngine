@@ -1,8 +1,8 @@
-using KernelEngine;
-using KernelEngine.Assembly.Templates;
-using KernelEngine.Framework.Nodes;
-using KernelEngine.Schedule.Native;
-using KernelEngine.Scheduler.Native;
+using Karnix;
+using Karnix.Assembly.Templates;
+using Karnix.Framework.Nodes;
+using Karnix.Schedule.Native;
+using Karnix.Scheduler.Native;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,14 +12,14 @@ int instances = ArgValue("--instances", 2000);
 int ticks = ArgValue("--ticks", 300);
 uint workers = (uint)ArgValue("--workers", 0);
 
-using var services = new ServiceCollection().AddDefaultKernelEngine(AppContext.BaseDirectory, assembly =>
+using var services = new ServiceCollection().AddDefaultKarnix(AppContext.BaseDirectory, assembly =>
 {
     using (var runtime = new TemplateRuntimeComposition()) runtime.Compose(assembly);
     using (var physics = new TemplatePhysics2DComposition()) physics.Compose(assembly);
     assembly.AddInstance("runner", "runner_headless", "runner");
 }).BuildServiceProvider();
 services.GetRequiredService<DefaultProject>().Configuration.SetInt("job", "worker_count", workers);
-var host = services.GetRequiredService<KernelEngineHost>();
+var host = services.GetRequiredService<KarnixHost>();
 host.Start();
 var types = services.GetRequiredKeyedService<INodeTypes>("node_types");
 var scheduler = Instances.Scheduler(host);
@@ -65,9 +65,9 @@ static int ArgValue(string name, int fallback)
 
 static unsafe class Instances
 {
-    public static KernelEngine.Scheduler.Scheduler Scheduler(KernelEngineHost host) =>
-        KernelEngine.Scheduler.Scheduler.Borrow((ke_scheduler*)host.Instance("scheduler", "ke_scheduler"));
+    public static Karnix.Scheduler.Scheduler Scheduler(KarnixHost host) =>
+        Karnix.Scheduler.Scheduler.Borrow((ke_scheduler*)host.Instance("scheduler", "ke_scheduler"));
 
-    public static KernelEngine.Schedule.Schedule PreUpdate(KernelEngineHost host) =>
-        KernelEngine.Schedule.Schedule.Borrow((ke_schedule*)host.Instance("pre_update", "ke_schedule"));
+    public static Karnix.Schedule.Schedule PreUpdate(KarnixHost host) =>
+        Karnix.Schedule.Schedule.Borrow((ke_schedule*)host.Instance("pre_update", "ke_schedule"));
 }

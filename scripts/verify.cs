@@ -10,12 +10,12 @@ var nativeArgs = new[] { "--prefix", "build/native", "--cache-dir", "build/zig-c
 var stages = new Dictionary<string, Func<List<Step>>>
 {
     ["zig-cache"] = TrimZigCache,
-    ["build"] = () => [new Step("zig build", "zig", ["build", "--summary", "all", .. nativeArgs]), new Step("dotnet build", "dotnet", ["build", "KernelEngine.slnx", "--no-incremental"])],
+    ["build"] = () => [new Step("zig build", "zig", ["build", "--summary", "all", .. nativeArgs]), new Step("dotnet build", "dotnet", ["build", "Karnix.slnx", "--no-incremental"])],
     ["test-native"] = () => [new Step("zig build test", "zig", ["build", "test", .. nativeArgs])],
-    ["test-managed"] = () => [new Step("dotnet test", "dotnet", ["test", "KernelEngine.slnx"])],
+    ["test-managed"] = () => [new Step("dotnet test", "dotnet", ["test", "Karnix.slnx"])],
     ["exports"] = () => [new Step("check_exports.cs", "dotnet", ["run", "scripts/check_exports.cs"])],
     ["sdk"] = () => [new Step("check_sdk.cs", "dotnet", ["run", "scripts/check_sdk.cs"])],
-    ["smoke"] = () => File.Exists("KernelEngine.slnx") && File.ReadAllText("KernelEngine.slnx").Contains("node_stress.csproj") ? [new Step("19_node_stress", "dotnet", ["run", "--project", "tests/stress/node_stress/node_stress.csproj", "--", "--ticks", "60"])] : [],
+    ["smoke"] = () => File.Exists("Karnix.slnx") && File.ReadAllText("Karnix.slnx").Contains("node_stress.csproj") ? [new Step("19_node_stress", "dotnet", ["run", "--project", "tests/stress/node_stress/node_stress.csproj", "--", "--ticks", "60"])] : [],
     ["test-windows"] = () => [new Step("zig build test windows", "zig", ["build", "test", "-Dtarget=x86_64-windows-gnu", "-fwine", "--prefix", "build/cross-windows", "--cache-dir", "build/zig-cache", "--global-cache-dir", "build/zig-global"])],
     ["test-managed-windows"] = ManagedWindowsTests,
     ["gates"] = Gates,
@@ -78,8 +78,10 @@ List<Step> ManagedWindowsTests()
         return [new Step("test-managed-windows needs DOTNET_WINDOWS_ROOT, the Windows .NET SDK the wine ci image carries", "false", [])];
     var prefix = Path.Combine(rootDir, "build", "cross-windows");
     var artifacts = Path.Combine(rootDir, "build", "artifacts-windows");
+    var solution = File.ReadAllText(Path.Combine(rootDir, "Karnix.slnx"));
     var steps = new List<Step>();
-    foreach (var project in new[] { "csharp", "integration" }.SelectMany(dir => Directory.EnumerateFiles(Path.Combine(rootDir, "tests", dir), "*.csproj", SearchOption.AllDirectories)).Order())
+    foreach (var project in new[] { "csharp", "integration" }.SelectMany(dir => Directory.EnumerateFiles(Path.Combine(rootDir, "tests", dir), "*.csproj", SearchOption.AllDirectories))
+        .Where(project => solution.Contains($"\"{Path.GetRelativePath(rootDir, project).Replace('\\', '/')}\"")).Order())
     {
         var name = Path.GetFileNameWithoutExtension(project);
         var assembly = Path.Combine(artifacts, "bin", name, "debug", name + ".dll");
@@ -97,7 +99,7 @@ List<Step> Gates() =>
         .Select(name => new Step($"kabic check {name}", "dotnet", ["run", "--project", "external/kabic/src/Kabic", "--", "--cache-dir", "build/kabic-cache", "check", name])),
     .. Directory.EnumerateFiles(Path.Combine(rootDir, "scripts"), "check_*.cs").Order()
         .Select(f => new Step(Path.GetFileName(f), "dotnet", ["run", f])),
-    new Step("dotnet format", "dotnet", ["format", "KernelEngine.slnx", "--verify-no-changes"]),
+    new Step("dotnet format", "dotnet", ["format", "Karnix.slnx", "--verify-no-changes"]),
 ];
 
 List<Step> ZigFormat()

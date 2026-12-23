@@ -4,14 +4,17 @@
 const abi_physics_contract = @import("abi_physics_contract");
 const abi_spatial_contract = @import("abi_spatial_contract");
 const abi_physics_components = @import("abi_physics_components");
-const abi_framework = @import("abi_framework");
+const abi_node_types = @import("abi_node_types");
+const abi_nodes = @import("abi_nodes");
 const std = @import("std");
 
 pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @import("log").Destination("ke_physics_body2d").logFn };
 
 const abi_ecs = @import("abi_ecs");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_math = @import("abi_math");
 const abi_physics = @import("abi_physics");
+const abi_physics_shapes = @import("abi_physics_shapes");
 const abi_physics_body2d_factory = @import("abi_physics_body2d_factory");
 const abi_result = @import("abi_result");
 const abi_part = @import("abi_part");
@@ -24,9 +27,9 @@ var gpa = heap.gpa;
 
 /// A body the module created, and the update in which its entity was last seen holding it.
 const Tracked = struct {
-    body: abi_physics.c.ke_body_2d,
+    body: abi_physics_shapes.c.ke_body_2d,
     seen: u64,
-    set: abi_physics.c.ke_shape_set_2d = .{ .bits = 0 },
+    set: abi_physics_shapes.c.ke_shape_set_2d = .{ .bits = 0 },
     warned: bool = false,
 };
 
@@ -36,9 +39,10 @@ const Tracked = struct {
 /// `update` counts the body system's runs, so a body whose entity no longer holds it is found.
 const Module = struct {
     physics: *abi_physics.c.ke_physics_2d,
-    types: *abi_framework.c.ke_node_types,
-    enter_event: abi_framework.c.ke_event_id = abi_ecs.c.KE_COMPONENT_INVALID,
-    exit_event: abi_framework.c.ke_event_id = abi_ecs.c.KE_COMPONENT_INVALID,
+    types: *abi_node_types.c.ke_node_types,
+    nodes: *abi_nodes.c.ke_nodes,
+    enter_event: abi_node_types.c.ke_event_id = abi_ecs_components.c.KE_COMPONENT_INVALID,
+    exit_event: abi_node_types.c.ke_event_id = abi_ecs_components.c.KE_COMPONENT_INVALID,
     by_body: std.AutoHashMapUnmanaged(u32, abi_ecs.c.ke_entity) = .empty,
     contact_buffer: []abi_physics.c.ke_contact_event_2d = &.{},
     scheduler: *abi_schedule.c.ke_schedule,
@@ -142,11 +146,11 @@ fn prepare(comptime kind: BodyKind, m: *Module, ctx: ?*abi_schedule.c.ke_schedul
 fn spawnBody(comptime kind: BodyKind, m: *Module, entity: abi_ecs.c.ke_entity, body: *Authored(kind), runtime: *abi_physics_components.c.ke_body2d_runtime_component, pose: abi_spatial.c.ke_node2d) bool {
     const p = m.physics;
     const world_type = switch (kind) {
-        .static => abi_physics.c.KE_BODY_TYPE_2D_STATIC,
-        .rigid => abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC,
-        .kinematic => abi_physics.c.KE_BODY_TYPE_2D_KINEMATIC,
+        .static => abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC,
+        .rigid => abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC,
+        .kinematic => abi_physics_shapes.c.KE_BODY_TYPE_2D_KINEMATIC,
     };
-    var created: abi_physics.c.ke_body_2d = undefined;
+    var created: abi_physics_shapes.c.ke_body_2d = undefined;
     if (p.create_body.?(p, world_type, .{ .x = pose.position.x, .y = pose.position.y }, &created) != R.ok) return false;
     m.tracked.put(gpa, entity, .{ .body = created, .seen = m.update }) catch {
         p.destroy_body.?(p, created);
@@ -177,23 +181,23 @@ fn spawnBody(comptime kind: BodyKind, m: *Module, entity: abi_ecs.c.ke_entity, b
 /// Registers the two collision events, each addressed to the body it concerns, and keeps the ids.
 fn registerEvents(m: *Module) R.Error!void {
     const data = abi_physics_components.c.ke_collision2d;
-    const enter: abi_framework.c.ke_event_desc = .{ .name = abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_ENTER, .size = @sizeOf(data), .alignment = @alignOf(data), .form = abi_framework.c.KE_EVENT_ADDRESSED };
-    const exit: abi_framework.c.ke_event_desc = .{ .name = abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_EXIT, .size = @sizeOf(data), .alignment = @alignOf(data), .form = abi_framework.c.KE_EVENT_ADDRESSED };
+    const enter: abi_node_types.c.ke_event_desc = .{ .name = abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_ENTER, .size = @sizeOf(data), .alignment = @alignOf(data), .form = abi_node_types.c.KE_EVENT_ADDRESSED };
+    const exit: abi_node_types.c.ke_event_desc = .{ .name = abi_physics_components.c.KE_PHYSICS_EVENT_COLLISION_EXIT, .size = @sizeOf(data), .alignment = @alignOf(data), .form = abi_node_types.c.KE_EVENT_ADDRESSED };
     try R.check(m.types.register_event.?(m.types, &enter, &m.enter_event));
     try R.check(m.types.register_event.?(m.types, &exit, &m.exit_event));
 }
 
 /// Whether the node's type lists either collision event, which is what turns its contacts on.
 fn listensToContacts(m: *Module, entity: abi_ecs.c.ke_entity) bool {
-    return (m.enter_event != abi_ecs.c.KE_COMPONENT_INVALID and m.types.handles.?(m.types, entity, m.enter_event)) or
-        (m.exit_event != abi_ecs.c.KE_COMPONENT_INVALID and m.types.handles.?(m.types, entity, m.exit_event));
+    return (m.enter_event != abi_ecs_components.c.KE_COMPONENT_INVALID and m.nodes.handles.?(m.nodes, entity, m.enter_event)) or
+        (m.exit_event != abi_ecs_components.c.KE_COMPONENT_INVALID and m.nodes.handles.?(m.nodes, entity, m.exit_event));
 }
 
 /// After the step, reads the contacts of the step and raises, to each of the two bodies of a begin or
 /// an end whose node's type lists the event, a collision naming the other node.
 fn raiseContacts(m: *Module, ctx: ?*abi_schedule.c.ke_schedule_ctx) void {
     const p = m.physics;
-    if (m.enter_event == abi_ecs.c.KE_COMPONENT_INVALID and m.exit_event == abi_ecs.c.KE_COMPONENT_INVALID) return;
+    if (m.enter_event == abi_ecs_components.c.KE_COMPONENT_INVALID and m.exit_event == abi_ecs_components.c.KE_COMPONENT_INVALID) return;
     var count: u32 = 0;
     var rc = p.contacts.?(p, m.contact_buffer.ptr, @intCast(m.contact_buffer.len), &count);
     if (rc != R.ok) {
@@ -212,7 +216,7 @@ fn raiseContacts(m: *Module, ctx: ?*abi_schedule.c.ke_schedule_ctx) void {
             abi_physics.c.KE_CONTACT_KIND_2D_END => m.exit_event,
             else => continue,
         };
-        if (event == abi_ecs.c.KE_COMPONENT_INVALID) continue;
+        if (event == abi_ecs_components.c.KE_COMPONENT_INVALID) continue;
         const a = m.by_body.get(contact.body_a.bits) orelse continue;
         const b = m.by_body.get(contact.body_b.bits) orelse continue;
         tell(m, commands, event, a, b, contact.body_a, contact.body_b, -1.0, contact.normal);
@@ -220,8 +224,8 @@ fn raiseContacts(m: *Module, ctx: ?*abi_schedule.c.ke_schedule_ctx) void {
     }
 }
 
-fn tell(m: *Module, commands: ?*abi_ecs.c.ke_ecs_commands, event: abi_framework.c.ke_event_id, node: abi_ecs.c.ke_entity, other: abi_ecs.c.ke_entity, node_body: abi_physics.c.ke_body_2d, other_body: abi_physics.c.ke_body_2d, side: f32, normal: abi_math.c.ke_vec2) void {
-    if (!m.types.handles.?(m.types, node, event)) return;
+fn tell(m: *Module, commands: ?*abi_ecs.c.ke_ecs_commands, event: abi_node_types.c.ke_event_id, node: abi_ecs.c.ke_entity, other: abi_ecs.c.ke_entity, node_body: abi_physics_shapes.c.ke_body_2d, other_body: abi_physics_shapes.c.ke_body_2d, side: f32, normal: abi_math.c.ke_vec2) void {
+    if (!m.nodes.handles.?(m.nodes, node, event)) return;
     const p = m.physics;
     var mine: abi_physics.c.ke_body_state_2d = undefined;
     var theirs: abi_physics.c.ke_body_state_2d = undefined;
@@ -232,7 +236,7 @@ fn tell(m: *Module, commands: ?*abi_ecs.c.ke_ecs_commands, event: abi_framework.
         .normal = .{ .x = normal.x * side, .y = normal.y * side },
         .relative_velocity = .{ .x = mine.velocity_x - theirs.velocity_x, .y = mine.velocity_y - theirs.velocity_y },
     };
-    const rc = m.types.raise.?(m.types, commands, event, node, &collision, @sizeOf(abi_physics_components.c.ke_collision2d));
+    const rc = m.nodes.raise.?(m.nodes, commands, event, node, &collision, @sizeOf(abi_physics_components.c.ke_collision2d));
     if (rc != R.ok) log.warn("a collision on entity {d} could not be raised", .{node});
 }
 
@@ -245,7 +249,7 @@ fn attachShapes(m: *Module, entity: abi_ecs.c.ke_entity, body: anytype, runtime:
         runtime.attached = true;
         return;
     }
-    var set: abi_physics.c.ke_shape_set_2d = undefined;
+    var set: abi_physics_shapes.c.ke_shape_set_2d = undefined;
     const tracked = m.tracked.getPtr(entity) orelse return;
     if (p.find_shape_set.?(p, name, &set) != R.ok) {
         if (!tracked.warned) log.warn("body on entity {d}: no shape set named '{s}'; it has no shape until one is created", .{ entity, std.mem.span(name) });
@@ -253,7 +257,7 @@ fn attachShapes(m: *Module, entity: abi_ecs.c.ke_entity, body: anytype, runtime:
         return;
     }
     if (p.retain_shape_set.?(p, set) != R.ok) return;
-    const filter = abi_physics.c.ke_collision_filter_2d{ .layer = body.collision_layer, .mask = body.collision_mask };
+    const filter = abi_physics_shapes.c.ke_collision_filter_2d{ .layer = body.collision_layer, .mask = body.collision_mask };
     if (p.add_shape_set.?(p, runtime.body, set, filter, listensToContacts(m, entity)) != R.ok) {
         log.warn("body on entity {d}: the world refused the shape set '{s}'", .{ entity, std.mem.span(name) });
         _ = p.release_shape_set.?(p, set);
@@ -287,7 +291,7 @@ fn publish(comptime kind: BodyKind, m: *Module, ctx: ?*abi_schedule.c.ke_schedul
     }
 }
 
-fn releaseSet(m: *Module, set: abi_physics.c.ke_shape_set_2d) void {
+fn releaseSet(m: *Module, set: abi_physics_shapes.c.ke_shape_set_2d) void {
     if (set.bits != 0) _ = m.physics.release_shape_set.?(m.physics, set);
 }
 
@@ -343,40 +347,42 @@ fn destroyHandle(ref: ?*anyopaque) callconv(.c) void {
 export fn ke_physics_body2d_create(
     ecs: ?*abi_ecs.c.ke_ecs,
     physics: ?*abi_physics.c.ke_physics_2d,
-    types: ?*abi_framework.c.ke_node_types,
+    types: ?*abi_node_types.c.ke_node_types,
+    nodes: ?*abi_nodes.c.ke_nodes,
     fixed_post_update: ?*abi_schedule.c.ke_schedule,
     fixed_post_update_set: abi_schedule.c.ke_schedule_set_id,
     out_module: ?*abi_part.c.ke_owner,
 ) callconv(.c) abi_result.c.ke_result {
     const out = out_module orelse return R.code(error.InvalidArgument);
     out.* = .{ .ref = null, .destroy = null };
-    out.* = create(ecs, physics, types, fixed_post_update, fixed_post_update_set) catch |err| {
+    out.* = create(ecs, physics, types, nodes, fixed_post_update, fixed_post_update_set) catch |err| {
         log.warn("creating the body2d module failed: {t}", .{err});
         return R.code(err);
     };
     return R.ok;
 }
 
-fn create(ecs_in: ?*abi_ecs.c.ke_ecs, physics_in: ?*abi_physics.c.ke_physics_2d, types_in: ?*abi_framework.c.ke_node_types, schedule_in: ?*abi_schedule.c.ke_schedule, set: abi_schedule.c.ke_schedule_set_id) R.Error!abi_part.c.ke_owner {
+fn create(ecs_in: ?*abi_ecs.c.ke_ecs, physics_in: ?*abi_physics.c.ke_physics_2d, types_in: ?*abi_node_types.c.ke_node_types, nodes_in: ?*abi_nodes.c.ke_nodes, schedule_in: ?*abi_schedule.c.ke_schedule, set: abi_schedule.c.ke_schedule_set_id) R.Error!abi_part.c.ke_owner {
     const ecs = ecs_in orelse return error.InvalidArgument;
     const physics = physics_in orelse return error.InvalidArgument;
     const types = types_in orelse return error.InvalidArgument;
+    const nodes = nodes_in orelse return error.InvalidArgument;
     const schedule = schedule_in orelse return error.InvalidArgument;
 
     const m = gpa.create(Module) catch return error.OutOfMemory;
     errdefer gpa.destroy(m);
-    m.* = .{ .physics = physics, .types = types, .scheduler = schedule, .set = .{set} };
+    m.* = .{ .physics = physics, .types = types, .nodes = nodes, .scheduler = schedule, .set = .{set} };
     try registerEvents(m);
-    var transform_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
+    var transform_cid: abi_ecs.c.ke_component_id = abi_ecs_components.c.KE_COMPONENT_INVALID;
     try R.check(ecs.*.component_register.?(ecs, &abi_spatial_contract.c.ke_node2d_desc, &transform_cid));
 
-    var static_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
+    var static_cid: abi_ecs.c.ke_component_id = abi_ecs_components.c.KE_COMPONENT_INVALID;
     try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_static_body2d_desc, &static_cid));
-    var rigid_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
+    var rigid_cid: abi_ecs.c.ke_component_id = abi_ecs_components.c.KE_COMPONENT_INVALID;
     try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_rigidbody2d_desc, &rigid_cid));
-    var kinematic_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
+    var kinematic_cid: abi_ecs.c.ke_component_id = abi_ecs_components.c.KE_COMPONENT_INVALID;
     try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_kinematic_body2d_desc, &kinematic_cid));
-    var runtime_cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
+    var runtime_cid: abi_ecs.c.ke_component_id = abi_ecs_components.c.KE_COMPONENT_INVALID;
     try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_body2d_runtime_component_desc, &runtime_cid));
 
     const wr = abi_ecs.c.KE_ECS_ACCESS_WRITE;
@@ -405,7 +411,7 @@ comptime {
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_physics_body2d_create, .{ .name = "physics_body2d", .slots = &.{ "ecs", "physics", "types" }, .hooks = &.{"fixed_post_update"}, .set_log = @ptrCast(&@import("log").Destination("ke_physics_body2d").setLogCallback) }),
+    part.of(ke_physics_body2d_create, .{ .name = "physics_body2d", .slots = &.{ "ecs", "physics", "types", "nodes" }, .hooks = &.{"fixed_post_update"}, .set_log = @ptrCast(&@import("log").Destination("ke_physics_body2d").setLogCallback) }),
     part.of(@import("physics_nodes.zig").ke_physics_nodes_create, .{ .name = "physics_nodes", .slots = &.{"types"}, .set_log = @ptrCast(&@import("log").Destination("ke_physics_body2d").setLogCallback) }),
 };
 
@@ -421,31 +427,44 @@ const Deps = struct {
     scheduler: ?*abi_schedule.c.ke_schedule = null,
     ecs: ?*abi_ecs.c.ke_ecs = null,
     physics: ?*abi_physics.c.ke_physics_2d = null,
-    types: ?*abi_framework.c.ke_node_types = null,
+    types: ?*abi_node_types.c.ke_node_types = null,
+    nodes: ?*abi_nodes.c.ke_nodes = null,
 };
 
 fn made(deps: *const Deps) !abi_part.c.ke_owner {
     var h: abi_part.c.ke_owner = undefined;
-    try R.check(ke_physics_body2d_create(deps.ecs, deps.physics, deps.types, deps.scheduler, 0, &h));
+    try R.check(ke_physics_body2d_create(deps.ecs, deps.physics, deps.types, deps.nodes, deps.scheduler, 0, &h));
     return h;
 }
 
 const zsub = @import("zsub");
 
 const EcsSub = zsub.For(abi_ecs.c.ke_ecs);
-const TypesSub = zsub.For(abi_framework.c.ke_node_types);
+const TypesSub = zsub.For(abi_node_types.c.ke_node_types);
+const NodesSub = zsub.For(abi_nodes.c.ke_nodes);
 
 var shared_types: TypesSub = undefined;
 var shared_types_ready = false;
 
-fn typesForTests() !*abi_framework.c.ke_node_types {
+fn typesForTests() !*abi_node_types.c.ke_node_types {
     if (!shared_types_ready) {
         try shared_types.init();
         _ = shared_types.when(.register_event).writesFresh(2);
-        _ = shared_types.when(.handles).returns(false);
         shared_types_ready = true;
     }
     return shared_types.api();
+}
+
+var shared_nodes: NodesSub = undefined;
+var shared_nodes_ready = false;
+
+fn nodesForTests() !*abi_nodes.c.ke_nodes {
+    if (!shared_nodes_ready) {
+        try shared_nodes.init();
+        _ = shared_nodes.when(.handles).returns(false);
+        shared_nodes_ready = true;
+    }
+    return shared_nodes.api();
 }
 const RuntimeSub = zsub.For(abi_schedule.c.ke_schedule);
 
@@ -477,6 +496,7 @@ test "creating and destroying the body2d module leaves no block allocated and no
     params.ecs = ecs.api();
     params.physics = &physics;
     params.types = try typesForTests();
+    params.nodes = try nodesForTests();
 
     const h = try made(&params);
     try rt.received(.register_system).times(1);
@@ -502,6 +522,7 @@ test "a body2d module missing its ecs, physics, node types or schedule is refuse
     try testing.expect(std.meta.isError(made(&params)));
     try testing.expect(std.meta.isError(made(&params)));
     params.types = try typesForTests();
+    params.nodes = try nodesForTests();
     try testing.expect(std.meta.isError(made(&params)));
     params.scheduler = rt.api();
     const h = try made(&params);
@@ -525,6 +546,7 @@ test "a body2d module the schedule refuses a system of fails to create and leave
         params.ecs = ecs.api();
         params.physics = &physics;
         params.types = try typesForTests();
+        params.nodes = try nodesForTests();
 
         try testing.expect(std.meta.isError(made(&params)));
         try rt.received(.unregister_system).times(@intCast(answers.len - 1));
@@ -533,8 +555,8 @@ test "a body2d module the schedule refuses a system of fails to create and leave
 }
 
 const FakeWorld = struct {
-    var next_body: abi_physics.c.ke_body_2d = .{ .bits = 1 };
-    var destroyed: [4]abi_physics.c.ke_body_2d = undefined;
+    var next_body: abi_physics_shapes.c.ke_body_2d = .{ .bits = 1 };
+    var destroyed: [4]abi_physics_shapes.c.ke_body_2d = undefined;
     var destroyed_count: usize = 0;
     var impulses: usize = 0;
     var last_impulse: abi_math.c.ke_vec2 = undefined;
@@ -545,8 +567,8 @@ const FakeWorld = struct {
     var retains: usize = 0;
     var releases: usize = 0;
     var added: usize = 0;
-    var last_filter: abi_physics.c.ke_collision_filter_2d = undefined;
-    var last_type: abi_physics.c.ke_body_type_2d = 0;
+    var last_filter: abi_physics_shapes.c.ke_collision_filter_2d = undefined;
+    var last_type: abi_physics_shapes.c.ke_body_type_2d = 0;
     var continuous: bool = false;
     var velocities_set: usize = 0;
     var canned: [2]abi_physics.c.ke_contact_event_2d = undefined;
@@ -575,63 +597,63 @@ const FakeWorld = struct {
         return R.ok;
     }
 
-    fn findShapeSet(_: [*c]abi_physics.c.ke_physics_2d, name: [*c]const u8, out: [*c]abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+    fn findShapeSet(_: [*c]abi_physics.c.ke_physics_2d, name: [*c]const u8, out: [*c]abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
         finds += 1;
         if (!sets_available or !std.mem.eql(u8, std.mem.span(name), std.mem.span(known_set))) return R.code(error.NotFound);
         out.* = .{ .bits = 5 };
         return R.ok;
     }
 
-    fn retainShapeSet(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+    fn retainShapeSet(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
         retains += 1;
         return R.ok;
     }
 
-    fn releaseShapeSet(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+    fn releaseShapeSet(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
         releases += 1;
         return R.ok;
     }
 
-    fn addShapeSet(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: abi_physics.c.ke_shape_set_2d, filter: abi_physics.c.ke_collision_filter_2d, contact_events: bool) callconv(.c) abi_result.c.ke_result {
+    fn addShapeSet(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics_shapes.c.ke_body_2d, _: abi_physics_shapes.c.ke_shape_set_2d, filter: abi_physics_shapes.c.ke_collision_filter_2d, contact_events: bool) callconv(.c) abi_result.c.ke_result {
         last_contact_events = contact_events;
         added += 1;
         last_filter = filter;
         return R.ok;
     }
 
-    fn setBodyContinuous(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, on: bool) callconv(.c) void {
+    fn setBodyContinuous(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics_shapes.c.ke_body_2d, on: bool) callconv(.c) void {
         continuous = on;
     }
 
-    fn setBodyDamping(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: f32, _: f32) callconv(.c) void {}
+    fn setBodyDamping(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics_shapes.c.ke_body_2d, _: f32, _: f32) callconv(.c) void {}
 
-    fn recordImpulse(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, impulse: abi_math.c.ke_vec2) callconv(.c) void {
+    fn recordImpulse(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics_shapes.c.ke_body_2d, impulse: abi_math.c.ke_vec2) callconv(.c) void {
         impulses += 1;
         last_impulse = impulse;
     }
 
-    fn createBody(_: [*c]abi_physics.c.ke_physics_2d, body_type: abi_physics.c.ke_body_type_2d, _: abi_math.c.ke_vec2, out_body: [*c]abi_physics.c.ke_body_2d) callconv(.c) abi_result.c.ke_result {
+    fn createBody(_: [*c]abi_physics.c.ke_physics_2d, body_type: abi_physics_shapes.c.ke_body_type_2d, _: abi_math.c.ke_vec2, out_body: [*c]abi_physics_shapes.c.ke_body_2d) callconv(.c) abi_result.c.ke_result {
         last_type = body_type;
         next_body.bits += 1;
         out_body.* = .{ .bits = next_body.bits - 1 };
         return R.ok;
     }
 
-    fn destroyBody(_: [*c]abi_physics.c.ke_physics_2d, body: abi_physics.c.ke_body_2d) callconv(.c) void {
+    fn destroyBody(_: [*c]abi_physics.c.ke_physics_2d, body: abi_physics_shapes.c.ke_body_2d) callconv(.c) void {
         destroyed[destroyed_count] = body;
         destroyed_count += 1;
     }
 
-    fn getBodyState(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, out: [*c]abi_physics.c.ke_body_state_2d) callconv(.c) void {
+    fn getBodyState(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics_shapes.c.ke_body_2d, out: [*c]abi_physics.c.ke_body_state_2d) callconv(.c) void {
         out.* = state;
     }
 
-    fn setBodyPosition(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: abi_math.c.ke_vec2, _: f32) callconv(.c) void {}
-    fn setBodyVelocity(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: abi_math.c.ke_vec2) callconv(.c) void {
+    fn setBodyPosition(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics_shapes.c.ke_body_2d, _: abi_math.c.ke_vec2, _: f32) callconv(.c) void {}
+    fn setBodyVelocity(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics_shapes.c.ke_body_2d, _: abi_math.c.ke_vec2) callconv(.c) void {
         velocities_set += 1;
     }
-    fn setBodyFixedRotation(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: bool) callconv(.c) void {}
-    fn setBodyGravityScale(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics.c.ke_body_2d, _: f32) callconv(.c) void {}
+    fn setBodyFixedRotation(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics_shapes.c.ke_body_2d, _: bool) callconv(.c) void {}
+    fn setBodyGravityScale(_: [*c]abi_physics.c.ke_physics_2d, _: abi_physics_shapes.c.ke_body_2d, _: f32) callconv(.c) void {}
     fn step(_: [*c]abi_physics.c.ke_physics_2d, _: f32) callconv(.c) void {}
 
     fn api() abi_physics.c.ke_physics_2d {
@@ -699,7 +721,7 @@ const NodeView = struct {
 
 fn nodeModule(physics: *abi_physics.c.ke_physics_2d, rt: *RuntimeSub) !*Module {
     const m = try gpa.create(Module);
-    m.* = .{ .physics = physics, .types = try typesForTests(), .scheduler = rt.api() };
+    m.* = .{ .physics = physics, .types = try typesForTests(), .nodes = try nodesForTests(), .scheduler = rt.api() };
     return m;
 }
 
@@ -726,7 +748,7 @@ test "a static body takes the shape set its name resolves to, on the layers it n
     try testing.expect(NodeView.runtimes[0].body.bits != 0);
     try testing.expect(NodeView.runtimes[0].attached);
     try testing.expectEqual(@as(u32, 5), NodeView.runtimes[0].set.bits);
-    try testing.expectEqual(abi_physics.c.KE_BODY_TYPE_2D_STATIC, FakeWorld.last_type);
+    try testing.expectEqual(abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC, FakeWorld.last_type);
     try testing.expectEqual(@as(usize, 1), FakeWorld.added);
     try testing.expectEqual(@as(u32, 0b0010), FakeWorld.last_filter.layer);
     try testing.expectEqual(@as(u32, 0b0101), FakeWorld.last_filter.mask);
@@ -789,7 +811,7 @@ test "a body naming no shape set is attached with nothing to attach" {
     NodeView.live[1] = 1;
     try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
     try testing.expect(NodeView.runtimes[1].attached);
-    try testing.expectEqual(abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, FakeWorld.last_type);
+    try testing.expectEqual(abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, FakeWorld.last_type);
     try testing.expectEqual(@as(usize, 0), FakeWorld.finds);
 
     destroyHandle(m);
@@ -835,7 +857,7 @@ test "a kinematic body is moved by the velocity its node holds" {
 
     NodeView.live[2] = 1;
     try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
-    try testing.expectEqual(abi_physics.c.KE_BODY_TYPE_2D_KINEMATIC, FakeWorld.last_type);
+    try testing.expectEqual(abi_physics_shapes.c.KE_BODY_TYPE_2D_KINEMATIC, FakeWorld.last_type);
     const before = FakeWorld.velocities_set;
     NodeView.kinematics[0].linear_velocity = .{ .x = 0.0, .y = 7.0 };
     try testing.expect(bodySystem(&ctx, m, 0.0) == R.ok);
@@ -875,10 +897,10 @@ test "a pending impulse is applied once before the step and cleared" {
 const Raised = struct {
     var count: usize = 0;
     var targets: [4]abi_ecs.c.ke_entity = undefined;
-    var events: [4]abi_framework.c.ke_event_id = undefined;
+    var events: [4]abi_node_types.c.ke_event_id = undefined;
     var collisions: [4]abi_physics_components.c.ke_collision2d = undefined;
 
-    fn raise(args: zsub.For(abi_framework.c.ke_node_types).Args(.raise)) abi_result.c.ke_result {
+    fn raise(args: zsub.For(abi_nodes.c.ke_nodes).Args(.raise)) abi_result.c.ke_result {
         targets[count] = args[3];
         events[count] = args[2];
         collisions[count] = @as(*const abi_physics_components.c.ke_collision2d, @ptrCast(@alignCast(args[4].?))).*;
@@ -895,17 +917,17 @@ test "a contact that begins is raised to both bodies whose type lists the event,
     FakeWorld.reset();
     NodeView.reset();
     Raised.count = 0;
-    var types: TypesSub = undefined;
-    try types.init();
-    defer types.deinit();
-    _ = types.when(.handles).returns(true);
-    _ = types.when(.raise).does(&Raised.raise);
+    var nodes: NodesSub = undefined;
+    try nodes.init();
+    defer nodes.deinit();
+    _ = nodes.when(.handles).returns(true);
+    _ = nodes.when(.raise).does(&Raised.raise);
     var physics = FakeWorld.api();
     var rt: RuntimeSub = undefined;
     try substituteRuntime(&rt);
     defer rt.deinit();
     const m = try gpa.create(Module);
-    m.* = .{ .physics = &physics, .types = types.api(), .scheduler = rt.api(), .enter_event = 71, .exit_event = 72 };
+    m.* = .{ .physics = &physics, .types = try typesForTests(), .nodes = nodes.api(), .scheduler = rt.api(), .enter_event = 71, .exit_event = 72 };
     var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
     ctx.view = NodeView.view;
     ctx.commands = Raised.commandsOf;
@@ -927,7 +949,7 @@ test "a contact that begins is raised to both bodies whose type lists the event,
     try testing.expectEqual(@as(abi_ecs.c.ke_entity, 12), Raised.targets[1]);
     try testing.expectEqual(@as(abi_ecs.c.ke_entity, 11), Raised.collisions[1].other);
     try testing.expectEqual(@as(f32, 1.0), Raised.collisions[1].normal.x);
-    try testing.expectEqual(@as(abi_framework.c.ke_event_id, 71), Raised.events[0]);
+    try testing.expectEqual(@as(abi_node_types.c.ke_event_id, 71), Raised.events[0]);
 
     destroyHandle(m);
     try heap.expectNoLeaks();
@@ -937,17 +959,17 @@ test "a contact whose bodies' types list no collision event raises nothing" {
     FakeWorld.reset();
     NodeView.reset();
     Raised.count = 0;
-    var types: TypesSub = undefined;
-    try types.init();
-    defer types.deinit();
-    _ = types.when(.handles).returns(false);
-    _ = types.when(.raise).does(&Raised.raise);
+    var nodes: NodesSub = undefined;
+    try nodes.init();
+    defer nodes.deinit();
+    _ = nodes.when(.handles).returns(false);
+    _ = nodes.when(.raise).does(&Raised.raise);
     var physics = FakeWorld.api();
     var rt: RuntimeSub = undefined;
     try substituteRuntime(&rt);
     defer rt.deinit();
     const m = try gpa.create(Module);
-    m.* = .{ .physics = &physics, .types = types.api(), .scheduler = rt.api(), .enter_event = 71, .exit_event = 72 };
+    m.* = .{ .physics = &physics, .types = try typesForTests(), .nodes = nodes.api(), .scheduler = rt.api(), .enter_event = 71, .exit_event = 72 };
     var ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
     ctx.view = NodeView.view;
     ctx.commands = Raised.commandsOf;
@@ -972,8 +994,8 @@ test "the library's part is physics_body2d, built from its factory" {
     try std.testing.expectEqual(@as(usize, 2), count);
     try std.testing.expectEqualStrings("physics_body2d", std.mem.span(p.name.?));
     try std.testing.expectEqual(@as(usize, 0), p.provides_count);
-    try std.testing.expectEqual(@as(usize, 4), p.slot_count);
-    const hook = @as([*]const abi_part.c.ke_part_slot, @ptrCast(p.slots.?))[3];
+    try std.testing.expectEqual(@as(usize, 5), p.slot_count);
+    const hook = @as([*]const abi_part.c.ke_part_slot, @ptrCast(p.slots.?))[4];
     try std.testing.expectEqualStrings("fixed_post_update", std.mem.span(hook.name.?));
     try std.testing.expectEqualStrings("ke_schedule_set", std.mem.span(hook.contract.?));
 }

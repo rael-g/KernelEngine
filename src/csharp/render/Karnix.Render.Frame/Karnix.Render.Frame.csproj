@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\common\Karnix.Common\Karnix.Common.csproj" />
+    <ProjectReference Include="..\..\assembly\Karnix.Part\Karnix.Part.csproj" />
+    <ProjectReference Include="..\..\result\Karnix.Result\Karnix.Result.csproj" />
+    <ProjectReference Include="..\..\ecs\Karnix.Ecs\Karnix.Ecs.csproj" />
+    <ProjectReference Include="..\Karnix.Render.Abstractions\Karnix.Render.Abstractions.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.RenderGraph\Karnix.RenderGraph.csproj" />
+  </ItemGroup>
+</Project>

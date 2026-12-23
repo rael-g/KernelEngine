@@ -3,6 +3,7 @@ const testing = std.testing;
 
 const abi_completion = @import("abi_completion");
 const abi_ecs = @import("abi_ecs");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_ecs_variant = @import("abi_ecs_variant");
 const abi_extraction = @import("abi_extraction");
 const abi_part = @import("abi_part");
@@ -21,7 +22,7 @@ const Cid = e.ke_component_id;
 const Result = abi_result.c.ke_result;
 
 const Key = struct { entity: Entity, cid: Cid };
-const Component = struct { name: []const u8, size: usize, fields: ?[*]const abi_ecs.c.ke_component_field, field_count: u32 };
+const Component = struct { name: []const u8, size: usize, fields: ?[*]const abi_ecs_components.c.ke_component_field, field_count: u32 };
 
 const World = struct {
     api: e.ke_ecs,
@@ -68,7 +69,7 @@ const World = struct {
         return @ptrCast(@alignCast(self.?.handle));
     }
 
-    fn register(w: *World, name: []const u8, size: usize, fields: []const abi_ecs.c.ke_component_field) Cid {
+    fn register(w: *World, name: []const u8, size: usize, fields: []const abi_ecs_components.c.ke_component_field) Cid {
         w.components.append(testing.allocator, .{ .name = name, .size = size, .fields = if (fields.len == 0) null else fields.ptr, .field_count = @intCast(fields.len) }) catch return 0;
         return @intCast(w.components.items.len);
     }
@@ -114,13 +115,13 @@ const World = struct {
         return R.ok;
     }
 
-    fn componentRegister(self: ?*e.ke_ecs, params: ?*const e.ke_component_desc, out: ?*Cid) callconv(.c) Result {
+    fn componentRegister(self: ?*e.ke_ecs, params: ?*const abi_ecs_components.c.ke_component_desc, out: ?*Cid) callconv(.c) Result {
         const w = of(self);
         out.?.* = w.register(std.mem.span(params.?.name.?), params.?.size, &.{});
         return R.ok;
     }
 
-    fn componentLookup(self: ?*e.ke_ecs, name: ?[*:0]const u8, out: ?*e.ke_component_meta) callconv(.c) bool {
+    fn componentLookup(self: ?*e.ke_ecs, name: ?[*:0]const u8, out: ?*abi_ecs_components.c.ke_component_meta) callconv(.c) bool {
         const w = of(self);
         for (w.components.items, 1..) |c, cid| if (std.mem.eql(u8, c.name, std.mem.span(name.?))) {
             return componentMeta(self, @intCast(cid), out);
@@ -128,7 +129,7 @@ const World = struct {
         return false;
     }
 
-    fn componentMeta(self: ?*e.ke_ecs, cid: Cid, out: ?*e.ke_component_meta) callconv(.c) bool {
+    fn componentMeta(self: ?*e.ke_ecs, cid: Cid, out: ?*abi_ecs_components.c.ke_component_meta) callconv(.c) bool {
         const w = of(self);
         if (cid == 0 or cid > w.components.items.len) return false;
         const c = w.components.items[cid - 1];
@@ -212,9 +213,9 @@ const World = struct {
 
 const Position = extern struct { x: f32, target: Entity };
 
-const position_fields = [_]abi_ecs.c.ke_component_field{
-    std.mem.zeroInit(abi_ecs.c.ke_component_field, .{ .name = "x", .type = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = 0, .size = 4 }),
-    std.mem.zeroInit(abi_ecs.c.ke_component_field, .{ .name = "target", .type = abi_ecs_variant.c.KE_VARIANT_ENTITY, .offset = @offsetOf(Position, "target"), .size = 8 }),
+const position_fields = [_]abi_ecs_components.c.ke_component_field{
+    std.mem.zeroInit(abi_ecs_components.c.ke_component_field, .{ .name = "x", .type = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = 0, .size = 4 }),
+    std.mem.zeroInit(abi_ecs_components.c.ke_component_field, .{ .name = "target", .type = abi_ecs_variant.c.KE_VARIANT_ENTITY, .offset = @offsetOf(Position, "target"), .size = 8 }),
 };
 
 const Fixture = struct {
@@ -250,7 +251,7 @@ const Fixture = struct {
     }
 
     fn tagOf(w: *World, name: [*:0]const u8) Cid {
-        var meta = std.mem.zeroes(e.ke_component_meta);
+        var meta = std.mem.zeroes(abi_ecs_components.c.ke_component_meta);
         _ = World.componentLookup(&w.api, name, &meta);
         return meta.cid;
     }

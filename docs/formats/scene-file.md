@@ -1,7 +1,7 @@
 # Scene file
 
 A scene file is TOML, named `<name>.scene.toml` by convention (`examples/csharp/games/pong/scenes/`).
-`ke_scene_files.instantiate` reads it and spawns its nodes through `ke_node_types`, as a program
+`ke_scene_files.instantiate` reads it and spawns its nodes through `ke_nodes`, as a behaviour
 calling `spawn` would; `ke_scene_files.open` puts the first one in a scene slot, and a node
 changes it with `ctx->change_scene`. The rules below are the ones `scene_files.zig` enforces.
 

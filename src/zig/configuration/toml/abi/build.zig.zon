@@ -4,10 +4,10 @@
     .fingerprint = 0x0287b1a44bd173d8,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
-        .abi_configuration = .{ .path = "../../../abi/configuration" },
-        .abi_file_system = .{ .path = "../../../abi/file_system" },
-        .abi_logger = .{ .path = "../../../abi/logger" },
-        .abi_result = .{ .path = "../../../abi/result" },
+        .abi_configuration_source = .{ .path = "../../../abi/spi/configuration_source" },
+        .abi_file_system = .{ .path = "../../../abi/spi/file_system" },
+        .abi_logger = .{ .path = "../../../abi/data/logger" },
+        .abi_result = .{ .path = "../../../abi/data/result" },
     },
     .paths = .{"."},
 }

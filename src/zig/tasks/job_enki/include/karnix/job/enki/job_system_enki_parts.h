@@ -1,0 +1,33 @@
+#ifndef KARNIX_JOB_ENKI_JOB_SYSTEM_ENKI_PARTS_H_
+#define KARNIX_JOB_ENKI_JOB_SYSTEM_ENKI_PARTS_H_
+
+#include <karnix/assembly/part.h>
+#include <karnix/common/export.h>
+
+#include <stddef.h>
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#ifndef KE_JOB_SYSTEM_ENKI_CREATE_API
+#  ifdef KE_JOB_SYSTEM_ENKI_CREATE_EXPORT
+#    define KE_JOB_SYSTEM_ENKI_CREATE_API KE_EXPORT
+#  else
+#    define KE_JOB_SYSTEM_ENKI_CREATE_API KE_IMPORT
+#  endif
+#endif
+
+/**
+ * Gives the parts ke_job_system_enki contains: `job_system_enki`, providing ke_job_system.
+ * @param out_count [out] Receives how many parts the returned array holds.
+ * @return [borrowed] The parts, valid while the library is loaded.
+ */
+KE_JOB_SYSTEM_ENKI_CREATE_API const ke_part *ke_job_system_enki_parts(size_t *out_count);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

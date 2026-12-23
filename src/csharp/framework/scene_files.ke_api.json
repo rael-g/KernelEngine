@@ -848,6 +848,36 @@
           "doc": "The path the slot last instantiated. Callers do not write it."
         }
       ]
+    },
+    {
+      "name": "ke_node_component",
+      "doc": "A component a spawned node starts with in place of its type\u0027s initial value.",
+      "tags": [
+        "borrowed"
+      ],
+      "fields": [
+        {
+          "name": "component",
+          "type": "ke_component_id",
+          "tags": [],
+          "doc": "One of the components the type carries."
+        },
+        {
+          "name": "data",
+          "type": "const void *",
+          "tags": [
+            "array_of:size"
+          ],
+          "doc": "The component\u0027s bytes, copied by the spawn."
+        },
+        {
+          "name": "size",
+          "type": "size_t",
+          "tags": [],
+          "doc": "The component\u0027s registered size."
+        }
+      ],
+      "external": true
     }
   ],
   "vtables": [

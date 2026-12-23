@@ -1,7 +1,7 @@
 [window]
 width = 960
 height = 540
-title = "KernelEngine — Pong (C#)"
+title = "Karnix — Pong (C#)"
 fullscreen = false
 
 [target]

@@ -4,11 +4,11 @@
     .fingerprint = 0x52b2dc6f7ececab,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
+        .abi_node_types = .{ .path = "../../abi/api/node_types" },
         .ke_build = .{ .path = "../../build" },
         .ke_result = .{ .path = "../../result" },
-        .abi_framework = .{ .path = "../../abi/framework" },
-        .abi_part = .{ .path = "../../abi/part" },
-        .abi_result = .{ .path = "../../abi/result" },
+        .abi_part = .{ .path = "../../abi/data/part" },
+        .abi_result = .{ .path = "../../abi/data/result" },
         .zsub = .{
             .url = "https://github.com/rael-g/zsub/archive/10fee26318ed2ef628f6fada5f3c39f4572381ba.tar.gz",
             .hash = "zsub-0.0.0-c8a1QlLVAABkTAwiY20uW_c1jJDIb3Ke92-LuXFWiXmU",

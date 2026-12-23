@@ -1,0 +1,15 @@
+.{
+    .name = .abi_ui_node_types,
+    .version = "0.1.0",
+    .fingerprint = 0x9ce92ba5309a305b,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_node_types = .{ .path = "../node_types" },
+        .abi_render_contract = .{ .path = "../../data/render_contract" },
+        .abi_result = .{ .path = "../../data/result" },
+        .abi_spatial = .{ .path = "../../data/spatial" },
+        .abi_spatial_node_types = .{ .path = "../spatial_node_types" },
+        .abi_ui_components = .{ .path = "../../data/ui_components" },
+    },
+    .paths = .{"."},
+}

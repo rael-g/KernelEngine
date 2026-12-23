@@ -1,0 +1,38 @@
+#ifndef KARNIX_RENDER_SCENE_SCENE_RESOLVE_SYSTEMS_CREATE_H_
+#define KARNIX_RENDER_SCENE_SCENE_RESOLVE_SYSTEMS_CREATE_H_
+
+#include <karnix/assembly/part.h>
+#include <karnix/scheduling/schedule.h>
+#include <karnix/result/result.h>
+#include <karnix/render/scene_resolve.h>
+#include <karnix/common/export.h>
+
+    #ifndef KE_RENDER_SCENE_API
+    #  ifdef KE_RENDER_SCENE_EXPORT
+    #    define KE_RENDER_SCENE_API KE_EXPORT
+    #  else
+    #    define KE_RENDER_SCENE_API KE_IMPORT
+    #  endif
+    #endif
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+    /// Registers the systems of @p scene, which give a sprite and a mesh the GPU resources they name:
+    /// "render.sprite2d.resolve" in @p update_set of @p update and "render.mesh.resolve" in @p post_update_set of
+    /// @p post_update, after it. Every argument but @p out_systems must outlive the systems.
+    /// @param scene Created by this library.
+    /// @param out_systems [out] Receives the systems, whose destroy unregisters them; left zeroed on failure.
+    /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a NULL pointer; KE_RESULT_ALREADY_EXISTS when the systems of
+    ///         @p scene are registered; the code of the schedule that refused a system.
+    KE_RENDER_SCENE_API ke_result ke_render_scene_resolve_systems_create(
+        ke_render_scene_resolve *scene, ke_schedule *update, ke_schedule_set_id update_set, ke_schedule *post_update,
+        ke_schedule_set_id post_update_set, ke_owner *out_systems);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

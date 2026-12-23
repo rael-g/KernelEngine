@@ -1,0 +1,12 @@
+.{
+    .name = .abi_ecs,
+    .version = "0.1.0",
+    .fingerprint = 0x3b1d2d9f933a3c21,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_ecs_components = .{ .path = "../../data/ecs_components" },
+        .abi_ecs_variant = .{ .path = "../../data/ecs_variant" },
+        .abi_result = .{ .path = "../../data/result" },
+    },
+    .paths = .{"."},
+}

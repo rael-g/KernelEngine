@@ -102,6 +102,8 @@ pub fn build(b: *std.Build) void {
     const flecs_lib = if (optimize == .Debug) b.pathJoin(&.{ vcpkg_installed, triplet, "debug", "lib" }) else vcpkg_lib;
 
     const src_c = b.pathJoin(&.{ root, "src/c" });
+    const game_contracts = joinPaths(b, contractDirs(b, src_c, &.{ "data", "api" }));
+    const provider_contracts = joinPaths(b, contractDirs(b, src_c, &.{ "data", "api", "spi" }));
     const src_zig = b.pathJoin(&.{ root, "src/zig" });
     const tomlc99_dir = b.dependency("tomlc99", .{}).path("").getPath(b);
     const absolute_prefix = if (std.fs.path.isAbsolute(b.install_prefix))
@@ -117,7 +119,7 @@ pub fn build(b: *std.Build) void {
         .executable_dirs = &.{"bin"},
     }).path(if (host_windows) "bin/slangc.exe" else "bin/slangc") else .{ .cwd_relative = slangc_given.? };
 
-    const kcov: ?std.Build.LazyPath = if (b.option(bool, "coverage", "Build kcov and give the coverage step every plugin's test coverage") orelse false)
+    const kcov: ?std.Build.LazyPath = if (b.option(bool, "coverage", "Build kcov and give the coverage step every provider's test coverage") orelse false)
         if (b.lazyDependency("kcov", .{
             .target = b.resolveTargetQuery(.{ .cpu_arch = b.graph.host.result.cpu.arch, .os_tag = .linux, .abi = .musl }),
             .optimize = .ReleaseSafe,
@@ -126,7 +128,7 @@ pub fn build(b: *std.Build) void {
         null;
 
     const libraries_step = b.allocator.create(std.Build.Step) catch @panic("OOM");
-    libraries_step.* = std.Build.Step.init(.{ .id = .custom, .name = "plugin libraries", .owner = b });
+    libraries_step.* = std.Build.Step.init(.{ .id = .custom, .name = "provider libraries", .owner = b });
     var ctx = Ctx{
         .b = b,
         .root = root,
@@ -134,10 +136,10 @@ pub fn build(b: *std.Build) void {
         .vcpkg_step = ports_step,
         .exe_suffix = if (target.result.os.tag == .windows) ".exe" else "",
         .slangc = slangc,
-        .plugins_step = b.step("plugins", "Build every native plugin into the shared prefix"),
+        .providers_step = b.step("providers", "Build every native provider into the shared prefix"),
         .cdelta_tool = cdeltaTool(b, root),
         .libraries_step = libraries_step,
-        .test_step = b.step("test", "Run every plugin's own Zig tests"),
+        .test_step = b.step("test", "Run every provider's own Zig tests"),
         .docs_step = b.step("docs", "Write the documentation of the native sources"),
         .kcov = kcov,
     };
@@ -148,7 +150,7 @@ pub fn build(b: *std.Build) void {
     ctx.docs_step.dependOn(&docir_install.step);
     ctx.docs_step.dependOn(docir.addSourceDocs(b, docir_exe, b.path("src"), .{
         .name = "engine",
-        .title = "KernelEngine",
+        .title = "Karnix",
         .pages = true,
         .excluded_dirs = &.{ b.path("src/csharp"), b.path("src/shaders") },
         .excluded_names = &.{ "build.zig", "third_party" },
@@ -509,10 +511,23 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     }, &.{}, .has_tests);
 
-    ctx.plugins_step.dependOn(ctx.libraries_step);
+    const engine_libraries = b.allocator.dupe(*std.Build.Step, ctx.libraries_step.dependencies.items) catch @panic("OOM");
+    const linked_by_sdk = std.mem.concat(b.allocator, *std.Build.Step, &.{ engine_libraries, &.{&wgpu_copy.step} }) catch @panic("OOM");
+    _ = ctx.member("ke_sdk", .{
+        .target = target,
+        .optimize = optimize,
+        .@"ke-lib-dir" = lib_dir,
+    }, linked_by_sdk, .has_tests);
+    _ = ctx.member("ke_sdk_defaults", .{
+        .target = target,
+        .optimize = optimize,
+        .@"ke-lib-dir" = lib_dir,
+    }, linked_by_sdk, .has_tests);
+
+    ctx.providers_step.dependOn(ctx.libraries_step);
     b.getInstallStep().dependOn(&wgpu_copy.step);
-    b.getInstallStep().dependOn(ctx.plugins_step);
-    ctx.plugins_step.dependOn(&wgpu_copy.step);
+    b.getInstallStep().dependOn(ctx.providers_step);
+    ctx.providers_step.dependOn(&wgpu_copy.step);
 
     var stamp_threaded: std.Io.Threaded = .init(b.allocator, .{});
     defer stamp_threaded.deinit();
@@ -522,7 +537,7 @@ pub fn build(b: *std.Build) void {
     stamp_install.step.dependOn(ctx.libraries_step);
     stamp_install.step.dependOn(&wgpu_copy.step);
     b.getInstallStep().dependOn(&stamp_install.step);
-    ctx.plugins_step.dependOn(&stamp_install.step);
+    ctx.providers_step.dependOn(&stamp_install.step);
 
     if (target.result.os.tag == .windows) {
         const copy_dlls_to_bin = b.addInstallDirectory(.{
@@ -542,17 +557,10 @@ pub fn build(b: *std.Build) void {
         .@"shader-name" = "triangle",
         .slangc = ctx.slangc,
         .@"include-dirs" = joinPaths(b, &.{
-            b.pathJoin(&.{ src_c, "configuration" }),
-            b.pathJoin(&.{ src_c, "window" }),
-            b.pathJoin(&.{ src_c, "math" }),
+            provider_contracts,
             b.pathJoin(&.{ src_zig, "common/include" }),
-            b.pathJoin(&.{ src_c, "result" }),
             b.pathJoin(&.{ src_zig, "render/texture_target/include" }),
             b.pathJoin(&.{ src_zig, "render/webgpu/include" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "tasks" }),
-            b.pathJoin(&.{ src_c, "configuration" }),
             vcpkg_include,
         }),
         .libs = joinPaths(b, &.{
@@ -565,20 +573,8 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
         .@"include-dirs" = joinPaths(b, &.{
-            b.pathJoin(&.{ src_c, "ecs" }),
-            b.pathJoin(&.{ src_c, "tasks" }),
-            b.pathJoin(&.{ src_c, "configuration" }),
-            b.pathJoin(&.{ src_c, "configuration" }),
-            b.pathJoin(&.{ src_c, "window" }),
-            b.pathJoin(&.{ src_c, "ecs" }),
-            b.pathJoin(&.{ src_c, "math" }),
+            provider_contracts,
             b.pathJoin(&.{ src_zig, "common/include" }),
-            b.pathJoin(&.{ src_c, "result" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "tasks" }),
             b.pathJoin(&.{ src_zig, "render/graph_simple/include" }),
             b.pathJoin(&.{ src_zig, "render/extraction_default/include" }),
             b.pathJoin(&.{ src_zig, "tasks/job_inline/include" }),
@@ -598,23 +594,11 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ src_zig, "render/tonemap/include" }),
             b.pathJoin(&.{ src_zig, "render/shadow/include" }),
             b.pathJoin(&.{ src_zig, "render/ui/include" }),
-            b.pathJoin(&.{ src_c, "asset" }),
-            b.pathJoin(&.{ src_c, "logger" }),
             b.pathJoin(&.{ src_zig, "ecs/flecs/include" }),
-            b.pathJoin(&.{ src_c, "scheduling" }),
-            b.pathJoin(&.{ src_c, "scheduling" }),
-            b.pathJoin(&.{ src_c, "assembly" }),
-            b.pathJoin(&.{ src_c, "tasks" }),
-            b.pathJoin(&.{ src_c, "configuration" }),
-            b.pathJoin(&.{ src_c, "tasks" }),
             b.pathJoin(&.{ src_zig, "scheduling/scheduler/include" }),
             b.pathJoin(&.{ src_zig, "scheduling/schedule/include" }),
-            b.pathJoin(&.{ src_c, "asset" }),
-            b.pathJoin(&.{ src_c, "framework" }),
             b.pathJoin(&.{ src_zig, "framework/include" }),
             vcpkg_include,
-            b.pathJoin(&.{ src_c, "io" }),
-            b.pathJoin(&.{ src_c, "io" }),
             b.pathJoin(&.{ src_zig, "io/file_system_std/include" }),
             b.pathJoin(&.{ src_zig, "io/std/include" }),
             b.pathJoin(&.{ src_zig, "configuration/include" }),
@@ -646,33 +630,10 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration") }),
         }),
         .@"link-m" = true,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
 
     const desktop_include_dirs = joinPaths(b, &.{
-        b.pathJoin(&.{ src_c, "asset" }),
-        b.pathJoin(&.{ src_c, "audio" }),
-        b.pathJoin(&.{ src_c, "configuration" }),
-        b.pathJoin(&.{ src_c, "ecs" }),
-        b.pathJoin(&.{ src_c, "io" }),
-        b.pathJoin(&.{ src_c, "framework" }),
-        b.pathJoin(&.{ src_c, "input" }),
-        b.pathJoin(&.{ src_c, "io" }),
-        b.pathJoin(&.{ src_c, "logger" }),
-        b.pathJoin(&.{ src_c, "math" }),
-        b.pathJoin(&.{ src_c, "physics" }),
-        b.pathJoin(&.{ src_c, "render" }),
-        b.pathJoin(&.{ src_c, "resource_cache" }),
-        b.pathJoin(&.{ src_c, "result" }),
-        b.pathJoin(&.{ src_c, "scheduling" }),
-        b.pathJoin(&.{ src_c, "scheduling" }),
-        b.pathJoin(&.{ src_c, "assembly" }),
-        b.pathJoin(&.{ src_c, "tasks" }),
-        b.pathJoin(&.{ src_c, "configuration" }),
-        b.pathJoin(&.{ src_c, "tasks" }),
-        b.pathJoin(&.{ src_c, "ecs" }),
-        b.pathJoin(&.{ src_c, "asset" }),
-        b.pathJoin(&.{ src_c, "render" }),
-        b.pathJoin(&.{ src_c, "window" }),
+        game_contracts,
         b.pathJoin(&.{ root, "src/sdk/c" }),
         b.pathJoin(&.{ src_zig, "window/glfw/include" }),
         b.pathJoin(&.{ src_zig, "input/default/include" }),
@@ -680,9 +641,6 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ src_zig, "io/file_system_std/include" }),
         b.pathJoin(&.{ src_zig, "tasks/job_enki/include" }),
         b.pathJoin(&.{ src_zig, "tasks/async_enki/include" }),
-        b.pathJoin(&.{ src_c, "tasks" }),
-        b.pathJoin(&.{ src_c, "assembly" }),
-        b.pathJoin(&.{ src_c, "scheduling" }),
         b.pathJoin(&.{ src_zig, "assembly/default/include" }),
         b.pathJoin(&.{ src_zig, "assembly/toml/include" }),
         b.pathJoin(&.{ src_zig, "assembly/templates/include" }),
@@ -699,8 +657,6 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ src_zig, "physics/box2d/include" }),
         b.pathJoin(&.{ src_zig, "physics/body2d/include" }),
         b.pathJoin(&.{ src_zig, "render/extraction_default/include" }),
-        b.pathJoin(&.{ src_c, "render" }),
-        b.pathJoin(&.{ src_c, "render" }),
         b.pathJoin(&.{ src_zig, "render/graph_simple/include" }),
         b.pathJoin(&.{ src_zig, "render/webgpu/include" }),
         b.pathJoin(&.{ src_zig, "render/service/include" }),
@@ -718,54 +674,22 @@ pub fn build(b: *std.Build) void {
         vcpkg_include,
     });
     const desktop_libs = joinPaths(b, &.{
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_window_glfw") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_input_default") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_std") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_file_system_std") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_job_system_enki") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_async_enki") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_ecs_flecs") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_scheduler") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_schedule") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_framework") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration_toml") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_miniaudio") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_module") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_text_stb_truetype") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_2d_box2d") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_body2d") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_extraction_default") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_graph_simple") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_gpu_device_webgpu") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_service") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_binder_grouped") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_view_space") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_camera") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_scene") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_frame") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_gbuffer") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_deferred_lighting") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_forward") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_tonemap") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_ui") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_default") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_toml") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_sdk") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_sdk_defaults") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_templates") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_window") }),
     });
     const pong = ctx.example("c_pong", .{
         .target = target,
         .optimize = optimize,
         .@"include-dirs" = desktop_include_dirs,
         .libs = desktop_libs,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const breakout = ctx.example("c_breakout", .{
         .target = target,
         .optimize = optimize,
         .@"include-dirs" = desktop_include_dirs,
         .libs = desktop_libs,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const pong_dir = b.pathJoin(&.{ root, "examples/c/pong" });
     b.getInstallStep().dependOn(&b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ pong_dir, "Project" }) }, "bin/pong/Project").step);
     b.getInstallStep().dependOn(&b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ pong_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "pong/scenes" }).step);
@@ -777,35 +701,7 @@ pub fn build(b: *std.Build) void {
     b.getInstallStep().dependOn(&b.addInstallFile(b.dependency("liberation_fonts", .{}).path("LiberationSans-Regular.ttf"), "bin/breakout/assets/fonts/LiberationSans-Regular.ttf").step);
 
     const headless_include_dirs = joinPaths(b, &.{
-        b.pathJoin(&.{ src_c, "assembly" }),
-        b.pathJoin(&.{ src_c, "tasks" }),
-        b.pathJoin(&.{ src_c, "asset" }),
-        b.pathJoin(&.{ src_c, "audio" }),
-        b.pathJoin(&.{ src_c, "tasks" }),
-        b.pathJoin(&.{ src_c, "configuration" }),
-        b.pathJoin(&.{ src_c, "ecs" }),
-        b.pathJoin(&.{ src_c, "render" }),
-        b.pathJoin(&.{ src_c, "io" }),
-        b.pathJoin(&.{ src_c, "framework" }),
-        b.pathJoin(&.{ src_c, "input" }),
-        b.pathJoin(&.{ src_c, "io" }),
-        b.pathJoin(&.{ src_c, "tasks" }),
-        b.pathJoin(&.{ src_c, "logger" }),
-        b.pathJoin(&.{ src_c, "math" }),
-        b.pathJoin(&.{ src_c, "assembly" }),
-        b.pathJoin(&.{ src_c, "physics" }),
-        b.pathJoin(&.{ src_c, "render" }),
-        b.pathJoin(&.{ src_c, "render" }),
-        b.pathJoin(&.{ src_c, "resource_cache" }),
-        b.pathJoin(&.{ src_c, "result" }),
-        b.pathJoin(&.{ src_c, "scheduling" }),
-        b.pathJoin(&.{ src_c, "scheduling" }),
-        b.pathJoin(&.{ src_c, "scheduling" }),
-        b.pathJoin(&.{ src_c, "configuration" }),
-        b.pathJoin(&.{ src_c, "ecs" }),
-        b.pathJoin(&.{ src_c, "asset" }),
-        b.pathJoin(&.{ src_c, "render" }),
-        b.pathJoin(&.{ src_c, "window" }),
+        game_contracts,
         b.pathJoin(&.{ root, "src/sdk/c" }),
         b.pathJoin(&.{ src_zig, "assembly/default/include" }),
         b.pathJoin(&.{ src_zig, "assembly/templates/include" }),
@@ -830,13 +726,10 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ src_zig, "common/include" }),
     });
     const headless_libs = joinPaths(b, &.{
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_default") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_sdk") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_templates") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_async_enki") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration_toml") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_ecs_flecs") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_file_system_std") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_framework") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_input_default") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_std") }),
@@ -857,7 +750,7 @@ pub fn build(b: *std.Build) void {
         .game = pong_dir,
         .@"include-dirs" = headless_include_dirs,
         .libs = headless_libs,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const pong_headless_dir = b.pathJoin(&.{ root, "tests/integration/c/pong_headless" });
     const pong_headless_files = [_]*std.Build.Step{
         &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ root, "examples/assets/sounds" }) }, .install_dir = .bin, .install_subdir = "pong_headless/assets/sounds" }).step,
@@ -880,7 +773,7 @@ pub fn build(b: *std.Build) void {
         .game = breakout_dir,
         .@"include-dirs" = headless_include_dirs,
         .libs = headless_libs,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const breakout_headless_dir = b.pathJoin(&.{ root, "tests/integration/c/breakout_headless" });
     const breakout_headless_files = [_]*std.Build.Step{
         &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ breakout_headless_dir, "Project" }) }, "bin/breakout_headless/Project").step,
@@ -899,9 +792,9 @@ pub fn build(b: *std.Build) void {
     const engine_headless = ctx.example("c_engine_headless", .{
         .target = target,
         .optimize = optimize,
-        .@"include-dirs" = headless_include_dirs,
+        .@"include-dirs" = joinPaths(b, &.{ headless_include_dirs, provider_contracts }),
         .libs = headless_libs,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const engine_headless_dir = b.pathJoin(&.{ root, "tests/integration/c/engine_headless" });
     const scene_files = b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ engine_headless_dir, "scenes/scenes" }) }, .install_dir = .bin, .install_subdir = "engine_headless/scenes/scenes" });
     for ([_][]const u8{ "input", "physics", "scenes", "text" }) |scenario| {
@@ -923,30 +816,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .game = b.pathJoin(&.{ root, "examples/c/pong" }),
         .@"include-dirs" = joinPaths(b, &.{
-            b.pathJoin(&.{ src_c, "asset" }),
-            b.pathJoin(&.{ src_c, "audio" }),
-            b.pathJoin(&.{ src_c, "configuration" }),
-            b.pathJoin(&.{ src_c, "ecs" }),
-            b.pathJoin(&.{ src_c, "io" }),
-            b.pathJoin(&.{ src_c, "framework" }),
-            b.pathJoin(&.{ src_c, "input" }),
-            b.pathJoin(&.{ src_c, "io" }),
-            b.pathJoin(&.{ src_c, "logger" }),
-            b.pathJoin(&.{ src_c, "math" }),
-            b.pathJoin(&.{ src_c, "physics" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "resource_cache" }),
-            b.pathJoin(&.{ src_c, "result" }),
-            b.pathJoin(&.{ src_c, "scheduling" }),
-            b.pathJoin(&.{ src_c, "scheduling" }),
-            b.pathJoin(&.{ src_c, "assembly" }),
-            b.pathJoin(&.{ src_c, "tasks" }),
-            b.pathJoin(&.{ src_c, "configuration" }),
-            b.pathJoin(&.{ src_c, "tasks" }),
-            b.pathJoin(&.{ src_c, "ecs" }),
-            b.pathJoin(&.{ src_c, "asset" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "window" }),
+            provider_contracts,
             b.pathJoin(&.{ root, "src/sdk/c" }),
             b.pathJoin(&.{ src_zig, "window/glfw/include" }),
             b.pathJoin(&.{ src_zig, "input/default/include" }),
@@ -954,9 +824,6 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ src_zig, "io/file_system_std/include" }),
             b.pathJoin(&.{ src_zig, "tasks/job_enki/include" }),
             b.pathJoin(&.{ src_zig, "tasks/async_enki/include" }),
-            b.pathJoin(&.{ src_c, "tasks" }),
-            b.pathJoin(&.{ src_c, "assembly" }),
-            b.pathJoin(&.{ src_c, "scheduling" }),
             b.pathJoin(&.{ src_zig, "assembly/default/include" }),
             b.pathJoin(&.{ src_zig, "assembly/toml/include" }),
             b.pathJoin(&.{ src_zig, "assembly/templates/include" }),
@@ -973,8 +840,6 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ src_zig, "physics/box2d/include" }),
             b.pathJoin(&.{ src_zig, "physics/body2d/include" }),
             b.pathJoin(&.{ src_zig, "render/extraction_default/include" }),
-            b.pathJoin(&.{ src_c, "render" }),
-            b.pathJoin(&.{ src_c, "render" }),
             b.pathJoin(&.{ src_zig, "render/graph_simple/include" }),
             b.pathJoin(&.{ src_zig, "render/webgpu/include" }),
             b.pathJoin(&.{ src_zig, "render/service/include" }),
@@ -1000,48 +865,15 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ src_zig, "assembly/templates/include" }),
         }),
         .libs = joinPaths(b, &.{
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_window_glfw") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_input_default") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_std") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_file_system_std") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_job_system_enki") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_async_enki") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_ecs_flecs") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_scheduler") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_schedule") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_framework") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration_toml") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_miniaudio") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_module") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_text_stb_truetype") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_2d_box2d") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_body2d") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_extraction_default") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_graph_simple") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_gpu_device_webgpu") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_service") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_binder_grouped") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_view_space") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_camera") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_scene") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_frame") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_gbuffer") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_deferred_lighting") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_forward") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_tonemap") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_ui") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_default") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_toml") }),
+            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_sdk") }),
+            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_sdk_defaults") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_templates") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_window") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_headless") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_gpu_render_target_texture") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_shadow") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_skybox") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_cluster") }),
         }),
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const golden_scenes = b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ golden_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "golden_scenes" });
     b.getInstallStep().dependOn(&golden_scenes.step);
     b.getInstallStep().dependOn(&b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ root, "examples/c/pong/scenes" }) }, .install_dir = .bin, .install_subdir = "golden_scenes/pong/scenes" }).step);
@@ -1118,77 +950,90 @@ pub fn build(b: *std.Build) void {
     ctx.mergeCoverage();
 }
 
-/// Makes the install prefix a C SDK: every contract, factory and SDK header under `include/`, and
-/// beside the libraries a CMake package (`lib/cmake/KernelEngine`) and pkg-config files
-/// (`lib/pkgconfig`) naming each of them.
+/// Makes the install prefix a C SDK: every game contract, factory and SDK header under `include/`, the
+/// contracts between providers under `include/spi/`, and beside the libraries a CMake package
+/// (`lib/cmake/Karnix`) and pkg-config files (`lib/pkgconfig`) naming each of them.
 fn installSdk(ctx: *Ctx, src_c: []const u8, sdk_include: []const u8, common_include: []const u8) void {
     const b = ctx.b;
     var include_dirs: std.ArrayList([]const u8) = .empty;
     var threaded: std.Io.Threaded = .init(b.allocator, .{});
     defer threaded.deinit();
     const io = threaded.io();
-    var domains = std.Io.Dir.openDirAbsolute(io, src_c, .{ .iterate = true }) catch @panic("src/c cannot be read");
-    defer domains.close(io);
-    var it = domains.iterate();
-    while (it.next(io) catch null) |entry| {
-        if (entry.kind == .directory) include_dirs.append(b.allocator, b.pathJoin(&.{ src_c, entry.name })) catch @panic("OOM");
-    }
-    include_dirs.appendSlice(b.allocator, ctx.plugin_includes.items) catch @panic("OOM");
+    include_dirs.appendSlice(b.allocator, contractDirs(b, src_c, &.{ "data", "api" })) catch @panic("OOM");
+    include_dirs.appendSlice(b.allocator, ctx.provider_includes.items) catch @panic("OOM");
     include_dirs.appendSlice(b.allocator, &.{ sdk_include, common_include }) catch @panic("OOM");
     for (include_dirs.items) |dir| {
         std.Io.Dir.accessAbsolute(io, dir, .{}) catch continue;
         b.getInstallStep().dependOn(&b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = dir }, .install_dir = .header, .install_subdir = "", .include_extensions = &.{".h"} }).step);
+    }
+    for (contractDirs(b, src_c, &.{"spi"})) |dir| {
+        b.getInstallStep().dependOn(&b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = dir }, .install_dir = .header, .install_subdir = "spi", .include_extensions = &.{".h"} }).step);
     }
 
     var cmake: std.Io.Writer.Allocating = .init(b.allocator);
     const w = &cmake.writer;
     w.writeAll(
         \\get_filename_component(_ke_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-        \\if(NOT TARGET KernelEngine::headers)
-        \\  add_library(KernelEngine::headers INTERFACE IMPORTED)
-        \\  set_target_properties(KernelEngine::headers PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_ke_prefix}/include")
+        \\if(NOT TARGET Karnix::headers)
+        \\  add_library(Karnix::headers INTERFACE IMPORTED)
+        \\  set_target_properties(Karnix::headers PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_ke_prefix}/include")
+        \\endif()
+        \\if(NOT TARGET Karnix::spi_headers)
+        \\  add_library(Karnix::spi_headers INTERFACE IMPORTED)
+        \\  set_target_properties(Karnix::spi_headers PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_ke_prefix}/include/spi" INTERFACE_LINK_LIBRARIES Karnix::headers)
         \\endif()
         \\
     ) catch @panic("OOM");
     var pkgconfig = b.addWriteFiles();
-    _ = pkgconfig.add("kernel_engine.pc",
+    _ = pkgconfig.add("karnix.pc",
         \\prefix=${pcfiledir}/../..
         \\includedir=${prefix}/include
         \\
-        \\Name: kernel_engine
-        \\Description: The headers of the KernelEngine C SDK
+        \\Name: karnix
+        \\Description: The headers of the Karnix C SDK
         \\Version: 0.1.0
+        \\Cflags: -I${includedir}
+        \\
+    );
+    _ = pkgconfig.add("karnix-spi.pc",
+        \\prefix=${pcfiledir}/../..
+        \\includedir=${prefix}/include/spi
+        \\
+        \\Name: karnix-spi
+        \\Description: The contracts between the providers of Karnix
+        \\Version: 0.1.0
+        \\Requires: karnix
         \\Cflags: -I${includedir}
         \\
     );
     for (ctx.libraries.items) |lib| {
         w.print(
-            \\if(NOT TARGET KernelEngine::{0s})
-            \\  add_library(KernelEngine::{0s} SHARED IMPORTED)
+            \\if(NOT TARGET Karnix::{0s})
+            \\  add_library(Karnix::{0s} SHARED IMPORTED)
             \\  if(WIN32)
-            \\    set_target_properties(KernelEngine::{0s} PROPERTIES IMPORTED_LOCATION "${{_ke_prefix}}/bin/{0s}.dll" IMPORTED_IMPLIB "${{_ke_prefix}}/lib/{0s}.lib")
+            \\    set_target_properties(Karnix::{0s} PROPERTIES IMPORTED_LOCATION "${{_ke_prefix}}/bin/{0s}.dll" IMPORTED_IMPLIB "${{_ke_prefix}}/lib/{0s}.lib")
             \\  else()
-            \\    set_target_properties(KernelEngine::{0s} PROPERTIES IMPORTED_LOCATION "${{_ke_prefix}}/lib/${{CMAKE_SHARED_LIBRARY_PREFIX}}{0s}${{CMAKE_SHARED_LIBRARY_SUFFIX}}")
+            \\    set_target_properties(Karnix::{0s} PROPERTIES IMPORTED_LOCATION "${{_ke_prefix}}/lib/${{CMAKE_SHARED_LIBRARY_PREFIX}}{0s}${{CMAKE_SHARED_LIBRARY_SUFFIX}}")
             \\  endif()
-            \\  set_target_properties(KernelEngine::{0s} PROPERTIES INTERFACE_LINK_LIBRARIES KernelEngine::headers)
+            \\  set_target_properties(Karnix::{0s} PROPERTIES INTERFACE_LINK_LIBRARIES Karnix::headers)
             \\endif()
             \\
         , .{lib}) catch @panic("OOM");
-        _ = pkgconfig.add(b.fmt("kernel_engine-{s}.pc", .{lib}), b.fmt(
+        _ = pkgconfig.add(b.fmt("karnix-{s}.pc", .{lib}), b.fmt(
             \\prefix=${{pcfiledir}}/../..
             \\libdir=${{prefix}}/lib
             \\
-            \\Name: kernel_engine-{0s}
-            \\Description: The {0s} library of the KernelEngine C SDK
+            \\Name: karnix-{0s}
+            \\Description: The {0s} library of the Karnix C SDK
             \\Version: 0.1.0
-            \\Requires: kernel_engine
+            \\Requires: karnix
             \\Libs: -L${{libdir}} -l{0s} -Wl,-rpath,${{libdir}}
             \\
         , .{lib}));
     }
     w.writeAll("unset(_ke_prefix)\n") catch @panic("OOM");
-    const config = b.addWriteFiles().add("KernelEngineConfig.cmake", cmake.written());
-    b.getInstallStep().dependOn(&b.addInstallFileWithDir(config, .lib, "cmake/KernelEngine/KernelEngineConfig.cmake").step);
+    const config = b.addWriteFiles().add("KarnixConfig.cmake", cmake.written());
+    b.getInstallStep().dependOn(&b.addInstallFileWithDir(config, .lib, "cmake/Karnix/KarnixConfig.cmake").step);
     b.getInstallStep().dependOn(&b.addInstallDirectory(.{ .source_dir = pkgconfig.getDirectory(), .install_dir = .lib, .install_subdir = "pkgconfig" }).step);
 }
 
@@ -1202,7 +1047,7 @@ const Ctx = struct {
     prefix: []const u8,
     vcpkg_step: *std.Build.Step,
     slangc: std.Build.LazyPath,
-    plugins_step: *std.Build.Step,
+    providers_step: *std.Build.Step,
     cdelta_tool: *std.Build.Step,
     libraries_step: *std.Build.Step,
     test_step: *std.Build.Step,
@@ -1210,7 +1055,7 @@ const Ctx = struct {
     exe_suffix: []const u8,
     kcov: ?std.Build.LazyPath,
     libraries: std.ArrayList([]const u8) = .empty,
-    plugin_includes: std.ArrayList([]const u8) = .empty,
+    provider_includes: std.ArrayList([]const u8) = .empty,
     coverage_reports: std.ArrayList(std.Build.LazyPath) = .empty,
 
     fn addSlangInputs(ctx: *Ctx, run: *std.Build.Step.Run, dir_path: []const u8) void {
@@ -1344,8 +1189,8 @@ const Ctx = struct {
         return steps.toOwnedSlice(b.allocator) catch @panic("OOM");
     }
 
-    /// Takes the plugin `name` as a dependency of this graph, given `args`, and installs its library
-    /// under `lib`. The library is built after the ports and after `deps`, and a plugin with
+    /// Takes the provider `name` as a dependency of this graph, given `args`, and installs its library
+    /// under `lib`. The library is built after the ports and after `deps`, and a provider with
     /// `.has_tests` joins the `test` step.
     fn member(ctx: *Ctx, name: []const u8, args: anytype, deps: []const *std.Build.Step, tests: Tests) *std.Build.Step.InstallArtifact {
         const b = ctx.b;
@@ -1357,7 +1202,8 @@ const Ctx = struct {
         const install = b.addInstallArtifact(artifact, .{ .dest_dir = .{ .override = .{ .custom = "lib" } } });
         ctx.libraries_step.dependOn(&install.step);
         ctx.libraries.append(b.allocator, artifact.name) catch @panic("OOM");
-        ctx.plugin_includes.append(b.allocator, dependency.builder.pathFromRoot("include")) catch @panic("OOM");
+        const include = dependency.builder.pathFromRoot("include");
+        if (dependency.builder.build_root.handle.access(b.graph.io, "include", .{})) |_| ctx.provider_includes.append(b.allocator, include) catch @panic("OOM") else |_| {}
 
         switch (tests) {
             .no_tests => {},
@@ -1369,7 +1215,7 @@ const Ctx = struct {
                         if (compile.step.owner == dependency.builder) orderTranslations(compile, ctx.vcpkg_step, deps);
                     }
                 }
-                for (own_tests.dependencies.items) |run| run.dependOn(ctx.plugins_step);
+                for (own_tests.dependencies.items) |run| run.dependOn(ctx.providers_step);
                 ctx.test_step.dependOn(own_tests);
                 if (ctx.kcov != null) ctx.coverage_reports.append(b.allocator, dependency.namedLazyPath("coverage")) catch @panic("OOM");
             },
@@ -1378,11 +1224,11 @@ const Ctx = struct {
         return install;
     }
 
-    /// Gives the `coverage` step one report merged by kcov from every plugin's, installed under
+    /// Gives the `coverage` step one report merged by kcov from every provider's, installed under
     /// `coverage`; without `-Dcoverage` the step says how to ask for it.
     fn mergeCoverage(ctx: *Ctx) void {
         const b = ctx.b;
-        const step = b.step("coverage", "Merge every plugin's test coverage, measured by kcov, under coverage");
+        const step = b.step("coverage", "Merge every provider's test coverage, measured by kcov, under coverage");
         const kcov = ctx.kcov orelse {
             step.dependOn(&b.addFail("the coverage step needs -Dcoverage").step);
             return;
@@ -1481,7 +1327,7 @@ const Ctx = struct {
         ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, std.fs.path.dirname(project) orelse "." }));
         ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, "src/cdelta/sdk" }));
         run.step.dependOn(ctx.cdelta_tool);
-        run.step.dependOn(ctx.plugins_step);
+        run.step.dependOn(ctx.providers_step);
         run.step.dependOn(ctx.vcpkg_step);
         return run;
     }
@@ -1652,11 +1498,32 @@ fn createDirs(b: *std.Build, dirs: []const []const u8) void {
         std.debug.panic("cannot create {s}: {s}", .{ dir, @errorName(err) });
 }
 
+/// The include directories of the contracts under the roots of `src_c` named by `audiences`, one per domain.
+fn contractDirs(b: *std.Build, src_c: []const u8, audiences: []const []const u8) []const []const u8 {
+    const io = b.graph.io;
+    var dirs: std.ArrayList([]const u8) = .empty;
+    for (audiences) |audience| {
+        const root = b.pathJoin(&.{ src_c, audience });
+        var domains = std.Io.Dir.openDirAbsolute(io, root, .{ .iterate = true }) catch @panic("a root of src/c cannot be read");
+        defer domains.close(io);
+        var it = domains.iterate();
+        while (it.next(io) catch @panic("a root of src/c cannot be read")) |entry| {
+            if (entry.kind == .directory) dirs.append(b.allocator, b.pathJoin(&.{ root, entry.name })) catch @panic("OOM");
+        }
+    }
+    std.mem.sort([]const u8, dirs.items, {}, struct {
+        fn before(_: void, x: []const u8, y: []const u8) bool {
+            return std.mem.lessThan(u8, x, y);
+        }
+    }.before);
+    return dirs.items;
+}
+
 fn joinPaths(b: *std.Build, paths: []const []const u8) []const u8 {
     return std.mem.join(b.allocator, "|", paths) catch @panic("OOM");
 }
 
-/// Every plugin's own build.zig installs a shared library under Zig's default
+/// Every provider's own build.zig installs a shared library under Zig's default
 /// per-target name — "name.dll" on Windows (no "lib" prefix), "libname.so"
 /// elsewhere — so any consumer resolving one of these paths by hand (an
 /// example's or test suite's `-Dlibs=`) needs to match that convention.

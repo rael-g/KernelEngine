@@ -9,7 +9,7 @@ var prefix = Path.Combine(rootDir, "build", "native");
 var buildDir = Path.Combine(rootDir, "build", "sdk-check");
 var exe = OperatingSystem.IsWindows() ? ".exe" : "";
 
-if (!File.Exists(Path.Combine(prefix, "lib", "cmake", "KernelEngine", "KernelEngineConfig.cmake")))
+if (!File.Exists(Path.Combine(prefix, "lib", "cmake", "Karnix", "KarnixConfig.cmake")))
 {
     Console.Error.WriteLine("build/native holds no SDK; run zig build --prefix build/native first");
     return 2;

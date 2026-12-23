@@ -1,9 +1,9 @@
 #include "breakout.h"
 
-#include <kernel_engine/physics/node_types.h>
-#include <kernel_engine/render/ui/components.h>
-#include <kernel_engine/sdk/field.h>
-#include <kernel_engine/sdk/node.h>
+#include <karnix/physics/node_types.h>
+#include <karnix/render/ui/components.h>
+#include <karnix/sdk/field.h>
+#include <karnix/sdk/node.h>
 
 #include <math.h>
 
@@ -352,7 +352,7 @@ static ke_result menu_update(ke_node_ctx *ctx, void *user_data, float dt)
     return KE_OK;
 }
 
-static ke_result make_shapes(ke_physics_2d *physics)
+static ke_result make_shapes(ke_shape_sets_2d *shape_sets)
 {
     const struct
     {
@@ -367,8 +367,7 @@ static ke_result make_shapes(ke_physics_2d *physics)
     };
     for (uint32_t i = 0; i < KE_COUNT(shapes); ++i)
     {
-        ke_shape_set_2d set;
-        KE_TRY(physics->create_shape_set(physics, shapes[i].name, &shapes[i].shape, 1, &set));
+        KE_TRY(shape_sets->create(shape_sets, shapes[i].name, &shapes[i].shape, 1));
     }
     return KE_OK;
 }
@@ -413,7 +412,7 @@ static const ke_node_handler hud_handlers[] = {
 ke_result breakout_register(breakout_game *game)
 {
     ke_node_types *types = game->types;
-    KE_TRY(make_shapes(game->physics));
+    KE_TRY(make_shapes(game->shape_sets));
     KE_TRY(types->find_part(types, KE_PART_NAME_TRANSFORM2D, &game->node2d));
     KE_TRY(types->find_part(types, KE_PART_NAME_RIGIDBODY2D, &game->rigidbody2d));
     KE_TRY(types->find_part(types, KE_PART_NAME_KINEMATIC_BODY2D, &game->kinematic_body2d));

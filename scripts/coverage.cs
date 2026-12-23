@@ -66,7 +66,7 @@ static class Coverage
         if (Directory.Exists(ManagedDir)) Directory.Delete(ManagedDir, recursive: true);
         Directory.CreateDirectory(ManagedDir);
         Run([
-            "dotnet", "test", Path.Combine(BaseDir, "KernelEngine.slnx"),
+            "dotnet", "test", Path.Combine(BaseDir, "Karnix.slnx"),
             "--collect:XPlat Code Coverage",
             "--results-directory", ManagedDir,
             "--nologo", "-v", "m",
@@ -205,7 +205,7 @@ static class Coverage
         var outLines = new List<string>();
         var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
         outLines.Add(new string('=', 70));
-        outLines.Add($"  KernelEngine Coverage - {now}");
+        outLines.Add($"  Karnix Coverage - {now}");
         outLines.Add(new string('=', 70));
         outLines.Add("");
         Section(outLines, "C#", Path.Combine(ReportDir, "Cobertura.xml"), ManagedModule, "no Cobertura.xml - run the pipeline first", ManagedProjects());

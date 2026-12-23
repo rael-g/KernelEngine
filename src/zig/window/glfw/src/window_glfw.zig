@@ -1,4 +1,4 @@
-//! The entry of the GLFW window plugin: the exported factory `ke_window_glfw_create`, which builds
+//! The entry of the GLFW window provider: the exported factory `ke_window_glfw_create`, which builds
 //! a window from a GLFW device and starts it.
 
 const std = @import("std");
@@ -47,7 +47,7 @@ test {
 
 /// The window's settings: the keys of the window contract, with this implementation's defaults.
 const Settings = struct {
-    title: [:0]const u8 = "KernelEngine",
+    title: [:0]const u8 = "Karnix",
     width: u32 = 1280,
     height: u32 = 720,
     fullscreen: bool = false,
@@ -101,10 +101,10 @@ fn create(input: ?*abi_input.c.ke_input, settings: *abi_settings.c.ke_settings) 
     return .{ .ref = core.toApi(), .destroy = core_mod.Core.destroyApi };
 }
 
-test "settings that write nothing give a 1280 by 720 window titled KernelEngine" {
+test "settings that write nothing give a 1280 by 720 window titled Karnix" {
     var settings = settings_schema.Fixed.init(&.{});
     const config = try configOf(&settings.api);
-    try std.testing.expectEqualStrings("KernelEngine", std.mem.span(config.title));
+    try std.testing.expectEqualStrings("Karnix", std.mem.span(config.title));
     try std.testing.expectEqual(@as(u32, 1280), config.width);
     try std.testing.expectEqual(@as(u32, 720), config.height);
     try std.testing.expect(!config.fullscreen);

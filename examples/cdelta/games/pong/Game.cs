@@ -1,5 +1,5 @@
-using KernelEngine;
-using KernelEngine.Sdk;
+using Karnix;
+using Karnix.Sdk;
 using Std;
 
 internal struct GoalScored
@@ -347,22 +347,21 @@ internal static unsafe class Pong
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result MakeShape(Ke.ke_physics_2d* physics, byte* name, float halfWidth, float halfHeight, float friction)
+    static Ke.ke_result MakeShape(Ke.ke_shape_sets_2d* shapeSets, byte* name, float halfWidth, float halfHeight, float friction)
     {
         var shape = new Ke.ke_shape_desc_2d
         {
             kind = Ke.ke_shape_kind_2d.KE_SHAPE_KIND_2D_BOX, half_extents = new Ke.ke_vec2 { x = halfWidth, y = halfHeight },
             friction = friction, bounciness = 1.0f, density = 1.0f,
         };
-        Ke.ke_shape_set_2d set = default;
-        return physics->create_shape_set(physics, name, &shape, 1, &set);
+        return shapeSets->create(shapeSets, name, &shape, 1);
     }
 
-    public static Ke.ke_result Register(Ke.ke_node_types* types, Ke.ke_physics_2d* physics)
+    public static Ke.ke_result Register(Ke.ke_node_types* types, Ke.ke_shape_sets_2d* shapeSets)
     {
-        Ke.ke_result shaped = MakeShape(physics, "pong.ball", 0.18f, 0.18f, 0.0f);
-        if (shaped == Ke.ke_result.KE_OK) shaped = MakeShape(physics, "pong.paddle", 0.15f, 0.9f, 0.3f);
-        if (shaped == Ke.ke_result.KE_OK) shaped = MakeShape(physics, "pong.wall", FieldHalfWidth, WallHalfThickness, 0.3f);
+        Ke.ke_result shaped = MakeShape(shapeSets, "pong.ball", 0.18f, 0.18f, 0.0f);
+        if (shaped == Ke.ke_result.KE_OK) shaped = MakeShape(shapeSets, "pong.paddle", 0.15f, 0.9f, 0.3f);
+        if (shaped == Ke.ke_result.KE_OK) shaped = MakeShape(shapeSets, "pong.wall", FieldHalfWidth, WallHalfThickness, 0.3f);
         if (shaped != Ke.ke_result.KE_OK) return shaped;
         s_game.Types = types;
         s_matchInitial.Launch.name = "Launch";
@@ -448,7 +447,7 @@ internal static unsafe class Pong
         };
         for (int i = 0; i < 6; i++)
         {
-            uint type = (uint)KernelEngine.Api.ComponentInvalid;
+            uint type = (uint)Karnix.Api.ComponentInvalid;
             Ke.ke_result registered = types->register_type(types, &descs[i], &type);
             if (registered != Ke.ke_result.KE_OK) return registered;
         }

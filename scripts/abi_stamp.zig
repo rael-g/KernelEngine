@@ -10,7 +10,7 @@ fn isContractHeader(path: []const u8) bool {
     if (!std.mem.endsWith(u8, path, ".h")) return false;
     if (std.mem.indexOf(u8, path, "third_party") != null) return false;
     if (std.mem.indexOf(u8, path, ".zig-cache") != null) return false;
-    if (std.mem.startsWith(u8, path, "src/c/")) return true;
+    if (std.mem.startsWith(u8, path, "src/c/") or std.mem.startsWith(u8, path, "src/sdk/c/")) return true;
     return std.mem.startsWith(u8, path, "src/zig/") and std.mem.indexOf(u8, path, "/include/") != null;
 }
 
@@ -39,7 +39,7 @@ pub fn compute(allocator: std.mem.Allocator, io: std.Io, repo_root: []const u8) 
 
     var root = try std.Io.Dir.openDirAbsolute(io, repo_root, .{ .iterate = true });
     defer root.close(io);
-    inline for (.{ "src/c", "src/zig" }) |sub| {
+    inline for (.{ "src/c", "src/sdk/c", "src/zig" }) |sub| {
         var dir = try root.openDir(io, sub, .{ .iterate = true });
         defer dir.close(io);
         var walker = try dir.walk(allocator);
@@ -72,15 +72,17 @@ pub fn compute(allocator: std.mem.Allocator, io: std.Io, repo_root: []const u8) 
 
 const testing = std.testing;
 
-test "the stamp lists contract and factory headers by path with a digest of each, and nothing else" {
+test "the stamp lists contract, SDK and factory headers by path with a digest of each, and nothing else" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
-    try tmp.dir.createDirPath(testing.io, "src/c/dom/kernel_engine/dom");
-    try tmp.dir.createDirPath(testing.io, "src/zig/dom/plug/include/kernel_engine/dom");
+    try tmp.dir.createDirPath(testing.io, "src/c/dom/karnix/dom");
+    try tmp.dir.createDirPath(testing.io, "src/sdk/c/karnix/sdk");
+    try tmp.dir.createDirPath(testing.io, "src/zig/dom/plug/include/karnix/dom");
     try tmp.dir.createDirPath(testing.io, "src/zig/dom/plug/src");
     try tmp.dir.createDirPath(testing.io, "src/zig/dom/plug/third_party/lib/include");
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/c/dom/kernel_engine/dom/a.h", .data = "int a;\n" });
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/zig/dom/plug/include/kernel_engine/dom/make.h", .data = "int make;\n" });
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/c/dom/karnix/dom/a.h", .data = "int a;\n" });
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/sdk/c/karnix/sdk/host.h", .data = "int host;\n" });
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/zig/dom/plug/include/karnix/dom/make.h", .data = "int make;\n" });
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/zig/dom/plug/src/internal.h", .data = "int internal;\n" });
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/zig/dom/plug/third_party/lib/include/vendored.h", .data = "int vendored;\n" });
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/zig/dom/plug/src/impl.zig", .data = "const x = 1;\n" });
@@ -91,8 +93,9 @@ test "the stamp lists contract and factory headers by path with a digest of each
     defer testing.allocator.free(stamp);
 
     try testing.expect(std.mem.startsWith(u8, stamp, stamp_header));
-    try testing.expect(std.mem.indexOf(u8, stamp, "  src/c/dom/kernel_engine/dom/a.h\n") != null);
-    try testing.expect(std.mem.indexOf(u8, stamp, "  src/zig/dom/plug/include/kernel_engine/dom/make.h\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stamp, "  src/c/dom/karnix/dom/a.h\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stamp, "  src/sdk/c/karnix/sdk/host.h\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stamp, "  src/zig/dom/plug/include/karnix/dom/make.h\n") != null);
     try testing.expect(std.mem.indexOf(u8, stamp, "internal.h") == null);
     try testing.expect(std.mem.indexOf(u8, stamp, "vendored.h") == null);
     try testing.expect(std.mem.indexOf(u8, stamp, "impl.zig") == null);

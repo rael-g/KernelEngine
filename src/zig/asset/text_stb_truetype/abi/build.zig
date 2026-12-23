@@ -12,18 +12,18 @@ pub fn build(b: *std.Build) void {
     abi.addImport("text", b.dependency("abi_text", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/text/stb_truetype/stb_font.h>
-        \\#include <kernel_engine/text/stb_truetype/text_stb_truetype_log.h>
-        \\#include <kernel_engine/text/stb_truetype/text_stb_truetype_parts.h>
+        \\#include <karnix/text/stb_truetype/stb_font.h>
+        \\#include <karnix/text/stb_truetype/text_stb_truetype_log.h>
+        \\#include <karnix/text/stb_truetype/text_stb_truetype_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
-    translated.addIncludePath(b.path("../../../../c/tasks"));
-    translated.addIncludePath(b.path("../../../../c/io"));
-    translated.addIncludePath(b.path("../../../../c/logger"));
-    translated.addIncludePath(b.path("../../../../c/assembly"));
-    translated.addIncludePath(b.path("../../../../c/result"));
-    translated.addIncludePath(b.path("../../../../c/configuration"));
-    translated.addIncludePath(b.path("../../../../c/asset"));
+    translated.addIncludePath(b.path("../../../../c/data/tasks"));
+    translated.addIncludePath(b.path("../../../../c/spi/io"));
+    translated.addIncludePath(b.path("../../../../c/data/logger"));
+    translated.addIncludePath(b.path("../../../../c/data/assembly"));
+    translated.addIncludePath(b.path("../../../../c/data/result"));
+    translated.addIncludePath(b.path("../../../../c/data/configuration"));
+    translated.addIncludePath(b.path("../../../../c/spi/asset"));
     translated.addIncludePath(b.path("../include"));
     translated.addIncludePath(b.path("../../../common/include"));
     const tests = b.addTest(.{ .root_module = b.createModule(.{
@@ -37,13 +37,13 @@ pub fn build(b: *std.Build) void {
         },
     }) });
     tests.root_module.addCSourceFile(.{ .file = b.path("layout_values.c") });
-    tests.root_module.addIncludePath(b.path("../../../../c/tasks"));
-    tests.root_module.addIncludePath(b.path("../../../../c/io"));
-    tests.root_module.addIncludePath(b.path("../../../../c/logger"));
-    tests.root_module.addIncludePath(b.path("../../../../c/assembly"));
-    tests.root_module.addIncludePath(b.path("../../../../c/result"));
-    tests.root_module.addIncludePath(b.path("../../../../c/configuration"));
-    tests.root_module.addIncludePath(b.path("../../../../c/asset"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/tasks"));
+    tests.root_module.addIncludePath(b.path("../../../../c/spi/io"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/logger"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/assembly"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/result"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/configuration"));
+    tests.root_module.addIncludePath(b.path("../../../../c/spi/asset"));
     tests.root_module.addIncludePath(b.path("../include"));
     tests.root_module.addIncludePath(b.path("../../../common/include"));
     b.step("test", "Check the text_stb_truetype_factory ABI against its headers").dependOn(&b.addRunArtifact(tests).step);

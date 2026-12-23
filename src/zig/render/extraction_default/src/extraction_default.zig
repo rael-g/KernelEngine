@@ -8,6 +8,7 @@ pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @imp
 
 const abi_completion = @import("abi_completion");
 const abi_ecs = @import("abi_ecs");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_ecs_variant = @import("abi_ecs_variant");
 const abi_extraction = @import("abi_extraction");
 const abi_result = @import("abi_result");
@@ -28,7 +29,7 @@ const Cid = e.ke_component_id;
 const Result = abi_result.c.ke_result;
 const gpa = heap.gpa;
 
-const no_entity: Entity = e.KE_ENTITY_INVALID;
+const no_entity: Entity = abi_ecs_components.c.KE_ENTITY_INVALID;
 
 /// A registered copy, and the byte offsets of the ENTITY fields of its render component.
 const Copy = struct { main: Cid, render: Cid, size: usize, entity_offsets: []u32 };
@@ -87,7 +88,7 @@ fn stateOf(self: ?*x.ke_extraction) ?*State {
 }
 
 fn tag(ecs: *Ecs, name: [*:0]const u8) R.Error!Cid {
-    var meta = std.mem.zeroes(e.ke_component_meta);
+    var meta = std.mem.zeroes(abi_ecs_components.c.ke_component_meta);
     if (ecs.component_lookup.?(ecs, name, &meta)) return meta.cid;
     var cid: Cid = 0;
     try R.check(ecs.component_register.?(ecs, &.{ .name = name, .size = 0, .alignment = 0 }, &cid));
@@ -126,7 +127,7 @@ fn matched(ecs: *Ecs, query: e.ke_query_id, out: *std.ArrayList(Entity)) R.Error
 }
 
 /// The byte offsets of the ENTITY fields of `fields`.
-fn entityOffsets(fields: ?[*]const abi_ecs.c.ke_component_field, count: u32) R.Error![]u32 {
+fn entityOffsets(fields: ?[*]const abi_ecs_components.c.ke_component_field, count: u32) R.Error![]u32 {
     var list: std.ArrayList(u32) = .empty;
     errdefer list.deinit(gpa);
     if (fields) |f| for (f[0..count]) |field| {
@@ -143,8 +144,8 @@ fn describe(s: *State, main_cid: Cid, render_cid: Cid) R.Error!struct { size: us
         log.warn("extraction: components {d} and {d} are unknown or of different sizes ({d}, {d})", .{ main_cid, render_cid, main_size, render_size });
         return error.InvalidArgument;
     }
-    var meta = std.mem.zeroes(e.ke_component_meta);
-    const fields: ?[*]const abi_ecs.c.ke_component_field = if (s.render.component_meta.?(s.render, render_cid, &meta)) @ptrCast(meta.fields) else null;
+    var meta = std.mem.zeroes(abi_ecs_components.c.ke_component_meta);
+    const fields: ?[*]const abi_ecs_components.c.ke_component_field = if (s.render.component_meta.?(s.render, render_cid, &meta)) @ptrCast(meta.fields) else null;
     return .{ .size = render_size, .offsets = try entityOffsets(fields, if (fields != null) meta.field_count else 0) };
 }
 
@@ -433,7 +434,7 @@ export fn ke_extraction_history_create(
         return R.code(error.InvalidArgument);
     }
     const s = stateOf(given) orelse return R.code(error.InvalidArgument);
-    if (s.history != null) return R.code(error.NotSupported);
+    if (s.history != null) return R.code(error.AlreadyExists);
     s.history = schedule;
     s.history_set = .{fixed_pre_update_set};
     for (s.interps.items) |i| registerHistory(s, i) catch |err| {

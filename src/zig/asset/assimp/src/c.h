@@ -1,5 +1,5 @@
-#ifndef KERNEL_ENGINE_ASSET_ASSIMP_C_H_
-#define KERNEL_ENGINE_ASSET_ASSIMP_C_H_
+#ifndef KARNIX_ASSET_ASSIMP_C_H_
+#define KARNIX_ASSET_ASSIMP_C_H_
 
 #include <assimp/cfileio.h>
 #include <assimp/cimport.h>

@@ -1,4 +1,4 @@
-//! Windows-only check that a plugin DLL re-exporting the mingw entry point runs the static
+//! Windows-only check that a provider DLL re-exporting the mingw entry point runs the static
 //! initializers of its linked C++ code, and one that does not re-export it does not.
 
 const std = @import("std");
@@ -40,7 +40,7 @@ const Probe = struct {
     }
 };
 
-test "a plugin DLL that re-exports mingw's entry point runs its C++ static initializers" {
+test "a provider DLL that re-exports mingw's entry point runs its C++ static initializers" {
     if (builtin.os.tag != .windows) return error.SkipZigTest;
 
     const probe = try Probe.load(build_options.probe_dll_fixed);
@@ -68,7 +68,7 @@ test "canary: without the re-export Zig's stub entry point still skips them" {
             \\longer load-bearing and should be retired:
             \\
             \\  1. drop `pub const _DllMainCRTStartup = @import("dll_entry")._DllMainCRTStartup;`
-            \\     from every plugin root module that has it,
+            \\     from every provider root module that has it,
             \\  2. drop the `_DllMainCRTStartup` decl from src/zig/common/kerror.zig,
             \\  3. delete src/zig/common/test/ (these probes) and their build wiring.
             \\

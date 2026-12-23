@@ -1,0 +1,5 @@
+ke_shape_sets_2d ann.table(self: self)
+ke_shape_sets_2d.handle ann.hidden
+ke_shape_sets_2d.create.name ann.text
+ke_shape_sets_2d.create.shapes ann.sequence(count: count)
+ke_shape_sets_2d.remove.name ann.text

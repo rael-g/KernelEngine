@@ -4,10 +4,12 @@
 const std = @import("std");
 
 const abi_audio = @import("abi_audio");
+const abi_sound_ids = @import("abi_sound_ids");
 const abi_audio_components = @import("abi_audio_components");
 const abi_audio_contract = @import("abi_audio_contract");
 const abi_audio_module_factory = @import("abi_audio_module_factory");
 const abi_ecs = @import("abi_ecs");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_result = @import("abi_result");
 const abi_part = @import("abi_part");
 const abi_schedule = @import("abi_schedule");
@@ -24,7 +26,7 @@ const Sound = abi_audio_components.c.ke_sound;
 /// last seen holding it.
 const Tracked = struct {
     clip: abi_audio.c.ke_audio_sound,
-    voice: abi_audio.c.ke_audio_voice = abi_audio.c.KE_AUDIO_VOICE_INVALID,
+    voice: abi_audio.c.ke_audio_voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID,
     seen: u64,
 };
 
@@ -72,26 +74,26 @@ fn soundSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
 }
 
 fn reconcile(m: *Module, ctx: *abi_schedule.c.ke_schedule_ctx, entity: abi_ecs.c.ke_entity, p: *Sound) void {
-    if (p.clip == abi_audio.c.KE_AUDIO_SOUND_INVALID) load(m, entity, p);
+    if (p.clip == abi_sound_ids.c.KE_AUDIO_SOUND_INVALID) load(m, entity, p);
     const t = m.tracked.getPtr(entity) orelse {
         if (p.playing) end(ctx, entity, p);
         return;
     };
     t.seen = m.update;
 
-    if (t.voice != abi_audio.c.KE_AUDIO_VOICE_INVALID) {
+    if (t.voice != abi_sound_ids.c.KE_AUDIO_VOICE_INVALID) {
         const finished = !m.audio.voice_playing.?(m.audio, t.voice);
         if (finished or !p.playing) stopVoice(m, t, p);
         if (finished and p.playing) end(ctx, entity, p);
     }
-    if (!p.playing or t.voice != abi_audio.c.KE_AUDIO_VOICE_INVALID) return;
+    if (!p.playing or t.voice != abi_sound_ids.c.KE_AUDIO_VOICE_INVALID) return;
     if (!(p.pitch > 0)) {
         log.warn("the sound of entity {d} has pitch {d}, which plays nothing; it is ended", .{ entity, p.pitch });
         end(ctx, entity, p);
         return;
     }
 
-    var voice: abi_audio.c.ke_audio_voice = abi_audio.c.KE_AUDIO_VOICE_INVALID;
+    var voice: abi_audio.c.ke_audio_voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID;
     R.check(m.audio.voice_start.?(m.audio, t.clip, p.volume, p.pitch, p.loop, &voice)) catch |err| {
         log.warn("starting the sound of entity {d} failed: {t}", .{ entity, err });
         end(ctx, entity, p);
@@ -103,8 +105,8 @@ fn reconcile(m: *Module, ctx: *abi_schedule.c.ke_schedule_ctx, entity: abi_ecs.c
 
 fn stopVoice(m: *Module, t: *Tracked, p: *Sound) void {
     m.audio.voice_stop.?(m.audio, t.voice);
-    t.voice = abi_audio.c.KE_AUDIO_VOICE_INVALID;
-    p.voice = abi_audio.c.KE_AUDIO_VOICE_INVALID;
+    t.voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID;
+    p.voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID;
 }
 
 fn commandsFromHandle(ctx: ?*abi_schedule.c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
@@ -124,7 +126,7 @@ fn load(m: *Module, entity: abi_ecs.c.ke_entity, p: *Sound) void {
     if (path.len == 0) return;
     const full = gpa.dupeZ(u8, path) catch return;
     defer gpa.free(full);
-    var clip: abi_audio.c.ke_audio_sound = abi_audio.c.KE_AUDIO_SOUND_INVALID;
+    var clip: abi_audio.c.ke_audio_sound = abi_sound_ids.c.KE_AUDIO_SOUND_INVALID;
     R.check(m.audio.load_sound.?(m.audio, full.ptr, &clip)) catch |err| {
         if (err != error.Pending) log.warn("loading {s} failed: {t}", .{ full, err });
         return;
@@ -137,7 +139,7 @@ fn load(m: *Module, entity: abi_ecs.c.ke_entity, p: *Sound) void {
 }
 
 fn release(m: *Module, t: Tracked) void {
-    if (t.voice != abi_audio.c.KE_AUDIO_VOICE_INVALID) m.audio.voice_stop.?(m.audio, t.voice);
+    if (t.voice != abi_sound_ids.c.KE_AUDIO_VOICE_INVALID) m.audio.voice_stop.?(m.audio, t.voice);
     m.audio.unload_sound.?(m.audio, t.clip);
 }
 
@@ -189,7 +191,7 @@ fn create(ecs: *abi_ecs.c.ke_ecs, audio: *abi_audio.c.ke_audio, sched: *abi_sche
     m.* = .{ .audio = audio, .scheduler = sched, .set = .{set} };
     errdefer destroyModule(m);
 
-    var cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
+    var cid: abi_ecs.c.ke_component_id = abi_ecs_components.c.KE_COMPONENT_INVALID;
     try R.check(ecs.*.component_register.?(ecs, &abi_audio_contract.c.ke_sound_desc, &cid));
 
     m.terms = .{.{ .component = cid, .access = abi_ecs.c.KE_ECS_ACCESS_WRITE }};
@@ -339,7 +341,7 @@ test "a clip is loaded from its path, as written, on the first update" {
     try h.tick();
     try testing.expectEqual(@as(usize, 1), FakeAudio.load_count);
     try testing.expectEqualStrings("hit.wav", std.mem.sliceTo(&FakeAudio.loaded[0], 0));
-    try testing.expect(SoundView.sounds[0].clip != abi_audio.c.KE_AUDIO_SOUND_INVALID);
+    try testing.expect(SoundView.sounds[0].clip != abi_sound_ids.c.KE_AUDIO_SOUND_INVALID);
     h.deinit();
     try testing.expectEqual(@as(usize, 1), FakeAudio.unloaded);
 }
@@ -356,7 +358,7 @@ test "a playing sound starts one voice at its pitch and keeps it while the voice
     try testing.expectEqual(@as(usize, 1), FakeAudio.started);
     try testing.expectEqual(@as(f32, 1.5), FakeAudio.last_pitch);
     try testing.expect(SoundView.sounds[0].playing);
-    try testing.expect(SoundView.sounds[0].voice != abi_audio.c.KE_AUDIO_VOICE_INVALID);
+    try testing.expect(SoundView.sounds[0].voice != abi_sound_ids.c.KE_AUDIO_VOICE_INVALID);
 }
 
 test "a sound whose pitch is not positive starts no voice and ends" {
@@ -382,7 +384,7 @@ test "clearing playing stops the voice, and setting it again starts a new one" {
     SoundView.sounds[0].playing = false;
     try h.tick();
     try testing.expectEqual(@as(usize, 1), FakeAudio.stopped);
-    try testing.expect(SoundView.sounds[0].voice == abi_audio.c.KE_AUDIO_VOICE_INVALID);
+    try testing.expect(SoundView.sounds[0].voice == abi_sound_ids.c.KE_AUDIO_VOICE_INVALID);
     SoundView.sounds[0].playing = true;
     try h.tick();
     try testing.expectEqual(@as(usize, 2), FakeAudio.started);

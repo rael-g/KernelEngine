@@ -1,39 +1,31 @@
 #include "pong.h"
 
-#include <kernel_engine/assembly/default/assembly_default_create.h>
-#include <kernel_engine/assembly/templates/composition_template_audio_create.h>
-#include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
-#include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
-#include <kernel_engine/async/enki/async_enki_parts.h>
-#include <kernel_engine/audio/miniaudio/audio_miniaudio_parts.h>
-#include <kernel_engine/audio/module/audio_module_parts.h>
-#include <kernel_engine/configuration/configuration_create.h>
-#include <kernel_engine/configuration/toml/configuration_toml.h>
-#include <kernel_engine/ecs/ecs_flecs_parts.h>
-#include <kernel_engine/file_system/std/file_system_std_create.h>
-#include <kernel_engine/framework/framework_parts.h>
-#include <kernel_engine/input/default/input_default_parts.h>
-#include <kernel_engine/io/std/io_std_parts.h>
-#include <kernel_engine/job/enki/job_system_enki_parts.h>
-#include <kernel_engine/physics/body2d/physics_body2d_parts.h>
-#include <kernel_engine/physics/box2d/physics_2d_box2d_parts.h>
-#include <kernel_engine/render/scene/render_scene_parts.h>
-#include <kernel_engine/render/ui/render_ui_parts.h>
-#include <kernel_engine/runner/headless/runner_headless_parts.h>
-#include <kernel_engine/scheduler/scheduler_parts.h>
-#include <kernel_engine/schedule/schedule_parts.h>
-#include <kernel_engine/scheduling/runner.h>
-#include <kernel_engine/sdk/node.h>
-#include <kernel_engine/sdk/paths.h>
+#include <karnix/assembly/templates/composition_template_audio_create.h>
+#include <karnix/assembly/templates/composition_template_physics2d_create.h>
+#include <karnix/assembly/templates/composition_template_runtime_create.h>
+#include <karnix/async/enki/async_enki_parts.h>
+#include <karnix/audio/miniaudio/audio_miniaudio_parts.h>
+#include <karnix/audio/module/audio_module_parts.h>
+#include <karnix/ecs/ecs_flecs_parts.h>
+#include <karnix/framework/framework_parts.h>
+#include <karnix/input/default/input_default_parts.h>
+#include <karnix/io/std/io_std_parts.h>
+#include <karnix/job/enki/job_system_enki_parts.h>
+#include <karnix/physics/body2d/physics_body2d_parts.h>
+#include <karnix/physics/box2d/physics_2d_box2d_parts.h>
+#include <karnix/render/scene/render_scene_parts.h>
+#include <karnix/render/ui/render_ui_parts.h>
+#include <karnix/runner/headless/runner_headless_parts.h>
+#include <karnix/scheduler/scheduler_parts.h>
+#include <karnix/schedule/schedule_parts.h>
+#include <karnix/scheduling/runner.h>
+#include <karnix/sdk/node.h>
+#include <karnix/sdk/host.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 
-enum { PATH_CAPACITY = 4096 };
-
 typedef const ke_part *(*parts_fn)(size_t *out_count);
-typedef ke_result (*template_fn)(ke_composition_handle *out);
-
 static pong_game game;
 
 static void die_result(const char *what, ke_result result)
@@ -53,12 +45,6 @@ static void print_log(void *ctx, ke_log_level level, const char *scope, const ch
     fprintf(stderr, "[%s] (%d): %s\n", scope, (int)level, message);
 }
 
-static void print_failure(void *ctx, ke_assembly_failure failure, const char *instance, const char *name, const char *detail)
-{
-    (void)ctx;
-    fprintf(stderr, "unresolved (%d): %s %s: %s\n", (int)failure, instance ? instance : "-", name ? name : "-", detail);
-}
-
 static void pong_release(void *ref)
 {
     (void)ref;
@@ -69,7 +55,7 @@ static ke_result pong_create(void *user_data, const ke_part_bound *slots, ke_set
     (void)user_data;
     (void)settings;
     game.types = slots[0].instances[0];
-    game.physics = slots[1].instances[0];
+    game.shape_sets = slots[1].instances[0];
     ke_result made = pong_register(&game);
     if (made == KE_OK) *out = (ke_owner){ .ref = &game, .destroy = pong_release };
     return made;
@@ -77,7 +63,7 @@ static ke_result pong_create(void *user_data, const ke_part_bound *slots, ke_set
 
 static const ke_part_slot pong_slots[] = {
     { .name = "node_types", .contract = "ke_node_types", .cardinality = KE_PART_CARDINALITY_ONE },
-    { .name = "physics", .contract = "ke_physics_2d", .cardinality = KE_PART_CARDINALITY_ONE },
+    { .name = "shape_sets", .contract = "ke_shape_sets_2d", .cardinality = KE_PART_CARDINALITY_ONE },
 };
 
 static const ke_part pong_part = { .name = "pong_nodes", .slots = pong_slots, .slot_count = 2, .create = pong_create };
@@ -162,14 +148,8 @@ static void compose(ke_assembly *a)
     for (size_t i = 0; i < sizeof libraries / sizeof libraries[0]; ++i) add_parts(a, libraries[i]);
     check("add_part", a->add_part(a, &pong_part));
 
-    static const template_fn templates[] = { ke_composition_template_runtime_create, ke_composition_template_audio_create, ke_composition_template_physics2d_create };
-    for (size_t i = 0; i < sizeof templates / sizeof templates[0]; ++i)
-    {
-        ke_composition_handle template_handle;
-        check("template", templates[i](&template_handle));
-        check("compose", template_handle.ref->compose(template_handle.ref, a));
-        template_handle.destroy(template_handle.ref);
-    }
+    static const ke_composition_template_fn templates[] = { ke_composition_template_runtime_create, ke_composition_template_audio_create, ke_composition_template_physics2d_create };
+    for (size_t i = 0; i < sizeof templates / sizeof templates[0]; ++i) check("template", a->add_template(a, templates[i]));
     check("add_instance", a->add_instance(a, "pong_nodes", "pong_nodes", NULL));
     check("add_instance", a->add_instance(a, "runner", "runner_headless", "runner"));
 }
@@ -184,14 +164,12 @@ static void *instance_of(ke_assembly *a, const char *name, const char *contract)
 static void spawn_probe(ke_assembly *a)
 {
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
-    ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
     static const ke_node_handler handlers[] = { { PONG_SCORE_CHANGED, probe_on, sizeof(pong_score_changed) }, { 0 } };
     const ke_node_type_desc probe = { .name = "test.probe", .handlers = handlers, .update = probe_update };
     check("match component", types->find_part(types, "pong.match", &match_component));
     ke_node_type_id type = KE_COMPONENT_INVALID;
     check("register the probe", types->register_type(types, &probe, &type));
-    ke_entity node = KE_ENTITY_INVALID;
-    check("spawn the probe", types->spawn(types, pre_update->commands(pre_update), type, "Probe", KE_ENTITY_INVALID, NULL, 0, &node));
+    check("add the probe", types->add_root(types, type, "Probe", NULL, 0));
 }
 
 enum
@@ -266,39 +244,19 @@ static int verify(int64_t frame_budget)
 
 int main(void)
 {
-    char project_dir[PATH_CAPACITY];
-    char project_file[PATH_CAPACITY + 16];
-    if (!ke_sdk_beside_executable(project_dir, sizeof project_dir, "pong_headless")) die_result("finding the project", KE_RESULT_NOT_FOUND);
-    snprintf(project_file, sizeof project_file, "%s/Project", project_dir);
-
-    ke_file_system_handle files;
-    check("file system", ke_file_system_std_create(project_dir, &files));
-    ke_configuration_handle configuration;
-    check("configuration", ke_configuration_create(&configuration));
-    ke_configuration_source_handle source;
-    check("configuration source", ke_configuration_toml_create(files.ref, &source));
-    check("loading the project", source.ref->load(source.ref, configuration.ref, project_file));
-
-    ke_assembly_handle assembly;
-    check("assembly", ke_assembly_default_create(configuration.ref, &assembly));
-    ke_assembly *a = assembly.ref;
+    ke_sdk_host host;
+    check("opening the project", ke_sdk_host_open("pong_headless", &host));
+    ke_assembly *a = host.assembly;
     check("route_log", a->route_log(a, print_log, NULL));
-    check("add_external", a->add_external(a, "file_system", "ke_file_system", files.ref));
     compose(a);
-    check("resolve", a->resolve(a, print_failure, NULL));
-    ke_result made = KE_RESULT_PENDING;
-    while (made == KE_RESULT_PENDING) made = a->advance(a);
-    check("advance", made);
+    check("start", ke_sdk_host_start(&host));
 
     spawn_probe(a);
-    int64_t frame_budget = configuration.ref->get_int(configuration.ref, "runner", "frames", 0);
+    int64_t frame_budget = host.configuration->get_int(host.configuration, "runner", "frames", 0);
     ke_runner *runner = instance_of(a, "runner", "ke_runner");
     ke_result ran = runner->run(runner);
 
-    assembly.destroy(assembly.ref);
-    source.destroy(source.ref);
-    configuration.destroy(configuration.ref);
-    files.destroy(files.ref);
+    ke_sdk_host_close(&host);
 
     check("run", ran);
     return verify(frame_budget);

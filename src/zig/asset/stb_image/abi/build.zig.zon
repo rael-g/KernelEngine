@@ -4,11 +4,11 @@
     .fingerprint = 0x207ccb23a2b884cc,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
-        .abi_image_loader = .{ .path = "../../../abi/image_loader" },
-        .abi_io = .{ .path = "../../../abi/io" },
-        .abi_logger = .{ .path = "../../../abi/logger" },
-        .abi_part = .{ .path = "../../../abi/part" },
-        .abi_result = .{ .path = "../../../abi/result" },
+        .abi_image_loader = .{ .path = "../../../abi/spi/image_loader" },
+        .abi_io = .{ .path = "../../../abi/spi/io" },
+        .abi_logger = .{ .path = "../../../abi/data/logger" },
+        .abi_part = .{ .path = "../../../abi/data/part" },
+        .abi_result = .{ .path = "../../../abi/data/result" },
     },
     .paths = .{"."},
 }

@@ -1,4 +1,4 @@
-//! The root of the render service plugin: the state every file of the plugin works on and the one
+//! The root of the render service provider: the state every file of the provider works on and the one
 //! factory that builds it and fills the `ke_render_service` vtable.
 
 const abi_render_contract = @import("abi_render_contract");

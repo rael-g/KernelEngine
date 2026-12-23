@@ -131,7 +131,7 @@ var after = fresh.Split('\n');
 Console.WriteLine("A struct the contract headers declare no longer has the layout the snapshot records:");
 PrintChanges("-", before, after);
 PrintChanges("+", after, before);
-Console.WriteLine("\nIf the change is intended, every plugin and the managed side must be rebuilt against it; then run:");
+Console.WriteLine("\nIf the change is intended, every provider and the managed side must be rebuilt against it; then run:");
 Console.WriteLine("  dotnet run scripts/check_abi_layout.cs -- --update");
 return 1;
 

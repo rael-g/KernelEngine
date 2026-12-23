@@ -1,0 +1,5 @@
+id          = "Karnix.Physics.Box2D"
+using       = "Karnix.Physics.Box2D"
+extension   = "AddBox2dPhysics2D"
+csproj-ref  = "src/csharp/Karnix.Physics.Box2D/Karnix.Physics.Box2D.csproj"
+depends-on  = ["Karnix.Configuration"]

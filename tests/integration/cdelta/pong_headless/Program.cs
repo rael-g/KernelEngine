@@ -1,6 +1,6 @@
 using CDelta;
-using KernelEngine;
-using KernelEngine.Sdk;
+using Karnix;
+using Karnix.Sdk;
 using Std;
 
 internal struct FrameSample
@@ -20,7 +20,6 @@ internal struct FrameSamples
 
 internal static unsafe class Program
 {
-    const int PathCapacity = 4096;
     const int MenuShownFirst = 25;
     const int MenuShownLast = 29;
     const int MatchShownFirst = 40;
@@ -62,18 +61,13 @@ internal static unsafe class Program
         C.fprintf(C.stderr, "[%s] (%d): %s\n", __arglist(scope, (int)level, message));
     }
 
-    static void PrintFailure(void* ctx, Ke.ke_assembly_failure failure, byte* instance, byte* name, byte* detail)
-    {
-        C.fprintf(C.stderr, "unresolved (%d): %s %s: %s\n", __arglist((int)failure, instance != null ? instance : "-", name != null ? name : "-", detail));
-    }
-
     static void PongRelease(void* instance)
     {
     }
 
     static Ke.ke_result PongCreate(void* userData, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
     {
-        Ke.ke_result made = Pong.Register((Ke.ke_node_types*)slots[0].instances[0], (Ke.ke_physics_2d*)slots[1].instances[0]);
+        Ke.ke_result made = Pong.Register((Ke.ke_node_types*)slots[0].instances[0], (Ke.ke_shape_sets_2d*)slots[1].instances[0]);
         if (made == Ke.ke_result.KE_OK) *output = new Ke.ke_owner { @ref = Pong.State(), destroy = &PongRelease };
         return made;
     }
@@ -140,14 +134,6 @@ internal static unsafe class Program
         for (nuint i = 0; i < count; i++) Check("add_part", raw->add_part(raw, &all[i]));
     }
 
-    static void AddTemplate(IAssembly a, delegate*<Ke.ke_composition_handle*, Ke.ke_result> create)
-    {
-        Ke.ke_composition_handle handle = default;
-        Check("template", create(&handle));
-        Check("compose", handle.Ref().Compose(a));
-        handle.Dispose();
-    }
-
     static void Compose(IAssembly a)
     {
         nuint count = 0;
@@ -182,14 +168,14 @@ internal static unsafe class Program
         count = 0;
         AddParts(a, Ke.ke_runner_headless_parts(&count), count);
         s_slots[0] = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
-        s_slots[1] = new Ke.ke_part_slot { name = "physics", contract = "ke_physics_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
+        s_slots[1] = new Ke.ke_part_slot { name = "shape_sets", contract = "ke_shape_sets_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots), slot_count = 2, create = &PongCreate };
         Ke.ke_assembly* raw = AssemblyBridge.RawTable(a);
         Check("add_part", raw->add_part(raw, (Ke.ke_part*)Unsafe.AsPointer(ref s_part)));
 
-        AddTemplate(a, &Ke.ke_composition_template_runtime_create);
-        AddTemplate(a, &Ke.ke_composition_template_audio_create);
-        AddTemplate(a, &Ke.ke_composition_template_physics2d_create);
+        Check("template", raw->add_template(raw, &Ke.ke_composition_template_runtime_create));
+        Check("template", raw->add_template(raw, &Ke.ke_composition_template_audio_create));
+        Check("template", raw->add_template(raw, &Ke.ke_composition_template_physics2d_create));
         Check("add_instance", a.AddInstance("pong_nodes", "pong_nodes", null));
         Check("add_instance", a.AddInstance("runner", "runner_headless", "runner"));
     }
@@ -206,7 +192,6 @@ internal static unsafe class Program
     {
         INodeTypes nodes = NodeTypesBridge.FromRaw(InstanceOf(a, "node_types", "ke_node_types"));
         Ke.ke_node_types* types = NodeTypesBridge.RawTable(nodes);
-        ISchedule preUpdate = ScheduleBridge.FromRaw(InstanceOf(a, "pre_update", "ke_schedule"));
         uint scoreChanged = Pong.State()->ScoreChanged;
         Ke.ke_node_handler* handlers = stackalloc Ke.ke_node_handler[2];
         handlers[0] = new Ke.ke_node_handler { @event = "pong.score_changed", on = &ProbeOn, size = (nuint)sizeof(ScoreChanged) };
@@ -215,10 +200,9 @@ internal static unsafe class Program
         uint matchComponent = 0;
         Check("match component", types->find_part(types, "pong.match", &matchComponent));
         s_matchComponent = matchComponent;
-        uint type = (uint)KernelEngine.Api.ComponentInvalid;
+        uint type = (uint)Karnix.Api.ComponentInvalid;
         Check("register the probe", types->register_type(types, &probe, &type));
-        ulong node = default;
-        Check("spawn the probe", nodes.Spawn(preUpdate.Commands(), type, "Probe", default, default).TryGet(out node, out ResultError spawnError) ? Ke.ke_result.KE_OK : (Ke.ke_result)spawnError);
+        Check("add the probe", types->add_root(types, type, "Probe", null, 0));
     }
 
     static void Expect(bool ok, byte* what, uint first, uint last)
@@ -277,40 +261,19 @@ internal static unsafe class Program
 
     static int Main()
     {
-        byte* projectDir = stackalloc byte[PathCapacity];
-        byte* projectFile = stackalloc byte[PathCapacity + 16];
-        if (Ke.ke_sdk_beside_executable(projectDir, PathCapacity, "cdelta_pong_headless_project") == 0) Die("finding the project", Ke.ke_result.KE_RESULT_NOT_FOUND);
-        C.snprintf(projectFile, PathCapacity + 16, "%s/Project", __arglist(projectDir));
-
-        Ke.ke_file_system_handle files = default;
-        Check("file system", Api.FileSystemStdCreate(new CString { Pointer = projectDir }), &files);
-        Ke.ke_configuration_handle configuration = default;
-        Check("configuration", Ke.ke_configuration_create(&configuration));
-        Ke.ke_configuration_source_handle source = default;
-        Check("configuration source", Api.ConfigurationTomlCreate(files.Ref()), &source);
-        Check("loading the project", source.Ref().Load(configuration.Ref(), new CString { Pointer = projectFile }));
-
-        Ke.ke_assembly_handle assembly = default;
-        Check("assembly", Api.AssemblyDefaultCreate(configuration.Ref()), &assembly);
-        IAssembly a = assembly.Ref();
-        Ke.ke_assembly* raw = assembly.@ref;
-        Check("route_log", raw->route_log(raw, &PrintLog, null));
-        Check("add_external", raw->add_external(raw, "file_system", "ke_file_system", files.@ref));
+        Ke.ke_sdk_host host = default;
+        Check("opening the project", Ke.ke_sdk_host_open("cdelta_pong_headless_project", &host));
+        IAssembly a = AssemblyBridge.FromRaw(host.assembly);
+        Check("route_log", host.assembly->route_log(host.assembly, &PrintLog, null));
         Compose(a);
-        Check("resolve", raw->resolve(raw, &PrintFailure, null));
-        Result<Void, ResultError> advanced = a.Advance();
-        while (!advanced.TryGet(out _, out ResultError pending) && pending == ResultError.Pending) advanced = a.Advance();
-        Check("advance", advanced);
+        Check("start", Ke.ke_sdk_host_start(&host));
 
         SpawnProbe(a);
-        long frameBudget = configuration.Ref().GetInt("runner", "frames", 0);
+        long frameBudget = ConfigurationBridge.FromRaw(host.configuration).GetInt("runner", "frames", 0);
         IRunner runner = RunnerBridge.FromRaw(InstanceOf(a, "runner", "ke_runner"));
         Result<Void, ResultError> ran = runner.Run();
 
-        assembly.Dispose();
-        source.Dispose();
-        configuration.Dispose();
-        files.Dispose();
+        Ke.ke_sdk_host_close(&host);
 
         Check("run", ran);
         return Verify(frameBudget);

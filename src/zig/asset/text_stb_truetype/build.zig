@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_text_stb_truetype",
         .root = "src/stb_font.zig",
         .abi = &.{ "abi_part", "abi_io", "abi_result", "abi_text", "abi_text_stb_truetype_factory" },

@@ -1,5 +1,5 @@
-#ifndef KERNEL_ENGINE_FRAMEWORK_C_H_
-#define KERNEL_ENGINE_FRAMEWORK_C_H_
+#ifndef KARNIX_FRAMEWORK_C_H_
+#define KARNIX_FRAMEWORK_C_H_
 
 #include <toml.h>
 

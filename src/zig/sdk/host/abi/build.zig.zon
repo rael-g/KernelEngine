@@ -1,0 +1,13 @@
+.{
+    .name = .abi_sdk_host_factory,
+    .version = "0.1.0",
+    .fingerprint = 0xad3f56b6725fe3dc,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_assembly = .{ .path = "../../../abi/api/assembly" },
+        .abi_configuration = .{ .path = "../../../abi/api/configuration" },
+        .abi_logger = .{ .path = "../../../abi/data/logger" },
+        .abi_result = .{ .path = "../../../abi/data/result" },
+    },
+    .paths = .{"."},
+}

@@ -1,4 +1,4 @@
-//! The audio module plugin: the system that plays the sounds the entities carry.
+//! The audio module provider: the system that plays the sounds the entities carry.
 
 pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @import("log").Destination("ke_audio_module").logFn };
 

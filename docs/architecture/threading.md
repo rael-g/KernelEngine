@@ -1,8 +1,8 @@
 # Threading
 
 This is a map: the systems that own threads, who submits to them and where work lands. The contracts
-are `ke_job_system` under `src/c/tasks/`, `ke_async` under `src/c/tasks/` and `ke_completion` under
-`src/c/tasks/`; each system has an enkiTS implementation (`src/zig/tasks/job_enki/src/job_system_enki.zig`,
+are `ke_job_system` and `ke_async` under `src/c/spi/tasks/`, and `ke_completion` under
+`src/c/data/tasks/`; each system has an enkiTS implementation (`src/zig/tasks/job_enki/src/job_system_enki.zig`,
 `src/zig/tasks/async_enki/src/async_enki.zig`) and an inline one that runs everything on the creating thread.
 
 ## The parts
@@ -18,10 +18,10 @@ are `ke_job_system` under `src/c/tasks/`, `ke_async` under `src/c/tasks/` and `k
 
 **Three parts own the threads, and no thread is named.** The host creates the job system, the async
 system and the io, and hands each consumer the one it uses; each starts its threads from a ceiling its
-settings fix, and no other plugin starts one. Only the job system is sized to the cores: the async
+settings fix, and no other provider starts one. Only the job system is sized to the cores: the async
 system defaults to a quarter of them, and the io's threads (`std.Io.Threaded`, two by default) spend
 their time blocked in the system. No
-contract or plugin defines a "sim" or a "render" thread.
+contract or provider defines a "sim" or a "render" thread.
 
 **A completion is waited on only where it may be.** `ke_completion.wait` blocks on the thread that
 created the system it came from, and inside a job for a completion of that job system; anywhere else
@@ -44,5 +44,5 @@ entity carries, such as the tag the render frame answers from `frame_cid`.
 **The window is not on a worker.** The host polls the window's events on the thread that created
 it, before each tick of the scheduler.
 
-**There is no lock to take.** Plugins use no mutex, condition variable or thread of their own;
+**There is no lock to take.** Providers use no mutex, condition variable or thread of their own;
 ordering between producers and consumers is component access and completions.

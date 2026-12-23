@@ -1,0 +1,14 @@
+.{
+    .name = .abi_audio_node_types,
+    .version = "0.1.0",
+    .fingerprint = 0x65a7d26ebac76704,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_audio_components = .{ .path = "../../data/audio_components" },
+        .abi_node_types = .{ .path = "../node_types" },
+        .abi_result = .{ .path = "../../data/result" },
+        .abi_spatial = .{ .path = "../../data/spatial" },
+        .abi_spatial_node_types = .{ .path = "../spatial_node_types" },
+    },
+    .paths = .{"."},
+}

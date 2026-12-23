@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Karnix</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Karnix.Sdk\Karnix.Sdk.csproj" />
+    <ProjectReference Include="..\..\ecs\Karnix.Ecs.Flecs\Karnix.Ecs.Flecs.csproj" />
+    <ProjectReference Include="..\..\tasks\Karnix.Job.Enki\Karnix.Job.Enki.csproj" />
+    <ProjectReference Include="..\..\tasks\Karnix.Async.Enki\Karnix.Async.Enki.csproj" />
+    <ProjectReference Include="..\..\io\Karnix.FileSystem.Std\Karnix.FileSystem.Std.csproj" />
+    <ProjectReference Include="..\..\io\Karnix.Io.Std\Karnix.Io.Std.csproj" />
+    <ProjectReference Include="..\..\window\Karnix.Window.Glfw\Karnix.Window.Glfw.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.Render.Webgpu\Karnix.Render.Webgpu.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.RenderGraph.Simple\Karnix.RenderGraph.Simple.csproj" />
+    <ProjectReference Include="..\..\physics\Karnix.Physics.Box2D\Karnix.Physics.Box2D.csproj" />
+    <ProjectReference Include="..\..\audio\Karnix.Audio.MiniAudio\Karnix.Audio.MiniAudio.csproj" />
+    <ProjectReference Include="..\..\asset\Karnix.Text.StbTrueType\Karnix.Text.StbTrueType.csproj" />
+    <ProjectReference Include="..\..\assembly\Karnix.Assembly.Default\Karnix.Assembly.Default.csproj" />
+    <ProjectReference Include="..\..\assembly\Karnix.Assembly.Toml\Karnix.Assembly.Toml.csproj" />
+    <ProjectReference Include="..\..\assembly\Karnix.Assembly.Templates\Karnix.Assembly.Templates.csproj" />
+    <ProjectReference Include="..\..\framework\Karnix.Framework\Karnix.Framework.csproj" />
+    <ProjectReference Include="..\..\input\Karnix.Input\Karnix.Input.csproj" />
+    <ProjectReference Include="..\..\physics\Karnix.Physics\Karnix.Physics.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.Render.Frame\Karnix.Render.Frame.csproj" />
+    <ProjectReference Include="..\..\audio\Karnix.Audio\Karnix.Audio.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.View\Karnix.View.csproj" />
+    <ProjectReference Include="..\..\scheduling\Karnix.Runner.Window\Karnix.Runner.Window.csproj" />
+    <ProjectReference Include="..\..\scheduling\Karnix.Runner.Headless\Karnix.Runner.Headless.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.3" />
+  </ItemGroup>
+
+  <Import Project="../../NativeDependencies.targets" />
+
+  <ItemGroup>
+    <Content Include="$(NativePrefix)/bin/pong/assets/fonts/*" Link="assets/fonts/%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="$(NativePrefix)/bin/shaders/**" Link="shaders/%(RecursiveDir)%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

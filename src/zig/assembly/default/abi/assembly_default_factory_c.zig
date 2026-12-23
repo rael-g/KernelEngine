@@ -6,7 +6,7 @@ const abi_logger = @import("logger");
 const abi_result = @import("result");
 
 
-/// Receives one line a plugin library logged. Each plugin library exports ` <library
+/// Receives one line a provider library logged. Each provider library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library
 /// >_log.h`; the host sets it once, before the library logs, and a NULL callback sends the
 /// library's lines to stderr, which is also where they go until it is set. Called on whichever
@@ -18,6 +18,9 @@ pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callco
 
 /// Receives one reason a composition cannot be assembled.
 pub const ke_assembly_report_fn = ?*const fn (?*anyopaque, abi_assembly.c.ke_assembly_failure, ?[*:0]const u8, ?[*:0]const u8, ?[*:0]const u8) callconv(.c) void;
+
+/// Creates a composition, as the factory of a template does.
+pub const ke_composition_template_fn = ?*const fn (?*abi_assembly.c.ke_composition_handle) callconv(.c) abi_result.c.ke_result;
 
 /// Receives one child section of the section being listed.
 pub const ke_configuration_child_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callconv(.c) void;

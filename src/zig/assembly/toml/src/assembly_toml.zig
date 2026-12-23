@@ -8,6 +8,7 @@ pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @imp
 
 const toml = @import("c");
 const abi_assembly = @import("abi_assembly");
+const abi_composition_source = @import("abi_composition_source");
 const abi_file_system = @import("abi_file_system");
 const abi_result = @import("abi_result");
 const abi_toml = @import("abi_assembly_toml_factory");
@@ -19,8 +20,8 @@ const R = @import("result").Result(.{});
 const log = std.log.scoped(.assembly_toml);
 
 const Assembly = abi_assembly.c.ke_assembly;
-const Source = abi_assembly.c.ke_composition_source;
-const SourceHandle = abi_assembly.c.ke_composition_source_handle;
+const Source = abi_composition_source.c.ke_composition_source;
+const SourceHandle = abi_composition_source.c.ke_composition_source_handle;
 const Table = ?*toml.toml_table_t;
 
 /// The state behind the source the factory returns: the vtable and the borrowed file system every load reads

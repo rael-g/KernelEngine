@@ -345,7 +345,6 @@ fn createDeviceVtable(s: *DeviceState) GpuError!*abi_render_gpu.c.ke_gpu_device 
         .get_capabilities = getCapabilities,
         .shader_language = shaderLanguage,
         .get_ndc_convention = getNdcConvention,
-        .query_extension = queryExtension,
         .create_render_pipeline_async = createRenderPipelineAsync,
         .flush_pipeline_compiles = flushPipelineCompiles,
         .map_buffer_read = mapBufferRead,
@@ -1766,11 +1765,6 @@ fn getCapabilities(dev: [*c]abi_render_gpu.c.ke_gpu_device, out: [*c]abi_render_
     p.max_compute_workgroup_size_y = limits.maxComputeWorkgroupSizeY;
     p.max_compute_workgroup_size_z = limits.maxComputeWorkgroupSizeZ;
     p.copy_bytes_per_row_alignment = copy_row_alignment;
-}
-
-/// Answers null for every name: this backend defines no extension vtable.
-fn queryExtension(_: [*c]abi_render_gpu.c.ke_gpu_device, _: [*c]const u8) callconv(.c) ?*const anyopaque {
-    return null;
 }
 
 var test_device_settings = settings_schema.Fixed.init(&.{.{ .key = "enable_validation", .value = .{ .boolean = true } }});

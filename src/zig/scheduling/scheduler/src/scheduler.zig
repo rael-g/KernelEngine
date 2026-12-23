@@ -1,4 +1,4 @@
-//! The `ke_scheduler` plugin: the frame loop, draining the job and async systems and running the
+//! The `ke_scheduler` provider: the frame loop, draining the job and async systems and running the
 //! executables it was given tick by tick, each when its cadence says, the fixed ones at their own rate.
 
 const std = @import("std");

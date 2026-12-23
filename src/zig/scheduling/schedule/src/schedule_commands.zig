@@ -4,6 +4,7 @@
 const std = @import("std");
 
 const abi_ecs = @import("abi_ecs");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_result = @import("abi_result");
 const abi_schedule = @import("abi_schedule");
 const heap = @import("heap");
@@ -203,9 +204,9 @@ fn slice(ctx: ?*c.ke_schedule_ctx, out_index: ?*u32, out_count: ?*u32) callconv(
 /// the queue is flushed.
 fn spawn(commands: ?*abi_ecs.c.ke_ecs_commands, out_entity: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
     const out = out_entity orelse return refused("a spawn", error.InvalidArgument);
-    out.* = abi_ecs.c.KE_ENTITY_INVALID;
+    out.* = abi_ecs_components.c.KE_ENTITY_INVALID;
     const state = queueOf(commands) catch |err| return refused("a spawn", err);
-    var entity: c.ke_entity = abi_ecs.c.KE_ENTITY_INVALID;
+    var entity: c.ke_entity = abi_ecs_components.c.KE_ENTITY_INVALID;
     R.check(state.ecs.entity_reserve.?(state.ecs, &entity)) catch |err| return refused("a spawn", err);
     state.queue.?.commands.append(gpa, .{ .kind = .spawn, .entity = entity }) catch |err| return refused("a spawn", err);
     out.* = entity;

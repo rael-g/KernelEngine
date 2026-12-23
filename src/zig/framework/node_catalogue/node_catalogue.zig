@@ -2,7 +2,7 @@
 //! every domain's node types factory shares.
 
 const std = @import("std");
-const abi_framework = @import("abi_framework");
+const abi_node_types = @import("abi_node_types");
 const abi_part = @import("abi_part");
 const abi_result = @import("abi_result");
 
@@ -16,12 +16,12 @@ fn release(_: ?*anyopaque) callconv(.c) void {}
 
 /// Registers every type of `catalogue` through `types_in`, stopping at the first it refuses, and writes an owner
 /// that releases nothing to `out_owner`, left zeroed on failure.
-pub fn register(types_in: ?*abi_framework.c.ke_node_types, catalogue: anytype, out_owner: ?*abi_part.c.ke_owner) abi_result.c.ke_result {
+pub fn register(types_in: ?*abi_node_types.c.ke_node_types, catalogue: anytype, out_owner: ?*abi_part.c.ke_owner) abi_result.c.ke_result {
     const out = out_owner orelse return R.code(error.InvalidArgument);
     out.* = std.mem.zeroes(abi_part.c.ke_owner);
     const types = types_in orelse return R.code(error.InvalidArgument);
     for (catalogue) |*desc| {
-        var cid: abi_framework.c.ke_component_id = 0;
+        var cid: abi_node_types.c.ke_component_id = 0;
         const made = types.register_type.?(types, @ptrCast(desc), &cid);
         if (made != R.ok) {
             log.warn("registering the node type {s} failed", .{std.mem.span(@as([*:0]const u8, desc.name.?))});
@@ -35,10 +35,10 @@ pub fn register(types_in: ?*abi_framework.c.ke_node_types, catalogue: anytype, o
 const testing = std.testing;
 const zsub = @import("zsub");
 
-const two_types = [_]abi_framework.c.ke_node_type_desc{ .{ .name = "first" }, .{ .name = "second" } };
+const two_types = [_]abi_node_types.c.ke_node_type_desc{ .{ .name = "first" }, .{ .name = "second" } };
 
 test "every type of the catalogue is registered through the node types and the owner releases nothing" {
-    var types: zsub.For(abi_framework.c.ke_node_types) = undefined;
+    var types: zsub.For(abi_node_types.c.ke_node_types) = undefined;
     try types.init();
     defer types.deinit();
     _ = types.when(.register_type).writesFresh(2);
@@ -49,7 +49,7 @@ test "every type of the catalogue is registered through the node types and the o
 }
 
 test "a type the node types refuse stops the registration and leaves the owner zeroed" {
-    var types: zsub.For(abi_framework.c.ke_node_types) = undefined;
+    var types: zsub.For(abi_node_types.c.ke_node_types) = undefined;
     try types.init();
     defer types.deinit();
     _ = types.when(.register_type).returns(R.code(error.InvalidArgument));

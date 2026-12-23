@@ -2,6 +2,7 @@
 //! buttons, evaluated once per frame against an input snapshot and polled by a game; the factory
 //! adds the maps its settings describe through the same slots a program calls.
 
+const abi_input_action_states = @import("abi_input_action_states");
 const abi_input_actions = @import("abi_input_actions");
 const abi_framework_factory = @import("abi_framework_factory");
 const abi_settings = @import("abi_settings");
@@ -9,6 +10,7 @@ const settings_schema = @import("settings_schema");
 const std = @import("std");
 
 const abi_input = @import("abi_input");
+const abi_input_keys = @import("abi_input_keys");
 const abi_result = @import("abi_result");
 const part = @import("part");
 const abi_part = @import("abi_part");
@@ -31,8 +33,8 @@ const key_bit_count: c_int = @intCast(
 
 /// A name that matches no entry gives `KE_KEY_UNKNOWN`, which `isKeyDown` never reports as held.
 fn lookupKey(name: [*c]const u8) c_int {
-    if (name == null) return abi_input.c.KE_KEY_UNKNOWN;
-    return input_names.key(std.mem.span(name)) orelse abi_input.c.KE_KEY_UNKNOWN;
+    if (name == null) return abi_input_keys.c.KE_KEY_UNKNOWN;
+    return input_names.key(std.mem.span(name)) orelse abi_input_keys.c.KE_KEY_UNKNOWN;
 }
 
 /// A name that matches no entry gives a negative value, which `isMouseDown` never reports as held.
@@ -117,6 +119,7 @@ const Map = struct {
 /// values. Nothing here locks, so one handle is not safe to use from several threads at once.
 const State = struct {
     api: abi_input_actions.c.ke_input_actions,
+    states: abi_input_action_states.c.ke_input_action_states,
     maps: ?[*]Map = null,
     map_count: u32 = 0,
     map_capacity: u32 = 0,
@@ -137,6 +140,16 @@ const Module = struct {
 
 fn stateOf(self: *abi_input_actions.c.ke_input_actions) *State {
     return @ptrCast(@alignCast(self.handle));
+}
+
+fn stateOfStates(self: *abi_input_action_states.c.ke_input_action_states) *State {
+    return @ptrCast(@alignCast(self.handle));
+}
+
+/// The part's `provided`: the instance's `ke_input_actions`, then its `ke_input_action_states`.
+fn provided(instance: ?*anyopaque, index: usize) callconv(.c) ?*anyopaque {
+    const api: *abi_input_actions.c.ke_input_actions = @ptrCast(@alignCast(instance orelse return null));
+    return if (index == 0) api else &stateOf(api).states;
 }
 
 /// On allocation failure it returns null and leaves the old buffer and its capacity untouched, so
@@ -354,19 +367,19 @@ fn appendBinding(s: *State, id: i32, b: Binding) abi_result.c.ke_result {
 /// Slot `bind_key`. Stores the key code as given; a code the snapshot cannot carry is never
 /// reported held. A null handle is an invalid argument, an id that names no action is not found,
 /// and a binding array that cannot grow is out of memory.
-fn vtBindKey(self_in: ?*abi_input_actions.c.ke_input_actions, action_id: i32, key: abi_input.c.ke_key) callconv(.c) abi_result.c.ke_result {
+fn vtBindKey(self_in: ?*abi_input_actions.c.ke_input_actions, action_id: i32, key: abi_input_keys.c.ke_key) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
     return appendBinding(stateOf(self), action_id, .{ .kind = .key, .k0 = @intCast(key) });
 }
 
 /// Slot `bind_mouse_button`. Failures are those of `vtBindKey`.
-fn vtBindMouseButton(self_in: ?*abi_input_actions.c.ke_input_actions, action_id: i32, button: abi_input.c.ke_mouse_button) callconv(.c) abi_result.c.ke_result {
+fn vtBindMouseButton(self_in: ?*abi_input_actions.c.ke_input_actions, action_id: i32, button: abi_input_keys.c.ke_mouse_button) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
     return appendBinding(stateOf(self), action_id, .{ .kind = .mouse_button, .k0 = @intCast(button) });
 }
 
 /// Slot `bind_key_pair`. Failures are those of `vtBindKey`.
-fn vtBindKeyPair(self_in: ?*abi_input_actions.c.ke_input_actions, action_id: i32, neg: abi_input.c.ke_key, pos: abi_input.c.ke_key) callconv(.c) abi_result.c.ke_result {
+fn vtBindKeyPair(self_in: ?*abi_input_actions.c.ke_input_actions, action_id: i32, neg: abi_input_keys.c.ke_key, pos: abi_input_keys.c.ke_key) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
     return appendBinding(stateOf(self), action_id, .{ .kind = .key_pair, .k0 = @intCast(neg), .k1 = @intCast(pos) });
 }
@@ -375,10 +388,10 @@ fn vtBindKeyPair(self_in: ?*abi_input_actions.c.ke_input_actions, action_id: i32
 fn vtBindKeyQuad(
     self_in: ?*abi_input_actions.c.ke_input_actions,
     action_id: i32,
-    up: abi_input.c.ke_key,
-    down: abi_input.c.ke_key,
-    left: abi_input.c.ke_key,
-    right: abi_input.c.ke_key,
+    up: abi_input_keys.c.ke_key,
+    down: abi_input_keys.c.ke_key,
+    left: abi_input_keys.c.ke_key,
+    right: abi_input_keys.c.ke_key,
 ) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
     return appendBinding(stateOf(self), action_id, .{ .kind = .key_quad, .k0 = @intCast(up), .k1 = @intCast(down), .k2 = @intCast(left), .k3 = @intCast(right) });
@@ -387,10 +400,10 @@ fn vtBindKeyQuad(
 /// Slot `evaluate`. A button action is active when any binding is, and an axis action takes the
 /// largest magnitude per component. A null handle or snapshot is an invalid argument and changes
 /// nothing; an order that cannot be allocated is out of memory, also changing nothing.
-fn vtEvaluate(self_in: ?*abi_input_actions.c.ke_input_actions, snapshot_in: ?*const abi_input.c.ke_input_snapshot) callconv(.c) abi_result.c.ke_result {
+fn vtEvaluate(self_in: ?*abi_input_action_states.c.ke_input_action_states, snapshot_in: ?*const abi_input.c.ke_input_snapshot) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
     const snapshot = snapshot_in orelse return R.code(error.InvalidArgument);
-    const s = stateOf(self);
+    const s = stateOfStates(self);
     if (s.action_count == 0) return R.ok;
 
     const order = heap.gpa.alloc(u32, s.map_count) catch return R.code(error.OutOfMemory);
@@ -439,21 +452,21 @@ fn vtEvaluate(self_in: ?*abi_input_actions.c.ke_input_actions, snapshot_in: ?*co
     return R.ok;
 }
 
-fn getAction(self_in: ?*abi_input_actions.c.ke_input_actions, id: i32) ?*const Action {
+fn getAction(self_in: ?*abi_input_action_states.c.ke_input_action_states, id: i32) ?*const Action {
     const self = self_in orelse return null;
-    return getActionMut(stateOf(self), id);
+    return getActionMut(stateOfStates(self), id);
 }
 
 /// Slot `is_action_down`. True while the action is active as of the last evaluation; false for an
 /// unknown id.
-fn vtIsActionDown(self_in: ?*abi_input_actions.c.ke_input_actions, id: i32) callconv(.c) bool {
+fn vtIsActionDown(self_in: ?*abi_input_action_states.c.ke_input_action_states, id: i32) callconv(.c) bool {
     const a = getAction(self_in, id) orelse return false;
     return a.curr_active;
 }
 
 /// Slot `was_action_pressed`. True when the last evaluation made the action active; false for an
 /// unknown id.
-fn vtWasActionPressed(self_in: ?*abi_input_actions.c.ke_input_actions, id: i32) callconv(.c) bool {
+fn vtWasActionPressed(self_in: ?*abi_input_action_states.c.ke_input_action_states, id: i32) callconv(.c) bool {
     const a = getAction(self_in, id) orelse return false;
     if (a.prev_active) return false;
     return a.curr_active;
@@ -461,27 +474,27 @@ fn vtWasActionPressed(self_in: ?*abi_input_actions.c.ke_input_actions, id: i32) 
 
 /// Slot `was_action_released`. True when the last evaluation made the action inactive; false for
 /// an unknown id.
-fn vtWasActionReleased(self_in: ?*abi_input_actions.c.ke_input_actions, id: i32) callconv(.c) bool {
+fn vtWasActionReleased(self_in: ?*abi_input_action_states.c.ke_input_action_states, id: i32) callconv(.c) bool {
     const a = getAction(self_in, id) orelse return false;
     if (a.curr_active) return false;
     return a.prev_active;
 }
 
 /// Slot `get_axis1d`. The stored x value; zero for an unknown id.
-fn vtGetAxis1d(self_in: ?*abi_input_actions.c.ke_input_actions, id: i32) callconv(.c) f32 {
+fn vtGetAxis1d(self_in: ?*abi_input_action_states.c.ke_input_action_states, id: i32) callconv(.c) f32 {
     const a = getAction(self_in, id) orelse return 0.0;
     return a.curr_x;
 }
 
 /// Slot `get_axis2d`. Writes the stored x and y to the non-null outputs; zero for an unknown id.
-fn vtGetAxis2d(self_in: ?*abi_input_actions.c.ke_input_actions, id: i32, out_x: [*c]f32, out_y: [*c]f32) callconv(.c) void {
+fn vtGetAxis2d(self_in: ?*abi_input_action_states.c.ke_input_action_states, id: i32, out_x: [*c]f32, out_y: [*c]f32) callconv(.c) void {
     const a = getAction(self_in, id);
     if (out_x != null) out_x.* = if (a) |act| act.curr_x else 0.0;
     if (out_y != null) out_y.* = if (a) |act| act.curr_y else 0.0;
 }
 
 /// Slot `get_axis3d`. Writes the stored x, y and z to the non-null outputs; zero for an unknown id.
-fn vtGetAxis3d(self_in: ?*abi_input_actions.c.ke_input_actions, id: i32, out_x: [*c]f32, out_y: [*c]f32, out_z: [*c]f32) callconv(.c) void {
+fn vtGetAxis3d(self_in: ?*abi_input_action_states.c.ke_input_action_states, id: i32, out_x: [*c]f32, out_y: [*c]f32, out_z: [*c]f32) callconv(.c) void {
     const a = getAction(self_in, id);
     if (out_x != null) out_x.* = if (a) |act| act.curr_x else 0.0;
     if (out_y != null) out_y.* = if (a) |act| act.curr_y else 0.0;
@@ -583,7 +596,7 @@ fn readAction(w: *Walk, name: [:0]const u8, action_settings: *abi_settings.c.ke_
     listChildren(&inner, readBinding);
 }
 
-fn keyOf(r: *Reader, section: *abi_settings.c.ke_settings, key: [*:0]const u8) ?abi_input.c.ke_key {
+fn keyOf(r: *Reader, section: *abi_settings.c.ke_settings, key: [*:0]const u8) ?abi_input_keys.c.ke_key {
     const name = string(section, key) orelse {
         r.fail(error.InvalidArgument, "a binding has no {s}", .{key});
         return null;
@@ -623,7 +636,7 @@ fn pump(_: ?*abi_schedule.c.ke_schedule_ctx, user_data: ?*anyopaque, _: f32) cal
     m.input.update.?(m.input);
     var snapshot: abi_input.c.ke_input_snapshot = undefined;
     m.input.get_snapshot.?(m.input, &snapshot);
-    return vtEvaluate(&m.actions.api, &snapshot);
+    return vtEvaluate(&m.actions.states, &snapshot);
 }
 
 /// The owner's destroy: unregisters the system and frees the module.
@@ -636,7 +649,7 @@ fn moduleDestroy(ref: ?*anyopaque) callconv(.c) void {
 /// Factory of the module that evaluates maps this library created against an input each run of the
 /// exclusive system "input.actions", which it registers in `pre_update_set` of `pre_update`.
 export fn ke_input_actions_evaluation_create(
-    actions_in: ?*abi_input_actions.c.ke_input_actions,
+    states_in: ?*abi_input_action_states.c.ke_input_action_states,
     input_in: ?*abi_input.c.ke_input,
     pre_update_in: ?*abi_schedule.c.ke_schedule,
     pre_update_set: abi_schedule.c.ke_schedule_set_id,
@@ -644,15 +657,15 @@ export fn ke_input_actions_evaluation_create(
 ) callconv(.c) abi_result.c.ke_result {
     const out = out_module orelse return R.code(error.InvalidArgument);
     out.* = std.mem.zeroes(abi_part.c.ke_owner);
-    const actions = actions_in orelse return R.code(error.InvalidArgument);
+    const states = states_in orelse return R.code(error.InvalidArgument);
     const input = input_in orelse return R.code(error.InvalidArgument);
     const schedule = pre_update_in orelse return R.code(error.InvalidArgument);
-    if (actions.evaluate != &vtEvaluate) {
+    if (states.evaluate != &vtEvaluate) {
         log.warn("input actions module: the maps were not created by this library", .{});
         return R.code(error.InvalidArgument);
     }
     const m = heap.gpa.create(Module) catch return R.code(error.OutOfMemory);
-    m.* = .{ .actions = stateOf(actions), .input = input, .schedule = schedule, .set = .{pre_update_set} };
+    m.* = .{ .actions = stateOfStates(states), .input = input, .schedule = schedule, .set = .{pre_update_set} };
     const desc: abi_schedule.c.ke_schedule_system_desc = .{
         .name = "input.actions",
         .user_data = m,
@@ -688,7 +701,16 @@ export fn ke_input_actions_create(
     _ = settings_schema.read(Settings, settings) catch |err| return R.code(err);
 
     const s = heap.gpa.create(State) catch |err| return R.code(err);
-    s.* = .{ .api = std.mem.zeroes(abi_input_actions.c.ke_input_actions) };
+    s.* = .{ .api = std.mem.zeroes(abi_input_actions.c.ke_input_actions), .states = .{
+        .handle = s,
+        .evaluate = vtEvaluate,
+        .is_action_down = vtIsActionDown,
+        .was_action_pressed = vtWasActionPressed,
+        .was_action_released = vtWasActionReleased,
+        .get_axis1d = vtGetAxis1d,
+        .get_axis2d = vtGetAxis2d,
+        .get_axis3d = vtGetAxis3d,
+    } };
     s.api.handle = s;
     s.api.add_map = vtAddMap;
     s.api.get_map_id = vtGetMapId;
@@ -700,13 +722,6 @@ export fn ke_input_actions_create(
     s.api.bind_mouse_button = vtBindMouseButton;
     s.api.bind_key_pair = vtBindKeyPair;
     s.api.bind_key_quad = vtBindKeyQuad;
-    s.api.evaluate = vtEvaluate;
-    s.api.is_action_down = vtIsActionDown;
-    s.api.was_action_pressed = vtWasActionPressed;
-    s.api.was_action_released = vtWasActionReleased;
-    s.api.get_axis1d = vtGetAxis1d;
-    s.api.get_axis2d = vtGetAxis2d;
-    s.api.get_axis3d = vtGetAxis3d;
 
     var reader: Reader = .{ .api = &s.api };
     if (childOf(&reader, settings, "map")) |maps| {
@@ -723,8 +738,8 @@ export fn ke_input_actions_create(
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_input_actions_create, .{ .name = "input_actions", .slots = &.{} }),
-    part.of(ke_input_actions_evaluation_create, .{ .name = "input_actions_evaluation", .slots = &.{ "actions", "input" }, .hooks = &.{"pre_update"} }),
+    part.of(ke_input_actions_create, .{ .name = "input_actions", .slots = &.{}, .also = &.{"ke_input_action_states"}, .provided = provided }),
+    part.of(ke_input_actions_evaluation_create, .{ .name = "input_actions_evaluation", .slots = &.{ "states", "input" }, .hooks = &.{"pre_update"} }),
 };
 
 const testing = std.testing;
@@ -849,12 +864,16 @@ const Actions = struct {
         return @ptrCast(self.handle.ref);
     }
 
+    fn states(self: *const Actions) *abi_input_action_states.c.ke_input_action_states {
+        return @ptrCast(@alignCast(provided(self.handle.ref, 1).?));
+    }
+
     fn action(self: *const Actions, map: i32, name: [*:0]const u8, t: abi_input_actions.c.ke_action_type) i32 {
         return self.api().add_action.?(self.api(), map, name, t);
     }
 
     fn eval(self: *const Actions, snapshot: *const abi_input.c.ke_input_snapshot) !void {
-        try testing.expectEqual(R.ok, self.api().evaluate.?(self.api(), snapshot));
+        try testing.expectEqual(R.ok, self.states().evaluate.?(self.states(), snapshot));
     }
 
     fn deinit(self: *Actions) void {
@@ -886,16 +905,16 @@ test "a key bound by hand drives its button, pressed only on the first evaluatio
     defer a.deinit();
     const map = a.api().add_map.?(a.api(), "Game", 0);
     const id = a.action(map, "Jump", abi_input_actions.c.KE_ACTION_TYPE_BUTTON);
-    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), id, abi_input.c.KE_KEY_SPACE));
+    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), id, abi_input_keys.c.KE_KEY_SPACE));
 
-    const snapshot = held(&.{abi_input.c.KE_KEY_SPACE});
+    const snapshot = held(&.{abi_input_keys.c.KE_KEY_SPACE});
     try a.eval(&snapshot);
-    try testing.expect(a.api().is_action_down.?(a.api(), id));
-    try testing.expect(a.api().was_action_pressed.?(a.api(), id));
+    try testing.expect(a.states().is_action_down.?(a.states(), id));
+    try testing.expect(a.states().was_action_pressed.?(a.states(), id));
     try a.eval(&snapshot);
-    try testing.expect(!a.api().was_action_pressed.?(a.api(), id));
+    try testing.expect(!a.states().was_action_pressed.?(a.states(), id));
     try a.eval(&std.mem.zeroes(abi_input.c.ke_input_snapshot));
-    try testing.expect(a.api().was_action_released.?(a.api(), id));
+    try testing.expect(a.states().was_action_released.?(a.states(), id));
 }
 
 test "the edge slots return exactly 0 or 1 as a byte on every tick of a press" {
@@ -903,14 +922,14 @@ test "the edge slots return exactly 0 or 1 as a byte on every tick of a press" {
     defer a.deinit();
     const map = a.api().add_map.?(a.api(), "Game", 0);
     const id = a.action(map, "Jump", abi_input_actions.c.KE_ACTION_TYPE_BUTTON);
-    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), id, abi_input.c.KE_KEY_SPACE));
-    const Byte = *const fn (?*abi_input_actions.c.ke_input_actions, i32) callconv(.c) u8;
-    const pressed: Byte = @ptrCast(a.api().was_action_pressed.?);
-    const released: Byte = @ptrCast(a.api().was_action_released.?);
-    const down: Byte = @ptrCast(a.api().is_action_down.?);
+    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), id, abi_input_keys.c.KE_KEY_SPACE));
+    const Byte = *const fn (?*abi_input_action_states.c.ke_input_action_states, i32) callconv(.c) u8;
+    const pressed: Byte = @ptrCast(a.states().was_action_pressed.?);
+    const released: Byte = @ptrCast(a.states().was_action_released.?);
+    const down: Byte = @ptrCast(a.states().is_action_down.?);
 
     const idle = std.mem.zeroes(abi_input.c.ke_input_snapshot);
-    const space = held(&.{abi_input.c.KE_KEY_SPACE});
+    const space = held(&.{abi_input_keys.c.KE_KEY_SPACE});
     const ticks = [_]struct { *const abi_input.c.ke_input_snapshot, u8, u8, u8 }{
         .{ &idle, 0, 0, 0 },
         .{ &space, 1, 0, 1 },
@@ -920,9 +939,9 @@ test "the edge slots return exactly 0 or 1 as a byte on every tick of a press" {
     };
     for (ticks) |tick| {
         try a.eval(tick[0]);
-        try testing.expectEqual(tick[1], pressed(a.api(), id));
-        try testing.expectEqual(tick[2], released(a.api(), id));
-        try testing.expectEqual(tick[3], down(a.api(), id));
+        try testing.expectEqual(tick[1], pressed(a.states(), id));
+        try testing.expectEqual(tick[2], released(a.states(), id));
+        try testing.expectEqual(tick[3], down(a.states(), id));
     }
 }
 
@@ -932,14 +951,14 @@ test "a key pair reads one at each end, and a key quad drives two axes" {
     const map = a.api().add_map.?(a.api(), "Game", 0);
     const strafe = a.action(map, "Strafe", abi_input_actions.c.KE_ACTION_TYPE_AXIS1D);
     const move = a.action(map, "Move", abi_input_actions.c.KE_ACTION_TYPE_AXIS2D);
-    try testing.expectEqual(R.ok, a.api().bind_key_pair.?(a.api(), strafe, abi_input.c.KE_KEY_A, abi_input.c.KE_KEY_D));
-    try testing.expectEqual(R.ok, a.api().bind_key_quad.?(a.api(), move, abi_input.c.KE_KEY_UP, abi_input.c.KE_KEY_DOWN, abi_input.c.KE_KEY_LEFT, abi_input.c.KE_KEY_RIGHT));
+    try testing.expectEqual(R.ok, a.api().bind_key_pair.?(a.api(), strafe, abi_input_keys.c.KE_KEY_A, abi_input_keys.c.KE_KEY_D));
+    try testing.expectEqual(R.ok, a.api().bind_key_quad.?(a.api(), move, abi_input_keys.c.KE_KEY_UP, abi_input_keys.c.KE_KEY_DOWN, abi_input_keys.c.KE_KEY_LEFT, abi_input_keys.c.KE_KEY_RIGHT));
 
-    try a.eval(&held(&.{ abi_input.c.KE_KEY_A, abi_input.c.KE_KEY_UP, abi_input.c.KE_KEY_RIGHT }));
-    try testing.expectEqual(@as(f32, -1.0), a.api().get_axis1d.?(a.api(), strafe));
+    try a.eval(&held(&.{ abi_input_keys.c.KE_KEY_A, abi_input_keys.c.KE_KEY_UP, abi_input_keys.c.KE_KEY_RIGHT }));
+    try testing.expectEqual(@as(f32, -1.0), a.states().get_axis1d.?(a.states(), strafe));
     var x: f32 = 0;
     var y: f32 = 0;
-    a.api().get_axis2d.?(a.api(), move, &x, &y);
+    a.states().get_axis2d.?(a.states(), move, &x, &y);
     try testing.expectEqual(@as(f32, 1.0), x);
     try testing.expectEqual(@as(f32, 1.0), y);
 }
@@ -948,11 +967,11 @@ test "a mouse button bound by hand drives its action" {
     var a = try Actions.init();
     defer a.deinit();
     const id = a.action(a.api().add_map.?(a.api(), "Game", 0), "Fire", abi_input_actions.c.KE_ACTION_TYPE_BUTTON);
-    try testing.expectEqual(R.ok, a.api().bind_mouse_button.?(a.api(), id, abi_input.c.KE_MOUSE_BUTTON_LEFT));
+    try testing.expectEqual(R.ok, a.api().bind_mouse_button.?(a.api(), id, abi_input_keys.c.KE_MOUSE_BUTTON_LEFT));
     var snapshot = std.mem.zeroes(abi_input.c.ke_input_snapshot);
-    snapshot.mouse_buttons_down = @as(u32, 1) << @intCast(abi_input.c.KE_MOUSE_BUTTON_LEFT);
+    snapshot.mouse_buttons_down = @as(u32, 1) << @intCast(abi_input_keys.c.KE_MOUSE_BUTTON_LEFT);
     try a.eval(&snapshot);
-    try testing.expect(a.api().is_action_down.?(a.api(), id));
+    try testing.expect(a.states().is_action_down.?(a.states(), id));
 }
 
 test "a duplicated, empty or absent name, or an unknown map, is refused" {
@@ -965,9 +984,9 @@ test "a duplicated, empty or absent name, or an unknown map, is refused" {
     try testing.expectEqual(@as(i32, -1), a.action(map, "Jump", abi_input_actions.c.KE_ACTION_TYPE_BUTTON));
     try testing.expectEqual(@as(i32, -1), a.action(map, "", abi_input_actions.c.KE_ACTION_TYPE_BUTTON));
     try testing.expectEqual(@as(i32, -1), a.action(7, "Run", abi_input_actions.c.KE_ACTION_TYPE_BUTTON));
-    try testing.expectEqual(R.code(error.NotFound), a.api().bind_key.?(a.api(), 99, abi_input.c.KE_KEY_SPACE));
+    try testing.expectEqual(R.code(error.NotFound), a.api().bind_key.?(a.api(), 99, abi_input_keys.c.KE_KEY_SPACE));
     try testing.expectEqual(R.code(error.NotFound), a.api().set_map_enabled.?(a.api(), 9, false));
-    try testing.expectEqual(R.code(error.InvalidArgument), a.api().evaluate.?(a.api(), null));
+    try testing.expectEqual(R.code(error.InvalidArgument), a.states().evaluate.?(a.states(), null));
 }
 
 test "a key bound in a higher priority map is not seen by a lower one" {
@@ -977,13 +996,13 @@ test "a key bound in a higher priority map is not seen by a lower one" {
     const menu = a.api().add_map.?(a.api(), "Menu", 10);
     const jump = a.action(game, "Jump", abi_input_actions.c.KE_ACTION_TYPE_BUTTON);
     const accept = a.action(menu, "Accept", abi_input_actions.c.KE_ACTION_TYPE_BUTTON);
-    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), jump, abi_input.c.KE_KEY_SPACE));
-    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), accept, abi_input.c.KE_KEY_SPACE));
+    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), jump, abi_input_keys.c.KE_KEY_SPACE));
+    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), accept, abi_input_keys.c.KE_KEY_SPACE));
 
-    const space = held(&.{abi_input.c.KE_KEY_SPACE});
+    const space = held(&.{abi_input_keys.c.KE_KEY_SPACE});
     try a.eval(&space);
-    try testing.expect(a.api().is_action_down.?(a.api(), accept));
-    try testing.expect(!a.api().is_action_down.?(a.api(), jump));
+    try testing.expect(a.states().is_action_down.?(a.states(), accept));
+    try testing.expect(!a.states().is_action_down.?(a.states(), jump));
 }
 
 test "a disabled map holds no active action and hides no key from the maps below it" {
@@ -993,17 +1012,17 @@ test "a disabled map holds no active action and hides no key from the maps below
     const menu = a.api().add_map.?(a.api(), "Menu", 10);
     const jump = a.action(game, "Jump", abi_input_actions.c.KE_ACTION_TYPE_BUTTON);
     const accept = a.action(menu, "Accept", abi_input_actions.c.KE_ACTION_TYPE_BUTTON);
-    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), jump, abi_input.c.KE_KEY_SPACE));
-    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), accept, abi_input.c.KE_KEY_SPACE));
+    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), jump, abi_input_keys.c.KE_KEY_SPACE));
+    try testing.expectEqual(R.ok, a.api().bind_key.?(a.api(), accept, abi_input_keys.c.KE_KEY_SPACE));
 
-    const space = held(&.{abi_input.c.KE_KEY_SPACE});
+    const space = held(&.{abi_input_keys.c.KE_KEY_SPACE});
     try a.eval(&space);
     try testing.expectEqual(R.ok, a.api().set_map_enabled.?(a.api(), menu, false));
     try testing.expect(!a.api().is_map_enabled.?(a.api(), menu));
     try a.eval(&space);
-    try testing.expect(!a.api().is_action_down.?(a.api(), accept));
-    try testing.expect(a.api().was_action_released.?(a.api(), accept));
-    try testing.expect(a.api().is_action_down.?(a.api(), jump));
+    try testing.expect(!a.states().is_action_down.?(a.states(), accept));
+    try testing.expect(a.states().was_action_released.?(a.states(), accept));
+    try testing.expect(a.states().is_action_down.?(a.states(), jump));
 }
 
 test "the maps, actions and bindings a configuration describes are added through the slots" {
@@ -1025,8 +1044,8 @@ test "the maps, actions and bindings a configuration describes are added through
     try testing.expect(menu >= 0);
     try testing.expect(!a.api().is_map_enabled.?(a.api(), menu));
     const move = a.api().get_action_id.?(a.api(), "Move");
-    try a.eval(&held(&.{abi_input.c.KE_KEY_W}));
-    try testing.expectEqual(@as(f32, 1.0), a.api().get_axis1d.?(a.api(), move));
+    try a.eval(&held(&.{abi_input_keys.c.KE_KEY_W}));
+    try testing.expectEqual(@as(f32, 1.0), a.states().get_axis1d.?(a.states(), move));
     try testing.expect(a.api().get_action_id.?(a.api(), "Fire") >= 0);
 }
 
@@ -1065,7 +1084,7 @@ test "creating the module registers a system in the hook's set that advances the
     var actions = try Actions.init();
     defer actions.deinit();
     var h: abi_part.c.ke_owner = undefined;
-    try R.check(ke_input_actions_evaluation_create(actions.api(), input.api(), rt.api(), 3, &h));
+    try R.check(ke_input_actions_evaluation_create(actions.states(), input.api(), rt.api(), 3, &h));
     try testing.expectEqual(3, pumped_set);
     try R.check(pumped.execute.?(null, pumped.user_data, 0));
     try input.received(.update).times(1);
@@ -1081,12 +1100,12 @@ test "the module refuses maps it did not create and a null schedule" {
     var input: zsub.For(abi_input.c.ke_input) = undefined;
     try input.init();
     defer input.deinit();
-    var foreign = std.mem.zeroes(abi_input_actions.c.ke_input_actions);
+    var foreign = std.mem.zeroes(abi_input_action_states.c.ke_input_action_states);
     var h: abi_part.c.ke_owner = undefined;
     try testing.expectEqual(R.code(error.InvalidArgument), ke_input_actions_evaluation_create(&foreign, input.api(), rt.api(), 0, &h));
     var actions = try Actions.init();
     defer actions.deinit();
-    try testing.expectEqual(R.code(error.InvalidArgument), ke_input_actions_evaluation_create(actions.api(), input.api(), null, 0, &h));
+    try testing.expectEqual(R.code(error.InvalidArgument), ke_input_actions_evaluation_create(actions.states(), input.api(), null, 0, &h));
     try testing.expect(h.ref == null);
     try rt.received(.register_system).never();
 }

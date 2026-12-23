@@ -7,6 +7,7 @@ pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @imp
 
 const toml = @import("c");
 const abi_configuration = @import("abi_configuration");
+const abi_configuration_source = @import("abi_configuration_source");
 const abi_file_system = @import("abi_file_system");
 const abi_toml = @import("abi_configuration_toml_factory");
 const abi_result = @import("abi_result");
@@ -111,7 +112,7 @@ fn walkArrayOfValues(cfg: [*c]abi_configuration.c.ke_configuration, arr: *toml.t
 /// The state behind the source the factory returns: the vtable and the borrowed file system every
 /// load reads through; a load keeps nothing between calls.
 const State = struct {
-    api: abi_configuration.c.ke_configuration_source,
+    api: abi_configuration_source.c.ke_configuration_source,
     fs: *abi_file_system.c.ke_file_system,
 };
 
@@ -148,7 +149,7 @@ fn readText(fs: *abi_file_system.c.ke_file_system, path: [*c]const u8) R.Error!?
 /// with general before any write, so the configuration is left unchanged, and the parser's message
 /// is logged. The first failed write stops the walk and the writes before it stay. A null source,
 /// configuration or path is an invalid argument.
-fn load(self: [*c]abi_configuration.c.ke_configuration_source, cfg: [*c]abi_configuration.c.ke_configuration, path: [*c]const u8) callconv(.c) abi_result.c.ke_result {
+fn load(self: [*c]abi_configuration_source.c.ke_configuration_source, cfg: [*c]abi_configuration.c.ke_configuration, path: [*c]const u8) callconv(.c) abi_result.c.ke_result {
     if (self == null or cfg == null or path == null) return R.code(error.InvalidArgument);
     const text = (readText(stateOf(self).fs, path) catch |err| return R.code(err)) orelse return R.ok;
     defer gpa.free(text);
@@ -168,26 +169,26 @@ fn load(self: [*c]abi_configuration.c.ke_configuration_source, cfg: [*c]abi_conf
     return R.ok;
 }
 
-fn stateOf(self: [*c]abi_configuration.c.ke_configuration_source) *State {
-    return @fieldParentPtr("api", @as(*abi_configuration.c.ke_configuration_source, @ptrCast(self)));
+fn stateOf(self: [*c]abi_configuration_source.c.ke_configuration_source) *State {
+    return @fieldParentPtr("api", @as(*abi_configuration_source.c.ke_configuration_source, @ptrCast(self)));
 }
 
-fn destroy(self: [*c]abi_configuration.c.ke_configuration_source) callconv(.c) void {
+fn destroy(self: [*c]abi_configuration_source.c.ke_configuration_source) callconv(.c) void {
     if (self == null) return;
     gpa.destroy(stateOf(self));
 }
 
 /// The factory. Fails with out of memory, leaving the handle zeroed, when the state cannot be
 /// allocated.
-export fn ke_configuration_toml_create(fs_in: ?*abi_file_system.c.ke_file_system, out_source: ?*abi_configuration.c.ke_configuration_source_handle) callconv(.c) abi_result.c.ke_result {
+export fn ke_configuration_toml_create(fs_in: ?*abi_file_system.c.ke_file_system, out_source: ?*abi_configuration_source.c.ke_configuration_source_handle) callconv(.c) abi_result.c.ke_result {
     const out = out_source orelse return R.code(error.InvalidArgument);
-    out.* = std.mem.zeroes(abi_configuration.c.ke_configuration_source_handle);
+    out.* = std.mem.zeroes(abi_configuration_source.c.ke_configuration_source_handle);
     const fs = fs_in orelse return R.code(error.InvalidArgument);
     const s = gpa.create(State) catch {
         log.warn("creating the TOML source failed: out of memory", .{});
         return R.code(error.OutOfMemory);
     };
-    s.* = .{ .api = std.mem.zeroes(abi_configuration.c.ke_configuration_source), .fs = fs };
+    s.* = .{ .api = std.mem.zeroes(abi_configuration_source.c.ke_configuration_source), .fs = fs };
     s.api.handle = s;
     s.api.load = load;
     out.* = .{ .ref = &s.api, .destroy = destroy };
@@ -276,8 +277,8 @@ fn servingFs(sub: *zsub.For(abi_file_system.c.ke_file_system), text: ?[]const u8
     return sub.api();
 }
 
-fn madeSource(fs: *abi_file_system.c.ke_file_system) !abi_configuration.c.ke_configuration_source_handle {
-    var h: abi_configuration.c.ke_configuration_source_handle = undefined;
+fn madeSource(fs: *abi_file_system.c.ke_file_system) !abi_configuration_source.c.ke_configuration_source_handle {
+    var h: abi_configuration_source.c.ke_configuration_source_handle = undefined;
     try R.check(ke_configuration_toml_create(fs, &h));
     return h;
 }
@@ -427,7 +428,7 @@ test "null args rejected" {
     var sub: zsub.For(abi_file_system.c.ke_file_system) = undefined;
     const fs = try servingFs(&sub, null);
     defer sub.deinit();
-    var none: abi_configuration.c.ke_configuration_source_handle = undefined;
+    var none: abi_configuration_source.c.ke_configuration_source_handle = undefined;
     try std.testing.expectError(error.InvalidArgument, R.check(ke_configuration_toml_create(null, &none)));
     const h = try madeSource(fs);
     defer h.destroy.?(h.ref);

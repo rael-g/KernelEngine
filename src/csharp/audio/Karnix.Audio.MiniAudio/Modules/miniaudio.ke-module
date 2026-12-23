@@ -1,0 +1,5 @@
+id          = "Karnix.Audio.MiniAudio"
+using       = "Karnix.Audio.MiniAudio"
+extension   = "AddMiniAudio"
+csproj-ref  = "src/csharp/Karnix.Audio.MiniAudio/Karnix.Audio.MiniAudio.csproj"
+depends-on  = ["Karnix.Kernel"]

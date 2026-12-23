@@ -4,9 +4,10 @@
     .fingerprint = 0x763bb6f13ed361c5,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
-        .abi_input = .{ .path = "../../abi/input" },
-        .abi_result = .{ .path = "../../abi/result" },
-        .abi_part = .{ .path = "../../abi/part" },
+        .abi_input_keys = .{ .path = "../../abi/data/input_keys" },
+        .abi_input = .{ .path = "../../abi/spi/input" },
+        .abi_result = .{ .path = "../../abi/data/result" },
+        .abi_part = .{ .path = "../../abi/data/part" },
         .ke_part = .{ .path = "../../assembly/part" },
         .ke_common = .{ .path = "../../common" },
         .ke_build = .{ .path = "../../build" },

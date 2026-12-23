@@ -1,0 +1,18 @@
+using System.Numerics;
+
+using global::Karnix.Ecs;
+
+namespace Karnix.Render;
+
+public partial struct Camera
+{
+    public float Fov;
+
+    public float NearPlane;
+
+    public float FarPlane;
+
+    public float OrthographicSize;
+    public byte Orthographic;
+    public uint CullMask;
+}

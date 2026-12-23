@@ -1,40 +1,37 @@
-#include <kernel_engine/assembly/default/assembly_default_create.h>
-#include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
-#include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
-#include <kernel_engine/async/enki/async_enki_parts.h>
-#include <kernel_engine/audio/module/audio_module_parts.h>
-#include <kernel_engine/configuration/configuration_create.h>
-#include <kernel_engine/configuration/toml/configuration_toml.h>
-#include <kernel_engine/ecs/ecs_flecs_parts.h>
-#include <kernel_engine/file_system/std/file_system_std_create.h>
-#include <kernel_engine/framework/framework_parts.h>
-#include <kernel_engine/input/default/input_default_parts.h>
-#include <kernel_engine/io/std/io_std_parts.h>
-#include <kernel_engine/job/enki/job_system_enki_parts.h>
-#include <kernel_engine/physics/body2d/physics_body2d_parts.h>
-#include <kernel_engine/physics/box2d/physics_2d_box2d_parts.h>
-#include <kernel_engine/physics/node_types.h>
-#include <kernel_engine/render/ui/node_types.h>
-#include <kernel_engine/render/scene/render_scene_parts.h>
-#include <kernel_engine/render/ui/render_ui_parts.h>
-#include <kernel_engine/runner/headless/runner_headless_parts.h>
-#include <kernel_engine/scheduler/scheduler_parts.h>
-#include <kernel_engine/schedule/schedule_parts.h>
-#include <kernel_engine/scheduling/runner.h>
-#include <kernel_engine/sdk/field.h>
-#include <kernel_engine/sdk/node.h>
-#include <kernel_engine/sdk/paths.h>
+#include <karnix/assembly/templates/composition_template_physics2d_create.h>
+#include <karnix/assembly/templates/composition_template_runtime_create.h>
+#include <karnix/async/enki/async_enki_parts.h>
+#include <karnix/audio/module/audio_module_parts.h>
+#include <karnix/ecs/ecs_flecs_parts.h>
+#include <karnix/framework/framework_parts.h>
+#include <karnix/framework/nodes.h>
+#include <karnix/input/default/input_default_parts.h>
+#include <karnix/io/std/io_std_parts.h>
+#include <karnix/job/enki/job_system_enki_parts.h>
+#include <karnix/physics/body2d/physics_body2d_parts.h>
+#include <karnix/physics/box2d/physics_2d_box2d_parts.h>
+#include <karnix/physics/node_types.h>
+#include <karnix/physics/shape_sets_2d.h>
+#include <karnix/render/ui/node_types.h>
+#include <karnix/render/scene/render_scene_parts.h>
+#include <karnix/render/ui/render_ui_parts.h>
+#include <karnix/runner/headless/runner_headless_parts.h>
+#include <karnix/scheduling/schedule.h>
+#include <karnix/scheduler/scheduler_parts.h>
+#include <karnix/schedule/schedule_parts.h>
+#include <karnix/scheduling/runner.h>
+#include <karnix/sdk/field.h>
+#include <karnix/sdk/node.h>
+#include <karnix/sdk/host.h>
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-enum { PATH_CAPACITY = 4096, FRAME_CAPACITY = 1024 };
+enum { FRAME_CAPACITY = 1024 };
 
 typedef const ke_part *(*parts_fn)(size_t *out_count);
-typedef ke_result (*template_fn)(ke_composition_handle *out);
-
 typedef struct frame_sample
 {
     float   axis;
@@ -74,12 +71,6 @@ static void print_log(void *ctx, ke_log_level level, const char *scope, const ch
     fprintf(stderr, "[%s] (%d): %s\n", scope, (int)level, message);
 }
 
-static void print_failure(void *ctx, ke_assembly_failure failure, const char *instance, const char *name, const char *detail)
-{
-    (void)ctx;
-    fprintf(stderr, "unresolved (%d): %s %s: %s\n", (int)failure, instance ? instance : "-", name ? name : "-", detail);
-}
-
 static void add_parts(ke_assembly *assembly, parts_fn parts)
 {
     size_t count = 0;
@@ -96,14 +87,8 @@ static void compose(ke_assembly *a, bool physics)
     };
     for (size_t i = 0; i < sizeof libraries / sizeof libraries[0]; ++i) add_parts(a, libraries[i]);
 
-    const template_fn templates[] = { ke_composition_template_runtime_create, ke_composition_template_physics2d_create };
-    for (size_t i = 0; i < (physics ? 2u : 1u); ++i)
-    {
-        ke_composition_handle template_handle;
-        check("template", templates[i](&template_handle));
-        check("compose", template_handle.ref->compose(template_handle.ref, a));
-        template_handle.destroy(template_handle.ref);
-    }
+    const ke_composition_template_fn templates[] = { ke_composition_template_runtime_create, ke_composition_template_physics2d_create };
+    for (size_t i = 0; i < (physics ? 2u : 1u); ++i) check("template", a->add_template(a, templates[i]));
     check("add_instance", a->add_instance(a, "runner", "runner_headless", "runner"));
 }
 
@@ -137,9 +122,7 @@ static ke_node_type_id register_node(ke_node_types *types, const ke_node_type_de
 static void spawn_at_startup(ke_assembly *a, ke_node_type_id type, const char *name)
 {
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
-    ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
-    ke_entity node = KE_ENTITY_INVALID;
-    check(name, types->spawn(types, pre_update->commands(pre_update), type, name, KE_ENTITY_INVALID, NULL, 0, &node));
+    check(name, types->add_root(types, type, name, NULL, 0));
 }
 
 static void expect(bool ok, const char *what, uint32_t first, uint32_t last)
@@ -293,7 +276,7 @@ static ke_result physics_probe_update(ke_node_ctx *ctx, void *user_data, float d
     return KE_OK;
 }
 
-static void spawn_body(ke_node_types *types, ke_ecs_commands *commands, ke_entity stage, ke_node_type_id type, const char *name, ke_vec2 position, const char *body_component, const void *body, size_t body_size)
+static void spawn_body(ke_node_types *types, ke_nodes *nodes, ke_ecs_commands *commands, ke_entity stage, ke_node_type_id type, const char *name, ke_vec2 position, const char *body_component, const void *body, size_t body_size)
 {
     ke_part_id transform_id = KE_COMPONENT_INVALID;
     ke_part_id body_id = KE_COMPONENT_INVALID;
@@ -304,14 +287,13 @@ static void spawn_body(ke_node_types *types, ke_ecs_commands *commands, ke_entit
     pose.position = position;
     const ke_node_component components[] = { { transform_id, &pose, sizeof pose }, { body_id, body, body_size } };
     ke_entity node = KE_ENTITY_INVALID;
-    check(name, types->spawn(types, commands, type, name, stage, components, 2, &node));
+    check(name, nodes->spawn(nodes, commands, type, name, stage, components, 2, &node));
 }
 
-static void make_box(ke_physics_2d *physics, const char *name, ke_vec2 half_extents)
+static void make_box(ke_shape_sets_2d *shape_sets, const char *name, ke_vec2 half_extents)
 {
     const ke_shape_desc_2d shape = { .kind = KE_SHAPE_KIND_2D_BOX, .half_extents = half_extents, .friction = 0.3f, .density = 1.0f };
-    ke_shape_set_2d set;
-    check(name, physics->create_shape_set(physics, name, &shape, 1, &set));
+    check(name, shape_sets->create(shape_sets, name, &shape, 1));
 }
 
 enum
@@ -335,6 +317,7 @@ static int run_physics(ke_assembly *a)
     ke_node_types *types = instance_of(a, "node_types", "ke_node_types");
     ke_schedule *pre_update = instance_of(a, "pre_update", "ke_schedule");
     ke_ecs_commands *commands = pre_update->commands(pre_update);
+    ke_nodes *nodes = instance_of(a, "node_types", "ke_nodes");
 
     const ke_node_type_desc faller_desc = { .name = "test.faller", KE_NODE_FIELDS(faller), .with = ke_rigidbody2d_node_with, .fixed_update = faller_fixed_update };
     ke_node_type_id faller_type = register_node(types, &faller_desc);
@@ -343,26 +326,26 @@ static int run_physics(ke_assembly *a)
     check("rigidbody2d part", types->find_part(types, KE_PART_NAME_RIGIDBODY2D, &rigidbody2d_part));
     ke_node_type_id floor_type = KE_COMPONENT_INVALID;
     check("static_body2d type", types->find_type(types, KE_PART_NAME_STATIC_BODY2D, &floor_type));
-    ke_physics_2d *physics = instance_of(a, "physics", "ke_physics_2d");
-    make_box(physics, "test.box", (ke_vec2){ 0.5f, 0.5f });
-    make_box(physics, "test.floor", (ke_vec2){ 10.0f, 0.5f });
+    ke_shape_sets_2d *shape_sets = instance_of(a, "physics", "ke_shape_sets_2d");
+    make_box(shape_sets, "test.box", (ke_vec2){ 0.5f, 0.5f });
+    make_box(shape_sets, "test.floor", (ke_vec2){ 10.0f, 0.5f });
 
     ke_node_type_id stage_type = KE_COMPONENT_INVALID;
     check("node type", types->find_type(types, "node", &stage_type));
     ke_entity stage = KE_ENTITY_INVALID;
-    check("stage", types->spawn(types, commands, stage_type, "Stage", KE_ENTITY_INVALID, NULL, 0, &stage));
+    check("stage", nodes->spawn(nodes, commands, stage_type, "Stage", KE_ENTITY_INVALID, NULL, 0, &stage));
     ke_rigidbody2d free_body = ke_rigidbody2d_node_initial;
     free_body.shapes = "test.box";
     free_body.collision_mask = 0;
-    spawn_body(types, commands, stage, faller_type, "Free", (ke_vec2){ 5.0f, FREE_START_Y }, KE_PART_NAME_RIGIDBODY2D, &free_body, sizeof free_body);
+    spawn_body(types, nodes, commands, stage, faller_type, "Free", (ke_vec2){ 5.0f, FREE_START_Y }, KE_PART_NAME_RIGIDBODY2D, &free_body, sizeof free_body);
     ke_rigidbody2d lander_body = ke_rigidbody2d_node_initial;
     lander_body.shapes = "test.box";
     lander_body.collision_mask = ALL_LAYERS;
-    spawn_body(types, commands, stage, faller_type, "Lander", (ke_vec2){ 0.0f, 5.0f }, KE_PART_NAME_RIGIDBODY2D, &lander_body, sizeof lander_body);
+    spawn_body(types, nodes, commands, stage, faller_type, "Lander", (ke_vec2){ 0.0f, 5.0f }, KE_PART_NAME_RIGIDBODY2D, &lander_body, sizeof lander_body);
     ke_static_body2d floor_body = ke_static_body2d_node_initial;
     floor_body.shapes = "test.floor";
     floor_body.collision_mask = ALL_LAYERS;
-    spawn_body(types, commands, stage, floor_type, "Floor", (ke_vec2){ 0.0f, 0.0f }, KE_PART_NAME_STATIC_BODY2D, &floor_body, sizeof floor_body);
+    spawn_body(types, nodes, commands, stage, floor_type, "Floor", (ke_vec2){ 0.0f, 0.0f }, KE_PART_NAME_STATIC_BODY2D, &floor_body, sizeof floor_body);
 
     const ke_node_type_desc probe = { .name = "test.physics_probe", .update = physics_probe_update };
     spawn_at_startup(a, register_node(types, &probe), "Probe");
@@ -557,40 +540,20 @@ int main(int argc, char **argv)
         return 2;
     }
 
-    char base[PATH_CAPACITY];
-    char project_dir[PATH_CAPACITY + 64];
-    char project_file[PATH_CAPACITY + 128];
-    if (!ke_sdk_beside_executable(base, sizeof base, "engine_headless")) die_result("finding the project", KE_RESULT_NOT_FOUND);
-    snprintf(project_dir, sizeof project_dir, "%s/%s", base, chosen->name);
-    snprintf(project_file, sizeof project_file, "%s/Project", project_dir);
-
-    ke_file_system_handle files;
-    check("file system", ke_file_system_std_create(project_dir, &files));
-    ke_configuration_handle configuration;
-    check("configuration", ke_configuration_create(&configuration));
-    ke_configuration_source_handle source;
-    check("configuration source", ke_configuration_toml_create(files.ref, &source));
-    check("loading the project", source.ref->load(source.ref, configuration.ref, project_file));
-
-    ke_assembly_handle assembly;
-    check("assembly", ke_assembly_default_create(configuration.ref, &assembly));
-    ke_assembly *a = assembly.ref;
+    char project[64];
+    snprintf(project, sizeof project, "engine_headless/%s", chosen->name);
+    ke_sdk_host host;
+    check("opening the project", ke_sdk_host_open(project, &host));
+    ke_assembly *a = host.assembly;
     check("route_log", a->route_log(a, print_log, NULL));
-    check("add_external", a->add_external(a, "file_system", "ke_file_system", files.ref));
     compose(a, chosen->physics);
-    check("resolve", a->resolve(a, print_failure, NULL));
-    ke_result made = KE_RESULT_PENDING;
-    while (made == KE_RESULT_PENDING) made = a->advance(a);
-    check("advance", made);
+    check("start", ke_sdk_host_start(&host));
 
     chosen->run(a);
     ke_runner *runner = instance_of(a, "runner", "ke_runner");
     ke_result ran = runner->run(runner);
 
-    assembly.destroy(assembly.ref);
-    source.destroy(source.ref);
-    configuration.destroy(configuration.ref);
-    files.destroy(files.ref);
+    ke_sdk_host_close(&host);
 
     check("run", ran);
     int failed = chosen->verify();

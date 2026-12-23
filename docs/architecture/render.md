@@ -1,12 +1,12 @@
 # Render
 
 This is a map: the parts of the render domain, what each receives and what it hands on. How a
-part works inside is on the generated page of its file. Contracts are under `src/c/render/`,
-plugins under `src/zig/render/`.
+part works inside is on the generated page of its file. Contracts are under `src/c/spi/render/`,
+providers under `src/zig/render/`.
 
 ## The parts
 
-| part | contract | plugin | receives | hands on |
+| part | contract | provider | receives | hands on |
 |---|---|---|---|---|
 | device | `ke_gpu_device` | webgpu | optionally a `ke_async` | GPU objects, command encoders, the clip-space convention |
 | target | `ke_gpu_render_target` | webgpu, texture_target, renderdoc_target | the device, and a `ke_window` for the window target; the capture target wraps another target | the texture a frame ends in, and its presentation |
@@ -15,9 +15,9 @@ plugins under `src/zig/render/`.
 | camera | `ke_render_camera` | camera | `ke_view_space`, the clip-space convention | view and projection matrices from a camera component |
 | scene | `ke_render_scene_resolve` | scene | the main and the render world, `ke_extraction`, service | the scene's component ids in both worlds, and the meshes, sprites and fonts they name |
 | frame | `ke_render_frame` | frame | the render world, graph, service, camera, scene | the frame every pass declares into, and its begin and end |
-| pass | `ke_owner` | one plugin per pass | the service, device, frame and scene it uses, and the schedule and set of each hook | the passes it declares into the frame |
+| pass | `ke_owner` | one provider per pass | the service, device, frame and scene it uses, and the schedule and set of each hook | the passes it declares into the frame |
 
-No plugin composes the renderer. The host creates the service, the graph, the camera, the scene,
+No provider composes the renderer. The host creates the service, the graph, the camera, the scene,
 the frame and the passes it wants, giving each pass the schedule and set of each of its hooks.
 
 ## What ties the parts together

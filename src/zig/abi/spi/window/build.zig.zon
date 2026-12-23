@@ -1,0 +1,10 @@
+.{
+    .name = .abi_window,
+    .version = "0.1.0",
+    .fingerprint = 0x8f25d4aab6369163,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_result = .{ .path = "../../data/result" },
+    },
+    .paths = .{"."},
+}

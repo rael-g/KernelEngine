@@ -1,5 +1,5 @@
-using KernelEngine.Audio;
-using KernelEngine.Audio.Native;
+using Karnix.Audio;
+using Karnix.Audio.Native;
 
 namespace Pong;
 

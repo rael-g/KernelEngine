@@ -1,7 +1,7 @@
 const std = @import("std");
 const ke_build = @import("ke_build");
 
-/// The `log` module, for a plugin build that imports this file as `ke_logger`: the plugin root
+/// The `log` module, for a provider build that imports this file as `ke_logger`: the provider root
 /// names its library with `@import("log").Destination` in its `std_options`.
 pub fn log(b: *std.Build) *std.Build.Module {
     return b.dependencyFromBuildZig(@This(), .{}).module("log");

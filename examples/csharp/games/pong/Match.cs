@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 
-using KernelEngine.Audio;
-using KernelEngine.Framework.Nodes;
+using Karnix.Audio;
+using Karnix.Framework.Nodes;
 
 namespace Pong;
 

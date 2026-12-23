@@ -1,0 +1,4 @@
+ke_part_id ann.id
+ke_event_id ann.id
+ke_node_type_id ann.id
+ke_node_component.data ann.sequence(count: size)

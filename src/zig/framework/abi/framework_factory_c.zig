@@ -3,15 +3,18 @@
 const abi_asset_resolver = @import("asset_resolver");
 const abi_completion = @import("completion");
 const abi_ecs = @import("ecs");
-const abi_framework = @import("framework");
 const abi_image_loader = @import("image_loader");
 const abi_input = @import("input");
+const abi_input_action_states = @import("input_action_states");
 const abi_input_actions = @import("input_actions");
 const abi_io = @import("io");
 const abi_logger = @import("logger");
+const abi_node_types = @import("node_types");
+const abi_nodes = @import("nodes");
 const abi_part = @import("part");
 const abi_render = @import("render");
 const abi_result = @import("result");
+const abi_scene_files = @import("scene_files");
 const abi_scene_tree = @import("scene_tree");
 const abi_schedule = @import("schedule");
 const abi_scheduler = @import("scheduler");
@@ -53,7 +56,7 @@ pub const ke_gpu_pipeline_ready_func = ?*const fn (abi_result.c.ke_result, ke_gp
 /// Receives the outcome of mapping a buffer for reading.
 pub const ke_gpu_buffer_mapped_func = ?*const fn (abi_result.c.ke_result, ke_gpu_buffer, ?*anyopaque) callconv(.c) void;
 
-/// Receives one line a plugin library logged. Each plugin library exports ` <library
+/// Receives one line a provider library logged. Each provider library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library
 /// >_log.h`; the host sets it once, before the library logs, and a NULL callback sends the
 /// library's lines to stderr, which is also where they go until it is set. Called on whichever
@@ -79,14 +82,14 @@ pub const ke_schedule_condition_fn = ?*const fn (?*anyopaque, ?*bool) callconv(.
 
 /// One call of the update or fixed_update of a type over its nodes. The body walks them with
 /// next, which fills a cursor with each node in turn.
-pub const ke_node_update_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_update_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
 
 /// One call of the ready or exit of a type over its nodes, walked as `ke_node_update_fn`'s.
-pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_ready_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// One call of the handler of an event over every pair of a node of its type and an event raised
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
-pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// One run of an executable: a schedule, a render, a script, a test.
 pub const ke_scheduler_run_fn = ?*const fn (?*anyopaque, f32, ?*?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result;
@@ -113,10 +116,10 @@ pub extern fn ke_framework_set_log_callback(callback: ke_log_callback, ctx: ?*an
 /// evaluates the maps each tick.
 pub extern fn ke_input_actions_create(settings: ?*abi_settings.c.ke_settings, out_actions: ?*abi_input_actions.c.ke_input_actions_handle) abi_result.c.ke_result;
 
-/// Creates the module that evaluates actions: it registers the exclusive system "input.actions"
+/// Creates the module that evaluates states: it registers the exclusive system "input.actions"
 /// in pre_update_set of pre_update, which each run advances input's frame and evaluates the maps
 /// against its snapshot. Destroying the module unregisters it.
-pub extern fn ke_input_actions_evaluation_create(actions: ?*abi_input_actions.c.ke_input_actions, input: ?*abi_input.c.ke_input, pre_update: ?*abi_schedule.c.ke_schedule, pre_update_set: ke_schedule_set_id, out_module: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
+pub extern fn ke_input_actions_evaluation_create(states: ?*abi_input_action_states.c.ke_input_action_states, input: ?*abi_input.c.ke_input, pre_update: ?*abi_schedule.c.ke_schedule, pre_update_set: ke_schedule_set_id, out_module: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
 
 /// Creates the module that keeps every world transform equal to its local transform composed
 /// with its parent's world transform: it registers one system in post_update_set of post_update,
@@ -132,11 +135,11 @@ pub extern fn ke_scene_hierarchy_create(ecs: ?*abi_ecs.c.ke_ecs, post_update: ?*
 pub extern fn ke_scene_tree_create(ecs: ?*abi_ecs.c.ke_ecs, out_tree: ?*abi_scene_tree.c.ke_scene_tree_handle) abi_result.c.ke_result;
 
 /// Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed
-/// read `input_actions`. Their systems run once the node types systems module is created; a
-/// node's exit request goes to `scheduler`, which runs each schedule a hook of that module names
-/// as an executable whose user is the schedule. Every argument but `input_actions` and
-/// `out_types` must outlive the node types.
-pub extern fn ke_node_types_create(scheduler: ?*abi_scheduler.c.ke_scheduler, ecs: ?*abi_ecs.c.ke_ecs, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, input_actions: ?*abi_input_actions.c.ke_input_actions, out_types: ?*abi_framework.c.ke_node_types_handle) abi_result.c.ke_result;
+/// find an action in `input_actions` and read it in `input_action_states`. Their systems run
+/// once the node types systems module is created; a node's exit request goes to `scheduler`,
+/// which runs each schedule a hook of that module names as an executable whose user is the
+/// schedule. Every argument given but `out_types` must outlive the node types.
+pub extern fn ke_node_types_create(scheduler: ?*abi_scheduler.c.ke_scheduler, ecs: ?*abi_ecs.c.ke_ecs, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, input_actions: ?*abi_input_actions.c.ke_input_actions, input_action_states: ?*abi_input_action_states.c.ke_input_action_states, out_types: ?*abi_node_types.c.ke_node_types_handle) abi_result.c.ke_result;
 
 /// Creates the module of types: it registers the ready and exit behaviours and the systems that
 /// clear the last tick's events in pre_update_set of pre_update, fixed update behaviours in
@@ -144,17 +147,17 @@ pub extern fn ke_node_types_create(scheduler: ?*abi_scheduler.c.ke_scheduler, ec
 /// behaviours and the system that frees the nodes that left the tree in post_update_set of
 /// post_update, for every type and event registered before or after. Destroying the module
 /// removes them all; the types and events stay.
-pub extern fn ke_node_types_systems_create(types: ?*abi_framework.c.ke_node_types, pre_update: ?*abi_schedule.c.ke_schedule, pre_update_set: ke_schedule_set_id, fixed_update: ?*abi_schedule.c.ke_schedule, fixed_update_set: ke_schedule_set_id, update: ?*abi_schedule.c.ke_schedule, update_set: ke_schedule_set_id, post_update: ?*abi_schedule.c.ke_schedule, post_update_set: ke_schedule_set_id, out_module: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
+pub extern fn ke_node_types_systems_create(types: ?*abi_node_types.c.ke_node_types, pre_update: ?*abi_schedule.c.ke_schedule, pre_update_set: ke_schedule_set_id, fixed_update: ?*abi_schedule.c.ke_schedule, fixed_update_set: ke_schedule_set_id, update: ?*abi_schedule.c.ke_schedule, update_set: ke_schedule_set_id, post_update: ?*abi_schedule.c.ke_schedule, post_update_set: ke_schedule_set_id, out_module: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
 
-/// Creates scene files that spawn through `node_types`, look components up and write their
-/// fields through `ecs`, resolve a `res://` path through `assets` and read every file through
-/// `io`; each must outlive the scene files. It registers through `node_types` the node type
+/// Creates scene files that spawn through nodes, look components up and write their fields
+/// through `ecs`, resolve a `res://` path through `assets` and read every file through `io`;
+/// each must outlive the scene files. It registers through `node_types` the node type
 /// `scene_slot`, carrying a ke_scene_slot_component, whose update replaces a slot's children
 /// when its path changes; the scene files must outlive every tick that runs it. With the setting
 /// `first_scene`, a `res://` path, it also registers in first_scene_set of first_scene an
 /// exclusive system that, on its first run, does what `open` does with that path, and nothing on
 /// any later run; without it, no system. Destroying the scene files unregisters that system.
-pub extern fn ke_scene_files_create(ecs: ?*abi_ecs.c.ke_ecs, node_types: ?*abi_framework.c.ke_node_types, assets: ?*abi_asset_resolver.c.ke_asset_resolver, io: ?*abi_io.c.ke_io, first_scene: ?*abi_schedule.c.ke_schedule, first_scene_set: ke_schedule_set_id, settings: ?*abi_settings.c.ke_settings, out_files: ?*abi_framework.c.ke_scene_files_handle) abi_result.c.ke_result;
+pub extern fn ke_scene_files_create(ecs: ?*abi_ecs.c.ke_ecs, node_types: ?*abi_node_types.c.ke_node_types, nodes: ?*abi_nodes.c.ke_nodes, assets: ?*abi_asset_resolver.c.ke_asset_resolver, io: ?*abi_io.c.ke_io, first_scene: ?*abi_schedule.c.ke_schedule, first_scene_set: ke_schedule_set_id, settings: ?*abi_settings.c.ke_settings, out_files: ?*abi_scene_files.c.ke_scene_files_handle) abi_result.c.ke_result;
 
 /// Gives the parts ke_framework contains, each named after its factory and with its slots named
 /// after the factory's parameters: `scene_tree` (ke_scene_tree; `ecs`); `asset_resolver`
@@ -169,4 +172,4 @@ pub extern fn ke_framework_parts(out_count: ?*usize) ?*const abi_part.c.ke_part;
 
 /// Registers every type of `ke_spatial_node_types` through types, each with the components its
 /// `with` describes.
-pub extern fn ke_spatial_nodes_create(types: ?*abi_framework.c.ke_node_types, out_owner: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
+pub extern fn ke_spatial_nodes_create(types: ?*abi_node_types.c.ke_node_types, out_owner: ?*abi_part.c.ke_owner) abi_result.c.ke_result;

@@ -4,8 +4,8 @@
     .fingerprint = 0xf07f56cb14fed523,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
-        .abi_completion = .{ .path = "../../abi/completion" },
-        .abi_result = .{ .path = "../../abi/result" },
+        .abi_completion = .{ .path = "../../abi/data/completion" },
+        .abi_result = .{ .path = "../../abi/data/result" },
     },
     .paths = .{"."},
 }

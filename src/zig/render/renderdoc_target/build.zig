@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_gpu_render_target_renderdoc",
         .root = "src/renderdoc_target.zig",
         .abi = &.{ "abi_render_gpu", "abi_asset_resolver", "abi_gpu_render_target_renderdoc_factory", "abi_render", "abi_result" },

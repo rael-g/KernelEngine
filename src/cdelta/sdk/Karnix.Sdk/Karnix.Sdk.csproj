@@ -1,0 +1,73 @@
+<Project Sdk="CDelta.Sdk/0.1.0-rc.4">
+
+  <PropertyGroup>
+    <OutputType>None</OutputType>
+    <CToolchain>zig</CToolchain>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CIncludeDir Include="../../../../src/sdk/c" />
+    <CIncludeDir Include="../../../../src/c/data/assembly" />
+    <CIncludeDir Include="../../../../src/c/data/asset" />
+    <CIncludeDir Include="../../../../src/c/data/audio" />
+    <CIncludeDir Include="../../../../src/c/data/configuration" />
+    <CIncludeDir Include="../../../../src/c/data/ecs" />
+    <CIncludeDir Include="../../../../src/c/data/framework" />
+    <CIncludeDir Include="../../../../src/c/data/input" />
+    <CIncludeDir Include="../../../../src/c/data/logger" />
+    <CIncludeDir Include="../../../../src/c/data/math" />
+    <CIncludeDir Include="../../../../src/c/data/physics" />
+    <CIncludeDir Include="../../../../src/c/data/render" />
+    <CIncludeDir Include="../../../../src/c/data/result" />
+    <CIncludeDir Include="../../../../src/c/data/tasks" />
+    <CIncludeDir Include="../../../../src/c/api/assembly" />
+    <CIncludeDir Include="../../../../src/c/api/audio" />
+    <CIncludeDir Include="../../../../src/c/api/configuration" />
+    <CIncludeDir Include="../../../../src/c/api/framework" />
+    <CIncludeDir Include="../../../../src/c/api/physics" />
+    <CIncludeDir Include="../../../../src/c/api/render" />
+    <CIncludeDir Include="../../../../src/c/api/scheduling" />
+    <CIncludeDir Include="../../../../src/zig/assembly/default/include" />
+    <CIncludeDir Include="../../../../src/zig/assembly/templates/include" />
+    <CIncludeDir Include="../../../../src/zig/assembly/toml/include" />
+    <CIncludeDir Include="../../../../src/zig/asset/text_stb_truetype/include" />
+    <CIncludeDir Include="../../../../src/zig/audio/miniaudio/include" />
+    <CIncludeDir Include="../../../../src/zig/audio/module/include" />
+    <CIncludeDir Include="../../../../src/zig/common/include" />
+    <CIncludeDir Include="../../../../src/zig/configuration/include" />
+    <CIncludeDir Include="../../../../src/zig/configuration/toml/include" />
+    <CIncludeDir Include="../../../../src/zig/ecs/flecs/include" />
+    <CIncludeDir Include="../../../../src/zig/framework/include" />
+    <CIncludeDir Include="../../../../src/zig/input/default/include" />
+    <CIncludeDir Include="../../../../src/zig/io/file_system_std/include" />
+    <CIncludeDir Include="../../../../src/zig/io/std/include" />
+    <CIncludeDir Include="../../../../src/zig/physics/body2d/include" />
+    <CIncludeDir Include="../../../../src/zig/physics/box2d/include" />
+    <CIncludeDir Include="../../../../src/zig/render/binder_grouped/include" />
+    <CIncludeDir Include="../../../../src/zig/render/camera/include" />
+    <CIncludeDir Include="../../../../src/zig/render/deferred_lighting/include" />
+    <CIncludeDir Include="../../../../src/zig/render/extraction_default/include" />
+    <CIncludeDir Include="../../../../src/zig/render/forward/include" />
+    <CIncludeDir Include="../../../../src/zig/render/frame/include" />
+    <CIncludeDir Include="../../../../src/zig/render/gbuffer/include" />
+    <CIncludeDir Include="../../../../src/zig/render/graph_simple/include" />
+    <CIncludeDir Include="../../../../src/zig/render/scene/include" />
+    <CIncludeDir Include="../../../../src/zig/render/service/include" />
+    <CIncludeDir Include="../../../../src/zig/render/tonemap/include" />
+    <CIncludeDir Include="../../../../src/zig/render/ui/include" />
+    <CIncludeDir Include="../../../../src/zig/render/view_space/include" />
+    <CIncludeDir Include="../../../../src/zig/render/webgpu/include" />
+    <CIncludeDir Include="../../../../src/zig/scheduling/runner_window/include" />
+    <CIncludeDir Include="../../../../src/zig/scheduling/schedule/include" />
+    <CIncludeDir Include="../../../../src/zig/scheduling/scheduler/include" />
+    <CIncludeDir Include="../../../../src/zig/tasks/async_enki/include" />
+    <CIncludeDir Include="../../../../src/zig/tasks/job_enki/include" />
+    <CIncludeDir Include="../../../../src/zig/scheduling/runner_headless/include" />
+    <CIncludeDir Include="../../../../src/zig/window/glfw/include" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <CAnnotations Include="../../annotations/**/*.ann" />
+  </ItemGroup>
+
+</Project>

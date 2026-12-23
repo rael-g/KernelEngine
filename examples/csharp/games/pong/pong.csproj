@@ -23,8 +23,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\src\csharp\sdk\KernelEngine.Sdk.Defaults\KernelEngine.Sdk.Defaults.csproj" />
-    <ProjectReference Include="..\..\..\..\src\csharp\generators\KernelEngine.Framework.Nodes.Generator\KernelEngine.Framework.Nodes.Generator.csproj"
+    <ProjectReference Include="..\..\..\..\src\csharp\sdk\Karnix.Sdk.Defaults\Karnix.Sdk.Defaults.csproj" />
+    <ProjectReference Include="..\..\..\..\src\csharp\generators\Karnix.Framework.Nodes.Generator\Karnix.Framework.Nodes.Generator.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,11 @@
+.{
+    .name = .abi_mesh,
+    .version = "0.1.0",
+    .fingerprint = 0x30d9c1421ca878d8,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_math = .{ .path = "../../data/math" },
+        .abi_result = .{ .path = "../../data/result" },
+    },
+    .paths = .{"."},
+}

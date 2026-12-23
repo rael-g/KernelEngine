@@ -16,35 +16,36 @@ if (!OperatingSystem.IsLinux())
 }
 
 var manifest = File.ReadAllText(Path.Combine(rootDir, "build.zig.zon"));
-var plugins = Regex.Matches(File.ReadAllText(Path.Combine(rootDir, "build.zig")), @"ctx\.member\(\s*""(ke_\w+)""")
+var providers = Regex.Matches(File.ReadAllText(Path.Combine(rootDir, "build.zig")), @"ctx\.member\(\s*""(ke_\w+)""")
     .Select(m => m.Groups[1].Value).Distinct().Order().ToList();
 
 var failures = 0;
-foreach (var plugin in plugins)
+foreach (var provider in providers)
 {
-    var path = Regex.Match(manifest, $$"""\.{{plugin}} = \.\{ \.path = "([^"]+)" \}""");
-    var library = Path.Combine(libDir, $"lib{plugin}.so");
+    var path = Regex.Match(manifest, $$"""\.{{provider}} = \.\{ \.path = "([^"]+)" \}""");
+    var library = Path.Combine(libDir, $"lib{provider}.so");
     if (!path.Success || !File.Exists(library))
     {
         Console.Error.WriteLine(path.Success
             ? $"{library} does not exist; run zig build --prefix build/native first"
-            : $"build.zig.zon declares no path for {plugin}");
+            : $"build.zig.zon declares no path for {provider}");
         return 2;
     }
-    var declared = Declared(Path.Combine(rootDir, path.Groups[1].Value, "include"));
+    var ownHeaders = Path.Combine(rootDir, path.Groups[1].Value, "include");
+    var declared = Declared(Directory.Exists(ownHeaders) ? ownHeaders : Path.Combine(rootDir, "src/sdk/c"));
     var undeclared = Exported(library).Where(s => !declared.Contains(s)).Order().ToList();
     if (undeclared.Count == 0) continue;
     failures++;
-    Console.WriteLine($"FAIL lib{plugin}.so exports {undeclared.Count} symbols its headers do not declare: {string.Join(", ", undeclared.Take(5))}");
+    Console.WriteLine($"FAIL lib{provider}.so exports {undeclared.Count} symbols its headers do not declare: {string.Join(", ", undeclared.Take(5))}");
 }
 
-if (plugins.Count == 0)
+if (providers.Count == 0)
 {
-    Console.Error.WriteLine("build.zig declares no plugin");
+    Console.Error.WriteLine("build.zig declares no provider");
     return 2;
 }
 if (failures != 0) return 1;
-Console.WriteLine($"ok   {plugins.Count} plugin libraries export only what their headers declare");
+Console.WriteLine($"ok   {providers.Count} provider libraries export only what their headers declare");
 return 0;
 
 static HashSet<string> Declared(string includeDir) => Directory.EnumerateFiles(includeDir, "*.h", SearchOption.AllDirectories)

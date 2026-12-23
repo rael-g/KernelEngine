@@ -2658,22 +2658,6 @@
           "receiver": "struct ke_gpu_device *"
         },
         {
-          "name": "query_extension",
-          "returns": "const void *",
-          "tags": [],
-          "doc": "Returns a typed extension vtable by name, or NULL if unsupported.",
-          "return_doc": null,
-          "params": [
-            {
-              "name": "name",
-              "type": "const char *",
-              "tags": [],
-              "doc": null
-            }
-          ],
-          "receiver": "struct ke_gpu_device *"
-        },
-        {
           "name": "shader_language",
           "returns": "ke_gpu_shader_language",
           "tags": [],

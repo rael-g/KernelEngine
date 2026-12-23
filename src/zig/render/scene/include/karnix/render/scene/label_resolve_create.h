@@ -1,0 +1,47 @@
+#ifndef KARNIX_RENDER_SCENE_LABEL_RESOLVE_CREATE_H_
+#define KARNIX_RENDER_SCENE_LABEL_RESOLVE_CREATE_H_
+
+#include <karnix/configuration/settings.h>
+#include <karnix/asset/asset_resolver.h>
+#include <karnix/result/result.h>
+#include <karnix/ecs/ecs.h>
+#include <karnix/render/scene_resolve.h>
+#include <karnix/render/service/render_service.h>
+#include <karnix/render/ui/ui.h>
+#include <karnix/render/ui/ui_create.h>
+#include <karnix/assembly/part.h>
+#include <karnix/scheduling/schedule.h>
+#include <karnix/common/export.h>
+
+    #ifndef KE_RENDER_SCENE_API
+    #  ifdef KE_RENDER_SCENE_EXPORT
+    #    define KE_RENDER_SCENE_API KE_EXPORT
+    #  else
+    #    define KE_RENDER_SCENE_API KE_IMPORT
+    #  endif
+    #endif
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+    /// Makes the label resolve, whose system "render.label.resolve", in @p update_set of @p update, gives each
+    /// label of the main world the font it names. Every argument but @p out_resolve must outlive it.
+    /// @param ui Registers the font.
+    /// @param resolver [optional] Reads the font a label names. Without it every label is reported.
+    /// @param settings [borrowed] Read once. `default_font`, a string, default empty: the font a label
+    ///        that names none draws with; empty leaves such a label without text.
+    /// @param out_resolve [out] Receives the resolve, whose destroy unregisters the system; left zeroed on failure.
+    /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a NULL pointer other than @p resolver, or a setting that is
+    ///         unknown or of another type; KE_RESULT_OUT_OF_MEMORY; the code of the schedule that refused the
+    ///         system.
+    KE_RENDER_SCENE_API ke_result ke_render_label_resolve_create(
+        ke_render_service *service, ke_render_scene_resolve *scene, ke_render_ui *ui, ke_asset_resolver *resolver,
+        ke_schedule *update, ke_schedule_set_id update_set, ke_settings *settings, ke_owner *out_resolve);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

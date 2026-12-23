@@ -14,6 +14,7 @@ const gpa = heap.gpa;
 
 const ma = @import("c");
 const abi_audio = @import("abi_audio");
+const abi_sound_ids = @import("abi_sound_ids");
 const abi_io = @import("abi_io");
 const pending_reads = @import("pending_reads");
 const abi_resource_cache = @import("abi_resource_cache");
@@ -119,7 +120,7 @@ fn audioDestroy(self: ?*abi_audio.c.ke_audio) callconv(.c) void {
 /// when miniaudio cannot open the file.
 fn audioLoadSound(self: ?*abi_audio.c.ke_audio, path: [*c]const u8, out_sound: ?*abi_audio.c.ke_audio_sound) callconv(.c) abi_result.c.ke_result {
     const out = out_sound orelse return R.code(error.InvalidArgument);
-    out.* = abi_audio.c.KE_AUDIO_SOUND_INVALID;
+    out.* = abi_sound_ids.c.KE_AUDIO_SOUND_INVALID;
     if (self == null or path == null) return R.code(error.InvalidArgument);
     const state: *State = @ptrCast(@alignCast(self.?.handle));
     out.* = loadSound(state, path) catch |err| {
@@ -177,7 +178,7 @@ fn loadSound(state: *State, path: [*c]const u8) R.Error!abi_audio.c.ke_audio_sou
 /// whose last reference went stops resolving. A null
 /// backend or the invalid id is ignored.
 fn audioUnloadSound(self: ?*abi_audio.c.ke_audio, id: abi_audio.c.ke_audio_sound) callconv(.c) void {
-    if (self == null or id == abi_audio.c.KE_AUDIO_SOUND_INVALID) return;
+    if (self == null or id == abi_sound_ids.c.KE_AUDIO_SOUND_INVALID) return;
     const state: *State = @ptrCast(@alignCast(self.?.handle));
     _ = state.cache.release.?(state.cache, id);
 }
@@ -189,8 +190,8 @@ fn audioUnloadSound(self: ?*abi_audio.c.ke_audio, id: abi_audio.c.ke_audio_sound
 /// memory, and a general error when miniaudio cannot start the voice.
 fn audioVoiceStart(self: ?*abi_audio.c.ke_audio, id: abi_audio.c.ke_audio_sound, volume: f32, pitch: f32, loop: bool, out_voice: ?*abi_audio.c.ke_audio_voice) callconv(.c) abi_result.c.ke_result {
     const out = out_voice orelse return R.code(error.InvalidArgument);
-    out.* = abi_audio.c.KE_AUDIO_VOICE_INVALID;
-    if (self == null or id == abi_audio.c.KE_AUDIO_SOUND_INVALID) return R.code(error.InvalidArgument);
+    out.* = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID;
+    if (self == null or id == abi_sound_ids.c.KE_AUDIO_SOUND_INVALID) return R.code(error.InvalidArgument);
     const state: *State = @ptrCast(@alignCast(self.?.handle));
     out.* = voiceStart(state, id, volume, pitch, loop) catch |err| {
         log.warn("starting sound {d} failed: {t}", .{ id, err });
@@ -420,9 +421,9 @@ test "a sound is read through the io and decoded from memory" {
 
     _ = try serving(&silent_wav);
     defer served = null;
-    var id: abi_audio.c.ke_audio_sound = abi_audio.c.KE_AUDIO_SOUND_INVALID;
+    var id: abi_audio.c.ke_audio_sound = abi_sound_ids.c.KE_AUDIO_SOUND_INVALID;
     try R.check(h.ref.?.load_sound.?(h.ref, "beep.wav", &id));
-    try testing.expect(id != abi_audio.c.KE_AUDIO_SOUND_INVALID);
+    try testing.expect(id != abi_sound_ids.c.KE_AUDIO_SOUND_INVALID);
     try served_io.received(.read_file).atLeast(1);
     h.ref.?.unload_sound.?(h.ref, id);
 }
@@ -435,13 +436,13 @@ test "a sound whose read cannot be waited on yet is pending, and a later load de
     _ = try serving(&silent_wav);
     defer served = null;
     _ = served_io.when(.wait).does(waitUnlessRefused);
-    var id: abi_audio.c.ke_audio_sound = abi_audio.c.KE_AUDIO_SOUND_INVALID;
+    var id: abi_audio.c.ke_audio_sound = abi_sound_ids.c.KE_AUDIO_SOUND_INVALID;
     wait_refused = true;
     try testing.expectError(error.Pending, R.check(h.ref.?.load_sound.?(h.ref, "pending.wav", &id)));
-    try testing.expect(id == abi_audio.c.KE_AUDIO_SOUND_INVALID);
+    try testing.expect(id == abi_sound_ids.c.KE_AUDIO_SOUND_INVALID);
     wait_refused = false;
     try R.check(h.ref.?.load_sound.?(h.ref, "pending.wav", &id));
-    try testing.expect(id != abi_audio.c.KE_AUDIO_SOUND_INVALID);
+    try testing.expect(id != abi_sound_ids.c.KE_AUDIO_SOUND_INVALID);
     h.ref.?.unload_sound.?(h.ref, id);
 }
 
@@ -454,7 +455,7 @@ test "bytes that are not a sound are refused as not found" {
     defer served = null;
     var id: abi_audio.c.ke_audio_sound = 1;
     try testing.expectError(error.NotFound, R.check(h.ref.?.load_sound.?(h.ref, "noise.wav", &id)));
-    try testing.expectEqual(@as(abi_audio.c.ke_audio_sound, abi_audio.c.KE_AUDIO_SOUND_INVALID), id);
+    try testing.expectEqual(@as(abi_audio.c.ke_audio_sound, abi_sound_ids.c.KE_AUDIO_SOUND_INVALID), id);
 }
 
 test "creating the backend yields a usable handle when a device is available" {
@@ -472,7 +473,7 @@ test "loading a sound with a null path returns the invalid sound id" {
 
     var id: abi_audio.c.ke_audio_sound = 1;
     try testing.expectError(error.InvalidArgument, R.check(h.ref.?.load_sound.?(h.ref, null, &id)));
-    try testing.expectEqual(@as(abi_audio.c.ke_audio_sound, abi_audio.c.KE_AUDIO_SOUND_INVALID), id);
+    try testing.expectEqual(@as(abi_audio.c.ke_audio_sound, abi_sound_ids.c.KE_AUDIO_SOUND_INVALID), id);
 }
 
 test "loading a sound the io does not find returns the invalid sound id" {
@@ -482,7 +483,7 @@ test "loading a sound the io does not find returns the invalid sound id" {
 
     var id: abi_audio.c.ke_audio_sound = 1;
     try testing.expectError(error.NotFound, R.check(h.ref.?.load_sound.?(h.ref, "nonexistent.wav", &id)));
-    try testing.expectEqual(@as(abi_audio.c.ke_audio_sound, abi_audio.c.KE_AUDIO_SOUND_INVALID), id);
+    try testing.expectEqual(@as(abi_audio.c.ke_audio_sound, abi_sound_ids.c.KE_AUDIO_SOUND_INVALID), id);
 }
 
 test "unloading the invalid sound id is a no-op" {
@@ -490,11 +491,11 @@ test "unloading the invalid sound id is a no-op" {
     if (h.ref == null) return error.SkipZigTest;
     defer h.destroy.?(h.ref);
 
-    h.ref.?.unload_sound.?(h.ref, abi_audio.c.KE_AUDIO_SOUND_INVALID);
+    h.ref.?.unload_sound.?(h.ref, abi_sound_ids.c.KE_AUDIO_SOUND_INVALID);
 }
 
 test "stopping a voice through a null backend is a no-op" {
-    audioVoiceStop(null, abi_audio.c.KE_AUDIO_VOICE_INVALID);
+    audioVoiceStop(null, abi_sound_ids.c.KE_AUDIO_VOICE_INVALID);
 }
 
 test "setting the master volume through a null backend is a no-op" {
@@ -512,7 +513,7 @@ test "starting a voice of a sound that was never loaded fails" {
 
     var voice: abi_audio.c.ke_audio_voice = 1;
     try testing.expectError(error.NotFound, R.check(h.ref.?.voice_start.?(h.ref, 12345, 1.0, 1.0, false, &voice)));
-    try testing.expectEqual(@as(abi_audio.c.ke_audio_voice, abi_audio.c.KE_AUDIO_VOICE_INVALID), voice);
+    try testing.expectEqual(@as(abi_audio.c.ke_audio_voice, abi_sound_ids.c.KE_AUDIO_VOICE_INVALID), voice);
 }
 
 test "two voices of one sound play at once and each stops on its own" {
@@ -522,10 +523,10 @@ test "two voices of one sound play at once and each stops on its own" {
 
     _ = try serving(&silent_wav);
     defer served = null;
-    var id: abi_audio.c.ke_audio_sound = abi_audio.c.KE_AUDIO_SOUND_INVALID;
+    var id: abi_audio.c.ke_audio_sound = abi_sound_ids.c.KE_AUDIO_SOUND_INVALID;
     try R.check(h.ref.?.load_sound.?(h.ref, "beep.wav", &id));
-    var a: abi_audio.c.ke_audio_voice = abi_audio.c.KE_AUDIO_VOICE_INVALID;
-    var b: abi_audio.c.ke_audio_voice = abi_audio.c.KE_AUDIO_VOICE_INVALID;
+    var a: abi_audio.c.ke_audio_voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID;
+    var b: abi_audio.c.ke_audio_voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID;
     try R.check(h.ref.?.voice_start.?(h.ref, id, 1.0, 1.0, true, &a));
     try R.check(h.ref.?.voice_start.?(h.ref, id, 1.0, 1.0, true, &b));
     try testing.expect(a != b);
@@ -544,10 +545,10 @@ test "with no device a voice that does not loop has ended the first time it is a
 
     _ = try serving(&silent_wav);
     defer served = null;
-    var id: abi_audio.c.ke_audio_sound = abi_audio.c.KE_AUDIO_SOUND_INVALID;
+    var id: abi_audio.c.ke_audio_sound = abi_sound_ids.c.KE_AUDIO_SOUND_INVALID;
     try R.check(h.ref.?.load_sound.?(h.ref, "beep.wav", &id));
-    var once: abi_audio.c.ke_audio_voice = abi_audio.c.KE_AUDIO_VOICE_INVALID;
-    var again: abi_audio.c.ke_audio_voice = abi_audio.c.KE_AUDIO_VOICE_INVALID;
+    var once: abi_audio.c.ke_audio_voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID;
+    var again: abi_audio.c.ke_audio_voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID;
     try R.check(h.ref.?.voice_start.?(h.ref, id, 1.0, 1.0, false, &once));
     try R.check(h.ref.?.voice_start.?(h.ref, id, 1.0, 1.0, true, &again));
     try testing.expect(!h.ref.?.voice_playing.?(h.ref, once));
@@ -578,7 +579,7 @@ test "the master volume accepts the full unit range" {
 
 test "starting a voice through a null backend is an invalid argument" {
     var voice: abi_audio.c.ke_audio_voice = undefined;
-    try testing.expectError(error.InvalidArgument, R.check(audioVoiceStart(null, abi_audio.c.KE_AUDIO_SOUND_INVALID, 1.0, 1.0, false, &voice)));
+    try testing.expectError(error.InvalidArgument, R.check(audioVoiceStart(null, abi_sound_ids.c.KE_AUDIO_SOUND_INVALID, 1.0, 1.0, false, &voice)));
 }
 
 test "creating and destroying the audio backend leaves no block allocated" {

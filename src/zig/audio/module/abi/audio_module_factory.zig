@@ -2,8 +2,8 @@
 
 const abi_audio = @import("audio");
 const abi_ecs = @import("ecs");
-const abi_framework = @import("framework");
 const abi_logger = @import("logger");
+const abi_node_types = @import("node_types");
 const abi_part = @import("part");
 const abi_result = @import("result");
 const abi_schedule = @import("schedule");
@@ -38,7 +38,7 @@ pub fn audioModuleParts(out_count: ?*usize) ?*const abi_part.c.ke_part {
 
 /// Registers every type of `ke_audio_node_types` through types, each with the components its
 /// `with` describes.
-pub fn audioNodesCreate(types: ?*abi_framework.c.ke_node_types) Error!abi_part.c.ke_owner {
+pub fn audioNodesCreate(types: ?*abi_node_types.c.ke_node_types) Error!abi_part.c.ke_owner {
     var written: abi_part.c.ke_owner = undefined;
     try checkResult(c.ke_audio_nodes_create(types, &written));
     return written;

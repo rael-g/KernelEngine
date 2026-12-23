@@ -5,9 +5,9 @@
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .ke_build = .{ .path = "../../build" },
-        .abi_part = .{ .path = "../../abi/part" },
-        .abi_result = .{ .path = "../../abi/result" },
-        .abi_settings = .{ .path = "../../abi/settings" },
+        .abi_part = .{ .path = "../../abi/data/part" },
+        .abi_result = .{ .path = "../../abi/data/result" },
+        .abi_settings = .{ .path = "../../abi/data/settings" },
     },
     .paths = .{"."},
 }

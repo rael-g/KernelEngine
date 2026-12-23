@@ -1,5 +1,5 @@
-#ifndef KERNEL_ENGINE_ASSEMBLY_TOML_C_H_
-#define KERNEL_ENGINE_ASSEMBLY_TOML_C_H_
+#ifndef KARNIX_ASSEMBLY_TOML_C_H_
+#define KARNIX_ASSEMBLY_TOML_C_H_
 
 #include <stdio.h>
 #include <toml.h>

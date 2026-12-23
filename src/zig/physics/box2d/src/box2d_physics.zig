@@ -9,6 +9,8 @@ pub const _DllMainCRTStartup = @import("dll_entry")._DllMainCRTStartup;
 
 const abi_math = @import("abi_math");
 const abi_physics = @import("abi_physics");
+const abi_physics_shapes = @import("abi_physics_shapes");
+const abi_shape_sets = @import("abi_shape_sets");
 const abi_part = @import("abi_part");
 const part = @import("part");
 const abi_result = @import("abi_result");
@@ -51,6 +53,7 @@ const Entry = struct {
 /// world must be driven from one thread at a time.
 const State = struct {
     api: abi_physics.c.ke_physics_2d,
+    shape_sets: abi_shape_sets.c.ke_shape_sets_2d,
     jobs: *abi_job.c.ke_job_system,
     world: b2.b2WorldId,
     bodies: ?[*]Entry,
@@ -60,11 +63,12 @@ const State = struct {
     contacts: std.ArrayList(abi_physics.c.ke_contact_event_2d),
 };
 
-/// One position of the shape set table. A set's id is its position plus one; once its last reference
-/// is released the set is dead, its name and shapes are freed, and the position is not reused.
+/// One position of the shape set table. A set's id is its position plus one. Its name holds one
+/// reference; once the last is given up the set is dead, its shapes are freed, and the position is not
+/// reused.
 const Set = struct {
-    name: [:0]u8,
-    shapes: []abi_physics.c.ke_shape_desc_2d,
+    name: ?[:0]u8,
+    shapes: []abi_physics_shapes.c.ke_shape_desc_2d,
     references: u32,
     live: bool,
 };
@@ -73,11 +77,22 @@ fn stateOf(self: *abi_physics.c.ke_physics_2d) *State {
     return @ptrCast(@alignCast(self.handle));
 }
 
+fn stateOfSets(self: ?*abi_shape_sets.c.ke_shape_sets_2d) ?*State {
+    const sets = self orelse return null;
+    return @ptrCast(@alignCast(sets.handle orelse return null));
+}
+
+/// The part's `provided`: the instance's `ke_physics_2d`, then its `ke_shape_sets_2d`.
+fn provided(instance: ?*anyopaque, index: usize) callconv(.c) ?*anyopaque {
+    const api: *abi_physics.c.ke_physics_2d = @ptrCast(@alignCast(instance orelse return null));
+    return if (index == 0) api else &stateOf(api).shape_sets;
+}
+
 const log = std.log.scoped(.physics_2d_box2d);
 
 /// Every operation on an existing body resolves its id here. A null result means the operation
 /// does nothing or reports that the body was not found.
-fn lookup(s: *State, id: abi_physics.c.ke_body_2d) ?b2.b2BodyId {
+fn lookup(s: *State, id: abi_physics_shapes.c.ke_body_2d) ?b2.b2BodyId {
     if (id.bits == 0) return null;
     const idx = id.bits - 1;
     if (idx >= s.body_count) return null;
@@ -145,7 +160,7 @@ fn pushImpact(s: *State, a: b2.b2ShapeId, b: b2.b2ShapeId, normal: b2.b2Vec2) vo
     pushContact(s, abi_physics.c.KE_CONTACT_KIND_2D_IMPACT, a, b, normal, approach);
 }
 
-fn bodyIdOf(shape: b2.b2ShapeId) abi_physics.c.ke_body_2d {
+fn bodyIdOf(shape: b2.b2ShapeId) abi_physics_shapes.c.ke_body_2d {
     const user = b2.b2Body_GetUserData(b2.b2Shape_GetBody(shape));
     return .{ .bits = @intCast(@intFromPtr(user)) };
 }
@@ -171,12 +186,12 @@ fn contacts(self_in: ?*abi_physics.c.ke_physics_2d, out_events: ?[*]abi_physics.
 /// or out-parameter and out of memory for a failed table growth or a refused body.
 fn createBody(
     self_in: ?*abi_physics.c.ke_physics_2d,
-    body_type: abi_physics.c.ke_body_type_2d,
+    body_type: abi_physics_shapes.c.ke_body_type_2d,
     position: abi_math.c.ke_vec2,
-    out_body: ?*abi_physics.c.ke_body_2d,
+    out_body: ?*abi_physics_shapes.c.ke_body_2d,
 ) callconv(.c) abi_result.c.ke_result {
     const out = out_body orelse return R.code(error.InvalidArgument);
-    out.* = abi_physics.c.ke_body_2d{ .bits = 0 };
+    out.* = abi_physics_shapes.c.ke_body_2d{ .bits = 0 };
     const self = self_in orelse return R.code(error.InvalidArgument);
     if (self.handle == null) return R.code(error.InvalidArgument);
     const s = stateOf(self);
@@ -194,8 +209,8 @@ fn createBody(
 
     var def = b2.b2DefaultBodyDef();
     def.type = switch (body_type) {
-        abi_physics.c.KE_BODY_TYPE_2D_STATIC => b2.b2_staticBody,
-        abi_physics.c.KE_BODY_TYPE_2D_KINEMATIC => b2.b2_kinematicBody,
+        abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC => b2.b2_staticBody,
+        abi_physics_shapes.c.KE_BODY_TYPE_2D_KINEMATIC => b2.b2_kinematicBody,
         else => b2.b2_dynamicBody,
     };
     def.position = .{ .x = position.x, .y = position.y };
@@ -215,7 +230,7 @@ fn createBody(
 
 /// Destroys the Box2D body together with its fixtures and marks its entry dead; an id that does
 /// not resolve does nothing.
-fn destroyBody(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d) callconv(.c) void {
+fn destroyBody(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_body_2d) callconv(.c) void {
     const self = self_in orelse return;
     if (self.handle == null) return;
     const s = stateOf(self);
@@ -226,7 +241,7 @@ fn destroyBody(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body
 
 /// The shape definition of one shape of a set: its surface and mass, the filter's layer and mask as the
 /// shape's category and mask bits, and whether its contacts are reported.
-fn makeShapeDef(shape: abi_physics.c.ke_shape_desc_2d, filter: abi_physics.c.ke_collision_filter_2d, contact_events: bool) b2.b2ShapeDef {
+fn makeShapeDef(shape: abi_physics_shapes.c.ke_shape_desc_2d, filter: abi_physics_shapes.c.ke_collision_filter_2d, contact_events: bool) b2.b2ShapeDef {
     var def = b2.b2DefaultShapeDef();
     def.density = shape.density;
     def.material.friction = shape.friction;
@@ -237,63 +252,85 @@ fn makeShapeDef(shape: abi_physics.c.ke_shape_desc_2d, filter: abi_physics.c.ke_
     return def;
 }
 
-fn setOf(s: *State, id: abi_physics.c.ke_shape_set_2d) ?*Set {
+fn setOf(s: *State, id: abi_physics_shapes.c.ke_shape_set_2d) ?*Set {
     if (id.bits == 0 or id.bits > s.sets.items.len) return null;
     const set = &s.sets.items[id.bits - 1];
     return if (set.live) set else null;
 }
 
-fn validShape(shape: abi_physics.c.ke_shape_desc_2d) bool {
+fn validShape(shape: abi_physics_shapes.c.ke_shape_desc_2d) bool {
     const size_ok = switch (shape.kind) {
-        abi_physics.c.KE_SHAPE_KIND_2D_BOX => shape.half_extents.x > 0.0 and shape.half_extents.y > 0.0 and std.math.isFinite(shape.half_extents.x) and std.math.isFinite(shape.half_extents.y),
-        abi_physics.c.KE_SHAPE_KIND_2D_CIRCLE => shape.radius > 0.0 and std.math.isFinite(shape.radius),
+        abi_physics_shapes.c.KE_SHAPE_KIND_2D_BOX => shape.half_extents.x > 0.0 and shape.half_extents.y > 0.0 and std.math.isFinite(shape.half_extents.x) and std.math.isFinite(shape.half_extents.y),
+        abi_physics_shapes.c.KE_SHAPE_KIND_2D_CIRCLE => shape.radius > 0.0 and std.math.isFinite(shape.radius),
         else => false,
     };
     return size_ok and std.math.isFinite(shape.offset.x) and std.math.isFinite(shape.offset.y) and std.math.isFinite(shape.angle);
 }
 
-/// Slot `create_shape_set`: copies the shapes and the name into a new set holding one reference.
-fn createShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, name_in: ?[*:0]const u8, shapes: ?[*]const abi_physics.c.ke_shape_desc_2d, count: u32, out_set: ?*abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
-    const out = out_set orelse return R.code(error.InvalidArgument);
-    out.* = abi_physics.c.KE_SHAPE_SET_2D_INVALID;
-    const self = self_in orelse return R.code(error.InvalidArgument);
-    if (self.handle == null) return R.code(error.InvalidArgument);
-    const name = name_in orelse return R.code(error.InvalidArgument);
+/// The position of the set holding `name`.
+fn setNamed(s: *State, name: []const u8) ?usize {
+    for (s.sets.items, 0..) |set, i| {
+        if (std.mem.eql(u8, set.name orelse continue, name)) return i;
+    }
+    return null;
+}
+
+/// Slot `create` of the shape sets: copies the shapes and the name into a new set, which the name keeps alive.
+fn createShapeSet(self: ?*abi_shape_sets.c.ke_shape_sets_2d, name_in: ?[*:0]const u8, shapes: ?[*]const abi_physics_shapes.c.ke_shape_desc_2d, count: u32) callconv(.c) abi_result.c.ke_result {
+    const s = stateOfSets(self) orelse return R.code(error.InvalidArgument);
+    const name = std.mem.span(name_in orelse return R.code(error.InvalidArgument));
     const list = shapes orelse return R.code(error.InvalidArgument);
     if (count == 0) return R.code(error.InvalidArgument);
     for (list[0..count]) |shape| if (!validShape(shape)) {
-        log.warn("a shape set was refused: a shape has no usable size", .{});
+        log.warn("the shape set {s} was refused: a shape has no usable size", .{name});
         return R.code(error.InvalidArgument);
     };
-    const s = stateOf(self);
-    for (s.sets.items) |set| if (set.live and std.mem.eql(u8, set.name, std.mem.span(name))) return R.code(error.AlreadyExists);
+    if (setNamed(s, name) != null) {
+        log.warn("a shape set is already named {s}", .{name});
+        return R.code(error.AlreadyExists);
+    }
+    addSet(s, name, list[0..count]) catch |err| return R.code(err);
+    return R.ok;
+}
 
-    const owned_name = heap.gpa.dupeZ(u8, std.mem.span(name)) catch return R.code(error.OutOfMemory);
+fn addSet(s: *State, name: []const u8, shapes: []const abi_physics_shapes.c.ke_shape_desc_2d) R.Error!void {
+    const owned_name = heap.gpa.dupeZ(u8, name) catch return error.OutOfMemory;
     errdefer heap.gpa.free(owned_name);
-    const owned_shapes = heap.gpa.dupe(abi_physics.c.ke_shape_desc_2d, list[0..count]) catch return R.code(error.OutOfMemory);
+    const owned_shapes = heap.gpa.dupe(abi_physics_shapes.c.ke_shape_desc_2d, shapes) catch return error.OutOfMemory;
     errdefer heap.gpa.free(owned_shapes);
-    s.sets.append(heap.gpa, .{ .name = owned_name, .shapes = owned_shapes, .references = 1, .live = true }) catch return R.code(error.OutOfMemory);
-    out.* = .{ .bits = @intCast(s.sets.items.len) };
+    s.sets.append(heap.gpa, .{ .name = owned_name, .shapes = owned_shapes, .references = 1, .live = true }) catch return error.OutOfMemory;
+}
+
+/// Slot `remove` of the shape sets: frees the name and gives up the reference it held.
+fn removeShapeSet(self: ?*abi_shape_sets.c.ke_shape_sets_2d, name_in: ?[*:0]const u8) callconv(.c) abi_result.c.ke_result {
+    const s = stateOfSets(self) orelse return R.code(error.InvalidArgument);
+    const name = std.mem.span(name_in orelse return R.code(error.InvalidArgument));
+    const set = &s.sets.items[
+        setNamed(s, name) orelse {
+            log.warn("no shape set is named {s}", .{name});
+            return R.code(error.NotFound);
+        }
+    ];
+    heap.gpa.free(set.name.?);
+    set.name = null;
+    giveUp(set);
     return R.ok;
 }
 
 /// Slot `find_shape_set`.
-fn findShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, name_in: ?[*:0]const u8, out_set: ?*abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+fn findShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, name_in: ?[*:0]const u8, out_set: ?*abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
     const out = out_set orelse return R.code(error.InvalidArgument);
-    out.* = abi_physics.c.KE_SHAPE_SET_2D_INVALID;
+    out.* = abi_physics_shapes.c.KE_SHAPE_SET_2D_INVALID;
     const self = self_in orelse return R.code(error.InvalidArgument);
     if (self.handle == null) return R.code(error.InvalidArgument);
     const name = name_in orelse return R.code(error.InvalidArgument);
-    const s = stateOf(self);
-    for (s.sets.items, 0..) |set, i| if (set.live and std.mem.eql(u8, set.name, std.mem.span(name))) {
-        out.* = .{ .bits = @intCast(i + 1) };
-        return R.ok;
-    };
-    return R.code(error.NotFound);
+    const at = setNamed(stateOf(self), std.mem.span(name)) orelse return R.code(error.NotFound);
+    out.* = .{ .bits = @intCast(at + 1) };
+    return R.ok;
 }
 
 /// Slot `retain_shape_set`.
-fn retainShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+fn retainShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
     if (self.handle == null) return R.code(error.InvalidArgument);
     const set = setOf(stateOf(self), id) orelse return R.code(error.NotFound);
@@ -301,24 +338,29 @@ fn retainShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_s
     return R.ok;
 }
 
-/// Slot `release_shape_set`: the last reference frees the set's name and shapes and kills its position.
-fn releaseShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+/// Slot `release_shape_set`. The reference the name holds is not the caller's to give up.
+fn releaseShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
     if (self.handle == null) return R.code(error.InvalidArgument);
     const set = setOf(stateOf(self), id) orelse return R.code(error.NotFound);
-    set.references -= 1;
-    if (set.references == 0) freeSet(set);
+    if (set.name != null and set.references == 1) return R.code(error.NotFound);
+    giveUp(set);
     return R.ok;
 }
 
+fn giveUp(set: *Set) void {
+    set.references -= 1;
+    if (set.references == 0) freeSet(set);
+}
+
 fn freeSet(set: *Set) void {
-    heap.gpa.free(set.name);
+    if (set.name) |name| heap.gpa.free(name);
     heap.gpa.free(set.shapes);
     set.live = false;
 }
 
 /// Slot `add_shape_set`: one Box2D shape per shape of the set, at its own offset and angle.
-fn addShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d, set_id: abi_physics.c.ke_shape_set_2d, filter: abi_physics.c.ke_collision_filter_2d, contact_events: bool) callconv(.c) abi_result.c.ke_result {
+fn addShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_body_2d, set_id: abi_physics_shapes.c.ke_shape_set_2d, filter: abi_physics_shapes.c.ke_collision_filter_2d, contact_events: bool) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
     if (self.handle == null) return R.code(error.InvalidArgument);
     const s = stateOf(self);
@@ -329,7 +371,7 @@ fn addShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body
         const def = makeShapeDef(shape, filter, contact_events);
         const center: b2.b2Vec2 = .{ .x = shape.offset.x, .y = shape.offset.y };
         switch (shape.kind) {
-            abi_physics.c.KE_SHAPE_KIND_2D_CIRCLE => {
+            abi_physics_shapes.c.KE_SHAPE_KIND_2D_CIRCLE => {
                 const circle = b2.b2Circle{ .center = center, .radius = shape.radius };
                 _ = b2.b2CreateCircleShape(body, &def, &circle);
             },
@@ -343,7 +385,7 @@ fn addShapeSet(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body
 }
 
 /// Slot `set_body_damping`; an id that does not resolve does nothing.
-fn setBodyDamping(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d, linear: f32, angular: f32) callconv(.c) void {
+fn setBodyDamping(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_body_2d, linear: f32, angular: f32) callconv(.c) void {
     const self = self_in orelse return;
     if (self.handle == null) return;
     const body = lookup(stateOf(self), id) orelse return;
@@ -352,7 +394,7 @@ fn setBodyDamping(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_b
 }
 
 /// Slot `set_body_continuous`; an id that does not resolve does nothing.
-fn setBodyContinuous(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d, continuous: bool) callconv(.c) void {
+fn setBodyContinuous(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_body_2d, continuous: bool) callconv(.c) void {
     const self = self_in orelse return;
     if (self.handle == null) return;
     const body = lookup(stateOf(self), id) orelse return;
@@ -360,7 +402,7 @@ fn setBodyContinuous(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.k
 }
 
 /// The output is zeroed first, so a body that does not resolve reads as an all-zero state.
-fn getBodyState(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d, out_in: ?*abi_physics.c.ke_body_state_2d) callconv(.c) void {
+fn getBodyState(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_body_2d, out_in: ?*abi_physics.c.ke_body_state_2d) callconv(.c) void {
     const out = out_in orelse return;
     out.* = std.mem.zeroes(abi_physics.c.ke_body_state_2d);
 
@@ -379,7 +421,7 @@ fn getBodyState(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_bod
 }
 
 /// Teleports the body to the position and angle, in radians, keeping its velocity.
-fn setBodyPosition(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d, position: abi_math.c.ke_vec2, angle: f32) callconv(.c) void {
+fn setBodyPosition(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_body_2d, position: abi_math.c.ke_vec2, angle: f32) callconv(.c) void {
     const self = self_in orelse return;
     if (self.handle == null) return;
     const body = lookup(stateOf(self), id) orelse return;
@@ -387,7 +429,7 @@ fn setBodyPosition(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_
 }
 
 /// Overwrites the body's linear velocity; an id that does not resolve does nothing.
-fn setBodyVelocity(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d, velocity: abi_math.c.ke_vec2) callconv(.c) void {
+fn setBodyVelocity(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_body_2d, velocity: abi_math.c.ke_vec2) callconv(.c) void {
     const self = self_in orelse return;
     if (self.handle == null) return;
     const body = lookup(stateOf(self), id) orelse return;
@@ -396,7 +438,7 @@ fn setBodyVelocity(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_
 
 /// Applies the impulse to the body's centre and wakes it; an id that does not resolve does
 /// nothing.
-fn applyImpulse(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d, impulse: abi_math.c.ke_vec2) callconv(.c) void {
+fn applyImpulse(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_body_2d, impulse: abi_math.c.ke_vec2) callconv(.c) void {
     const self = self_in orelse return;
     if (self.handle == null) return;
     const body = lookup(stateOf(self), id) orelse return;
@@ -404,7 +446,7 @@ fn applyImpulse(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_bod
 }
 
 /// Locks or unlocks the body's rotation; an id that does not resolve does nothing.
-fn setBodyFixedRotation(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d, fixed: bool) callconv(.c) void {
+fn setBodyFixedRotation(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_body_2d, fixed: bool) callconv(.c) void {
     const self = self_in orelse return;
     if (self.handle == null) return;
     const body = lookup(stateOf(self), id) orelse return;
@@ -412,7 +454,7 @@ fn setBodyFixedRotation(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.
 }
 
 /// Scales the gravity that acts on the body; an id that does not resolve does nothing.
-fn setBodyGravityScale(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics.c.ke_body_2d, scale: f32) callconv(.c) void {
+fn setBodyGravityScale(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_shapes.c.ke_body_2d, scale: f32) callconv(.c) void {
     const self = self_in orelse return;
     if (self.handle == null) return;
     const body = lookup(stateOf(self), id) orelse return;
@@ -515,6 +557,7 @@ fn create(jobs: *abi_job.c.ke_job_system, params: *const Config) R.Error!abi_phy
     errdefer heap.gpa.destroy(s);
     s.* = .{
         .api = std.mem.zeroes(abi_physics.c.ke_physics_2d),
+        .shape_sets = .{ .create = createShapeSet, .remove = removeShapeSet },
         .jobs = jobs,
         .world = undefined,
         .bodies = null,
@@ -534,11 +577,11 @@ fn create(jobs: *abi_job.c.ke_job_system, params: *const Config) R.Error!abi_phy
     if (!b2.b2World_IsValid(s.world)) return error.General;
 
     s.api.handle = s;
+    s.shape_sets.handle = s;
     s.api.set_gravity = setGravity;
     s.api.step = step;
     s.api.create_body = createBody;
     s.api.destroy_body = destroyBody;
-    s.api.create_shape_set = createShapeSet;
     s.api.find_shape_set = findShapeSet;
     s.api.retain_shape_set = retainShapeSet;
     s.api.release_shape_set = releaseShapeSet;
@@ -557,7 +600,7 @@ fn create(jobs: *abi_job.c.ke_job_system, params: *const Config) R.Error!abi_phy
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_physics_2d_box2d_create, .{ .name = "physics_2d_box2d", .slots = &.{"job_system"}, .set_log = @ptrCast(&@import("log").Destination("ke_physics_2d_box2d").setLogCallback) }),
+    part.of(ke_physics_2d_box2d_create, .{ .name = "physics_2d_box2d", .slots = &.{"job_system"}, .also = &.{"ke_shape_sets_2d"}, .provided = provided, .set_log = @ptrCast(&@import("log").Destination("ke_physics_2d_box2d").setLogCallback) }),
 };
 
 /// The library's parts.
@@ -624,32 +667,47 @@ test "null settings or a null job system are refused" {
     try testing.expectEqual(R.code(error.InvalidArgument), ke_physics_2d_box2d_create(null, &no_settings.api, &h));
 }
 
-const everything = abi_physics.c.ke_collision_filter_2d{ .layer = 1, .mask = 0xFFFFFFFF };
+const everything = abi_physics_shapes.c.ke_collision_filter_2d{ .layer = 1, .mask = 0xFFFFFFFF };
 
 var set_counter: u32 = 0;
 
-fn boxShape(h: abi_physics.c.ke_physics_2d_handle, body: abi_physics.c.ke_body_2d, half_x: f32, half_y: f32, density: f32, friction: f32, bounciness: f32, filter: ?*const abi_physics.c.ke_collision_filter_2d) !void {
-    const shape = abi_physics.c.ke_shape_desc_2d{ .kind = abi_physics.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = half_x, .y = half_y }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = friction, .bounciness = bounciness, .density = density };
+fn boxShape(h: abi_physics.c.ke_physics_2d_handle, body: abi_physics_shapes.c.ke_body_2d, half_x: f32, half_y: f32, density: f32, friction: f32, bounciness: f32, filter: ?*const abi_physics_shapes.c.ke_collision_filter_2d) !void {
+    const shape = abi_physics_shapes.c.ke_shape_desc_2d{ .kind = abi_physics_shapes.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = half_x, .y = half_y }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = friction, .bounciness = bounciness, .density = density };
     try attach(h, body, shape, filter, false);
 }
 
-fn circleShape(h: abi_physics.c.ke_physics_2d_handle, body: abi_physics.c.ke_body_2d, radius: f32, density: f32, friction: f32, bounciness: f32) !void {
-    const shape = abi_physics.c.ke_shape_desc_2d{ .kind = abi_physics.c.KE_SHAPE_KIND_2D_CIRCLE, .half_extents = .{ .x = 0.0, .y = 0.0 }, .radius = radius, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = friction, .bounciness = bounciness, .density = density };
+fn circleShape(h: abi_physics.c.ke_physics_2d_handle, body: abi_physics_shapes.c.ke_body_2d, radius: f32, density: f32, friction: f32, bounciness: f32) !void {
+    const shape = abi_physics_shapes.c.ke_shape_desc_2d{ .kind = abi_physics_shapes.c.KE_SHAPE_KIND_2D_CIRCLE, .half_extents = .{ .x = 0.0, .y = 0.0 }, .radius = radius, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = friction, .bounciness = bounciness, .density = density };
     try attach(h, body, shape, null, false);
 }
 
-fn attach(h: abi_physics.c.ke_physics_2d_handle, body: abi_physics.c.ke_body_2d, shape: abi_physics.c.ke_shape_desc_2d, filter: ?*const abi_physics.c.ke_collision_filter_2d, contact_events: bool) !void {
+fn setsOf(h: abi_physics.c.ke_physics_2d_handle) *abi_shape_sets.c.ke_shape_sets_2d {
+    return @ptrCast(@alignCast(provided(h.ref, 1).?));
+}
+
+fn createSet(h: abi_physics.c.ke_physics_2d_handle, name: ?[*:0]const u8, shape: *const abi_physics_shapes.c.ke_shape_desc_2d, count: u32) abi_result.c.ke_result {
+    const sets = setsOf(h);
+    return sets.create.?(sets, name, @ptrCast(shape), count);
+}
+
+fn removeSet(h: abi_physics.c.ke_physics_2d_handle, name: [*:0]const u8) abi_result.c.ke_result {
+    const sets = setsOf(h);
+    return sets.remove.?(sets, name);
+}
+
+fn attach(h: abi_physics.c.ke_physics_2d_handle, body: abi_physics_shapes.c.ke_body_2d, shape: abi_physics_shapes.c.ke_shape_desc_2d, filter: ?*const abi_physics_shapes.c.ke_collision_filter_2d, contact_events: bool) !void {
     var name_buffer: [32]u8 = undefined;
     set_counter += 1;
     const name = try std.fmt.bufPrintZ(&name_buffer, "shape_{d}", .{set_counter});
-    var set: abi_physics.c.ke_shape_set_2d = undefined;
-    try R.check(h.ref.?.create_shape_set.?(h.ref, name.ptr, @ptrCast(&shape), 1, &set));
+    var set: abi_physics_shapes.c.ke_shape_set_2d = undefined;
+    try R.check(createSet(h, name.ptr, &shape, 1));
+    try R.check(h.ref.?.find_shape_set.?(h.ref, name.ptr, &set));
     try R.check(h.ref.?.add_shape_set.?(h.ref, body, set, if (filter) |f| f.* else everything, contact_events));
-    try R.check(h.ref.?.release_shape_set.?(h.ref, set));
+    try R.check(removeSet(h, name.ptr));
 }
 
-fn newBody(h: abi_physics.c.ke_physics_2d_handle, body_type: abi_physics.c.ke_body_type_2d, x: f32, y: f32) !abi_physics.c.ke_body_2d {
-    var body: abi_physics.c.ke_body_2d = undefined;
+fn newBody(h: abi_physics.c.ke_physics_2d_handle, body_type: abi_physics_shapes.c.ke_body_type_2d, x: f32, y: f32) !abi_physics_shapes.c.ke_body_2d {
+    var body: abi_physics_shapes.c.ke_body_2d = undefined;
     try R.check(h.ref.?.create_body.?(h.ref, body_type, .{ .x = x, .y = y }, &body));
     return body;
 }
@@ -680,7 +738,7 @@ test "creating a body returns a handle that is not the invalid sentinel" {
     const h = makeWorld(0.0, -9.81);
     defer h.destroy.?(h.ref);
 
-    const body = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const body = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
     try testing.expect(body.bits != 0);
 }
 
@@ -688,7 +746,7 @@ test "a box fixture attaches to an existing body" {
     const h = makeWorld(0.0, -9.81);
     defer h.destroy.?(h.ref);
 
-    const body = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const body = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
     try boxShape(h, body, 1.0, 1.0, 1.0, 0.3, 0.1, null);
 }
 
@@ -696,7 +754,7 @@ test "a circle fixture attaches to an existing body" {
     const h = makeWorld(0.0, -9.81);
     defer h.destroy.?(h.ref);
 
-    const body = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const body = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
     try circleShape(h, body, 1.0, 1.0, 0.3, 0.1);
 }
 
@@ -704,7 +762,7 @@ test "a body reports the position it was created at" {
     const h = makeWorld(0.0, -9.81);
     defer h.destroy.?(h.ref);
 
-    const body = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 10.0, 20.0);
+    const body = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 10.0, 20.0);
 
     var state = std.mem.zeroes(abi_physics.c.ke_body_state_2d);
     h.ref.?.get_body_state.?(h.ref, body, &state);
@@ -717,7 +775,7 @@ test "setting a body position moves it and sets its angle" {
     const h = makeWorld(0.0, -9.81);
     defer h.destroy.?(h.ref);
 
-    const body = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const body = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
     h.ref.?.set_body_position.?(h.ref, body, .{ .x = 5.0, .y = 5.0 }, 0.78);
 
     var state = std.mem.zeroes(abi_physics.c.ke_body_state_2d);
@@ -732,7 +790,7 @@ test "setting a body velocity is readable back before any step" {
     const h = makeWorld(0.0, -9.81);
     defer h.destroy.?(h.ref);
 
-    const body = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const body = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
     h.ref.?.set_body_velocity.?(h.ref, body, .{ .x = 1.0, .y = 2.0 });
 
     var state = std.mem.zeroes(abi_physics.c.ke_body_state_2d);
@@ -746,7 +804,7 @@ test "an impulse pushes a body along both axes it was applied on" {
     const h = makeWorld(0.0, -9.81);
     defer h.destroy.?(h.ref);
 
-    const body = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const body = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
     try boxShape(h, body, 1.0, 1.0, 1.0, 0.3, 0.1, null);
     h.ref.?.apply_impulse.?(h.ref, body, .{ .x = 10.0, .y = 10.0 });
 
@@ -763,7 +821,7 @@ test "destroying a body retires its handle" {
     const h = makeWorld(0.0, -9.81);
     defer h.destroy.?(h.ref);
 
-    const body = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const body = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
     h.ref.?.destroy_body.?(h.ref, body);
 
     var state = abi_physics.c.ke_body_state_2d{
@@ -784,11 +842,11 @@ test "a rotation locked box never picks up spin when it bounces off a wall" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
 
-    const wall = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_STATIC, 2.0, 0.0);
+    const wall = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC, 2.0, 0.0);
     try testing.expect(wall.bits != 0);
     try boxShape(h, wall, 0.25, 4.0, 1.0, 0.0, 1.0, null);
 
-    const ball = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const ball = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
     try testing.expect(ball.bits != 0);
     try boxShape(h, ball, 0.18, 0.18, 1.0, 0.0, 1.0, null);
     h.ref.?.set_body_fixed_rotation.?(h.ref, ball, true);
@@ -810,10 +868,10 @@ test "a frictionless circle hitting a wall head on does not start spinning" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
 
-    const wall = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_STATIC, 2.0, 0.0);
+    const wall = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC, 2.0, 0.0);
     try boxShape(h, wall, 0.25, 4.0, 1.0, 0.0, 1.0, null);
 
-    const ball = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const ball = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
     try circleShape(h, ball, 0.18, 1.0, 0.0, 1.0);
     h.ref.?.set_body_velocity.?(h.ref, ball, .{ .x = 6.0, .y = 0.0 });
 
@@ -826,17 +884,17 @@ test "a frictionless circle hitting a wall head on does not start spinning" {
     }
 }
 
-fn wallAndBall(h: abi_physics.c.ke_physics_2d_handle, wall_filter: ?*const abi_physics.c.ke_collision_filter_2d, ball_filter: ?*const abi_physics.c.ke_collision_filter_2d) !abi_physics.c.ke_body_2d {
-    const wall = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_STATIC, 2.0, 0.0);
+fn wallAndBall(h: abi_physics.c.ke_physics_2d_handle, wall_filter: ?*const abi_physics_shapes.c.ke_collision_filter_2d, ball_filter: ?*const abi_physics_shapes.c.ke_collision_filter_2d) !abi_physics_shapes.c.ke_body_2d {
+    const wall = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC, 2.0, 0.0);
     try boxShape(h, wall, 0.25, 4.0, 1.0, 0.0, 1.0, wall_filter);
 
-    const ball = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const ball = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
     try boxShape(h, ball, 0.18, 0.18, 1.0, 0.0, 1.0, ball_filter);
     h.ref.?.set_body_velocity.?(h.ref, ball, .{ .x = 6.0, .y = 0.0 });
     return ball;
 }
 
-fn runPast(h: abi_physics.c.ke_physics_2d_handle, ball: abi_physics.c.ke_body_2d) abi_physics.c.ke_body_state_2d {
+fn runPast(h: abi_physics.c.ke_physics_2d_handle, ball: abi_physics_shapes.c.ke_body_2d) abi_physics.c.ke_body_state_2d {
     var state = std.mem.zeroes(abi_physics.c.ke_body_state_2d);
     var i: usize = 0;
     while (i < 120) : (i += 1) {
@@ -850,8 +908,8 @@ test "a shape whose mask excludes the other's layer passes straight through it" 
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
 
-    const wall_filter = abi_physics.c.ke_collision_filter_2d{ .layer = 0b10, .mask = 0b10 };
-    const ball_filter = abi_physics.c.ke_collision_filter_2d{ .layer = 0b01, .mask = 0b01 };
+    const wall_filter = abi_physics_shapes.c.ke_collision_filter_2d{ .layer = 0b10, .mask = 0b10 };
+    const ball_filter = abi_physics_shapes.c.ke_collision_filter_2d{ .layer = 0b01, .mask = 0b01 };
     const ball = try wallAndBall(h, &wall_filter, &ball_filter);
 
     const state = runPast(h, ball);
@@ -863,8 +921,8 @@ test "the same pair collides once each mask names the other's layer" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
 
-    const wall_filter = abi_physics.c.ke_collision_filter_2d{ .layer = 0b10, .mask = 0b11 };
-    const ball_filter = abi_physics.c.ke_collision_filter_2d{ .layer = 0b01, .mask = 0b11 };
+    const wall_filter = abi_physics_shapes.c.ke_collision_filter_2d{ .layer = 0b10, .mask = 0b11 };
+    const ball_filter = abi_physics_shapes.c.ke_collision_filter_2d{ .layer = 0b01, .mask = 0b11 };
     const ball = try wallAndBall(h, &wall_filter, &ball_filter);
 
     const state = runPast(h, ball);
@@ -875,8 +933,8 @@ test "clearing one side of the pair is enough to silence the contact" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
 
-    const wall_filter = abi_physics.c.ke_collision_filter_2d{ .layer = 0b10, .mask = 0b11 };
-    const ball_filter = abi_physics.c.ke_collision_filter_2d{ .layer = 0b01, .mask = 0b01 };
+    const wall_filter = abi_physics_shapes.c.ke_collision_filter_2d{ .layer = 0b10, .mask = 0b11 };
+    const ball_filter = abi_physics_shapes.c.ke_collision_filter_2d{ .layer = 0b01, .mask = 0b01 };
     const ball = try wallAndBall(h, &wall_filter, &ball_filter);
 
     const state = runPast(h, ball);
@@ -897,7 +955,7 @@ test "a zero gravity is applied as given and leaves a dynamic body where it was"
     defer h.destroy.?(h.ref);
     try testing.expect(h.ref != null);
 
-    const body = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 2.0);
+    const body = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 2.0);
     try boxShape(h, body, 0.5, 0.5, 1.0, 0.3, 0.1, null);
     for (0..60) |_| h.ref.?.step.?(h.ref, 1.0 / 60.0);
 
@@ -921,69 +979,74 @@ test "the library's part is physics_2d_box2d, built from its factory" {
     const p = ke_physics_2d_box2d_parts(&count).?;
     try std.testing.expectEqual(@as(usize, 1), count);
     try std.testing.expectEqualStrings("physics_2d_box2d", std.mem.span(p.name.?));
-    try std.testing.expectEqual(@as(usize, 1), p.provides_count);
+    try std.testing.expectEqual(@as(usize, 2), p.provides_count);
+    try std.testing.expectEqualStrings("ke_shape_sets_2d", std.mem.span(@as([*]const ?[*:0]const u8, @ptrCast(p.provides.?))[1].?));
     try std.testing.expectEqual(@as(usize, 1), p.slot_count);
 }
 
-fn sampleShape(half: f32) abi_physics.c.ke_shape_desc_2d {
-    return .{ .kind = abi_physics.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = half, .y = half }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 1.0, .density = 1.0 };
+fn sampleShape(half: f32) abi_physics_shapes.c.ke_shape_desc_2d {
+    return .{ .kind = abi_physics_shapes.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = half, .y = half }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 1.0, .density = 1.0 };
 }
 
-test "a shape set is found by its name until its last reference is released" {
+test "a shape set is found by its name until it is removed, and lives while a reference is held" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
     const shape = sampleShape(0.5);
 
-    var set: abi_physics.c.ke_shape_set_2d = undefined;
-    try R.check(h.ref.?.create_shape_set.?(h.ref, "brick", @ptrCast(&shape), 1, &set));
+    try R.check(createSet(h, "brick", &shape, 1));
+    var set: abi_physics_shapes.c.ke_shape_set_2d = undefined;
+    try R.check(h.ref.?.find_shape_set.?(h.ref, "brick", &set));
     try testing.expect(set.bits != 0);
-    var found: abi_physics.c.ke_shape_set_2d = undefined;
-    try R.check(h.ref.?.find_shape_set.?(h.ref, "brick", &found));
-    try testing.expectEqual(set.bits, found.bits);
+    try testing.expectEqual(R.code(error.NotFound), h.ref.?.release_shape_set.?(h.ref, set));
 
     try R.check(h.ref.?.retain_shape_set.?(h.ref, set));
-    try R.check(h.ref.?.release_shape_set.?(h.ref, set));
-    try R.check(h.ref.?.find_shape_set.?(h.ref, "brick", &found));
-    try R.check(h.ref.?.release_shape_set.?(h.ref, set));
+    try R.check(removeSet(h, "brick"));
+    try testing.expectEqual(R.code(error.NotFound), removeSet(h, "brick"));
+    var found: abi_physics_shapes.c.ke_shape_set_2d = undefined;
     try testing.expectEqual(R.code(error.NotFound), h.ref.?.find_shape_set.?(h.ref, "brick", &found));
     try testing.expectEqual(@as(u32, 0), found.bits);
+    const body = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC, 0.0, 0.0);
+    try R.check(h.ref.?.add_shape_set.?(h.ref, body, set, everything, false));
+    try R.check(h.ref.?.release_shape_set.?(h.ref, set));
     try testing.expectEqual(R.code(error.NotFound), h.ref.?.release_shape_set.?(h.ref, set));
 }
 
-test "a shape set named twice is refused while the first lives and accepted once it is gone" {
+test "a shape set named twice is refused, and its name is free once removed, a body still holding the first" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
     const shape = sampleShape(0.5);
 
-    var first: abi_physics.c.ke_shape_set_2d = undefined;
-    var second: abi_physics.c.ke_shape_set_2d = undefined;
-    try R.check(h.ref.?.create_shape_set.?(h.ref, "wall", @ptrCast(&shape), 1, &first));
-    try testing.expectEqual(R.code(error.AlreadyExists), h.ref.?.create_shape_set.?(h.ref, "wall", @ptrCast(&shape), 1, &second));
-    try testing.expectEqual(@as(u32, 0), second.bits);
-    try R.check(h.ref.?.release_shape_set.?(h.ref, first));
-    try R.check(h.ref.?.create_shape_set.?(h.ref, "wall", @ptrCast(&shape), 1, &second));
+    try R.check(createSet(h, "wall", &shape, 1));
+    var first: abi_physics_shapes.c.ke_shape_set_2d = undefined;
+    try R.check(h.ref.?.find_shape_set.?(h.ref, "wall", &first));
+    try R.check(h.ref.?.retain_shape_set.?(h.ref, first));
+    try testing.expectEqual(R.code(error.AlreadyExists), createSet(h, "wall", &shape, 1));
+    try R.check(removeSet(h, "wall"));
+    try R.check(createSet(h, "wall", &shape, 1));
+    var second: abi_physics_shapes.c.ke_shape_set_2d = undefined;
+    try R.check(h.ref.?.find_shape_set.?(h.ref, "wall", &second));
+    try testing.expect(first.bits != second.bits);
 }
 
 test "a shape set with no shape, a null name or a shape without a size is refused" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
     var shape = sampleShape(0.5);
-    var set: abi_physics.c.ke_shape_set_2d = undefined;
 
-    try testing.expectEqual(R.code(error.InvalidArgument), h.ref.?.create_shape_set.?(h.ref, "none", @ptrCast(&shape), 0, &set));
-    try testing.expectEqual(R.code(error.InvalidArgument), h.ref.?.create_shape_set.?(h.ref, null, @ptrCast(&shape), 1, &set));
+    try testing.expectEqual(R.code(error.InvalidArgument), createSet(h, "none", &shape, 0));
+    try testing.expectEqual(R.code(error.InvalidArgument), createSet(h, null, &shape, 1));
     shape.half_extents = .{ .x = 0.0, .y = 0.5 };
-    try testing.expectEqual(R.code(error.InvalidArgument), h.ref.?.create_shape_set.?(h.ref, "flat", @ptrCast(&shape), 1, &set));
-    try testing.expectEqual(R.code(error.NotFound), h.ref.?.add_shape_set.?(h.ref, .{ .bits = 0 }, set, everything, false));
+    try testing.expectEqual(R.code(error.InvalidArgument), createSet(h, "flat", &shape, 1));
+    try testing.expectEqual(R.code(error.NotFound), h.ref.?.add_shape_set.?(h.ref, .{ .bits = 0 }, .{ .bits = 0 }, everything, false));
 }
 
-fn contactWorld(ball_events: bool, wall_events: bool) !struct { h: abi_physics.c.ke_physics_2d_handle, ball: abi_physics.c.ke_body_2d, wall: abi_physics.c.ke_body_2d } {
+fn contactWorld(ball_events: bool, wall_events: bool) !struct { h: abi_physics.c.ke_physics_2d_handle, ball: abi_physics_shapes.c.ke_body_2d, wall: abi_physics_shapes.c.ke_body_2d } {
     const h = makeWorld(0.0, 0.0);
-    const wall = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_STATIC, 2.0, 0.0);
-    const wall_shape = abi_physics.c.ke_shape_desc_2d{ .kind = abi_physics.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = 0.25, .y = 4.0 }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 1.0, .density = 1.0 };
+    const wall = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC, 2.0, 0.0);
+    const wall_shape = abi_physics_shapes.c.ke_shape_desc_2d{ .kind = abi_physics_shapes.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = 0.25, .y = 4.0 }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 1.0, .density = 1.0 };
     try attach(h, wall, wall_shape, null, wall_events);
-    const ball = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
-    const ball_shape = abi_physics.c.ke_shape_desc_2d{ .kind = abi_physics.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = 0.18, .y = 0.18 }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 1.0, .density = 1.0 };
+    const ball = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const ball_shape = abi_physics_shapes.c.ke_shape_desc_2d{ .kind = abi_physics_shapes.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = 0.18, .y = 0.18 }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 1.0, .density = 1.0 };
     try attach(h, ball, ball_shape, null, ball_events);
     h.ref.?.set_body_velocity.?(h.ref, ball, .{ .x = 6.0, .y = 0.0 });
     return .{ .h = h, .ball = ball, .wall = wall };
@@ -1031,11 +1094,11 @@ test "a contact where neither side opted in is never reported" {
 test "a body dropped on the floor reports an impact with the speed it approached at" {
     const h = makeWorld(0.0, -10.0);
     defer h.destroy.?(h.ref);
-    const floor = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_STATIC, 0.0, 0.0);
-    const floor_shape = abi_physics.c.ke_shape_desc_2d{ .kind = abi_physics.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = 4.0, .y = 0.25 }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 0.0, .density = 1.0 };
+    const floor = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC, 0.0, 0.0);
+    const floor_shape = abi_physics_shapes.c.ke_shape_desc_2d{ .kind = abi_physics_shapes.c.KE_SHAPE_KIND_2D_BOX, .half_extents = .{ .x = 4.0, .y = 0.25 }, .radius = 0.0, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 0.0, .density = 1.0 };
     try attach(h, floor, floor_shape, null, false);
-    const ball = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 3.0);
-    const ball_shape = abi_physics.c.ke_shape_desc_2d{ .kind = abi_physics.c.KE_SHAPE_KIND_2D_CIRCLE, .half_extents = .{ .x = 0.0, .y = 0.0 }, .radius = 0.2, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 0.0, .density = 1.0 };
+    const ball = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 3.0);
+    const ball_shape = abi_physics_shapes.c.ke_shape_desc_2d{ .kind = abi_physics_shapes.c.KE_SHAPE_KIND_2D_CIRCLE, .half_extents = .{ .x = 0.0, .y = 0.0 }, .radius = 0.2, .offset = .{ .x = 0.0, .y = 0.0 }, .angle = 0.0, .friction = 0.0, .bounciness = 0.0, .density = 1.0 };
     try attach(h, ball, ball_shape, null, true);
 
     const e = try stepUntilContact(h, abi_physics.c.KE_CONTACT_KIND_2D_IMPACT);
@@ -1071,8 +1134,8 @@ test "a ball that stops touching the wall reports the end of the contact" {
 test "a damped body slows down on its own while an undamped one keeps its speed" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
-    const free = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
-    const damped = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 5.0);
+    const free = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const damped = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 5.0);
     try boxShape(h, free, 0.2, 0.2, 1.0, 0.0, 0.0, null);
     try boxShape(h, damped, 0.2, 0.2, 1.0, 0.0, 0.0, null);
     h.ref.?.set_body_damping.?(h.ref, damped, 2.0, 0.0);
@@ -1091,9 +1154,9 @@ test "a damped body slows down on its own while an undamped one keeps its speed"
 test "a continuous body does not tunnel through a thin wall at speed" {
     const h = makeWorld(0.0, 0.0);
     defer h.destroy.?(h.ref);
-    const wall = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_STATIC, 5.0, 0.0);
+    const wall = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC, 5.0, 0.0);
     try boxShape(h, wall, 0.01, 4.0, 1.0, 0.0, 1.0, null);
-    const ball = try newBody(h, abi_physics.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
+    const ball = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 0.0, 0.0);
     try boxShape(h, ball, 0.05, 0.05, 1.0, 0.0, 1.0, null);
     h.ref.?.set_body_continuous.?(h.ref, ball, true);
     h.ref.?.set_body_velocity.?(h.ref, ball, .{ .x = 600.0, .y = 0.0 });
@@ -1113,8 +1176,7 @@ test "destroying a world frees the shape sets still alive and the contacts it re
     const w = try contactWorld(true, false);
     _ = try stepUntilContact(w.h, abi_physics.c.KE_CONTACT_KIND_2D_BEGIN);
     const shape = sampleShape(0.5);
-    var set: abi_physics.c.ke_shape_set_2d = undefined;
-    try R.check(w.h.ref.?.create_shape_set.?(w.h.ref, "kept", @ptrCast(&shape), 1, &set));
+    try R.check(createSet(w.h, "kept", &shape, 1));
     w.h.destroy.?(w.h.ref);
     try heap.expectNoLeaks();
 }

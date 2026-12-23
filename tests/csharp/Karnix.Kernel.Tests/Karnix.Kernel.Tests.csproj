@@ -1,0 +1,49 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.8" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="Moq" Version="4.20.72" />
+    <PackageReference Include="NSubstitute" Version="5.3.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="coverlet.collector" Version="6.0.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\csharp\common\Karnix.Common\Karnix.Common.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\logger\Karnix.Logger\Karnix.Logger.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\result\Karnix.Result\Karnix.Result.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\input\Karnix.Input\Karnix.Input.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\window\Karnix.Window\Karnix.Window.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\render\Karnix.Render\Karnix.Render.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\audio\Karnix.Audio\Karnix.Audio.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\physics\Karnix.Physics\Karnix.Physics.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\text\Karnix.Text\Karnix.Text.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\ecs\Karnix.Ecs\Karnix.Ecs.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\framework\Karnix.Framework\Karnix.Framework.csproj" />
+  </ItemGroup>
+
+  <Import Project="../../../src/csharp/NativeDependencies.targets" />
+
+  <ItemGroup>
+    <AssemblyMetadata Include="NativePrefix" Value="$([MSBuild]::MakeRelative('$(RepoRoot)', '$(NativePrefix)'))" />
+  </ItemGroup>
+
+</Project>
+

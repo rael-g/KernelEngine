@@ -1,9 +1,9 @@
-//! Where one plugin library's `std.log` goes: to the callback the host set through the library's
+//! Where one provider library's `std.log` goes: to the callback the host set through the library's
 //! exported `<library>_set_log_callback`, or to stderr while none is set.
 
 const std = @import("std");
 
-/// The C type `ke_log_callback` of `kernel_engine/logger/log_callback.h`.
+/// The C type `ke_log_callback` of `karnix/logger/log_callback.h`.
 pub const Callback = *const fn (ctx: ?*anyopaque, level: c_int, scope: [*:0]const u8, message: [*:0]const u8) callconv(.c) void;
 
 /// The `ke_log_level` value each `std.log` level is handed to the callback as.

@@ -1,0 +1,113 @@
+using System.Numerics;
+
+using global::Karnix.Ecs;
+using global::Karnix.Render;
+
+using Karnix.Common.Native;
+using Karnix.Result.Native;
+
+namespace Karnix.Render.Native;
+
+public unsafe partial struct ke_gpu_device
+{
+    public void* handle;
+
+    [NativeTypeName("ke_gpu_queue (*)(struct ke_gpu_device *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong> get_default_queue;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_queue, ke_gpu_command_buffer *const *, uint32_t)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, GpuCommandBuffer**, uint, void> queue_submit;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_queue)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> queue_poll;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_queue)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> queue_wait_idle;
+
+    [NativeTypeName("ke_result (*)(struct ke_gpu_device *, const ke_gpu_buffer_desc *, ke_gpu_buffer *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ke_gpu_buffer_desc*, ulong*, Karnix.Result.Native.Result> create_buffer;
+
+    [NativeTypeName("ke_result (*)(struct ke_gpu_device *, const ke_gpu_texture_desc *, ke_gpu_texture *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ke_gpu_texture_desc*, ulong*, Karnix.Result.Native.Result> create_texture;
+
+    [NativeTypeName("ke_result (*)(struct ke_gpu_device *, ke_gpu_texture, const ke_gpu_texture_view_desc *, ke_gpu_texture_view *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, ke_gpu_texture_view_desc*, ulong*, Karnix.Result.Native.Result> create_texture_view;
+
+    [NativeTypeName("ke_result (*)(struct ke_gpu_device *, const ke_gpu_sampler_desc *, ke_gpu_sampler *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ke_gpu_sampler_desc*, ulong*, Karnix.Result.Native.Result> create_sampler;
+
+    [NativeTypeName("ke_result (*)(struct ke_gpu_device *, const ke_gpu_shader_module_desc *, ke_gpu_shader_module *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ke_gpu_shader_module_desc*, ulong*, Karnix.Result.Native.Result> create_shader_module;
+
+    [NativeTypeName("ke_result (*)(struct ke_gpu_device *, const ke_gpu_render_pipeline_desc *, ke_gpu_pipeline *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ke_gpu_render_pipeline_desc*, ulong*, Karnix.Result.Native.Result> create_render_pipeline;
+
+    [NativeTypeName("ke_result (*)(struct ke_gpu_device *, const ke_gpu_compute_pipeline_desc *, ke_gpu_pipeline *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ke_gpu_compute_pipeline_desc*, ulong*, Karnix.Result.Native.Result> create_compute_pipeline;
+
+    [NativeTypeName("ke_result (*)(struct ke_gpu_device *, const ke_gpu_bind_group_layout_desc *, ke_gpu_bind_group_layout *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ke_gpu_bind_group_layout_desc*, ulong*, Karnix.Result.Native.Result> create_bind_group_layout;
+
+    [NativeTypeName("ke_result (*)(struct ke_gpu_device *, const ke_gpu_bind_group_desc *, ke_gpu_bind_group *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ke_gpu_bind_group_desc*, ulong*, Karnix.Result.Native.Result> create_bind_group;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_buffer)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> destroy_buffer;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_texture)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> destroy_texture;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_texture_view)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> destroy_texture_view;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_sampler)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> destroy_sampler;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_shader_module)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> destroy_shader_module;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_pipeline)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> destroy_pipeline;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_bind_group_layout)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> destroy_bind_group_layout;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_bind_group)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> destroy_bind_group;
+
+    [NativeTypeName("ke_result (*)(struct ke_gpu_device *, const char *, ke_gpu_command_encoder_handle *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, sbyte*, ke_gpu_command_encoder_handle*, Karnix.Result.Native.Result> create_command_encoder;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_buffer, uint64_t, const void *, size_t)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, ulong, void*, nuint, void> write_buffer;
+
+    [NativeTypeName("void *(*)(struct ke_gpu_device *, ke_gpu_buffer, size_t, size_t)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, nuint, nuint, void*> map_buffer;
+
+    [NativeTypeName("void *(*)(struct ke_gpu_device *, ke_gpu_buffer, size_t, size_t)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, nuint, nuint, void*> map_buffer_write;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_buffer)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> unmap_buffer;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_capabilities *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, global::Karnix.Render.GpuCapabilities*, void> get_capabilities;
+
+    [NativeTypeName("ke_gpu_shader_language (*)(struct ke_gpu_device *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, global::Karnix.Render.GpuShaderLanguage> shader_language;
+
+    [NativeTypeName("ke_ndc_convention (*)(struct ke_gpu_device *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, global::Karnix.Render.NdcConvention> get_ndc_convention;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, const ke_gpu_render_pipeline_desc *, ke_gpu_pipeline_ready_func, void *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ke_gpu_render_pipeline_desc*, delegate* unmanaged[Cdecl]<Karnix.Result.Native.Result, ulong, void*, void>, void*, void> create_render_pipeline_async;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, void> flush_pipeline_compiles;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_buffer, size_t, size_t, ke_gpu_buffer_mapped_func, void *)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, nuint, nuint, delegate* unmanaged[Cdecl]<Karnix.Result.Native.Result, ulong, void*, void>, void*, void> map_buffer_read;
+
+    [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_pipeline)")]
+    public delegate* unmanaged[Cdecl]<ke_gpu_device*, ulong, void> destroy_compute_pipeline;
+}

@@ -2,8 +2,8 @@
 
 const abi_ecs = @import("ecs");
 const abi_extraction = @import("extraction");
-const abi_framework = @import("framework");
 const abi_logger = @import("logger");
+const abi_node_types = @import("node_types");
 const abi_part = @import("part");
 const abi_render = @import("render");
 const abi_render_frame = @import("render_frame");
@@ -45,7 +45,7 @@ pub const ke_schedule_set_id = u32;
 pub const ke_schedule_system_id = u64;
 pub const ke_text = ?[*:0]const u8;
 
-/// Receives one line a plugin library logged. Each plugin library exports ` <library
+/// Receives one line a provider library logged. Each provider library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library
 /// >_log.h`; the host sets it once, before the library logs, and a NULL callback sends the
 /// library's lines to stderr, which is also where they go until it is set. Called on whichever
@@ -92,14 +92,14 @@ pub const ke_schedule_condition_fn = ?*const fn (?*anyopaque, ?*bool) callconv(.
 
 /// One call of the update or fixed_update of a type over its nodes. The body walks them with
 /// next, which fills a cursor with each node in turn.
-pub const ke_node_update_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_update_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
 
 /// One call of the ready or exit of a type over its nodes, walked as `ke_node_update_fn`'s.
-pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_ready_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// One call of the handler of an event over every pair of a node of its type and an event raised
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
-pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// Sends every line ke_render_ui logs to callback, with ctx; a NULL callback sends them back to
 /// stderr, where they go until this is called. Called once, before the library logs.
@@ -124,4 +124,4 @@ pub extern fn ke_render_ui_parts(out_count: ?*usize) ?*const abi_part.c.ke_part;
 
 /// Registers every type of `ke_ui_node_types` through types, each with the components its `with`
 /// describes.
-pub extern fn ke_ui_nodes_create(types: ?*abi_framework.c.ke_node_types, out_owner: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
+pub extern fn ke_ui_nodes_create(types: ?*abi_node_types.c.ke_node_types, out_owner: ?*abi_part.c.ke_owner) abi_result.c.ke_result;

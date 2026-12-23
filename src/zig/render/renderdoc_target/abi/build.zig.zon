@@ -4,9 +4,9 @@
     .fingerprint = 0x990ff274c0f599a1,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
-        .abi_logger = .{ .path = "../../../abi/logger" },
-        .abi_render_gpu = .{ .path = "../../../abi/render_gpu" },
-        .abi_result = .{ .path = "../../../abi/result" },
+        .abi_logger = .{ .path = "../../../abi/data/logger" },
+        .abi_render_gpu = .{ .path = "../../../abi/spi/render_gpu" },
+        .abi_result = .{ .path = "../../../abi/data/result" },
     },
     .paths = .{"."},
 }
