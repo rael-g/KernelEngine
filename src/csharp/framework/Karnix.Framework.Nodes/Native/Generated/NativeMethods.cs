@@ -9,6 +9,7 @@ using Karnix.Asset.Native;
 using Karnix.Ecs.Native;
 using Karnix.Framework.Native;
 using Karnix.Io.Native;
+using Karnix.Job.Native;
 using Karnix.Part.Native;
 using Karnix.Result.Native;
 using Karnix.Schedule.Native;
@@ -21,7 +22,7 @@ public static unsafe partial class NativeMethods
 {
     [DllImport("ke_framework", CallingConvention = CallingConvention.Cdecl, EntryPoint = "ke_node_types_create", ExactSpelling = true)]
     [return: NativeTypeName("ke_result")]
-    public static extern Karnix.Result.Native.Result node_types_create([NativeTypeName("ke_scheduler *")] Karnix.Scheduler.Native.ke_scheduler* scheduler, [NativeTypeName("ke_ecs *")] Karnix.Ecs.Native.ke_ecs* ecs, [NativeTypeName("ke_scene_tree *")] Karnix.Framework.Native.ke_scene_tree* scene_tree, [NativeTypeName("ke_input_actions *")] Karnix.Framework.Native.ke_input_actions* input_actions, [NativeTypeName("ke_input_action_states *")] Karnix.Framework.Native.ke_input_action_states* input_action_states, ke_node_types_handle* out_types);
+    public static extern Karnix.Result.Native.Result node_types_create([NativeTypeName("ke_scheduler *")] Karnix.Scheduler.Native.ke_scheduler* scheduler, [NativeTypeName("ke_ecs *")] Karnix.Ecs.Native.ke_ecs* ecs, [NativeTypeName("ke_scene_tree *")] Karnix.Framework.Native.ke_scene_tree* scene_tree, [NativeTypeName("ke_job_system *")] Karnix.Job.Native.ke_job_system* job_system, [NativeTypeName("ke_input_actions *")] Karnix.Framework.Native.ke_input_actions* input_actions, [NativeTypeName("ke_input_action_states *")] Karnix.Framework.Native.ke_input_action_states* input_action_states, ke_node_types_handle* out_types);
 
     [DllImport("ke_framework", CallingConvention = CallingConvention.Cdecl, EntryPoint = "ke_node_types_systems_create", ExactSpelling = true)]
     [return: NativeTypeName("ke_result")]

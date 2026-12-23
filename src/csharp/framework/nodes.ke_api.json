@@ -1716,8 +1716,8 @@
           "name": "spawn",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Records a node of type named name under parent into commands, its fields and the components its type names in \u0060with\u0060 holding their initial values. The one way a node is created: a behaviour\u0027s ctx-\u003Espawn is this call with its own commands.",
-          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for null commands, a component the type does not carry or one whose size is not its registered size; KE_RESULT_NOT_FOUND for a type never registered, or the queue\u0027s code.",
+          "doc": "Records a node of type named name under parent into commands, its fields and the parts its type names in \u0060with\u0060 holding their initial values. The one way a node is created: a behaviour\u0027s ctx-\u003Espawn is this call with its own commands.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for null commands, a part the type does not carry or one whose size is not its registered size; KE_RESULT_NOT_FOUND for a type never registered, or the queue\u0027s code.",
           "params": [
             {
               "name": "commands",
@@ -1746,16 +1746,16 @@
               "doc": "KE_ENTITY_INVALID places it at the root."
             },
             {
-              "name": "components",
-              "type": "const ke_node_component *",
+              "name": "parts",
+              "type": "const ke_node_part *",
               "tags": [
-                "array_of:component_count",
+                "array_of:part_count",
                 "default:empty"
               ],
-              "doc": "Components the node starts with in place of its type\u0027s initial values."
+              "doc": "Parts the node starts with in place of its type\u0027s initial values."
             },
             {
-              "name": "component_count",
+              "name": "part_count",
               "type": "uint32_t",
               "tags": [],
               "doc": null
@@ -1822,7 +1822,7 @@
           "name": "handles",
           "returns": "_Bool",
           "tags": [],
-          "doc": "Whether the type of node has a handler for event.",
+          "doc": "Whether node handles event: its type does, or a behaviour registered over parts it carries.",
           "return_doc": "false for a node that is not of a registered type or an event never registered.",
           "params": [
             {

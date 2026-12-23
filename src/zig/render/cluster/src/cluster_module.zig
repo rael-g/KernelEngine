@@ -192,7 +192,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
         var s: usize = 0;
         while (s < segc) : (s += 1) {
             const pls: [*c]const abi_render_components.c.ke_point_light = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
-            const wts: [*c]const abi_spatial.c.ke_world_transform_component = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
+            const wts: [*c]const abi_spatial.c.ke_world_transform = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
             point_total += segs.?[s].count;
             var i: usize = 0;
             while (i < segs.?[s].count and pn < MAX_LIGHTS) : (i += 1) {
@@ -226,7 +226,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
         var s: usize = 0;
         while (s < segc) : (s += 1) {
             const sls: [*c]const SpotLightComp = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
-            const wts: [*c]const abi_spatial.c.ke_world_transform_component = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
+            const wts: [*c]const abi_spatial.c.ke_world_transform = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
             spot_total += segs.?[s].count;
             var i: usize = 0;
             while (i < segs.?[s].count and sn < MAX_LIGHTS) : (i += 1) {

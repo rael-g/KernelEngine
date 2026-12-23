@@ -15,4 +15,4 @@ const resultOf = abi_result.resultOf;
 
 pub const Node3d = c.ke_node3d;
 pub const Node2d = c.ke_node2d;
-pub const WorldTransformComponent = c.ke_world_transform_component;
+pub const WorldTransform = c.ke_world_transform;

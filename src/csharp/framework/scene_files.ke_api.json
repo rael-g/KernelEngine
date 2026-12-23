@@ -827,21 +827,19 @@
       "external": true
     },
     {
-      "name": "ke_scene_slot_component",
-      "doc": "A node whose children are the scene file it names. Writing path replaces them: on the first update once its files are read, the slot\u0027s children are destroyed and the file at path is instantiated under the slot; an empty path only destroys them. What lies outside a slot outlives the change, and several slots hold several scenes at once.",
+      "name": "ke_scene_slot",
+      "doc": "A node whose children are the scene file it names. Writing path replaces them: on the first update once its files are read, the slot\u0027s children are destroyed and the file at path is instantiated under the slot; an empty path, or NULL, only destroys them. What lies outside a slot outlives the change, and several slots hold several scenes at once.",
       "tags": [],
       "fields": [
         {
           "name": "path",
-          "type": "char[256]",
-          "tags": [
-            "utf8"
-          ],
+          "type": "ke_name",
+          "tags": [],
           "doc": "The scene file the slot holds, as \u0060instantiate\u0060 reads a path."
         },
         {
           "name": "loaded",
-          "type": "char[256]",
+          "type": "ke_name",
           "tags": [
             "internal"
           ],
@@ -850,17 +848,17 @@
       ]
     },
     {
-      "name": "ke_node_component",
-      "doc": "A component a spawned node starts with in place of its type\u0027s initial value.",
+      "name": "ke_node_part",
+      "doc": "A part a spawned node starts with in place of its type\u0027s initial value.",
       "tags": [
         "borrowed"
       ],
       "fields": [
         {
-          "name": "component",
-          "type": "ke_component_id",
+          "name": "part",
+          "type": "ke_part_id",
           "tags": [],
-          "doc": "One of the components the type carries."
+          "doc": "One of the parts the type carries."
         },
         {
           "name": "data",
@@ -868,13 +866,13 @@
           "tags": [
             "array_of:size"
           ],
-          "doc": "The component\u0027s bytes, copied by the spawn."
+          "doc": "The part\u0027s bytes, copied by the spawn."
         },
         {
           "name": "size",
           "type": "size_t",
           "tags": [],
-          "doc": "The component\u0027s registered size."
+          "doc": "The part\u0027s registered size."
         }
       ],
       "external": true
@@ -1797,7 +1795,7 @@
           "returns": "ke_result",
           "tags": [],
           "doc": "Records into commands a scene slot at the root holding the scene file path: how a program opens its first scene. A node changes it later with ctx-\u003Echange_scene.",
-          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null path or commands, or a path longer than a slot holds; the queue\u0027s code.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null path or commands; or the queue\u0027s code.",
           "params": [
             {
               "name": "commands",
@@ -1943,6 +1941,43 @@
           "doc": "The desc\u0027s user_data."
         }
       ]
+    },
+    {
+      "name": "ke_node_each_fn",
+      "returns": "void",
+      "doc": "One node of a \u0060parallel_for\u0060, on any worker, at the same time as others: it writes that node only.",
+      "lanes": [
+        {
+          "name": "node",
+          "type": "ke_node_each_ctx *",
+          "tags": [],
+          "doc": "The node, for the duration of the call."
+        },
+        {
+          "name": "fields",
+          "type": "void *",
+          "tags": [
+            "typed",
+            "nullable"
+          ],
+          "doc": "The node\u0027s own fields; NULL for a type without fields and in a behaviour registered by parts."
+        },
+        {
+          "name": "shared",
+          "type": "const void *",
+          "tags": [
+            "typed",
+            "nullable"
+          ],
+          "doc": "What the \u0060parallel_for\u0060 was given; read only."
+        },
+        {
+          "name": "dt",
+          "type": "float",
+          "tags": [],
+          "doc": "The behaviour\u0027s."
+        }
+      ]
     }
   ],
   "id_types": [],
@@ -1968,15 +2003,10 @@
     "ke_node_type_id": "ke_component_id",
     "ke_node_update_fn": "ke_result (*)(ke_node_ctx *, void *, float)",
     "ke_node_ready_fn": "ke_result (*)(ke_node_ctx *, void *)",
-    "ke_node_on_fn": "ke_result (*)(ke_node_ctx *, void *)"
+    "ke_node_on_fn": "ke_result (*)(ke_node_ctx *, void *)",
+    "ke_node_each_fn": "void (*)(ke_node_each_ctx *, void *, const void *, float)"
   },
   "constants": [
-    {
-      "name": "KE_SCENE_SLOT_MAX_PATH",
-      "type": "int",
-      "value": "256",
-      "doc": "The longest path a scene slot holds, its terminator included."
-    },
     {
       "name": "KE_PART_NAME_SCENE_SLOT",
       "type": "const char *",

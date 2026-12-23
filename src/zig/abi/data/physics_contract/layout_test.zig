@@ -27,7 +27,7 @@ test "every record is laid out as the header lays it out" {
     try expectSameLayout(abi.c.ke_rigidbody2d, translated("ke_rigidbody2d"));
     try expectSameLayout(abi.c.ke_kinematic_body2d, translated("ke_kinematic_body2d"));
     try expectSameLayout(abi.c.ke_collision2d, translated("ke_collision2d"));
-    try expectSameLayout(abi.c.ke_body2d_runtime_component, translated("ke_body2d_runtime_component"));
+    try expectSameLayout(abi.c.ke_body2d_runtime, translated("ke_body2d_runtime"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
     if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
@@ -83,10 +83,10 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_collision2d, "other"),
         @offsetOf(abi.c.ke_collision2d, "normal"),
         @offsetOf(abi.c.ke_collision2d, "relative_velocity"),
-        @sizeOf(abi.c.ke_body2d_runtime_component),
-        @offsetOf(abi.c.ke_body2d_runtime_component, "body"),
-        @offsetOf(abi.c.ke_body2d_runtime_component, "set"),
-        @offsetOf(abi.c.ke_body2d_runtime_component, "attached"),
+        @sizeOf(abi.c.ke_body2d_runtime),
+        @offsetOf(abi.c.ke_body2d_runtime, "body"),
+        @offsetOf(abi.c.ke_body2d_runtime, "set"),
+        @offsetOf(abi.c.ke_body2d_runtime, "attached"),
     };
     for (expected, 0..) |value, at| try std.testing.expectEqual(layout_values[at], value);
 }

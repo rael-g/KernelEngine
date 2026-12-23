@@ -130,37 +130,25 @@ public unsafe partial class SceneTree : IDisposable, INativeSceneTree, ISceneTre
     }
 
     /// <summary>Creates a node attached under `parent`, or under the root when `parent` is KE_ENTITY_INVALID. The node exists when the call returns. Fails as an invalid argument for a null tree or out_node, and as general when the ecs refuses the node.</summary>
+    /// <param name="name">Kept by address, not copied: it outlives the node. NULL leaves the node without a name.</param>
     /// <returns>Receives the node.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public Entity CreateNode(string name, Entity parent)
+    public Entity CreateNode(Name name, Entity parent)
     {
-        var nameText = name ?? "";
-        var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
-        Span<byte> nameBytes = nameSize <= 512 ? stackalloc byte[512] : new byte[nameSize];
-        nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
-        fixed (byte* namePtr = nameBytes)
-        {
-            Entity resultOut = default;
-            NativeResult.ThrowIfFailed(Handle->create_node(Handle, (sbyte*)namePtr, parent, &resultOut), "create_node");
-            return resultOut;
-        }
+        Entity resultOut = default;
+        NativeResult.ThrowIfFailed(Handle->create_node(Handle, (sbyte*)name.Address, parent, &resultOut), "create_node");
+        return resultOut;
     }
 
     /// <summary>Records the creation of a node into `commands`, with the same placement as create_node. The id is usable as a reference at once; the node exists when `commands` is applied. For a caller that may not touch the world, such as a system body. Fails as an invalid argument for a null tree, commands or out_node, and with the queue's code when it refuses the recording.</summary>
+    /// <param name="name">Kept by address, not copied: it outlives the node. NULL leaves the node without a name.</param>
     /// <returns>Receives the reserved id.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public Entity CreateNodeDeferred(string name, Entity parent, IEcsCommands commands)
+    public Entity CreateNodeDeferred(Name name, Entity parent, IEcsCommands commands)
     {
-        var nameText = name ?? "";
-        var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
-        Span<byte> nameBytes = nameSize <= 512 ? stackalloc byte[512] : new byte[nameSize];
-        nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
-        fixed (byte* namePtr = nameBytes)
-        {
-            Entity resultOut = default;
-            NativeResult.ThrowIfFailed(Handle->create_node_deferred(Handle, (sbyte*)namePtr, parent, ((INativeEcsCommands)commands).Native, &resultOut), "create_node_deferred");
-            return resultOut;
-        }
+        Entity resultOut = default;
+        NativeResult.ThrowIfFailed(Handle->create_node_deferred(Handle, (sbyte*)name.Address, parent, ((INativeEcsCommands)commands).Native, &resultOut), "create_node_deferred");
+        return resultOut;
     }
 
     /// <summary>Destroys a node and all its descendants, each child before its parent. The node is gone when the call returns. Fails as an invalid argument for a null tree or the invalid entity, and as not found for an entity that is not a node.</summary>

@@ -91,6 +91,13 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
     /// </summary>
     private readonly Dictionary<NodeTypeId, GCHandle> _retainedUserData = new();
 
+    /// <summary>
+    /// Keeps every registered handler reachable, one per key the slot registers against.
+    /// The native side holds only an opaque pointer to it, which stops nothing on this
+    /// side from collecting or moving the object before the native side calls back into it.
+    /// </summary>
+    private readonly Dictionary<Result, GCHandle> _retainedUserData = new();
+
     private ke_node_types* Handle => _native != null ? _native
         : throw new ObjectDisposedException(nameof(NodeTypes));
 
@@ -220,6 +227,8 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
         }
         foreach (var retained in _retainedUserData.Values) retained.Free();
         _retainedUserData.Clear();
+        foreach (var retained in _retainedUserData.Values) retained.Free();
+        _retainedUserData.Clear();
         foreach (var held in _held) held.DangerousRelease();
         _held.Clear();
     }
@@ -227,6 +236,8 @@ public unsafe partial class NodeTypes : IDisposable, INativeNodeTypes, INodeType
     /// <summary>Destroys the native nodetypes once its last reference is released, then releases what it held.</summary>
     private void Teardown()
     {
+        foreach (var retained in _retainedUserData.Values) retained.Free();
+        _retainedUserData.Clear();
         foreach (var retained in _retainedUserData.Values) retained.Free();
         _retainedUserData.Clear();
         _destroy(_owned);

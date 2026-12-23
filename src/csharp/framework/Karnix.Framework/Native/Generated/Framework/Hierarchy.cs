@@ -17,7 +17,7 @@ using Karnix.Text.Native;
 
 namespace Karnix.Framework.Native;
 
-public partial struct HierarchyComponent
+public partial struct Hierarchy
 {
     [NativeTypeName("ke_entity")]
     public global::Karnix.Ecs.Entity Parent;

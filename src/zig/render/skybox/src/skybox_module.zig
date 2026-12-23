@@ -120,7 +120,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
     const env = (@as(*const abi_render_components.c.ke_skybox, @ptrCast(@alignCast(sky_segs.?[0].columns.?[0])))).cubemap;
 
     const cam: *const abi_render_components.c.ke_camera = @ptrCast(@alignCast(cam_segs.?[0].columns.?[0]));
-    const cam_wt: *const abi_spatial.c.ke_world_transform_component = @ptrCast(@alignCast(cam_segs.?[0].columns.?[1]));
+    const cam_wt: *const abi_spatial.c.ke_world_transform = @ptrCast(@alignCast(cam_segs.?[0].columns.?[1]));
 
     var bw: u32 = 0;
     var bh: u32 = 0;
@@ -301,7 +301,7 @@ fn testComponentIds(_: ?*abi_render.c.ke_render_scene_resolve) callconv(.c) ?*co
 var test_scene: abi_render.c.ke_render_scene_resolve = .{ .handle = null, .component_ids = testComponentIds, .render_component_ids = testComponentIds };
 
 var test_camera_component = std.mem.zeroes(abi_render_components.c.ke_camera);
-var test_world_transform = std.mem.zeroInit(abi_spatial.c.ke_world_transform_component, .{ .matrix = .{ .m = .{ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 } } });
+var test_world_transform = std.mem.zeroInit(abi_spatial.c.ke_world_transform, .{ .matrix = .{ .m = .{ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 } } });
 var test_sky = std.mem.zeroes(abi_render_components.c.ke_skybox);
 var camera_columns = [_]?*anyopaque{ @ptrCast(&test_camera_component), @ptrCast(&test_world_transform) };
 var sky_columns = [_]?*anyopaque{@ptrCast(&test_sky)};

@@ -24,10 +24,10 @@ public unsafe partial struct ke_scene_tree
     [NativeTypeName("ke_entity (*)(struct ke_scene_tree *)")]
     public delegate* unmanaged[Cdecl]<ke_scene_tree*, global::Karnix.Ecs.Entity> root;
 
-    [NativeTypeName("ke_result (*)(struct ke_scene_tree *, const char *, ke_entity, ke_entity *)")]
+    [NativeTypeName("ke_result (*)(struct ke_scene_tree *, ke_name, ke_entity, ke_entity *)")]
     public delegate* unmanaged[Cdecl]<ke_scene_tree*, sbyte*, global::Karnix.Ecs.Entity, global::Karnix.Ecs.Entity*, Karnix.Result.Native.Result> create_node;
 
-    [NativeTypeName("ke_result (*)(struct ke_scene_tree *, const char *, ke_entity, ke_ecs_commands *, ke_entity *)")]
+    [NativeTypeName("ke_result (*)(struct ke_scene_tree *, ke_name, ke_entity, ke_ecs_commands *, ke_entity *)")]
     public delegate* unmanaged[Cdecl]<ke_scene_tree*, sbyte*, global::Karnix.Ecs.Entity, Karnix.Ecs.Native.ke_ecs_commands*, global::Karnix.Ecs.Entity*, Karnix.Result.Native.Result> create_node_deferred;
 
     [NativeTypeName("ke_result (*)(struct ke_scene_tree *, ke_entity)")]

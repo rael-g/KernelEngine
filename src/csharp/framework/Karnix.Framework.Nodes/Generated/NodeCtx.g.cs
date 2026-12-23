@@ -23,7 +23,7 @@ public unsafe interface INativeNodeCtx
     global::System.Runtime.InteropServices.SafeHandle? Owner { get; }
 }
 
-/// <summary>What a behaviour is given. Behaviours run one at a time, never two at once, so a body may read any node; what it changes in the structure (a node, an event) is applied after the body returns.</summary>
+/// <summary>What a behaviour is given. Behaviours run one at a time, never two at once, so a body may read any node; what it changes in the structure (a node, an event) is applied after the body returns. The order between two behaviours of a phase is not promised: what depends on it is one behaviour, or an event.</summary>
 public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
 {
 
@@ -207,12 +207,12 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         return Handle->pressed(Handle, (ActionRef*)&action);
     }
 
-    /// <summary>Records a node of type named name under parent, its fields and the components its type names in `with` holding their initial values.</summary>
+    /// <summary>Records a node of type named name under parent, its fields and the parts its type names in `with` holding their initial values.</summary>
     /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>
-    /// <param name="components">Components the node starts with in place of its type's initial values.</param>
+    /// <param name="parts">Parts the node starts with in place of its type's initial values.</param>
     /// <returns>Usable as a reference at once; the node exists once the body returned.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public Entity Spawn(NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default)
+    public Entity Spawn(NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodePart> parts = default)
     {
         var nameText = name ?? "";
         var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
@@ -220,27 +220,27 @@ public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
         nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
         fixed (byte* namePtr = nameBytes)
         {
-            var componentsPins = new System.Buffers.MemoryHandle[components.Length];
-            var componentsNative = new ke_node_component[components.Length];
+            var partsPins = new System.Buffers.MemoryHandle[parts.Length];
+            var partsNative = new ke_node_part[parts.Length];
             try
             {
-                for (var componentsAt = 0; componentsAt < components.Length; componentsAt++)
+                for (var partsAt = 0; partsAt < parts.Length; partsAt++)
                 {
-                    componentsNative[componentsAt].component = components[componentsAt].Component;
-                    componentsPins[componentsAt] = components[componentsAt].Data.Pin();
-                    componentsNative[componentsAt].data = (void*)componentsPins[componentsAt].Pointer;
-                    componentsNative[componentsAt].size = (nuint)components[componentsAt].Data.Length;
+                    partsNative[partsAt].part = parts[partsAt].Part;
+                    partsPins[partsAt] = parts[partsAt].Data.Pin();
+                    partsNative[partsAt].data = (void*)partsPins[partsAt].Pointer;
+                    partsNative[partsAt].size = (nuint)parts[partsAt].Data.Length;
                 }
-                fixed (ke_node_component* componentsPtr = componentsNative)
+                fixed (ke_node_part* partsPtr = partsNative)
                 {
                     Entity resultOut = default;
-                    NativeResult.ThrowIfFailed(Handle->spawn(Handle, type, (sbyte*)namePtr, parent, componentsPtr, (uint)components.Length, &resultOut), "spawn");
+                    NativeResult.ThrowIfFailed(Handle->spawn(Handle, type, (sbyte*)namePtr, parent, partsPtr, (uint)parts.Length, &resultOut), "spawn");
                     return resultOut;
                 }
             }
             finally
             {
-                for (var componentsAt = 0; componentsAt < componentsPins.Length; componentsAt++) componentsPins[componentsAt].Dispose();
+                for (var partsAt = 0; partsAt < partsPins.Length; partsAt++) partsPins[partsAt].Dispose();
             }
         }
     }

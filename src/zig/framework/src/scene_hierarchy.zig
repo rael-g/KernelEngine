@@ -42,7 +42,7 @@ const State = struct {
     access: [4]abi_ecs.c.ke_ecs_query_term = undefined,
 };
 
-fn hierarchyOf(s: *State, e: abi_ecs.c.ke_entity) ?*const abi_framework_components.c.ke_hierarchy_component {
+fn hierarchyOf(s: *State, e: abi_ecs.c.ke_entity) ?*const abi_framework_components.c.ke_hierarchy {
     return @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, e, s.hierarchy_cid)));
 }
 
@@ -54,7 +54,7 @@ fn transform2dOf(s: *State, e: abi_ecs.c.ke_entity) ?*const abi_spatial.c.ke_nod
     return @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, e, s.transform2d_cid)));
 }
 
-fn worldTransformOf(s: *State, e: abi_ecs.c.ke_entity) ?*abi_spatial.c.ke_world_transform_component {
+fn worldTransformOf(s: *State, e: abi_ecs.c.ke_entity) ?*abi_spatial.c.ke_world_transform {
     return @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, e, s.world_transform_cid)));
 }
 
@@ -91,7 +91,7 @@ fn flatten(s: *State, ctx: ?*abi_schedule.c.ke_schedule_ctx) void {
 
     for (0..segc) |si| {
         const seg = segs.?[si];
-        const hs: [*]const abi_framework_components.c.ke_hierarchy_component = @ptrCast(@alignCast(seg.columns.?[0].?));
+        const hs: [*]const abi_framework_components.c.ke_hierarchy = @ptrCast(@alignCast(seg.columns.?[0].?));
         for (0..seg.count) |i| {
             if (hs[i].parent == abi_ecs_components.c.KE_ENTITY_INVALID) pushSubtree(s, seg.entities.?[i]);
         }
@@ -163,8 +163,8 @@ export fn ke_scene_hierarchy_create(
 fn create(ecs: *abi_ecs.c.ke_ecs, post_update: *abi_schedule.c.ke_schedule, post_update_set: abi_schedule.c.ke_schedule_set_id) R.Error!abi_part.c.ke_owner {
     const transform_cid = try scene_tree.registerComponent(ecs, &abi_spatial_contract.c.ke_node3d_desc);
     const transform2d_cid = try scene_tree.registerComponent(ecs, &abi_spatial_contract.c.ke_node2d_desc);
-    const world_transform_cid = try scene_tree.registerComponent(ecs, &abi_spatial_contract.c.ke_world_transform_component_desc);
-    const hierarchy_cid = try scene_tree.registerComponent(ecs, &abi_framework_components.c.ke_hierarchy_component_desc);
+    const world_transform_cid = try scene_tree.registerComponent(ecs, &abi_spatial_contract.c.ke_world_transform_desc);
+    const hierarchy_cid = try scene_tree.registerComponent(ecs, &abi_framework_components.c.ke_hierarchy_desc);
 
     const s = try heap.gpa.create(State);
     errdefer heap.gpa.destroy(s);

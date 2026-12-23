@@ -25,7 +25,7 @@ test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
     try expectSameLayout(abi.c.ke_node3d, translated("ke_node3d"));
     try expectSameLayout(abi.c.ke_node2d, translated("ke_node2d"));
-    try expectSameLayout(abi.c.ke_world_transform_component, translated("ke_world_transform_component"));
+    try expectSameLayout(abi.c.ke_world_transform, translated("ke_world_transform"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
     if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
@@ -54,8 +54,8 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node2d, "rotation"),
         @offsetOf(abi.c.ke_node2d, "scale"),
         @offsetOf(abi.c.ke_node2d, "depth"),
-        @sizeOf(abi.c.ke_world_transform_component),
-        @offsetOf(abi.c.ke_world_transform_component, "matrix"),
+        @sizeOf(abi.c.ke_world_transform),
+        @offsetOf(abi.c.ke_world_transform, "matrix"),
     };
     for (expected, 0..) |value, at| try std.testing.expectEqual(layout_values[at], value);
 }

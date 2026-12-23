@@ -8,6 +8,7 @@ using Karnix.Asset.Native;
 using Karnix.Ecs.Native;
 using Karnix.Framework.Native;
 using Karnix.Io.Native;
+using Karnix.Job.Native;
 using Karnix.Part.Native;
 using Karnix.Result.Native;
 using Karnix.Schedule.Native;
@@ -50,8 +51,8 @@ public unsafe partial struct ke_node_ctx
     [NativeTypeName("bool (*)(ke_node_ctx *, const ke_action_ref *)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, ActionRef*, bool> pressed;
 
-    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_node_type_id, const char *, ke_entity, const ke_node_component *, uint32_t, ke_entity *)")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::Karnix.Framework.Nodes.NodeTypeId, sbyte*, global::Karnix.Ecs.Entity, ke_node_component*, uint, global::Karnix.Ecs.Entity*, Karnix.Result.Native.Result> spawn;
+    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_node_type_id, const char *, ke_entity, const ke_node_part *, uint32_t, ke_entity *)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::Karnix.Framework.Nodes.NodeTypeId, sbyte*, global::Karnix.Ecs.Entity, ke_node_part*, uint, global::Karnix.Ecs.Entity*, Karnix.Result.Native.Result> spawn;
 
     [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_entity)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::Karnix.Ecs.Entity, Karnix.Result.Native.Result> destroy;
@@ -70,4 +71,7 @@ public unsafe partial struct ke_node_ctx
 
     [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_event_id, ke_entity, const void *, size_t)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::Karnix.Framework.Nodes.EventId, global::Karnix.Ecs.Entity, void*, nuint, Karnix.Result.Native.Result> raise_to;
+
+    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_node_each_fn, const void *, uint32_t)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, delegate* unmanaged[Cdecl]<ke_node_each_ctx*, void*, void*, float, void>, void*, uint, Karnix.Result.Native.Result> parallel_for;
 }

@@ -9,7 +9,7 @@ ke_node_ctx.name ann.borrowed(scope: owner)
 ke_node_ctx.name.text ann.text
 ke_node_ctx.child.name ann.text
 ke_node_ctx.spawn.name ann.text
-ke_node_ctx.spawn.components ann.sequence(count: component_count)
+ke_node_ctx.spawn.parts ann.sequence(count: part_count)
 ke_node_ctx.spawn.out_node ann.out
 ke_node_ctx.change_scene.path ann.text
 ke_node_ctx.raise.data ann.sequence(count: size)
@@ -23,6 +23,10 @@ ke_node_type_desc.fields ann.default(value: null)
 ke_node_type_desc.initial ann.default(value: null)
 ke_node_type_desc.with ann.default(value: null)
 ke_node_type_desc.handlers ann.default(value: null)
+ke_node_behaviour_desc.name ann.text
+ke_node_behaviour_desc.handlers ann.default(value: null)
+ke_node_each_ctx ann.table(self: self)
+ke_node_each_ctx.handle ann.hidden
 ke_node_types ann.table(self: self)
 ke_node_types.handle ann.hidden
 ke_node_types.register_type.out_type ann.out

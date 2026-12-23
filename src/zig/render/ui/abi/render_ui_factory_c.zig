@@ -101,6 +101,10 @@ pub const ke_node_ready_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyop
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
+/// One node of a `parallel_for`, on any worker, at the same time as others: it writes that node
+/// only.
+pub const ke_node_each_fn = ?*const fn (?*abi_node_types.c.ke_node_each_ctx, ?*anyopaque, ?*const anyopaque, f32) callconv(.c) void;
+
 /// Sends every line ke_render_ui logs to callback, with ctx; a NULL callback sends them back to
 /// stderr, where they go until this is called. Called once, before the library logs.
 pub extern fn ke_render_ui_set_log_callback(callback: ke_log_callback, ctx: ?*anyopaque) void;

@@ -9,14 +9,14 @@ providers under `src/zig/physics/`.
 | part | contract | provider | receives | hands on |
 |---|---|---|---|---|
 | world | `ke_physics_2d`, `ke_shape_sets_2d` | box2d | a `ke_job_system` and its settings (`KE_PHYSICS_2D_SETTING_GRAVITY_X`, `KE_PHYSICS_2D_SETTING_GRAVITY_Y`), then body requests and `set_gravity`, and the shape sets a game makes by name | body ids, the set a name holds, body state and the contacts of a step |
-| components | `ke_static_body2d`, `ke_rigidbody2d`, `ke_kinematic_body2d`, `ke_body2d_runtime_component` | none | scene fields, script writes | the description of a body, its shape set by name, and the run-time state the module keeps |
+| components | `ke_static_body2d`, `ke_rigidbody2d`, `ke_kinematic_body2d`, `ke_body2d_runtime` | none | scene fields, script writes | the description of a body, its shape set by name, and the run-time state the module keeps |
 | node types | `ke_physics_node_types` | body2d | a `ke_node_types` | `static_body2d`, `rigidbody2d` and `kinematic_body2d`, each with its role's component, the run-time component and a transform |
 | module | `ke_owner`; `ke_physics_body2d_create` | body2d | `ke_ecs`, `ke_physics_2d`, `ke_node_types`, `ke_nodes`, then the schedule and set its system joins | one system, and the components registered with their field tables |
 | managed | `Box2DPhysics2D`, `PhysicsBody2D` | `Karnix.Physics` | what their factories take | the world and the module, the instances `physics` and `bodies` of the default composition |
 
 **Game code edits components, never handles.** A body is a node of one of the three types; its
 shapes are the name of a shape set the game made through `ke_shape_sets_2d`, written in
-the `shapes` field. The body id the world returns is stored in the `ke_body2d_runtime_component`,
+the `shapes` field. The body id the world returns is stored in the `ke_body2d_runtime`,
 which the module alone writes, and is the only link between the two sides.
 
 **The module is one system.** `ke_physics_body2d_create` registers "physics.body2d" on the schedule

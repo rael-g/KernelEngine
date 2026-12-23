@@ -746,7 +746,7 @@
       "external": true
     },
     {
-      "name": "ke_hierarchy_component",
+      "name": "ke_hierarchy",
       "doc": null,
       "tags": [],
       "fields": [
@@ -784,21 +784,21 @@
       "external": true
     },
     {
-      "name": "ke_name_component",
+      "name": "ke_node_name",
       "doc": null,
       "tags": [],
       "fields": [
         {
           "name": "name",
-          "type": "char[64]",
+          "type": "ke_name",
           "tags": [],
-          "doc": null
+          "doc": "Kept by address; NULL for a node without a name."
         }
       ],
       "external": true
     },
     {
-      "name": "ke_event_target_component",
+      "name": "ke_event_target",
       "doc": "The node an event is addressed to, beside the event\u0027s own component on the event\u0027s entity. An event with no node here is delivered to every node of the types that handle it.",
       "tags": [],
       "fields": [
@@ -1705,11 +1705,11 @@
           "params": [
             {
               "name": "name",
-              "type": "const char *",
+              "type": "ke_name",
               "tags": [
-                "utf8"
+                "borrowed"
               ],
-              "doc": null
+              "doc": "Kept by address, not copied: it outlives the node. NULL leaves the node without a name."
             },
             {
               "name": "parent",
@@ -1737,11 +1737,11 @@
           "params": [
             {
               "name": "name",
-              "type": "const char *",
+              "type": "ke_name",
               "tags": [
-                "utf8"
+                "borrowed"
               ],
-              "doc": null
+              "doc": "Kept by address, not copied: it outlives the node. NULL leaves the node without a name."
             },
             {
               "name": "parent",

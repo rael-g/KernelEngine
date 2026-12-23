@@ -28,15 +28,15 @@ pub const ke_nodes = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     /// The queue of the behaviour running now, which its own structural changes are recorded into.
     commands: ?*const fn (?*ke_nodes) callconv(.c) ?*abi_ecs.c.ke_ecs_commands = null,
-    /// Records a node of type named name under parent into commands, its fields and the components
-    /// its type names in `with` holding their initial values. The one way a node is created: a
+    /// Records a node of type named name under parent into commands, its fields and the parts its
+    /// type names in `with` holding their initial values. The one way a node is created: a
     /// behaviour's ctx->spawn is this call with its own commands.
-    spawn: ?*const fn (?*ke_nodes, ?*abi_ecs.c.ke_ecs_commands, ke_node_type_id, ?[*:0]const u8, ke_entity, ?[*]const abi_node_ids.c.ke_node_component, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
+    spawn: ?*const fn (?*ke_nodes, ?*abi_ecs.c.ke_ecs_commands, ke_node_type_id, ?[*:0]const u8, ke_entity, ?[*]const abi_node_ids.c.ke_node_part, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
     /// The bytes a node of type is born with in part.
     initial: ?*const fn (?*ke_nodes, ke_node_type_id, ke_part_id) callconv(.c) ?*const anyopaque = null,
     /// Whether a node of type carries part: its fields or one its type names in `with`.
     carries: ?*const fn (?*ke_nodes, ke_node_type_id, ke_part_id) callconv(.c) bool = null,
-    /// Whether the type of node has a handler for event.
+    /// Whether node handles event: its type does, or a behaviour registered over parts it carries.
     handles: ?*const fn (?*ke_nodes, ke_entity, ke_event_id) callconv(.c) bool = null,
     /// Records data as an event of type event into commands, for a system that is not a behaviour;
     /// delivered as `ke_node_ctx.raise_to` says.

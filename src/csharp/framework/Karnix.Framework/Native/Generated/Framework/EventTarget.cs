@@ -17,7 +17,7 @@ using Karnix.Text.Native;
 
 namespace Karnix.Framework.Native;
 
-public partial struct EventTargetComponent
+public partial struct EventTarget
 {
     [NativeTypeName("ke_entity")]
     public global::Karnix.Ecs.Entity Node;

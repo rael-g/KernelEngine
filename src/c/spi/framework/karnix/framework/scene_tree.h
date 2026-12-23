@@ -22,10 +22,11 @@ extern "C"
          * Creates a node attached under `parent`, or under the root when `parent` is
          * KE_ENTITY_INVALID. The node exists when the call returns. Fails as an invalid argument
          * for a null tree or @p out_node, and as general when the ecs refuses the node.
-         * @param name [utf8]
+         * @param name [borrowed] Kept by address, not copied: it outlives the node. NULL leaves the node
+         *             without a name.
          * @param out_node [out] Receives the node.
          */
-        ke_result (*create_node)(struct ke_scene_tree *self, const char *name, ke_entity parent, ke_entity *out_node);
+        ke_result (*create_node)(struct ke_scene_tree *self, ke_name name, ke_entity parent, ke_entity *out_node);
 
         /**
          * Records the creation of a node into `commands`, with the same placement as
@@ -33,11 +34,12 @@ extern "C"
          * `commands` is applied. For a caller that may not touch the world, such as a
          * system body. Fails as an invalid argument for a null tree, @p commands or @p out_node,
          * and with the queue's code when it refuses the recording.
-         * @param name [utf8]
+         * @param name [borrowed] Kept by address, not copied: it outlives the node. NULL leaves the node
+         *             without a name.
          * @param commands
          * @param out_node [out] Receives the reserved id.
          */
-        ke_result (*create_node_deferred)(struct ke_scene_tree *self, const char *name, ke_entity parent, ke_ecs_commands *commands, ke_entity *out_node);
+        ke_result (*create_node_deferred)(struct ke_scene_tree *self, ke_name name, ke_entity parent, ke_ecs_commands *commands, ke_entity *out_node);
 
         /**
          * Destroys a node and all its descendants, each child before its parent. The

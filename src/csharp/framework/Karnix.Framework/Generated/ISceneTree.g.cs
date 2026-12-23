@@ -18,13 +18,15 @@ public interface ISceneTree : IDisposable
     /// <summary>The tree's root entity. Valid for the whole lifetime of the tree.</summary>
     Entity Root();
     /// <summary>Creates a node attached under `parent`, or under the root when `parent` is KE_ENTITY_INVALID. The node exists when the call returns. Fails as an invalid argument for a null tree or out_node, and as general when the ecs refuses the node.</summary>
+    /// <param name="name">Kept by address, not copied: it outlives the node. NULL leaves the node without a name.</param>
     /// <returns>Receives the node.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    Entity CreateNode(string name, Entity parent);
+    Entity CreateNode(Name name, Entity parent);
     /// <summary>Records the creation of a node into `commands`, with the same placement as create_node. The id is usable as a reference at once; the node exists when `commands` is applied. For a caller that may not touch the world, such as a system body. Fails as an invalid argument for a null tree, commands or out_node, and with the queue's code when it refuses the recording.</summary>
+    /// <param name="name">Kept by address, not copied: it outlives the node. NULL leaves the node without a name.</param>
     /// <returns>Receives the reserved id.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    Entity CreateNodeDeferred(string name, Entity parent, IEcsCommands commands);
+    Entity CreateNodeDeferred(Name name, Entity parent, IEcsCommands commands);
     /// <summary>Destroys a node and all its descendants, each child before its parent. The node is gone when the call returns. Fails as an invalid argument for a null tree or the invalid entity, and as not found for an entity that is not a node.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     void DestroyNode(Entity entity);

@@ -176,7 +176,7 @@ internal static unsafe class Pong
         sound.volume = volume;
         sound.playing = true;
         sound.release = Ke.ke_sound_release.KE_SOUND_RELEASE_WHEN_DONE;
-        Ke.ke_node_component given = new Ke.ke_node_component { component = game->Sound, data = &sound, size = (nuint)sizeof(Ke.ke_sound) };
+        Ke.ke_node_part given = new Ke.ke_node_part { part = game->Sound, data = &sound, size = (nuint)sizeof(Ke.ke_sound) };
         ulong node = 0;
         return raw->spawn(raw, game->SoundType, "Sound", parent, &given, 1, &node);
     }

@@ -8,6 +8,7 @@ using Karnix.Asset.Native;
 using Karnix.Ecs.Native;
 using Karnix.Framework.Native;
 using Karnix.Io.Native;
+using Karnix.Job.Native;
 using Karnix.Part.Native;
 using Karnix.Result.Native;
 using Karnix.Schedule.Native;
@@ -22,6 +23,9 @@ public unsafe partial struct ke_node_types
 
     [NativeTypeName("ke_result (*)(struct ke_node_types *, const ke_node_type_desc *, ke_node_type_id *)")]
     public delegate* unmanaged[Cdecl]<ke_node_types*, ke_node_type_desc*, global::Karnix.Framework.Nodes.NodeTypeId*, Karnix.Result.Native.Result> register_type;
+
+    [NativeTypeName("ke_result (*)(struct ke_node_types *, const ke_node_behaviour_desc *)")]
+    public delegate* unmanaged[Cdecl]<ke_node_types*, ke_node_behaviour_desc*, Karnix.Result.Native.Result> register_behaviour;
 
     [NativeTypeName("ke_result (*)(struct ke_node_types *, const ke_event_desc *, ke_event_id *)")]
     public delegate* unmanaged[Cdecl]<ke_node_types*, ke_event_desc*, global::Karnix.Framework.Nodes.EventId*, Karnix.Result.Native.Result> register_event;

@@ -29,17 +29,17 @@ pub const SceneTree = struct {
                 }
             }.call,
             .create_node = &struct {
-                fn call(self: ?*c.ke_scene_tree, a0: ?[*:0]const u8, a1: c.ke_entity, a2: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_scene_tree, a0: c.ke_name, a1: c.ke_entity, a2: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    const value = T.createNode(state, std.mem.span(a0 orelse return resultOf(error.Failed)), a1) catch |failure| return resultOf(failure);
+                    const value = T.createNode(state, a0, a1) catch |failure| return resultOf(failure);
                     (a2 orelse return resultOf(error.Failed)).* = value;
                     return abi_result.c.KE_OK;
                 }
             }.call,
             .create_node_deferred = &struct {
-                fn call(self: ?*c.ke_scene_tree, a0: ?[*:0]const u8, a1: c.ke_entity, a2: ?*abi_ecs.c.ke_ecs_commands, a3: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_scene_tree, a0: c.ke_name, a1: c.ke_entity, a2: ?*abi_ecs.c.ke_ecs_commands, a3: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    const value = T.createNodeDeferred(state, std.mem.span(a0 orelse return resultOf(error.Failed)), a1, a2) catch |failure| return resultOf(failure);
+                    const value = T.createNodeDeferred(state, a0, a1, a2) catch |failure| return resultOf(failure);
                     (a3 orelse return resultOf(error.Failed)).* = value;
                     return abi_result.c.KE_OK;
                 }
@@ -118,9 +118,9 @@ pub const SceneTree = struct {
     /// Creates a node attached under `parent`, or under the root when `parent` is KE_ENTITY_INVALID.
     /// The node exists when the call returns. Fails as an invalid argument for a null tree or
     /// out_node, and as general when the ecs refuses the node.
-    pub fn createNode(self: SceneTree, name: [:0]const u8, parent_: c.ke_entity) Error!c.ke_entity {
+    pub fn createNode(self: SceneTree, name: c.ke_name, parent_: c.ke_entity) Error!c.ke_entity {
         var written: c.ke_entity = undefined;
-        try checkResult(self.ptr.create_node.?(self.ptr, name.ptr, parent_, &written));
+        try checkResult(self.ptr.create_node.?(self.ptr, name, parent_, &written));
         return written;
     }
 
@@ -128,9 +128,9 @@ pub const SceneTree = struct {
     /// id is usable as a reference at once; the node exists when `commands` is applied. For a caller
     /// that may not touch the world, such as a system body. Fails as an invalid argument for a null
     /// tree, commands or out_node, and with the queue's code when it refuses the recording.
-    pub fn createNodeDeferred(self: SceneTree, name: [:0]const u8, parent_: c.ke_entity, commands: ?*abi_ecs.c.ke_ecs_commands) Error!c.ke_entity {
+    pub fn createNodeDeferred(self: SceneTree, name: c.ke_name, parent_: c.ke_entity, commands: ?*abi_ecs.c.ke_ecs_commands) Error!c.ke_entity {
         var written: c.ke_entity = undefined;
-        try checkResult(self.ptr.create_node_deferred.?(self.ptr, name.ptr, parent_, commands, &written));
+        try checkResult(self.ptr.create_node_deferred.?(self.ptr, name, parent_, commands, &written));
         return written;
     }
 

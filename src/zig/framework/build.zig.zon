@@ -5,6 +5,8 @@
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .abi_node_types = .{ .path = "../abi/api/node_types" },
+        .abi_completion = .{ .path = "../abi/data/completion" },
+        .abi_job = .{ .path = "../abi/spi/job" },
         .abi_input_keys = .{ .path = "../abi/data/input_keys" },
         .abi_scene_files = .{ .path = "../abi/spi/scene_files" },
         .abi_nodes = .{ .path = "../abi/spi/nodes" },

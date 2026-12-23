@@ -6,9 +6,6 @@ namespace Karnix.Framework.Nodes;
 /// <summary>The macros the SceneFiles header defines.</summary>
 public static class SceneFilesConstants
 {
-    /// <summary>The longest path a scene slot holds, its terminator included.</summary>
-    public const int SceneSlotMaxPath = 256;
-
     /// <summary>The name the scene slot's component and node type are registered under.</summary>
     public const string PartNameSceneSlot = "scene_slot";
 }

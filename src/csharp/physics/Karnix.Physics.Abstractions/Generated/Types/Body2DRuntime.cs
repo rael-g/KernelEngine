@@ -4,7 +4,7 @@ using global::Karnix.Ecs;
 
 namespace Karnix.Physics;
 
-public partial struct Body2DRuntimeComponent
+public partial struct Body2DRuntime
 {
     public Body2d Body;
     public ShapeSet2d Set;

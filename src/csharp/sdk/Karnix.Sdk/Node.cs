@@ -79,7 +79,7 @@ public abstract unsafe class Node
     /// holding <paramref name="component"/>.
     /// </summary>
     protected Entity Spawn<T>(string type, string name, T component) where T : unmanaged =>
-        Ctx.Spawn(World.Type(type), name, Self, [NodeComponent.Of(World.Component(type), component)]);
+        Ctx.Spawn(World.Type(type), name, Self, [NodePart.Of(World.Component(type), component)]);
 
     /// <summary>The child of the current node named <paramref name="name"/>; the default entity when it has none.</summary>
     protected Entity Child(string name) => Ctx.Child(Self, name);
@@ -104,7 +104,7 @@ public abstract unsafe class Node
     protected void Raise<T>(T value) where T : unmanaged => Ctx.Raise(World.EventId<T>(), value);
 
     /// <summary>Records a node of the type named <paramref name="type"/> under the current node.</summary>
-    protected Entity Spawn(string type, string name, params ReadOnlySpan<NodeComponent> components) =>
+    protected Entity Spawn(string type, string name, params ReadOnlySpan<NodePart> components) =>
         Ctx.Spawn(World.Type(type), name, Self, components);
 
     /// <summary>Records the destruction of <paramref name="node"/> and its descendants.</summary>

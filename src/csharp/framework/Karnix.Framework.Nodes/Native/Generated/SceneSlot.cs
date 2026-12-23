@@ -8,6 +8,7 @@ using Karnix.Asset.Native;
 using Karnix.Ecs.Native;
 using Karnix.Framework.Native;
 using Karnix.Io.Native;
+using Karnix.Job.Native;
 using Karnix.Part.Native;
 using Karnix.Result.Native;
 using Karnix.Schedule.Native;
@@ -16,14 +17,11 @@ using Karnix.Settings.Native;
 
 namespace Karnix.Framework.Nodes.Native;
 
-public unsafe partial struct ke_node_component
+public unsafe partial struct SceneSlot
 {
-    [NativeTypeName("ke_component_id")]
-    public global::Karnix.Ecs.ComponentId component;
+    [NativeTypeName("ke_name")]
+    public sbyte* Path;
 
-    [NativeTypeName("const void *")]
-    public void* data;
-
-    [NativeTypeName("size_t")]
-    public nuint size;
+    [NativeTypeName("ke_name")]
+    public sbyte* Loaded;
 }

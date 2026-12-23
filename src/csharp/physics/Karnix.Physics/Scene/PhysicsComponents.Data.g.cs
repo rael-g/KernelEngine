@@ -91,15 +91,15 @@ public static class PhysicsComponents
         }
     }
 
-    /// <summary>The value of <c>ke_body2d_runtime_component_desc</c>.</summary>
-    public static ComponentDesc Body2DRuntimeComponentDesc
+    /// <summary>The value of <c>ke_body2d_runtime_desc</c>.</summary>
+    public static ComponentDesc Body2DRuntimeDesc
     {
         get
         {
             var value = new ComponentDesc();
             value.Name = "body2d_runtime";
-            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Body2DRuntimeComponent>();
-            value.Alignment = (nuint)AlignOf<Body2DRuntimeComponent>();
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Body2DRuntime>();
+            value.Alignment = (nuint)AlignOf<Body2DRuntime>();
             return value;
         }
     }

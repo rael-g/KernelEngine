@@ -22,10 +22,6 @@ const log = std.log.scoped(.framework);
 
 const mat4 = @import("mat4.zig");
 
-/// Capacity of the name buffer of the name component; a stored name keeps one byte for its
-/// terminator.
-const name_max = @typeInfo(@FieldType(abi_framework_components.c.ke_name_component, "name")).array.len;
-
 /// The state behind a tree handle, allocated by `ke_scene_tree_create` and freed by `vtDestroy`.
 /// The tree stores no nodes of its own: a node is an entity of `ecs` carrying the hierarchy, name
 /// and world transform components, and every question is answered from those components when it
@@ -49,11 +45,11 @@ fn stateOf(self: *abi_scene_tree.c.ke_scene_tree) *State {
     return @ptrCast(@alignCast(self.handle));
 }
 
-fn getHierarchy(s: *State, e: abi_ecs.c.ke_entity) ?*abi_framework_components.c.ke_hierarchy_component {
+fn getHierarchy(s: *State, e: abi_ecs.c.ke_entity) ?*abi_framework_components.c.ke_hierarchy {
     return @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, e, s.hierarchy_cid)));
 }
 
-fn getName(s: *State, e: abi_ecs.c.ke_entity) ?*const abi_framework_components.c.ke_name_component {
+fn getName(s: *State, e: abi_ecs.c.ke_entity) ?*const abi_framework_components.c.ke_node_name {
     return @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, e, s.name_cid)));
 }
 
@@ -65,7 +61,7 @@ fn getTransform2d(s: *State, e: abi_ecs.c.ke_entity) ?*const abi_spatial.c.ke_no
     return @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, e, s.transform2d_cid)));
 }
 
-fn getWorldTransform(s: *State, e: abi_ecs.c.ke_entity) ?*abi_spatial.c.ke_world_transform_component {
+fn getWorldTransform(s: *State, e: abi_ecs.c.ke_entity) ?*abi_spatial.c.ke_world_transform {
     return @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, e, s.world_transform_cid)));
 }
 
@@ -75,17 +71,6 @@ pub fn registerComponent(ecs: *abi_ecs.c.ke_ecs, desc: *const abi_ecs_components
     var cid: abi_ecs.c.ke_component_id = 0;
     try R.check(ecs.component_register.?(ecs, desc, &cid));
     return cid;
-}
-
-fn writeName(dst: []u8, src: [*c]const u8) void {
-    if (src == null or src[0] == 0) {
-        dst[0] = 0;
-        return;
-    }
-    const text = std.mem.span(src);
-    const n = @min(text.len, dst.len - 1);
-    @memcpy(dst[0..n], text[0..n]);
-    dst[n] = 0;
 }
 
 fn identityMatrix() abi_math.c.ke_mat4 {
@@ -176,10 +161,10 @@ fn populateNode(s: *State, entity: abi_ecs.c.ke_entity, name: [*c]const u8, pare
         h.prev_sibling = abi_ecs_components.c.KE_ENTITY_INVALID;
     }
 
-    if (@as(?*abi_framework_components.c.ke_name_component, @ptrCast(@alignCast(
+    if (@as(?*abi_framework_components.c.ke_node_name, @ptrCast(@alignCast(
         s.ecs.component_get.?(s.ecs, entity, s.name_cid),
     )))) |n| {
-        writeName(&n.name, name);
+        n.name = name;
     }
 
     s.hierarchy_generation +%= 1;
@@ -196,13 +181,12 @@ fn populateNode(s: *State, entity: abi_ecs.c.ke_entity, name: [*c]const u8, pare
     }
 }
 
-/// Payload of a deferred create. The name is copied into it when the call is recorded, so the
-/// caller's string is not read again when the commands apply.
+/// Payload of a deferred create.
 const PendingCreate = extern struct {
     s: *State,
     entity: abi_ecs.c.ke_entity,
     parent: abi_ecs.c.ke_entity,
-    name: [name_max]u8,
+    name: [*c]const u8,
 };
 
 /// Runs when the commands apply. A node that populateNode cannot finish is destroyed, and the
@@ -210,7 +194,7 @@ const PendingCreate = extern struct {
 fn cbCreateNode(ecs: ?*abi_ecs.c.ke_ecs, user: ?*anyopaque) callconv(.c) abi_result.c.ke_result {
     _ = ecs;
     const p: *PendingCreate = @ptrCast(@alignCast(user));
-    populateNode(p.s, p.entity, @ptrCast(&p.name), p.parent) catch |err| {
+    populateNode(p.s, p.entity, p.name, p.parent) catch |err| {
         log.warn("creating the recorded node {d} failed: {t}", .{ p.entity, err });
         return R.code(err);
     };
@@ -268,21 +252,17 @@ fn vtCreateNodeDeferred(
         .s = s,
         .entity = entity,
         .parent = parent,
-        .name = undefined,
+        .name = name,
     };
-    writeName(&pc.name, name);
     const recorded = cmds.@"defer".?(cmds, cbCreateNode, &pc, @sizeOf(PendingCreate));
     if (recorded != abi_result.c.KE_OK) return recorded;
     out.* = entity;
     return R.ok;
 }
 
-/// Compares against the stored name, which may be a cut-short copy of the name the node was made
-/// with.
-fn nameEqualsSegment(name: ?*const abi_framework_components.c.ke_name_component, seg: []const u8) bool {
+fn nameEqualsSegment(name: ?*const abi_framework_components.c.ke_node_name, seg: []const u8) bool {
     const n = name orelse return false;
-    const stored = std.mem.sliceTo(&n.name, 0);
-    return std.mem.eql(u8, stored, seg);
+    return std.mem.eql(u8, std.mem.span(n.name orelse return false), seg);
 }
 
 /// The name search of `vtFindNode`. The parent's own name is never compared, only its descendants'.
@@ -552,9 +532,9 @@ fn create(ecs: *abi_ecs.c.ke_ecs) R.Error!abi_scene_tree.c.ke_scene_tree_handle 
         .root = abi_ecs_components.c.KE_ENTITY_INVALID,
         .transform_cid = try registerComponent(ecs, &abi_spatial_contract.c.ke_node3d_desc),
         .transform2d_cid = try registerComponent(ecs, &abi_spatial_contract.c.ke_node2d_desc),
-        .world_transform_cid = try registerComponent(ecs, &abi_spatial_contract.c.ke_world_transform_component_desc),
-        .hierarchy_cid = try registerComponent(ecs, &abi_framework_components.c.ke_hierarchy_component_desc),
-        .name_cid = try registerComponent(ecs, &abi_framework_components.c.ke_name_component_desc),
+        .world_transform_cid = try registerComponent(ecs, &abi_spatial_contract.c.ke_world_transform_desc),
+        .hierarchy_cid = try registerComponent(ecs, &abi_framework_components.c.ke_hierarchy_desc),
+        .name_cid = try registerComponent(ecs, &abi_framework_components.c.ke_node_name_desc),
     };
 
     try R.check(ecs.entity_create.?(ecs, &s.root));
@@ -572,10 +552,10 @@ fn create(ecs: *abi_ecs.c.ke_ecs) R.Error!abi_scene_tree.c.ke_scene_tree_handle 
         h.next_sibling = abi_ecs_components.c.KE_ENTITY_INVALID;
         h.prev_sibling = abi_ecs_components.c.KE_ENTITY_INVALID;
     }
-    if (@as(?*abi_framework_components.c.ke_name_component, @ptrCast(@alignCast(
+    if (@as(?*abi_framework_components.c.ke_node_name, @ptrCast(@alignCast(
         ecs.component_get.?(ecs, s.root, s.name_cid),
     )))) |n| {
-        writeName(&n.name, "Root");
+        n.name = "Root";
     }
 
     s.api.handle = s;
@@ -802,7 +782,7 @@ pub const Fixture = struct {
         return t.*.find_node.?(t, path);
     }
 
-    fn hierarchyOf(self: *Fixture, e: abi_ecs.c.ke_entity) ?*abi_framework_components.c.ke_hierarchy_component {
+    fn hierarchyOf(self: *Fixture, e: abi_ecs.c.ke_entity) ?*abi_framework_components.c.ke_hierarchy {
         var meta: abi_ecs_components.c.ke_component_meta = undefined;
         if (!fakeComponentLookup(&self.ecs.vtable, abi_framework_components.c.KE_PART_NAME_HIERARCHY, &meta)) return null;
         return @ptrCast(@alignCast(fakeComponentGet(&self.ecs.vtable, e, meta.cid)));
@@ -825,7 +805,7 @@ pub const Fixture = struct {
         return added;
     }
 
-    fn worldOf(self: *Fixture, e: abi_ecs.c.ke_entity) ?*abi_spatial.c.ke_world_transform_component {
+    fn worldOf(self: *Fixture, e: abi_ecs.c.ke_entity) ?*abi_spatial.c.ke_world_transform {
         var meta: abi_ecs_components.c.ke_component_meta = undefined;
         if (!fakeComponentLookup(&self.ecs.vtable, abi_spatial_contract.c.KE_PART_NAME_WORLD_TRANSFORM, &meta)) return null;
         return @ptrCast(@alignCast(fakeComponentGet(&self.ecs.vtable, e, meta.cid)));

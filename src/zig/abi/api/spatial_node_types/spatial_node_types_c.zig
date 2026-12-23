@@ -27,6 +27,10 @@ pub const ke_node_ready_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyop
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
+/// One node of a `parallel_for`, on any worker, at the same time as others: it writes that node
+/// only.
+pub const ke_node_each_fn = ?*const fn (?*abi_node_types.c.ke_node_each_ctx, ?*anyopaque, ?*const anyopaque, f32) callconv(.c) void;
+
 pub const ke_transform_node_initial: abi_spatial.c.ke_node3d = .{ .rotation = .{ .x = 0.0, .y = 0.0, .z = 0.0, .w = 1.0 }, .scale = .{ .x = 1.0, .y = 1.0, .z = 1.0 } };
 
 pub const ke_transform2d_node_initial: abi_spatial.c.ke_node2d = .{ .scale = .{ .x = 1.0, .y = 1.0 } };

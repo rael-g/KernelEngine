@@ -11,6 +11,6 @@ pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
-pub const HierarchyComponent = c.ke_hierarchy_component;
-pub const NameComponent = c.ke_name_component;
-pub const EventTargetComponent = c.ke_event_target_component;
+pub const Hierarchy = c.ke_hierarchy;
+pub const NodeName = c.ke_node_name;
+pub const EventTarget = c.ke_event_target;

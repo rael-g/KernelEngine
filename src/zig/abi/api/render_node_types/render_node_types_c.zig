@@ -30,6 +30,10 @@ pub const ke_node_ready_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyop
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
+/// One node of a `parallel_for`, on any worker, at the same time as others: it writes that node
+/// only.
+pub const ke_node_each_fn = ?*const fn (?*abi_node_types.c.ke_node_each_ctx, ?*anyopaque, ?*const anyopaque, f32) callconv(.c) void;
+
 pub const ke_ambient_light_node_initial: abi_render_components.c.ke_ambient_light = .{ .color = .{ .x = 0.05, .y = 0.05, .z = 0.05 } };
 
 pub const ke_camera_node_initial: abi_render_components.c.ke_camera = .{ .fov = 60.0, .near_plane = 0.1, .far_plane = 1000.0, .orthographic_size = 5.0, .cull_mask = 4294967295 };

@@ -39,6 +39,8 @@ typedef struct frame_sample
     bool    fire;
     bool    ghost;
     int32_t steps;
+    int32_t parallel_steps;
+    int32_t landings;
     float   free_y;
     float   free_vy;
     float   lander_y;
@@ -231,9 +233,11 @@ static int verify_input(void)
 typedef struct faller
 {
     int32_t steps;
+    int32_t parallel_steps;
+    int32_t landings;
 } faller;
 
-static const ke_component_field faller_fields[] = { KE_FIELD(faller, int32_t, steps), { 0 } };
+static const ke_component_field faller_fields[] = { KE_FIELD(faller, int32_t, steps), KE_FIELD(faller, int32_t, parallel_steps), KE_FIELD(faller, int32_t, landings), { 0 } };
 
 static ke_result faller_fixed_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
@@ -252,6 +256,40 @@ static ke_part_id faller_component;
 static ke_part_id node2d_part;
 static ke_part_id rigidbody2d_part;
 
+typedef struct step_count
+{
+    ke_part_id faller;
+    int32_t    amount;
+} step_count;
+
+static void count_step(ke_node_each_ctx *node, void *fields, const void *shared, float dt)
+{
+    (void)dt;
+    const step_count *count = shared;
+    faller *counted = node->part(node, count->faller, sizeof *counted);
+    if (counted && !fields) counted->parallel_steps += count->amount;
+}
+
+static ke_result count_steps(ke_node_ctx *ctx, void *user_data, float dt)
+{
+    (void)dt;
+    (void)user_data;
+    const step_count count = { faller_component, 1 };
+    return ctx->parallel_for(ctx, count_step, &count, 1);
+}
+
+static ke_result count_landing(ke_node_ctx *ctx, void *user_data)
+{
+    (void)user_data;
+    ke_node_cursor cursor;
+    while (ctx->next(ctx, &cursor))
+    {
+        faller *landed = ctx->part(ctx, cursor.self, faller_component, sizeof *landed);
+        if (landed) landed->landings++;
+    }
+    return KE_OK;
+}
+
 static ke_result physics_probe_update(ke_node_ctx *ctx, void *user_data, float dt)
 {
     (void)dt;
@@ -268,7 +306,10 @@ static ke_result physics_probe_update(ke_node_ctx *ctx, void *user_data, float d
         const ke_node2d *free_pose = ctx->part(ctx, free_body, node2d_part, sizeof(ke_node2d));
         const ke_rigidbody2d *free_motion = ctx->part(ctx, free_body, rigidbody2d_part, sizeof(ke_rigidbody2d));
         const ke_node2d *lander_pose = ctx->part(ctx, lander, node2d_part, sizeof(ke_node2d));
+        const faller *landed = ctx->part(ctx, lander, faller_component, sizeof(faller));
         sample->steps = counted ? counted->steps : -1;
+        sample->parallel_steps = counted ? counted->parallel_steps : -1;
+        sample->landings = landed && counted && counted->landings == 0 ? landed->landings : -1;
         sample->free_y = free_pose ? free_pose->position.y : NAN;
         sample->free_vy = free_motion ? free_motion->linear_velocity.y : NAN;
         sample->lander_y = lander_pose ? lander_pose->position.y : NAN;
@@ -285,7 +326,7 @@ static void spawn_body(ke_node_types *types, ke_nodes *nodes, ke_ecs_commands *c
 
     ke_node2d pose = ke_transform2d_node_initial;
     pose.position = position;
-    const ke_node_component components[] = { { transform_id, &pose, sizeof pose }, { body_id, body, body_size } };
+    const ke_node_part components[] = { { transform_id, &pose, sizeof pose }, { body_id, body, body_size } };
     ke_entity node = KE_ENTITY_INVALID;
     check(name, nodes->spawn(nodes, commands, type, name, stage, components, 2, &node));
 }
@@ -324,6 +365,10 @@ static int run_physics(ke_assembly *a)
     check("faller component", types->find_part(types, "test.faller", &faller_component));
     check("transform2d part", types->find_part(types, KE_PART_NAME_TRANSFORM2D, &node2d_part));
     check("rigidbody2d part", types->find_part(types, KE_PART_NAME_RIGIDBODY2D, &rigidbody2d_part));
+    static const char *const over_fallers[] = { "test.faller", KE_PART_NAME_RIGIDBODY2D, NULL };
+    static const ke_node_handler landing_handlers[] = { { KE_PHYSICS_EVENT_COLLISION_ENTER, count_landing, sizeof(ke_collision2d) }, { 0 } };
+    const ke_node_behaviour_desc counting = { .name = "test.count", .parts = over_fallers, .fixed_update = count_steps, .handlers = landing_handlers };
+    check("behaviour over parts", types->register_behaviour(types, &counting));
     ke_node_type_id floor_type = KE_COMPONENT_INVALID;
     check("static_body2d type", types->find_type(types, KE_PART_NAME_STATIC_BODY2D, &floor_type));
     ke_shape_sets_2d *shape_sets = instance_of(a, "physics", "ke_shape_sets_2d");
@@ -371,6 +416,10 @@ static int verify_physics(void)
     bool landed = frames_seen > LAND_FRAME_LAST;
     for (uint32_t f = LAND_FRAME_FIRST; landed && f <= LAND_FRAME_LAST; ++f)
         landed = fabsf(samples[f].lander_y - LANDED_Y) < TOLERANCE;
+    bool parallel = frames_seen > FALL_STEPS_LAST;
+    for (uint32_t f = FALL_STEPS_FIRST; parallel && f <= FALL_STEPS_LAST; ++f) parallel = samples[f].parallel_steps == samples[f].steps;
+    expect(parallel, "a parallel_for of a behaviour over parts visits a node once per fixed step", FALL_STEPS_FIRST, FALL_STEPS_LAST);
+    expect(frames_seen > LAND_FRAME_LAST && samples[LAND_FRAME_LAST].landings >= 1, "a collision reaches a handler over parts, on the node that hit and no other", LAND_FRAME_LAST, LAND_FRAME_LAST);
     expect(landed, "a box dropped on a static floor comes to rest on top of it", LAND_FRAME_FIRST, LAND_FRAME_LAST);
     return failures;
 }

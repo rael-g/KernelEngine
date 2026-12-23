@@ -105,9 +105,32 @@ extern "C"
         ke_event_id event_type;
     } ke_node_cursor;
 
+    /// What the function of a `parallel_for` is given: the one node it is called for, and nothing else.
+    typedef struct ke_node_each_ctx
+    {
+        void *handle;
+
+        /// A part of the node, among those the behaviour declares: its type's fields and the parts of its
+        /// `with`, or the parts of a behaviour registered by parts.
+        /// @param part The part's id, found once with the node types' find_part.
+        /// @param size The size of the part's struct.
+        /// @return [typed] The part's memory; NULL for a part the behaviour does not declare, or a
+        ///         @p size that is not the part's (logged).
+        void *(*part)(struct ke_node_each_ctx *self, ke_part_id part, size_t size);
+    } ke_node_each_ctx;
+
+    /// One node of a `parallel_for`, on any worker, at the same time as others: it writes that node only.
+    /// @param node   The node, for the duration of the call.
+    /// @param fields [typed,nullable] The node's own fields; NULL for a type without fields and in a
+    ///               behaviour registered by parts.
+    /// @param shared [typed,nullable] What the `parallel_for` was given; read only.
+    /// @param dt     The behaviour's.
+    typedef void (*ke_node_each_fn)(ke_node_each_ctx *node, void *fields, const void *shared, float dt);
+
     /// What a behaviour is given. Behaviours run one at a time, never two at once, so a body
     /// may read any node; what it changes in the structure (a node, an event) is applied after
-    /// the body returns.
+    /// the body returns. The order between two behaviours of a phase is not promised: what depends on
+    /// it is one behaviour, or an event.
     struct ke_node_ctx
     {
         void *handle;
@@ -160,18 +183,18 @@ extern "C"
         bool (*pressed)(ke_node_ctx *self, const ke_action_ref *action);
 
         /// Records a node of @p type named @p name under @p parent, its fields and the
-        /// components its type names in `with` holding their initial values.
+        /// parts its type names in `with` holding their initial values.
         /// @param name   [utf8]
         /// @param parent KE_ENTITY_INVALID places it at the root.
-        /// @param components [array_of:component_count, default:empty] Components the node starts
+        /// @param parts [array_of:part_count, default:empty] Parts the node starts
         ///                   with in place of its type's initial values.
         /// @param out_node [out] Usable as a reference at once; the node exists once the body
         ///                 returned.
-        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a component the type does not carry or
+        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a part the type does not carry or
         ///         one whose size is not its registered size;
         ///         KE_RESULT_NOT_FOUND for a type never registered, or the queue's code.
         ke_result (*spawn)(ke_node_ctx *self, ke_node_type_id type, const char *name, ke_entity parent,
-                           const ke_node_component *components, uint32_t component_count, ke_entity *out_node);
+                           const ke_node_part *parts, uint32_t part_count, ke_entity *out_node);
 
         /// Marks @p node and its descendants as leaving the tree: no behaviour but `exit`
         /// visits them again, and they are removed once each has run its exit.
@@ -183,7 +206,7 @@ extern "C"
         /// slot replaces its children on its next update.
         /// @param path [utf8] As a scene slot's path.
         /// @return KE_OK; KE_RESULT_NOT_FOUND when no scene slot holds the node;
-        ///         KE_RESULT_INVALID_ARGUMENT for a null @p path or one longer than a slot holds.
+        ///         KE_RESULT_INVALID_ARGUMENT for a null @p path.
         ke_result (*change_scene)(ke_node_ctx *self, const char *path);
 
         /// Records @p data as an event of type @p event. Every handler of a type listing it
@@ -212,6 +235,17 @@ extern "C"
         /// @param data [bytes_of:size] Copied.
         /// @return As `raise`.
         ke_result (*raise_to)(ke_node_ctx *self, ke_event_id event, ke_entity node, const void *data, size_t size);
+
+        /// Calls @p fn once for each node `next` would move to, on the workers of the job system, and returns once
+        /// every call did. For work on a node that depends on no other; `next` walks the nodes
+        /// from the first afterwards.
+        /// @param fn        The work on one node.
+        /// @param shared    [typed,nullable] Forwarded to @p fn, which only reads it.
+        /// @param min_range The fewest nodes worth handing to a worker; a hint.
+        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p fn, or once the body called `next`;
+        ///         KE_RESULT_NOT_SUPPORTED in a behaviour that is neither `update` nor `fixed_update`; or the
+        ///         job system's code, with no node visited.
+        ke_result (*parallel_for)(ke_node_ctx *self, ke_node_each_fn fn, const void *shared, uint32_t min_range);
     };
 
     /// [bag] A node type: its name, its own fields, the components its nodes also carry, and its
@@ -261,6 +295,30 @@ extern "C"
         void *user_data;
     } ke_node_type_desc;
 
+    /// [bag] Behaviours over every node that carries a set of parts, whatever its type.
+    typedef struct ke_node_behaviour_desc
+    {
+        /// [utf8] Names the behaviour's systems.
+        const char *name;
+
+        /// [borrowed] The names of the parts a node carries all of to be visited, ending with NULL; at least one,
+        /// none twice.
+        const char *const *parts;
+
+        /// [closure:user_data, retained:return, default:none] Runs every tick, in Update; the cursor's `fields` is NULL.
+        ke_node_update_fn update;
+
+        /// [closure:user_data, retained:return, default:none] Runs every fixed step, in FixedUpdate; the cursor's
+        /// `fields` is NULL.
+        ke_node_update_fn fixed_update;
+
+        /// [default:none] The events handled and the function that handles each, ending with a zeroed entry.
+        const ke_node_handler *handlers;
+
+        /// [context] Forwarded to every function.
+        void *user_data;
+    } ke_node_behaviour_desc;
+
     /// Node types and the events between them: each behaviour of a registered type runs as a
     /// system of its schedule over the nodes of the type, one behaviour at a time. A type named
     /// `node`, with no fields and no components, is registered from the start.
@@ -276,6 +334,15 @@ extern "C"
         ///         without `fields_size`, `initial` without fields, a handler without a function, or one whose size is not its event's; KE_RESULT_NOT_FOUND for an event never
         ///         registered; the ecs's or the runtime's code when it refuses.
         ke_result (*register_type)(struct ke_node_types *self, const ke_node_type_desc *desc, ke_node_type_id *out_type);
+
+        /// Registers behaviours over every node carrying the parts @p desc names, of any type, registered
+        /// before or after.
+        /// @param desc [borrowed] Read during the call.
+        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless desc, no part, a part named twice,
+        ///         no function at all, a handler without a function, or one whose size is not its event's;
+        ///         KE_RESULT_NOT_FOUND for a part or an event never registered; the ecs's or the runtime's
+        ///         code when it refuses.
+        ke_result (*register_behaviour)(struct ke_node_types *self, const ke_node_behaviour_desc *desc);
 
         /// Registers an event type, addressed or broadcast as the form of its desc says. An addressed event is raised to one
         /// node, and only that node reads it; a broadcast event is raised to no node, and every node whose type

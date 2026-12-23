@@ -38,7 +38,7 @@ pub const ke_node2d = extern struct {
 
 /// An entity's place in world space, composed down the hierarchy. Written by the hierarchy
 /// alone.
-pub const ke_world_transform_component = extern struct {
+pub const ke_world_transform = extern struct {
     matrix: abi_math.c.ke_mat4 = std.mem.zeroes(abi_math.c.ke_mat4),
 };
 
@@ -50,4 +50,4 @@ pub const ke_node3d_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "t
 
 pub const ke_node2d_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "transform2d", .size = @sizeOf(ke_node2d), .alignment = @alignOf(ke_node2d), .fields = @ptrCast(&ke_node2d_fields) };
 
-pub const ke_world_transform_component_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "world_transform", .size = @sizeOf(ke_world_transform_component), .alignment = @alignOf(ke_world_transform_component) };
+pub const ke_world_transform_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "world_transform", .size = @sizeOf(ke_world_transform), .alignment = @alignOf(ke_world_transform) };

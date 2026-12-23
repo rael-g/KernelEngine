@@ -50,8 +50,8 @@ public class ReadyingTheNodesASlotOpens
 
         public void OpenAndTick(string scene)
         {
-            var slot = new SceneSlotComponent { Path = scene };
-            Types.Spawn(PreUpdate.Commands(), Nodes.Type("scene_slot"), "Scene", default, [NodeComponent.Of(Nodes.Component("scene_slot"), slot)]);
+            var slot = new SceneSlot { Path = scene };
+            Types.Spawn(PreUpdate.Commands(), Nodes.Type("scene_slot"), "Scene", default, [NodePart.Of(Nodes.Component("scene_slot"), slot)]);
             for (var i = 0; i < 10 && Probe.Readied.Count == 0; i++) Scheduler.Tick(1.0f / 60.0f);
             Scheduler.Tick(1.0f / 60.0f);
             Scheduler.Shutdown();

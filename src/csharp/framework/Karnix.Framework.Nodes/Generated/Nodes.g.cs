@@ -118,13 +118,13 @@ public unsafe partial class Nodes : IDisposable, INativeNodes, INodes
         return EcsCommands.Borrow(Handle->commands(Handle));
     }
 
-    /// <summary>Records a node of type named name under parent into commands, its fields and the components its type names in `with` holding their initial values. The one way a node is created: a behaviour's ctx-&gt;spawn is this call with its own commands.</summary>
+    /// <summary>Records a node of type named name under parent into commands, its fields and the parts its type names in `with` holding their initial values. The one way a node is created: a behaviour's ctx-&gt;spawn is this call with its own commands.</summary>
     /// <param name="commands">The queue the node is recorded into.</param>
     /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>
-    /// <param name="components">Components the node starts with in place of its type's initial values.</param>
+    /// <param name="parts">Parts the node starts with in place of its type's initial values.</param>
     /// <returns>Usable as a reference at once; the node exists once the commands are applied.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public Entity Spawn(IEcsCommands commands, NodeTypeId type, string name, Entity parent, ReadOnlySpan<ke_node_component> components = default)
+    public Entity Spawn(IEcsCommands commands, NodeTypeId type, string name, Entity parent, ReadOnlySpan<ke_node_part> parts = default)
     {
         var nameText = name ?? "";
         var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
@@ -132,10 +132,10 @@ public unsafe partial class Nodes : IDisposable, INativeNodes, INodes
         nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
         fixed (byte* namePtr = nameBytes)
         {
-            fixed (ke_node_component* componentsPtr = components)
+            fixed (ke_node_part* partsPtr = parts)
             {
                 Entity resultOut = default;
-                NativeResult.ThrowIfFailed(Handle->spawn(Handle, ((INativeEcsCommands)commands).Native, type, (sbyte*)namePtr, parent, componentsPtr, (uint)components.Length, &resultOut), "spawn");
+                NativeResult.ThrowIfFailed(Handle->spawn(Handle, ((INativeEcsCommands)commands).Native, type, (sbyte*)namePtr, parent, partsPtr, (uint)parts.Length, &resultOut), "spawn");
                 return resultOut;
             }
         }
@@ -155,7 +155,7 @@ public unsafe partial class Nodes : IDisposable, INativeNodes, INodes
         return Handle->carries(Handle, type, part);
     }
 
-    /// <summary>Whether the type of node has a handler for event.</summary>
+    /// <summary>Whether node handles event: its type does, or a behaviour registered over parts it carries.</summary>
     /// <returns>false for a node that is not of a registered type or an event never registered.</returns>
     public bool Handles(Entity node, EventId @event)
     {
