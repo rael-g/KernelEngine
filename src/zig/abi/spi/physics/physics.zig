@@ -19,6 +19,61 @@ pub const ContactKind2d = enum(c.ke_contact_kind_2d) {
     _,
 };
 
+pub const Physics2dDebugSink = struct {
+    ptr: *c.ke_physics_2d_debug_sink,
+
+    /// The vtable whose slots call the methods of T, which embeds it as the named field.
+    pub fn implement(comptime T: type, comptime field: []const u8) c.ke_physics_2d_debug_sink {
+        return .{
+            .polygon = &struct {
+                fn call(self: ?*c.ke_physics_2d_debug_sink, a0: ?[*]const abi_math.c.ke_vec2, a1: u32, a2: abi_math.c.ke_vec4) callconv(.c) void {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
+                    return T.polygon(state, if (a0) |items| items[0..a1] else &.{}, a2);
+                }
+            }.call,
+            .circle = &struct {
+                fn call(self: ?*c.ke_physics_2d_debug_sink, a0: abi_math.c.ke_vec2, a1: f32, a2: f32, a3: abi_math.c.ke_vec4) callconv(.c) void {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
+                    return T.circle(state, a0, a1, a2, a3);
+                }
+            }.call,
+            .segment = &struct {
+                fn call(self: ?*c.ke_physics_2d_debug_sink, a0: abi_math.c.ke_vec2, a1: abi_math.c.ke_vec2, a2: abi_math.c.ke_vec4) callconv(.c) void {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
+                    return T.segment(state, a0, a1, a2);
+                }
+            }.call,
+            .point = &struct {
+                fn call(self: ?*c.ke_physics_2d_debug_sink, a0: abi_math.c.ke_vec2, a1: f32, a2: abi_math.c.ke_vec4) callconv(.c) void {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
+                    return T.point(state, a0, a1, a2);
+                }
+            }.call,
+        };
+    }
+
+    /// A closed polygon, its vertices in counter-clockwise order.
+    pub fn polygon(self: Physics2dDebugSink, vertices: []const abi_math.c.ke_vec2, color: abi_math.c.ke_vec4) void {
+        return self.ptr.polygon.?(self.ptr, vertices.ptr, @intCast(vertices.len), color);
+    }
+
+    /// A circle, with the radius that turns with angle drawn so a rotation can be seen.
+    pub fn circle(self: Physics2dDebugSink, center: abi_math.c.ke_vec2, radius: f32, angle: f32, color: abi_math.c.ke_vec4) void {
+        return self.ptr.circle.?(self.ptr, center, radius, angle, color);
+    }
+
+    /// A segment.
+    pub fn segment(self: Physics2dDebugSink, a: abi_math.c.ke_vec2, b: abi_math.c.ke_vec2, color: abi_math.c.ke_vec4) void {
+        return self.ptr.segment.?(self.ptr, a, b, color);
+    }
+
+    /// A point, a contact for instance.
+    pub fn point(self: Physics2dDebugSink, position: abi_math.c.ke_vec2, size: f32, color: abi_math.c.ke_vec4) void {
+        return self.ptr.point.?(self.ptr, position, size, color);
+    }
+
+};
+
 pub const Physics2d = struct {
     ptr: *c.ke_physics_2d,
     owner: ?c.ke_physics_2d_handle = null,
@@ -140,6 +195,13 @@ pub const Physics2d = struct {
                     return T.setBodyGravityScale(state, a0, a1);
                 }
             }.call,
+            .debug_draw = &struct {
+                fn call(self: ?*c.ke_physics_2d, a0: ?*c.ke_physics_2d_debug_sink) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.debugDraw(state, Physics2dDebugSink{ .ptr = a0 orelse return resultOf(error.Failed) }) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
         };
     }
 
@@ -237,6 +299,12 @@ pub const Physics2d = struct {
     /// weightless, and a negative value makes it fall upward.
     pub fn setBodyGravityScale(self: Physics2d, body: abi_physics_shapes.c.ke_body_2d, scale: f32) void {
         return self.ptr.set_body_gravity_scale.?(self.ptr, body, scale);
+    }
+
+    /// Draws what the world holds to sink: the shapes of every body, and the points where bodies
+    /// touch. Called on the thread that steps the world; nothing is retained after it returns.
+    pub fn debugDraw(self: Physics2d, sink: Physics2dDebugSink) Error!void {
+        try checkResult(self.ptr.debug_draw.?(self.ptr, sink.ptr));
     }
 
 };

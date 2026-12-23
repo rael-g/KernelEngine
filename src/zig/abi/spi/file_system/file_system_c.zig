@@ -19,9 +19,9 @@ pub const ke_file_stat = extern struct {
     size: u64 = std.mem.zeroes(u64),
 };
 
-/// Read-only access to the files of one platform. Paths are UTF-8 with '/' as the separator; a
-/// relative path is resolved against the root the implementation was created with. Every slot
-/// may be called from several threads at once, read_at on one open file included.
+/// Access to the files of one platform. Paths are UTF-8 with '/' as the separator; a relative
+/// path is resolved against the root the implementation was created with. Every slot may be
+/// called from several threads at once, read_at on one open file included.
 pub const ke_file_system = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     /// Opens a file for reading.
@@ -35,6 +35,9 @@ pub const ke_file_system = extern struct {
     close: ?*const fn (?*ke_file_system, ?*ke_open_file) callconv(.c) void = null,
     /// Reports what a path names without opening it.
     stat: ?*const fn (?*ke_file_system, ?[*:0]const u8, ?*ke_file_stat) callconv(.c) abi_result.c.ke_result = null,
+    /// Writes a whole file, which replaces what the path held only once every byte is written, so a
+    /// failed write leaves the earlier file as it was. The directory must exist.
+    write_file: ?*const fn (?*ke_file_system, ?[*:0]const u8, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
 };
 
 pub const ke_file_system_handle = extern struct {

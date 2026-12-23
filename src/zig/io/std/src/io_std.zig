@@ -41,7 +41,7 @@ const State = struct {
     }
 };
 
-const Kind = enum { read_file, open, read_at, stat, file_exists };
+const Kind = enum { read_file, open, read_at, stat, file_exists, write_file };
 
 /// One submitted request, allocated by `submit` and freed by `wait`; the `ke_io_request` pointer is
 /// its address. The thread that runs it writes `result` and `code` before it sets `done`, so a
@@ -66,6 +66,7 @@ const Request = struct {
             .read_at => self.readAt(),
             .stat => self.statPath(),
             .file_exists => self.askExists(),
+            .write_file => self.writeWhole(),
         };
         if (code != R.ok) self.result = std.mem.zeroes(abi_io.c.ke_io_result);
         self.code = code;
@@ -124,6 +125,11 @@ const Request = struct {
         };
         self.result.exists = st.kind == abi_file_system.c.KE_FILE_KIND_FILE;
         return R.ok;
+    }
+
+    fn writeWhole(self: *Request) abi_result.c.ke_result {
+        const fs = self.state.file_system;
+        return fs.write_file.?(fs, self.path.?.ptr, self.dst, self.len);
     }
 
     fn free(self: *Request) void {
@@ -266,7 +272,16 @@ fn fileExists(self_in: ?*abi_io.c.ke_io, path: ?[*:0]const u8, out_request: ?*?*
     return submit(self, .file_exists, path, null, 0, null, 0, out);
 }
 
-/// Slots `dir_exists`, `list_dir`, `write_file`, `make_dir`, `remove` and `rename`: not provided,
+/// Slot `write_file`. The request reads `bytes` when it runs, so they stay the caller's until `wait`.
+fn writeFile(self_in: ?*abi_io.c.ke_io, path: ?[*:0]const u8, bytes: ?*const anyopaque, len: usize, out_request: ?*?*abi_io.c.ke_io_request) callconv(.c) abi_result.c.ke_result {
+    const out = out_request orelse return R.code(error.InvalidArgument);
+    out.* = null;
+    const self = self_in orelse return R.code(error.InvalidArgument);
+    if (path == null or bytes == null) return R.code(error.InvalidArgument);
+    return submit(self, .write_file, path, null, 0, @ptrCast(@constCast(bytes)), len, out);
+}
+
+/// Slots `dir_exists`, `list_dir`, `make_dir`, `remove` and `rename`: not provided,
 /// since `ke_file_system` has no primitive for them; each writes no request and fails as not
 /// supported.
 fn unsupported(comptime name: []const u8, out_request: ?*?*abi_io.c.ke_io_request) abi_result.c.ke_result {
@@ -282,10 +297,6 @@ fn dirExists(_: ?*abi_io.c.ke_io, _: ?[*:0]const u8, out_request: ?*?*abi_io.c.k
 
 fn listDir(_: ?*abi_io.c.ke_io, _: ?[*:0]const u8, out_request: ?*?*abi_io.c.ke_io_request) callconv(.c) abi_result.c.ke_result {
     return unsupported("list_dir", out_request);
-}
-
-fn writeFile(_: ?*abi_io.c.ke_io, _: ?[*:0]const u8, _: ?*const anyopaque, _: usize, out_request: ?*?*abi_io.c.ke_io_request) callconv(.c) abi_result.c.ke_result {
-    return unsupported("write_file", out_request);
 }
 
 fn makeDir(_: ?*abi_io.c.ke_io, _: ?[*:0]const u8, out_request: ?*?*abi_io.c.ke_io_request) callconv(.c) abi_result.c.ke_result {
@@ -470,6 +481,16 @@ fn statFox(args: FileSystemSub.Args(.stat)) abi_result.c.ke_result {
     return R.ok;
 }
 
+var written: [64]u8 = undefined;
+var written_len: usize = 0;
+
+fn writeFox(args: FileSystemSub.Args(.write_file)) abi_result.c.ke_result {
+    if (!std.mem.eql(u8, std.mem.span(args[1].?), "fox.txt")) return R.code(error.NotFound);
+    @memcpy(written[0..args[3]], @as([*]const u8, @ptrCast(args[2].?))[0..args[3]]);
+    written_len = args[3];
+    return R.ok;
+}
+
 const Rig = struct {
     fs: FileSystemSub,
     handle: abi_io.c.ke_io_handle,
@@ -482,6 +503,7 @@ const Rig = struct {
         _ = self.fs.when(.size).does(foxSize);
         _ = self.fs.when(.read_at).does(readFox);
         _ = self.fs.when(.stat).does(statFox);
+        _ = self.fs.when(.write_file).does(writeFox);
         var settings = settings_schema.Fixed.init(&.{ .{ .key = "worker_count", .value = .{ .int = 1 } }, .{ .key = "submit_capacity", .value = .{ .int = capacity } } });
         try R.check(ke_io_std_create(self.fs.api(), &settings.api, &self.handle));
     }
@@ -610,7 +632,20 @@ test "a request beyond the queue's capacity is refused as out of memory and leav
     try R.check(rig.io().wait.?(rig.io(), queued, &result));
 }
 
-test "dir_exists, list_dir, write_file, make_dir, remove and rename are not supported and return no request" {
+test "a written file reaches the file system whole, and its failure is the request's" {
+    var rig: Rig = undefined;
+    try rig.init(16);
+    defer rig.deinit();
+
+    try R.check(rig.io().wait.?(rig.io(), try rig.request(.write_file, .{ "fox.txt", contents.ptr, contents.len }), null));
+    try testing.expectEqualStrings(contents, written[0..written_len]);
+    try testing.expectError(error.NotFound, R.check(rig.io().wait.?(rig.io(), try rig.request(.write_file, .{ "no/fox.txt", contents.ptr, contents.len }), null)));
+    var request: ?*abi_io.c.ke_io_request = null;
+    try testing.expectError(error.InvalidArgument, R.check(rig.io().write_file.?(rig.io(), "fox.txt", null, 0, &request)));
+    try testing.expect(request == null);
+}
+
+test "dir_exists, list_dir, make_dir, remove and rename are not supported and return no request" {
     var rig: Rig = undefined;
     try rig.init(16);
     defer rig.deinit();
@@ -619,7 +654,6 @@ test "dir_exists, list_dir, write_file, make_dir, remove and rename are not supp
     var request: ?*abi_io.c.ke_io_request = null;
     try testing.expectError(error.NotSupported, R.check(io.dir_exists.?(io, "dir", &request)));
     try testing.expectError(error.NotSupported, R.check(io.list_dir.?(io, "dir", &request)));
-    try testing.expectError(error.NotSupported, R.check(io.write_file.?(io, "fox.txt", contents.ptr, contents.len, &request)));
     try testing.expectError(error.NotSupported, R.check(io.make_dir.?(io, "dir", &request)));
     try testing.expectError(error.NotSupported, R.check(io.remove.?(io, "fox.txt", &request)));
     try testing.expectError(error.NotSupported, R.check(io.rename.?(io, "fox.txt", "dog.txt", &request)));

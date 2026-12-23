@@ -130,6 +130,27 @@ fn stat(self_in: ?*abi_file_system.c.ke_file_system, path_in: ?[*:0]const u8, ou
     return R.ok;
 }
 
+/// Slot `write_file`. Writes a temporary file beside the path and renames it over it at the end.
+fn writeFile(self_in: ?*abi_file_system.c.ke_file_system, path_in: ?[*:0]const u8, bytes_in: ?*const anyopaque, len: usize) callconv(.c) abi_result.c.ke_result {
+    const self = self_in orelse return R.code(error.InvalidArgument);
+    const path = path_in orelse return R.code(error.InvalidArgument);
+    const bytes: [*]const u8 = @ptrCast(bytes_in orelse return R.code(error.InvalidArgument));
+    const s = stateOf(self);
+
+    replaceFile(s, std.mem.span(path), bytes[0..len]) catch |err| {
+        log.warn("writing {s} failed: {t}", .{ path, err });
+        return R.code(if (err == error.FileNotFound) error.NotFound else error.Io);
+    };
+    return R.ok;
+}
+
+fn replaceFile(s: *State, path: []const u8, bytes: []const u8) !void {
+    var atomic = try s.root.createFileAtomic(s.io(), path, .{ .replace = true });
+    defer atomic.deinit(s.io());
+    try atomic.file.writeStreamingAll(s.io(), bytes);
+    try atomic.replace(s.io());
+}
+
 /// The handle's `destroy`. Closes the root when the factory opened it and frees the `State`;
 /// files still open are not closed. A null file system is ignored.
 fn destroy(self_in: ?*abi_file_system.c.ke_file_system) callconv(.c) void {
@@ -177,6 +198,7 @@ fn create(root_in: ?[*:0]const u8) R.Error!abi_file_system.c.ke_file_system_hand
     s.api.read_at = readAt;
     s.api.close = close;
     s.api.stat = stat;
+    s.api.write_file = writeFile;
 
     return .{ .ref = &s.api, .destroy = destroy };
 }
@@ -337,6 +359,35 @@ test "a root that names no directory is not found and leaves the handle zeroed" 
     try testing.expect(h.ref == null and h.destroy == null);
 }
 
+test "a written file replaces the one the path held, and creates one where there was none" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+
+    var buf: [64]u8 = undefined;
+    for ([_][*:0]const u8{ "fox.txt", "sub/new.txt" }) |path| {
+        try R.check(rig.fs().write_file.?(rig.fs(), path, "a slow dog", 10));
+        try testing.expectEqualStrings("a slow dog", try rig.dir.dir.readFile(testing.io, std.mem.span(path), &buf));
+    }
+    try R.check(rig.fs().write_file.?(rig.fs(), "fox.txt", "", 0));
+    try testing.expectEqualStrings("", try rig.dir.dir.readFile(testing.io, "fox.txt", &buf));
+}
+
+test "a write into a directory that does not exist is not found, and one over a directory fails and leaves no file behind" {
+    var rig: Rig = undefined;
+    try rig.init();
+    defer rig.deinit();
+
+    try testing.expectError(error.NotFound, R.check(rig.fs().write_file.?(rig.fs(), "missing/new.txt", "x", 1)));
+    try testing.expectError(error.Io, R.check(rig.fs().write_file.?(rig.fs(), "sub", "x", 1)));
+    var listed = try rig.dir.dir.openDir(testing.io, ".", .{ .iterate = true });
+    defer listed.close(testing.io);
+    var count: usize = 0;
+    var entries = listed.iterate();
+    while (try entries.next(testing.io)) |_| count += 1;
+    try testing.expectEqual(@as(usize, 2), count);
+}
+
 test "null arguments are refused as invalid and a null file to close is ignored" {
     var rig: Rig = undefined;
     try rig.init();
@@ -352,6 +403,8 @@ test "null arguments are refused as invalid and a null file to close is ignored"
     try testing.expectError(error.InvalidArgument, R.check(size(rig.fs(), null, &len)));
     try testing.expectError(error.InvalidArgument, R.check(readAt(rig.fs(), null, 0, null, 0, &read)));
     try testing.expectError(error.InvalidArgument, R.check(stat(rig.fs(), null, &st)));
+    try testing.expectError(error.InvalidArgument, R.check(writeFile(rig.fs(), null, "x", 1)));
+    try testing.expectError(error.InvalidArgument, R.check(writeFile(rig.fs(), "fox.txt", null, 0)));
     close(rig.fs(), null);
     destroy(null);
 }

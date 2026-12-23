@@ -66,6 +66,13 @@ pub const FileSystem = struct {
                     return abi_result.c.KE_OK;
                 }
             }.call,
+            .write_file = &struct {
+                fn call(self: ?*c.ke_file_system, a0: ?[*:0]const u8, a1: ?*const anyopaque, a2: usize) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.writeFile(state, std.mem.span(a0 orelse return resultOf(error.Failed)), a1, a2) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
         };
     }
 
@@ -101,6 +108,12 @@ pub const FileSystem = struct {
         var written: c.ke_file_stat = undefined;
         try checkResult(self.ptr.stat.?(self.ptr, path.ptr, &written));
         return written;
+    }
+
+    /// Writes a whole file, which replaces what the path held only once every byte is written, so a
+    /// failed write leaves the earlier file as it was. The directory must exist.
+    pub fn writeFile(self: FileSystem, path: [:0]const u8, bytes: ?*const anyopaque, len: usize) Error!void {
+        try checkResult(self.ptr.write_file.?(self.ptr, path.ptr, bytes, len));
     }
 
 };

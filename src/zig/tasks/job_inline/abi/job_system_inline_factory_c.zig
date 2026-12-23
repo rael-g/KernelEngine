@@ -3,6 +3,7 @@
 const abi_job = @import("job");
 const abi_logger = @import("logger");
 const abi_part = @import("part");
+const abi_profiler = @import("profiler");
 const abi_result = @import("result");
 const abi_settings = @import("settings");
 
@@ -26,7 +27,7 @@ pub const ke_log_callback = ?*const fn (?*anyopaque, abi_logger.c.ke_log_level, 
 
 /// Creates a job system that runs every job on the creating thread, when it is waited on or
 /// drained.
-pub extern fn ke_job_system_inline_create(settings: ?*abi_settings.c.ke_settings, out_job_system: ?*abi_job.c.ke_job_system_handle) abi_result.c.ke_result;
+pub extern fn ke_job_system_inline_create(profiler: ?*abi_profiler.c.ke_profiler, settings: ?*abi_settings.c.ke_settings, out_job_system: ?*abi_job.c.ke_job_system_handle) abi_result.c.ke_result;
 
 /// Gives the parts ke_job_system_inline contains: `job_system_inline`, providing ke_job_system.
 pub extern fn ke_job_system_inline_parts(out_count: ?*usize) ?*const abi_part.c.ke_part;

@@ -390,6 +390,28 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     }, &.{ &tonemap_vs.step, &tonemap_fs.step }, .has_tests);
 
+    _ = ctx.member("ke_diagnostics_none", .{
+        .target = target,
+        .optimize = optimize,
+    }, &.{}, .has_tests);
+
+    _ = ctx.member("ke_diagnostics_trace", .{
+        .target = target,
+        .optimize = optimize,
+    }, &.{}, .has_tests);
+
+    _ = ctx.member("ke_diagnostics_physics", .{
+        .target = target,
+        .optimize = optimize,
+    }, &.{}, .has_tests);
+
+    const debug_draw_vs = ctx.shader("debug_draw", "vertex", "vs_main", b.pathJoin(&.{ src_zig, "render/debug_draw/shaders/debug_draw.slang" }), shaders_out, &.{shader_lib_dir}, null);
+    const debug_draw_fs = ctx.shader("debug_draw", "fragment", "fs_main", b.pathJoin(&.{ src_zig, "render/debug_draw/shaders/debug_draw.slang" }), shaders_out, &.{shader_lib_dir}, null);
+    _ = ctx.member("ke_render_debug_draw", .{
+        .target = target,
+        .optimize = optimize,
+    }, &.{ &debug_draw_vs.step, &debug_draw_fs.step }, .has_tests);
+
     _ = ctx.member("ke_physics_body2d", .{
         .target = target,
         .optimize = optimize,
@@ -577,6 +599,7 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ src_zig, "common/include" }),
             b.pathJoin(&.{ src_zig, "render/graph_simple/include" }),
             b.pathJoin(&.{ src_zig, "render/extraction_default/include" }),
+            b.pathJoin(&.{ src_zig, "diagnostics/none/include" }),
             b.pathJoin(&.{ src_zig, "tasks/job_inline/include" }),
             b.pathJoin(&.{ src_zig, "tasks/async_inline/include" }),
             b.pathJoin(&.{ src_zig, "render/texture_target/include" }),
@@ -619,6 +642,7 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_deferred_lighting") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_tonemap") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_ecs_flecs") }),
+            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_diagnostics_none") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_job_system_inline") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_async_inline") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_scheduler") }),
@@ -639,6 +663,7 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ src_zig, "input/default/include" }),
         b.pathJoin(&.{ src_zig, "io/std/include" }),
         b.pathJoin(&.{ src_zig, "io/file_system_std/include" }),
+        b.pathJoin(&.{ src_zig, "diagnostics/none/include" }),
         b.pathJoin(&.{ src_zig, "tasks/job_enki/include" }),
         b.pathJoin(&.{ src_zig, "tasks/async_enki/include" }),
         b.pathJoin(&.{ src_zig, "assembly/default/include" }),
@@ -713,6 +738,8 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ src_zig, "framework/include" }),
         b.pathJoin(&.{ src_zig, "input/default/include" }),
         b.pathJoin(&.{ src_zig, "io/std/include" }),
+        b.pathJoin(&.{ src_zig, "diagnostics/none/include" }),
+        b.pathJoin(&.{ src_zig, "diagnostics/trace/include" }),
         b.pathJoin(&.{ src_zig, "tasks/job_enki/include" }),
         b.pathJoin(&.{ src_zig, "physics/body2d/include" }),
         b.pathJoin(&.{ src_zig, "render/scene/include" }),
@@ -733,6 +760,8 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_framework") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_input_default") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_std") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_diagnostics_none") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_diagnostics_trace") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_job_system_enki") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_2d_box2d") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_body2d") }),
@@ -759,6 +788,7 @@ pub fn build(b: *std.Build) void {
     };
     const pong_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("c_pong_headless{s}", .{ctx.exe_suffix}))});
     pong_headless_run.expectExitCode(0);
+    pong_headless_run.has_side_effects = true;
     pong_headless_run.step.dependOn(&pong_headless.step);
     for (pong_headless_files) |f| {
         b.getInstallStep().dependOn(f);
@@ -781,6 +811,7 @@ pub fn build(b: *std.Build) void {
     };
     const breakout_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("c_breakout_headless{s}", .{ctx.exe_suffix}))});
     breakout_headless_run.expectExitCode(0);
+    breakout_headless_run.has_side_effects = true;
     breakout_headless_run.step.dependOn(&breakout_headless.step);
     for (breakout_headless_files) |f| {
         b.getInstallStep().dependOn(f);
@@ -800,6 +831,7 @@ pub fn build(b: *std.Build) void {
     for ([_][]const u8{ "input", "physics", "scenes", "text" }) |scenario| {
         const run = b.addSystemCommand(&.{ b.getInstallPath(.bin, b.fmt("c_engine_headless{s}", .{ctx.exe_suffix})), scenario });
         run.expectExitCode(0);
+        run.has_side_effects = true;
         run.step.dependOn(&engine_headless.step);
         const project = &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ engine_headless_dir, scenario, "Project" }) }, b.fmt("bin/engine_headless/{s}/Project", .{scenario})).step;
         b.getInstallStep().dependOn(project);
@@ -822,6 +854,7 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ src_zig, "input/default/include" }),
             b.pathJoin(&.{ src_zig, "io/std/include" }),
             b.pathJoin(&.{ src_zig, "io/file_system_std/include" }),
+            b.pathJoin(&.{ src_zig, "diagnostics/none/include" }),
             b.pathJoin(&.{ src_zig, "tasks/job_enki/include" }),
             b.pathJoin(&.{ src_zig, "tasks/async_enki/include" }),
             b.pathJoin(&.{ src_zig, "assembly/default/include" }),
@@ -905,6 +938,7 @@ pub fn build(b: *std.Build) void {
         };
         const cdelta_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("cdelta_pong_headless{s}", .{ctx.exe_suffix}))});
         cdelta_headless_run.expectExitCode(0);
+        cdelta_headless_run.has_side_effects = true;
         cdelta_headless_run.step.dependOn(&cdelta_headless.step);
         for (cdelta_headless_files) |f| {
             b.getInstallStep().dependOn(f);
@@ -934,6 +968,7 @@ pub fn build(b: *std.Build) void {
         };
         const cdelta_breakout_headless_run = b.addSystemCommand(&.{b.getInstallPath(.bin, b.fmt("cdelta_breakout_headless{s}", .{ctx.exe_suffix}))});
         cdelta_breakout_headless_run.expectExitCode(0);
+        cdelta_breakout_headless_run.has_side_effects = true;
         cdelta_breakout_headless_run.step.dependOn(&cdelta_breakout_headless.step);
         for (cdelta_breakout_headless_files) |f| {
             b.getInstallStep().dependOn(f);

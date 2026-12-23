@@ -3,6 +3,7 @@
 const abi_job = @import("job");
 const abi_logger = @import("logger");
 const abi_part = @import("part");
+const abi_profiler = @import("profiler");
 const abi_result = @import("result");
 const abi_settings = @import("settings");
 
@@ -14,9 +15,9 @@ const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
 /// Creates a job system on enkiTS, its workers started.
-pub fn jobSystemEnkiCreate(settings: ?*abi_settings.c.ke_settings) Error!abi_job.c.ke_job_system_handle {
+pub fn jobSystemEnkiCreate(profiler: ?*abi_profiler.c.ke_profiler, settings: ?*abi_settings.c.ke_settings) Error!abi_job.c.ke_job_system_handle {
     var written: abi_job.c.ke_job_system_handle = undefined;
-    try checkResult(c.ke_job_system_enki_create(settings, &written));
+    try checkResult(c.ke_job_system_enki_create(profiler, settings, &written));
     return written;
 }
 

@@ -1,0 +1,21 @@
+.{
+    .name = .abi_render_debug_draw_factory,
+    .version = "0.1.0",
+    .fingerprint = 0xda7226b4e5f71752,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_debug_draw = .{ .path = "../../../abi/api/debug_draw" },
+        .abi_ecs = .{ .path = "../../../abi/spi/ecs" },
+        .abi_job = .{ .path = "../../../abi/spi/job" },
+        .abi_logger = .{ .path = "../../../abi/data/logger" },
+        .abi_part = .{ .path = "../../../abi/data/part" },
+        .abi_render = .{ .path = "../../../abi/spi/render" },
+        .abi_render_frame = .{ .path = "../../../abi/spi/render_frame" },
+        .abi_render_gpu = .{ .path = "../../../abi/spi/render_gpu" },
+        .abi_render_graph = .{ .path = "../../../abi/spi/render_graph" },
+        .abi_result = .{ .path = "../../../abi/data/result" },
+        .abi_schedule = .{ .path = "../../../abi/spi/schedule" },
+        .abi_settings = .{ .path = "../../../abi/data/settings" },
+    },
+    .paths = .{"."},
+}

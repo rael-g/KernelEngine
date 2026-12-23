@@ -252,6 +252,14 @@ public unsafe partial class Physics2D : IDisposable, INativePhysics2d, IPhysics2
         Handle->set_body_gravity_scale(Handle, body, scale);
     }
 
+    /// <summary>Draws what the world holds to sink: the shapes of every body, and the points where bodies touch. Called on the thread that steps the world; nothing is retained after it returns.</summary>
+    /// <param name="sink">Receives each primitive during the call.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    public void DebugDraw(nint sink)
+    {
+        NativeResult.ThrowIfFailed(Handle->debug_draw(Handle, (ke_physics_2d_debug_sink*)sink), "debug_draw");
+    }
+
     /// <summary>Releases the native physics2d.</summary>
     public void Dispose()
     {

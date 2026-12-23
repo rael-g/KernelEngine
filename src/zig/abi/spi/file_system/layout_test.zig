@@ -35,7 +35,7 @@ test "every enum value is the header's value" {
     try std.testing.expectEqual(@as(i64, c.KE_FILE_KIND_OTHER), @as(i64, abi.c.KE_FILE_KIND_OTHER));
 }
 
-extern const layout_values: [14]c_ulonglong;
+extern const layout_values: [15]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -50,6 +50,7 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_file_system, "read_at"),
         @offsetOf(abi.c.ke_file_system, "close"),
         @offsetOf(abi.c.ke_file_system, "stat"),
+        @offsetOf(abi.c.ke_file_system, "write_file"),
         @sizeOf(abi.c.ke_file_system_handle),
         @offsetOf(abi.c.ke_file_system_handle, "ref"),
         @offsetOf(abi.c.ke_file_system_handle, "destroy"),

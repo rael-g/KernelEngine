@@ -149,6 +149,7 @@ internal static unsafe class Program
     {
         nuint count = 0;
         count = 0;
+        AddParts(a, Ke.ke_diagnostics_none_parts(&count), count);
         AddParts(a, Ke.ke_job_system_enki_parts(&count), count);
         count = 0;
         AddParts(a, Ke.ke_async_enki_parts(&count), count);

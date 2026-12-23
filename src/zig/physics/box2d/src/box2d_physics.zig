@@ -461,6 +461,102 @@ fn setBodyGravityScale(self_in: ?*abi_physics.c.ke_physics_2d, id: abi_physics_s
     b2.b2Body_SetGravityScale(body, scale);
 }
 
+const Draw = struct {
+    sink: *abi_physics.c.ke_physics_2d_debug_sink,
+};
+
+fn colorOf(hex: b2.b2HexColor) abi_math.c.ke_vec4 {
+    const bits: u32 = @intCast(hex);
+    return .{
+        .x = @as(f32, @floatFromInt((bits >> 16) & 0xff)) / 255.0,
+        .y = @as(f32, @floatFromInt((bits >> 8) & 0xff)) / 255.0,
+        .z = @as(f32, @floatFromInt(bits & 0xff)) / 255.0,
+        .w = 1.0,
+    };
+}
+
+fn vec2Of(v: b2.b2Vec2) abi_math.c.ke_vec2 {
+    return .{ .x = v.x, .y = v.y };
+}
+
+fn drawOf(context: ?*anyopaque) *abi_physics.c.ke_physics_2d_debug_sink {
+    const d: *Draw = @ptrCast(@alignCast(context.?));
+    return d.sink;
+}
+
+fn drawPolygon(vertices: [*c]const b2.b2Vec2, count: c_int, color: b2.b2HexColor, context: ?*anyopaque) callconv(.c) void {
+    const sink = drawOf(context);
+    var points: [b2.B2_MAX_POLYGON_VERTICES]abi_math.c.ke_vec2 = undefined;
+    const n: usize = @min(@as(usize, @intCast(count)), points.len);
+    for (0..n) |i| points[i] = vec2Of(vertices[i]);
+    sink.polygon.?(sink, &points, @intCast(n), colorOf(color));
+}
+
+fn drawSolidPolygon(transform: b2.b2Transform, vertices: [*c]const b2.b2Vec2, count: c_int, _: f32, color: b2.b2HexColor, context: ?*anyopaque) callconv(.c) void {
+    const sink = drawOf(context);
+    var points: [b2.B2_MAX_POLYGON_VERTICES]abi_math.c.ke_vec2 = undefined;
+    const n: usize = @min(@as(usize, @intCast(count)), points.len);
+    for (0..n) |i| points[i] = vec2Of(b2.b2TransformPoint(transform, vertices[i]));
+    sink.polygon.?(sink, &points, @intCast(n), colorOf(color));
+}
+
+fn drawCircle(center: b2.b2Vec2, radius: f32, color: b2.b2HexColor, context: ?*anyopaque) callconv(.c) void {
+    const sink = drawOf(context);
+    sink.circle.?(sink, vec2Of(center), radius, 0.0, colorOf(color));
+}
+
+fn drawSolidCircle(transform: b2.b2Transform, radius: f32, color: b2.b2HexColor, context: ?*anyopaque) callconv(.c) void {
+    const sink = drawOf(context);
+    sink.circle.?(sink, vec2Of(transform.p), radius, std.math.atan2(transform.q.s, transform.q.c), colorOf(color));
+}
+
+fn drawSolidCapsule(p1: b2.b2Vec2, p2: b2.b2Vec2, radius: f32, color: b2.b2HexColor, context: ?*anyopaque) callconv(.c) void {
+    const sink = drawOf(context);
+    const c = colorOf(color);
+    const axis = b2.b2Normalize(b2.b2Sub(p2, p1));
+    const side = b2.b2Vec2{ .x = -axis.y * radius, .y = axis.x * radius };
+    sink.circle.?(sink, vec2Of(p1), radius, 0.0, c);
+    sink.circle.?(sink, vec2Of(p2), radius, 0.0, c);
+    sink.segment.?(sink, vec2Of(b2.b2Add(p1, side)), vec2Of(b2.b2Add(p2, side)), c);
+    sink.segment.?(sink, vec2Of(b2.b2Sub(p1, side)), vec2Of(b2.b2Sub(p2, side)), c);
+}
+
+fn drawSegment(p1: b2.b2Vec2, p2: b2.b2Vec2, color: b2.b2HexColor, context: ?*anyopaque) callconv(.c) void {
+    const sink = drawOf(context);
+    sink.segment.?(sink, vec2Of(p1), vec2Of(p2), colorOf(color));
+}
+
+fn drawPoint(p: b2.b2Vec2, size: f32, color: b2.b2HexColor, context: ?*anyopaque) callconv(.c) void {
+    const sink = drawOf(context);
+    sink.point.?(sink, vec2Of(p), size, colorOf(color));
+}
+
+/// Hands the shapes and the contact points of the world to the sink during the call.
+fn debugDraw(self_in: ?*abi_physics.c.ke_physics_2d, sink_in: ?*abi_physics.c.ke_physics_2d_debug_sink) callconv(.c) abi_result.c.ke_result {
+    const self = self_in orelse return R.code(error.InvalidArgument);
+    const sink = sink_in orelse {
+        log.warn("debug_draw was given no sink", .{});
+        return R.code(error.InvalidArgument);
+    };
+    if (self.handle == null) return R.code(error.InvalidArgument);
+    var draw = Draw{ .sink = sink };
+    var d = b2.b2DefaultDebugDraw();
+    d.DrawPolygonFcn = drawPolygon;
+    d.DrawSolidPolygonFcn = drawSolidPolygon;
+    d.DrawCircleFcn = drawCircle;
+    d.DrawSolidCircleFcn = drawSolidCircle;
+    d.DrawSolidCapsuleFcn = drawSolidCapsule;
+    d.DrawSegmentFcn = drawSegment;
+    d.DrawPointFcn = drawPoint;
+    d.DrawTransformFcn = null;
+    d.DrawStringFcn = null;
+    d.drawShapes = true;
+    d.drawContacts = true;
+    d.context = &draw;
+    b2.b2World_Draw(stateOf(self).world, &d);
+    return R.ok;
+}
+
 fn makeRot(radians: f32) b2.b2Rot {
     return .{ .c = @cos(radians), .s = @sin(radians) };
 }
@@ -595,6 +691,7 @@ fn create(jobs: *abi_job.c.ke_job_system, params: *const Config) R.Error!abi_phy
     s.api.apply_impulse = applyImpulse;
     s.api.set_body_fixed_rotation = setBodyFixedRotation;
     s.api.set_body_gravity_scale = setBodyGravityScale;
+    s.api.debug_draw = debugDraw;
 
     return .{ .ref = &s.api, .destroy = destroy };
 }
@@ -1163,6 +1260,58 @@ test "a continuous body does not tunnel through a thin wall at speed" {
 
     const state = runPast(h, ball);
     try testing.expect(state.x < 5.0);
+}
+
+const RecordedSink = struct {
+    api: abi_physics.c.ke_physics_2d_debug_sink,
+    polygons: u32 = 0,
+    circles: u32 = 0,
+    segments: u32 = 0,
+    points: u32 = 0,
+    last_vertices: u32 = 0,
+
+    fn polygon(self: ?*abi_physics.c.ke_physics_2d_debug_sink, _: [*c]const abi_math.c.ke_vec2, count: u32, _: abi_math.c.ke_vec4) callconv(.c) void {
+        const r: *RecordedSink = @ptrCast(@alignCast(self.?.handle));
+        r.polygons += 1;
+        r.last_vertices = count;
+    }
+    fn circle(self: ?*abi_physics.c.ke_physics_2d_debug_sink, _: abi_math.c.ke_vec2, _: f32, _: f32, _: abi_math.c.ke_vec4) callconv(.c) void {
+        const r: *RecordedSink = @ptrCast(@alignCast(self.?.handle));
+        r.circles += 1;
+    }
+    fn segment(self: ?*abi_physics.c.ke_physics_2d_debug_sink, _: abi_math.c.ke_vec2, _: abi_math.c.ke_vec2, _: abi_math.c.ke_vec4) callconv(.c) void {
+        const r: *RecordedSink = @ptrCast(@alignCast(self.?.handle));
+        r.segments += 1;
+    }
+    fn point(self: ?*abi_physics.c.ke_physics_2d_debug_sink, _: abi_math.c.ke_vec2, _: f32, _: abi_math.c.ke_vec4) callconv(.c) void {
+        const r: *RecordedSink = @ptrCast(@alignCast(self.?.handle));
+        r.points += 1;
+    }
+
+    fn init(self: *RecordedSink) void {
+        self.* = .{ .api = .{ .handle = self, .polygon = polygon, .circle = circle, .segment = segment, .point = point } };
+    }
+};
+
+test "a world draws the shapes of its bodies to the sink it is given" {
+    const h = makeWorld(0.0, 0.0);
+    defer h.destroy.?(h.ref);
+    const wall = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC, 0.0, 0.0);
+    try boxShape(h, wall, 1.0, 1.0, 1.0, 0.0, 0.0, null);
+    const ball = try newBody(h, abi_physics_shapes.c.KE_BODY_TYPE_2D_DYNAMIC, 5.0, 0.0);
+    try circleShape(h, ball, 0.5, 1.0, 0.0, 0.0);
+    var sink: RecordedSink = undefined;
+    sink.init();
+    try R.check(h.ref.?.debug_draw.?(h.ref, &sink.api));
+    try testing.expect(sink.polygons >= 1);
+    try testing.expectEqual(@as(u32, 4), sink.last_vertices);
+    try testing.expect(sink.circles >= 1);
+}
+
+test "drawing a world with no sink is refused" {
+    const h = makeWorld(0.0, 0.0);
+    defer h.destroy.?(h.ref);
+    try testing.expectError(error.InvalidArgument, R.check(h.ref.?.debug_draw.?(h.ref, null)));
 }
 
 test "creating and destroying a physics world leaves no block allocated" {

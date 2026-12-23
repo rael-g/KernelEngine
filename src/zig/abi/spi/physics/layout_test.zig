@@ -25,6 +25,7 @@ test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
     try expectSameLayout(abi.c.ke_contact_event_2d, translated("ke_contact_event_2d"));
     try expectSameLayout(abi.c.ke_body_state_2d, translated("ke_body_state_2d"));
+    try expectSameLayout(abi.c.ke_physics_2d_debug_sink, translated("ke_physics_2d_debug_sink"));
     try expectSameLayout(abi.c.ke_physics_2d, translated("ke_physics_2d"));
     try expectSameLayout(abi.c.ke_physics_2d_handle, translated("ke_physics_2d_handle"));
 }
@@ -42,7 +43,7 @@ test "every constant is the header's value" {
     try std.testing.expectEqualStrings(c.KE_PHYSICS_2D_SETTING_GRAVITY_Y, abi.c.KE_PHYSICS_2D_SETTING_GRAVITY_Y);
 }
 
-extern const layout_values: [36]c_ulonglong;
+extern const layout_values: [43]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -60,6 +61,12 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_body_state_2d, "velocity_x"),
         @offsetOf(abi.c.ke_body_state_2d, "velocity_y"),
         @offsetOf(abi.c.ke_body_state_2d, "angular_velocity"),
+        @sizeOf(abi.c.ke_physics_2d_debug_sink),
+        @offsetOf(abi.c.ke_physics_2d_debug_sink, "handle"),
+        @offsetOf(abi.c.ke_physics_2d_debug_sink, "polygon"),
+        @offsetOf(abi.c.ke_physics_2d_debug_sink, "circle"),
+        @offsetOf(abi.c.ke_physics_2d_debug_sink, "segment"),
+        @offsetOf(abi.c.ke_physics_2d_debug_sink, "point"),
         @sizeOf(abi.c.ke_physics_2d),
         @offsetOf(abi.c.ke_physics_2d, "handle"),
         @offsetOf(abi.c.ke_physics_2d, "set_gravity"),
@@ -79,6 +86,7 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_physics_2d, "apply_impulse"),
         @offsetOf(abi.c.ke_physics_2d, "set_body_fixed_rotation"),
         @offsetOf(abi.c.ke_physics_2d, "set_body_gravity_scale"),
+        @offsetOf(abi.c.ke_physics_2d, "debug_draw"),
         @sizeOf(abi.c.ke_physics_2d_handle),
         @offsetOf(abi.c.ke_physics_2d_handle, "ref"),
         @offsetOf(abi.c.ke_physics_2d_handle, "destroy"),

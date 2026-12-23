@@ -14,6 +14,7 @@ namespace Karnix.Sdk;
     "karnix/audio/module/audio_module_parts.h",
     "karnix/ecs/ecs_flecs_parts.h", "karnix/framework/framework_parts.h",
     "karnix/input/default/input_default_parts.h", "karnix/io/std/io_std_parts.h",
+    "karnix/diagnostics/none/diagnostics_none_parts.h",
     "karnix/job/enki/job_system_enki_parts.h", "karnix/physics/body2d/physics_body2d_parts.h",
     "karnix/physics/box2d/physics_2d_box2d_parts.h", "karnix/render/scene/render_scene_parts.h",
     "karnix/render/ui/render_ui_parts.h", "karnix/runner/headless/runner_headless_parts.h",

@@ -23,6 +23,7 @@
     <CIncludeDir Include="../../../../src/c/api/assembly" />
     <CIncludeDir Include="../../../../src/c/api/audio" />
     <CIncludeDir Include="../../../../src/c/api/configuration" />
+    <CIncludeDir Include="../../../../src/c/api/diagnostics" />
     <CIncludeDir Include="../../../../src/c/api/framework" />
     <CIncludeDir Include="../../../../src/c/api/physics" />
     <CIncludeDir Include="../../../../src/c/api/render" />
@@ -61,6 +62,7 @@
     <CIncludeDir Include="../../../../src/zig/scheduling/schedule/include" />
     <CIncludeDir Include="../../../../src/zig/scheduling/scheduler/include" />
     <CIncludeDir Include="../../../../src/zig/tasks/async_enki/include" />
+    <CIncludeDir Include="../../../../src/zig/diagnostics/none/include" />
     <CIncludeDir Include="../../../../src/zig/tasks/job_enki/include" />
     <CIncludeDir Include="../../../../src/zig/scheduling/runner_headless/include" />
     <CIncludeDir Include="../../../../src/zig/window/glfw/include" />

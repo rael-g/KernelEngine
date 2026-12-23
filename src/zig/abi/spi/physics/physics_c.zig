@@ -45,6 +45,21 @@ pub const ke_body_state_2d = extern struct {
     angular_velocity: f32 = std.mem.zeroes(f32),
 };
 
+/// Receives the primitives a world draws of itself, in the world's own coordinates, each with
+/// the colour the world gives what it shows. A sink holds no state the world reads and fails
+/// nothing: it draws, or drops what it cannot.
+pub const ke_physics_2d_debug_sink = extern struct {
+    handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
+    /// A closed polygon, its vertices in counter-clockwise order.
+    polygon: ?*const fn (?*ke_physics_2d_debug_sink, ?[*]const abi_math.c.ke_vec2, u32, abi_math.c.ke_vec4) callconv(.c) void = null,
+    /// A circle, with the radius that turns with angle drawn so a rotation can be seen.
+    circle: ?*const fn (?*ke_physics_2d_debug_sink, abi_math.c.ke_vec2, f32, f32, abi_math.c.ke_vec4) callconv(.c) void = null,
+    /// A segment.
+    segment: ?*const fn (?*ke_physics_2d_debug_sink, abi_math.c.ke_vec2, abi_math.c.ke_vec2, abi_math.c.ke_vec4) callconv(.c) void = null,
+    /// A point, a contact for instance.
+    point: ?*const fn (?*ke_physics_2d_debug_sink, abi_math.c.ke_vec2, f32, abi_math.c.ke_vec4) callconv(.c) void = null,
+};
+
 /// A 2D rigid-body physics world. One instance is one world; several worlds take several
 /// instances. Not thread-safe — call all methods on the same thread.
 pub const ke_physics_2d = extern struct {
@@ -90,6 +105,9 @@ pub const ke_physics_2d = extern struct {
     /// Scales world gravity for this body alone. 1 leaves it at the world's value, 0 makes the body
     /// weightless, and a negative value makes it fall upward.
     set_body_gravity_scale: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_2d, f32) callconv(.c) void = null,
+    /// Draws what the world holds to sink: the shapes of every body, and the points where bodies
+    /// touch. Called on the thread that steps the world; nothing is retained after it returns.
+    debug_draw: ?*const fn (?*ke_physics_2d, ?*ke_physics_2d_debug_sink) callconv(.c) abi_result.c.ke_result = null,
 };
 
 pub const ke_physics_2d_handle = extern struct {

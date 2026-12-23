@@ -1,0 +1,2 @@
+ke_diagnostics_none_parts ann.borrowed(scope: owner, param: out_count)
+ke_diagnostics_none_parts.out_count ann.out

@@ -3,6 +3,7 @@
 const abi_job = @import("job");
 const abi_logger = @import("logger");
 const abi_part = @import("part");
+const abi_profiler = @import("profiler");
 const abi_result = @import("result");
 const abi_settings = @import("settings");
 
@@ -15,9 +16,9 @@ const resultOf = abi_result.resultOf;
 
 /// Creates a job system that runs every job on the creating thread, when it is waited on or
 /// drained.
-pub fn jobSystemInlineCreate(settings: ?*abi_settings.c.ke_settings) Error!abi_job.c.ke_job_system_handle {
+pub fn jobSystemInlineCreate(profiler: ?*abi_profiler.c.ke_profiler, settings: ?*abi_settings.c.ke_settings) Error!abi_job.c.ke_job_system_handle {
     var written: abi_job.c.ke_job_system_handle = undefined;
-    try checkResult(c.ke_job_system_inline_create(settings, &written));
+    try checkResult(c.ke_job_system_inline_create(profiler, settings, &written));
     return written;
 }
 

@@ -1,0 +1,22 @@
+.{
+    .name = .ke_diagnostics_none,
+    .version = "0.1.0",
+    .fingerprint = 0x811ceba5d3ed72ed,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_part = .{ .path = "../../abi/data/part" },
+        .ke_part = .{ .path = "../../assembly/part" },
+        .abi_settings = .{ .path = "../../abi/data/settings" },
+        .ke_settings_schema = .{ .path = "../../configuration/settings_schema" },
+        .abi_math = .{ .path = "../../abi/data/math" },
+        .abi_debug_draw = .{ .path = "../../abi/api/debug_draw" },
+        .abi_profiler = .{ .path = "../../abi/api/profiler" },
+        .abi_diagnostics_none_factory = .{ .path = "abi" },
+        .abi_result = .{ .path = "../../abi/data/result" },
+        .ke_common = .{ .path = "../../common" },
+        .ke_build = .{ .path = "../../build" },
+        .ke_logger = .{ .path = "../../logger" },
+        .ke_result = .{ .path = "../../result" },
+    },
+    .paths = .{"."},
+}

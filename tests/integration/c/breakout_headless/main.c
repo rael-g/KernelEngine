@@ -6,6 +6,8 @@
 #include <karnix/async/enki/async_enki_parts.h>
 #include <karnix/audio/miniaudio/audio_miniaudio_parts.h>
 #include <karnix/audio/module/audio_module_parts.h>
+#include <karnix/diagnostics/none/diagnostics_none_parts.h>
+#include <karnix/diagnostics/trace/diagnostics_trace_parts.h>
 #include <karnix/ecs/ecs_flecs_parts.h>
 #include <karnix/framework/framework_parts.h>
 #include <karnix/input/default/input_default_parts.h>
@@ -21,9 +23,11 @@
 #include <karnix/scheduling/runner.h>
 #include <karnix/sdk/node.h>
 #include <karnix/sdk/host.h>
+#include <karnix/sdk/paths.h>
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef const ke_part *(*parts_fn)(size_t *out_count);
 static breakout_game game;
@@ -151,7 +155,7 @@ static void add_parts(ke_assembly *assembly, parts_fn parts)
 static void compose(ke_assembly *a)
 {
     static const parts_fn libraries[] = {
-        ke_job_system_enki_parts, ke_async_enki_parts, ke_io_std_parts, ke_input_default_parts, ke_ecs_flecs_parts,
+        ke_diagnostics_none_parts, ke_diagnostics_trace_parts, ke_job_system_enki_parts, ke_async_enki_parts, ke_io_std_parts, ke_input_default_parts, ke_ecs_flecs_parts,
         ke_schedule_parts, ke_scheduler_parts, ke_framework_parts, ke_physics_2d_box2d_parts,
         ke_physics_body2d_parts, ke_render_scene_parts, ke_render_ui_parts, ke_audio_module_parts, ke_audio_miniaudio_parts, ke_runner_headless_parts,
     };
@@ -277,13 +281,54 @@ static int verify(int64_t frame_budget)
     return 0;
 }
 
+static char *read_whole(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    if (file == NULL) return NULL;
+    fseek(file, 0, SEEK_END);
+    long size = ftell(file);
+    fseek(file, 0, SEEK_SET);
+    char *text = size < 0 ? NULL : malloc((size_t)size + 1);
+    if (text != NULL) text[fread(text, 1, (size_t)size, file)] = 0;
+    fclose(file);
+    return text;
+}
+
+static uint32_t count_of(const char *text, const char *what)
+{
+    uint32_t count = 0;
+    for (const char *at = strstr(text, what); at != NULL; at = strstr(at + strlen(what), what)) ++count;
+    return count;
+}
+
+static int verify_trace(const char *path)
+{
+    char *trace = read_whole(path);
+    if (trace == NULL)
+    {
+        fprintf(stderr, "FAILED: the profiler of the project file writes a trace at %s\n", path);
+        return 1;
+    }
+    uint32_t opened = count_of(trace, "\"ph\":\"B\"");
+    uint32_t closed = count_of(trace, "\"ph\":\"E\"");
+    uint32_t updates = count_of(trace, "\"name\":\"test.probe.update\",\"ph\":\"B\"");
+    free(trace);
+    if (opened != 0 && opened == closed && updates == frames_seen) return 0;
+    fprintf(stderr, "FAILED: the trace has a zone for every job: %u opened, %u closed, %u updates of the probe in %u frames\n", opened, closed, updates, frames_seen);
+    return 1;
+}
+
 int main(void)
 {
+    char trace_path[4096];
+    check("the path of the trace", ke_sdk_beside_executable("breakout_headless/trace.json", trace_path, sizeof trace_path));
+    remove(trace_path);
     ke_sdk_host host;
     check("opening the project", ke_sdk_host_open("breakout_headless", &host));
     ke_assembly *a = host.assembly;
     check("route_log", a->route_log(a, print_log, NULL));
     compose(a);
+    check("project", ke_sdk_project_compose(&host));
     check("start", ke_sdk_host_start(&host));
 
     spawn_probe(a);
@@ -294,5 +339,7 @@ int main(void)
     ke_sdk_host_close(&host);
 
     check("run", ran);
-    return verify(frame_budget);
+    int played = verify(frame_budget);
+    int traced = verify_trace(trace_path);
+    return played != 0 || traced != 0;
 }

@@ -9,6 +9,7 @@ const abi_part = @import("abi_part");
 const part = @import("part");
 const abi_completion = @import("abi_completion");
 const abi_job = @import("abi_job");
+const abi_profiler = @import("abi_profiler");
 const abi_result = @import("abi_result");
 const completion_graph = @import("completion_graph");
 const heap = @import("heap");
@@ -21,6 +22,9 @@ const log = std.log.scoped(.job_system_inline);
 const j = abi_job.c;
 const Completion = abi_completion.c.ke_completion;
 const Result = abi_result.c.ke_result;
+const Profiler = abi_profiler.c.ke_profiler;
+
+const unlabeled = "job";
 
 /// What a node runs: one body, or one range over every item; `next_ready` threads the queue of
 /// nodes whose dependencies all finished.
@@ -29,7 +33,7 @@ const JobPayload = struct {
     range: j.ke_job_range_fn = null,
     data: ?*anyopaque = null,
     item_count: u32 = 0,
-    label: []u8 = &.{},
+    label: [:0]const u8 = "",
     next_ready: ?*Graph.Node = null,
 };
 
@@ -42,6 +46,7 @@ const State = struct {
     pub const Payload = JobPayload;
 
     api: j.ke_job_system,
+    profiler: *Profiler,
     host: std.Thread.Id,
     graph: Graph,
     ready: ?*Node = null,
@@ -82,13 +87,23 @@ const State = struct {
         const node = self.ready orelse return false;
         self.ready = node.payload.next_ready;
         if (self.ready == null) self.last = null;
-        const p = &node.payload;
-        const result = if (p.body) |body| blk: {
-            const ctx: j.ke_job_ctx = .{ .dep_results = node.dep_results.ptr, .dep_count = @intCast(node.dep_results.len) };
-            break :blk body(p.data, &ctx);
-        } else if (p.item_count == 0) abi_result.c.KE_OK else p.range.?(p.data, 0, p.item_count, 0);
+        const result = self.runZone(node);
         self.graph.finish(node, result);
         return true;
+    }
+
+    /// Runs the node's work inside a zone of its label, which closes before the node is finished.
+    fn runZone(self: *State, node: *Node) Result {
+        const p = &node.payload;
+        const opened = self.profiler.zone_begin.?(self.profiler, p.label.ptr) == R.ok;
+        defer if (opened) {
+            _ = self.profiler.zone_end.?(self.profiler);
+        };
+        if (p.body) |body| {
+            const ctx: j.ke_job_ctx = .{ .dep_results = node.dep_results.ptr, .dep_count = @intCast(node.dep_results.len) };
+            return body(p.data, &ctx);
+        }
+        return if (p.item_count == 0) R.ok else p.range.?(p.data, 0, p.item_count, 0);
     }
 };
 
@@ -104,7 +119,7 @@ fn enqueue(self: *State, label: ?[*:0]const u8, deps: ?[*]const ?*Completion, de
         return error.NotSupported;
     }
     var p = payload;
-    p.label = heap.gpa.dupe(u8, if (label) |l| std.mem.span(l) else "") catch return error.OutOfMemory;
+    p.label = heap.gpa.dupeZ(u8, if (label) |l| std.mem.span(l) else unlabeled) catch return error.OutOfMemory;
     errdefer heap.gpa.free(p.label);
     const node = self.graph.alloc(list, p) catch return error.OutOfMemory;
     out.* = &node.api;
@@ -161,10 +176,10 @@ const Settings = struct {
     pub const ranges = .{ .worker_count = .{ 0, 0 } };
 };
 
-export fn ke_job_system_inline_create(settings: ?*abi_settings.c.ke_settings, out_job_system: ?*j.ke_job_system_handle) callconv(.c) Result {
+export fn ke_job_system_inline_create(profiler: ?*Profiler, settings: ?*abi_settings.c.ke_settings, out_job_system: ?*j.ke_job_system_handle) callconv(.c) Result {
     const out = out_job_system orelse return R.code(error.InvalidArgument);
     out.* = std.mem.zeroes(j.ke_job_system_handle);
-    out.* = create(settings) catch |err| {
+    out.* = create(profiler, settings) catch |err| {
         log.warn("creating the job system failed: {t}", .{err});
         return R.code(err);
     };
@@ -172,7 +187,7 @@ export fn ke_job_system_inline_create(settings: ?*abi_settings.c.ke_settings, ou
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_job_system_inline_create, .{ .name = "job_system_inline", .slots = &.{}, .set_log = @ptrCast(&@import("log").Destination("ke_job_system_inline").setLogCallback) }),
+    part.of(ke_job_system_inline_create, .{ .name = "job_system_inline", .slots = &.{"profiler"}, .set_log = @ptrCast(&@import("log").Destination("ke_job_system_inline").setLogCallback) }),
 };
 
 /// The library's parts.
@@ -181,11 +196,13 @@ export fn ke_job_system_inline_parts(out_count: ?*usize) callconv(.c) ?*const ab
     return &parts[0];
 }
 
-fn create(settings: ?*abi_settings.c.ke_settings) R.Error!j.ke_job_system_handle {
+fn create(profiler_in: ?*Profiler, settings: ?*abi_settings.c.ke_settings) R.Error!j.ke_job_system_handle {
+    const profiler = profiler_in orelse return error.InvalidArgument;
     _ = try settings_schema.read(Settings, settings orelse return error.InvalidArgument);
     const self = heap.gpa.create(State) catch return error.OutOfMemory;
     self.* = .{
         .api = .{ .handle = self, .dispatch = dispatch, .parallel_for = parallelFor, .worker_slots = workerSlots, .drain = drain },
+        .profiler = profiler,
         .host = std.Thread.getCurrentId(),
         .graph = undefined,
     };
@@ -194,19 +211,33 @@ fn create(settings: ?*abi_settings.c.ke_settings) R.Error!j.ke_job_system_handle
 }
 
 const testing = std.testing;
+const ProfilerSub = @import("zsub").For(Profiler);
+
+var profiler_sub: ProfilerSub = undefined;
+
+/// Makes `profiler_sub` a profiler that takes every zone; the caller releases it.
+fn profiling() !void {
+    try profiler_sub.init();
+    _ = profiler_sub.when(.zone_begin).returns(R.ok);
+    _ = profiler_sub.when(.zone_end).returns(R.ok);
+}
 
 fn created() anyerror!j.ke_job_system_handle {
     var h: j.ke_job_system_handle = undefined;
     var none = settings_schema.Fixed.init(&.{});
-    try R.check(ke_job_system_inline_create(&none.api, &h));
+    try R.check(ke_job_system_inline_create(profiler_sub.api(), &none.api, &h));
     return h;
 }
 
 test "an inline job system keeps the job system contract" {
+    try profiling();
+    defer profiler_sub.deinit();
     try @import("job_suite").check(created);
 }
 
 test "a job runs only when the creating thread waits or drains" {
+    try profiling();
+    defer profiler_sub.deinit();
     const h = try created();
     defer h.destroy.?(h.ref);
     var ran: std.atomic.Value(u32) = .init(0);
@@ -224,9 +255,73 @@ fn countRun(data: ?*anyopaque, _: ?*const j.ke_job_ctx) callconv(.c) Result {
 }
 
 test "a worker count other than zero is refused" {
+    try profiling();
+    defer profiler_sub.deinit();
     var h: j.ke_job_system_handle = undefined;
     var one = settings_schema.Fixed.init(&.{.{ .key = "worker_count", .value = .{ .int = 1 } }});
-    try testing.expectError(error.InvalidArgument, R.check(ke_job_system_inline_create(&one.api, &h)));
+    try testing.expectError(error.InvalidArgument, R.check(ke_job_system_inline_create(profiler_sub.api(), &one.api, &h)));
+}
+
+var zone_names: [8][]const u8 = undefined;
+var zone_count: usize = 0;
+
+fn nameZone(args: ProfilerSub.Args(.zone_begin)) Result {
+    zone_names[zone_count] = testing.allocator.dupe(u8, std.mem.span(args[1].?)) catch return R.code(error.OutOfMemory);
+    zone_count += 1;
+    return R.ok;
+}
+
+fn countJob(data: ?*anyopaque, _: ?*const j.ke_job_ctx) callconv(.c) Result {
+    _ = @as(*std.atomic.Value(u32), @ptrCast(@alignCast(data.?))).fetchAdd(1, .acq_rel);
+    return R.ok;
+}
+
+fn countRange(data: ?*anyopaque, start: u32, end: u32, _: u32) callconv(.c) Result {
+    _ = @as(*std.atomic.Value(u32), @ptrCast(@alignCast(data.?))).fetchAdd(end - start, .acq_rel);
+    return R.ok;
+}
+
+/// Runs a labelled job, one with no label and a labelled range of four items; the items run are added to `ran`.
+fn runThree(h: j.ke_job_system_handle, ran: *std.atomic.Value(u32)) !void {
+    const jobs = h.ref.?;
+    var out: ?*Completion = null;
+    try R.check(jobs.dispatch.?(jobs, "physics", countJob, ran, null, 0, &out));
+    try R.check(out.?.wait.?(out.?));
+    out.?.release.?(out.?);
+    try R.check(jobs.dispatch.?(jobs, null, countJob, ran, null, 0, &out));
+    try R.check(out.?.wait.?(out.?));
+    out.?.release.?(out.?);
+    try R.check(jobs.parallel_for.?(jobs, "particles", countRange, ran, 4, 4, null, 0, &out));
+    try R.check(out.?.wait.?(out.?));
+    out.?.release.?(out.?);
+}
+
+test "every job and range runs inside a zone of its label" {
+    try profiling();
+    defer profiler_sub.deinit();
+    zone_count = 0;
+    defer for (zone_names[0..zone_count]) |name| testing.allocator.free(name);
+    _ = profiler_sub.when(.zone_begin).does(nameZone);
+    const h = try created();
+    defer h.destroy.?(h.ref);
+    var ran: std.atomic.Value(u32) = .init(0);
+    try runThree(h, &ran);
+    try testing.expectEqual(@as(u32, 6), ran.load(.acquire));
+    try testing.expectEqual(@as(usize, 3), zone_count);
+    for ([_][]const u8{ "physics", unlabeled, "particles" }, zone_names[0..3]) |expected, name| try testing.expectEqualStrings(expected, name);
+    try profiler_sub.received(.zone_end).times(3);
+}
+
+test "a zone the profiler refuses is not closed, and its job runs" {
+    try profiling();
+    defer profiler_sub.deinit();
+    _ = profiler_sub.when(.zone_begin).returns(R.code(error.OutOfMemory));
+    const h = try created();
+    defer h.destroy.?(h.ref);
+    var ran: std.atomic.Value(u32) = .init(0);
+    try runThree(h, &ran);
+    try testing.expectEqual(@as(u32, 6), ran.load(.acquire));
+    try profiler_sub.received(.zone_end).never();
 }
 
 test "the library's part is job_system_inline, built from its factory" {
@@ -235,10 +330,12 @@ test "the library's part is job_system_inline, built from its factory" {
     try std.testing.expectEqual(@as(usize, 1), count);
     try std.testing.expectEqualStrings("job_system_inline", std.mem.span(p.name.?));
     try std.testing.expectEqual(@as(usize, 1), p.provides_count);
-    try std.testing.expectEqual(@as(usize, 0), p.slot_count);
+    try std.testing.expectEqual(@as(usize, 1), p.slot_count);
 }
 
 test "creating and destroying job systems leaves no block allocated" {
+    try profiling();
+    defer profiler_sub.deinit();
     const h = try created();
     h.destroy.?(h.ref);
     try heap.expectNoLeaks();

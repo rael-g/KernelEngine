@@ -31,7 +31,7 @@ extern "C"
     } ke_file_stat;
 
     /**
-     * Read-only access to the files of one platform. Paths are UTF-8 with '/' as the separator; a
+     * Access to the files of one platform. Paths are UTF-8 with '/' as the separator; a
      * relative path is resolved against the root the implementation was created with. Every slot
      * may be called from several threads at once, read_at on one open file included.
      */
@@ -86,6 +86,18 @@ extern "C"
          *         KE_RESULT_INVALID_ARGUMENT for a null @p path or @p out_stat, or KE_RESULT_IO.
          */
         ke_result (*stat)(struct ke_file_system *self, const char *path, ke_file_stat *out_stat);
+
+        /**
+         * Writes a whole file, which replaces what the path held only once every byte is written, so
+         * a failed write leaves the earlier file as it was. The directory must exist.
+         * @param path [borrowed] The file to write.
+         * @param bytes [borrowed] What the file holds afterwards.
+         * @param len The number of bytes in @p bytes.
+         * @return KE_OK, KE_RESULT_NOT_FOUND for a directory that does not exist,
+         *         KE_RESULT_INVALID_ARGUMENT for a null @p path or @p bytes, KE_RESULT_NOT_SUPPORTED
+         *         where the files are read only, or KE_RESULT_IO.
+         */
+        ke_result (*write_file)(struct ke_file_system *self, const char *path, const void *bytes, size_t len);
 
     } ke_file_system;
 

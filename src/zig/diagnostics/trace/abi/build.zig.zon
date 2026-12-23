@@ -1,0 +1,15 @@
+.{
+    .name = .abi_diagnostics_trace_factory,
+    .version = "0.1.0",
+    .fingerprint = 0x7a1876d9459d473f,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_io = .{ .path = "../../../abi/spi/io" },
+        .abi_logger = .{ .path = "../../../abi/data/logger" },
+        .abi_part = .{ .path = "../../../abi/data/part" },
+        .abi_profiler = .{ .path = "../../../abi/api/profiler" },
+        .abi_result = .{ .path = "../../../abi/data/result" },
+        .abi_settings = .{ .path = "../../../abi/data/settings" },
+    },
+    .paths = .{"."},
+}
