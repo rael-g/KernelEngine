@@ -5,6 +5,13 @@ gravity_y = 0.0
 [audio]
 device = "none"
 
+[composition.instance.profiler]
+part = "profiler_trace"
+section = "profiler"
+
+[profiler]
+path = "trace.json"
+
 [actions.map.Breakout.action.PaddleMove]
 type = "Axis1D"
 bindings = [{ kind = "key_pair", negative = "Left", positive = "Right" }]

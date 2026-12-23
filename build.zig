@@ -395,6 +395,11 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     }, &.{}, .has_tests);
 
+    _ = ctx.member("ke_diagnostics_trace", .{
+        .target = target,
+        .optimize = optimize,
+    }, &.{}, .has_tests);
+
     _ = ctx.member("ke_diagnostics_physics", .{
         .target = target,
         .optimize = optimize,
@@ -734,6 +739,7 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ src_zig, "input/default/include" }),
         b.pathJoin(&.{ src_zig, "io/std/include" }),
         b.pathJoin(&.{ src_zig, "diagnostics/none/include" }),
+        b.pathJoin(&.{ src_zig, "diagnostics/trace/include" }),
         b.pathJoin(&.{ src_zig, "tasks/job_enki/include" }),
         b.pathJoin(&.{ src_zig, "physics/body2d/include" }),
         b.pathJoin(&.{ src_zig, "render/scene/include" }),
@@ -755,6 +761,7 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_input_default") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_std") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_diagnostics_none") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_diagnostics_trace") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_job_system_enki") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_2d_box2d") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_body2d") }),

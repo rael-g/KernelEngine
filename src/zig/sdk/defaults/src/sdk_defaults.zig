@@ -21,6 +21,8 @@ fn library(comptime package: type, comptime name: []const u8) Library {
 
 const libraries = [_]Library{
     library(@import("abi_diagnostics_none_factory"), "ke_diagnostics_none"),
+    library(@import("abi_diagnostics_trace_factory"), "ke_diagnostics_trace"),
+    library(@import("abi_diagnostics_physics_factory"), "ke_diagnostics_physics"),
     library(@import("abi_job_system_enki_factory"), "ke_job_system_enki"),
     library(@import("abi_async_enki_factory"), "ke_async_enki"),
     library(@import("abi_io_std_factory"), "ke_io_std"),
@@ -45,6 +47,7 @@ const libraries = [_]Library{
     library(@import("abi_render_deferred_lighting_factory"), "ke_render_deferred_lighting"),
     library(@import("abi_render_forward_factory"), "ke_render_forward"),
     library(@import("abi_render_tonemap_factory"), "ke_render_tonemap"),
+    library(@import("abi_render_debug_draw_factory"), "ke_render_debug_draw"),
     library(@import("abi_render_ui_factory"), "ke_render_ui"),
     library(@import("abi_text_stb_truetype_factory"), "ke_text_stb_truetype"),
     library(@import("abi_audio_miniaudio_factory"), "ke_audio_miniaudio"),

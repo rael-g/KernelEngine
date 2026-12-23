@@ -1494,6 +1494,27 @@
       ]
     },
     {
+      "name": "diagnostics_trace_factory",
+      "packageDir": "src/zig/diagnostics/trace/abi",
+      "headers": [
+        "src/zig/diagnostics/trace/include/karnix/diagnostics/trace/profiler_trace_create.h",
+        "src/zig/diagnostics/trace/include/karnix/diagnostics/trace/diagnostics_trace_parts.h",
+        "src/zig/diagnostics/trace/include/karnix/diagnostics/trace/diagnostics_trace_log.h"
+      ],
+      "includeDirs": [
+        "src/c/api/diagnostics",
+        "src/c/data/assembly",
+        "src/c/data/configuration",
+        "src/c/data/logger",
+        "src/c/data/result",
+        "src/c/data/tasks",
+        "src/c/spi/io",
+        "src/c/spi/tasks",
+        "src/zig/common/include",
+        "src/zig/diagnostics/trace/include"
+      ]
+    },
+    {
       "name": "diagnostics_physics_factory",
       "packageDir": "src/zig/diagnostics/physics/abi",
       "headers": [
@@ -1546,6 +1567,9 @@
       "common/export.h": "visibility macros, no declarations",
       "diagnostics/debug_draw.h": "projected to C# in its own arc, by CΔ",
       "diagnostics/profiler.h": "projected to C# in its own arc, by CΔ",
+      "diagnostics/trace/profiler_trace_create.h": "projected to C# in its own arc, by CΔ",
+      "diagnostics/trace/diagnostics_trace_parts.h": "projected to C# in its own arc, by CΔ",
+      "diagnostics/trace/diagnostics_trace_log.h": "projected to C# in its own arc, by CΔ",
       "diagnostics/none/debug_draw_none_create.h": "projected to C# in its own arc, by CΔ",
       "diagnostics/none/profiler_none_create.h": "projected to C# in its own arc, by CΔ",
       "diagnostics/none/diagnostics_none_parts.h": "projected to C# in its own arc, by CΔ",
