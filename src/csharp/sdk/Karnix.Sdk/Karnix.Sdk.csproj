@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Karnix</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\configuration\Karnix.Configuration\Karnix.Configuration.csproj" />
+    <ProjectReference Include="..\..\framework\Karnix.Framework.Nodes\Karnix.Framework.Nodes.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.Render.Nodes\Karnix.Render.Nodes.csproj" />
+    <ProjectReference Include="..\..\assembly\Karnix.Assembly\Karnix.Assembly.csproj" />
+    <ProjectReference Include="..\..\scheduling\Karnix.Runner\Karnix.Runner.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.3" />
+  </ItemGroup>
+</Project>

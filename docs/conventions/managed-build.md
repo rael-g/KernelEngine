@@ -23,9 +23,9 @@ and imports the targets file:
 <Import Project="../../NativeDependencies.targets" />
 ```
 
-(`src/csharp/audio/KernelEngine.Audio.MiniAudio/KernelEngine.Audio.MiniAudio.csproj`). A project with a
+(`src/csharp/audio/Karnix.Audio.MiniAudio/Karnix.Audio.MiniAudio.csproj`). A project with a
 single library may set the property `<NativeTarget>` instead, which the targets file turns into one
-`NativeDep` (`KernelEngine.Window.Glfw.csproj`). The declaration comes before the `Import`, because
+`NativeDep` (`Karnix.Window.Glfw.csproj`). The declaration comes before the `Import`, because
 the copy item is built from `@(NativeDep)` at the point the file is evaluated.
 
 ## What the targets file computes
@@ -45,7 +45,7 @@ Each `NativeDep` becomes a `None` item pointing at
 
 The managed side reads `build/native/lib` unless `NativePrefix` is given to the build, so the two agree
 when the native build ran with `--prefix build/native` or `NativePrefix` names the prefix it ran with.
-`KernelEngine.Sdk.Defaults` takes the compiled shaders and the fonts it copies from `$(NativePrefix)/bin`,
+`Karnix.Sdk.Defaults` takes the compiled shaders and the fonts it copies from `$(NativePrefix)/bin`,
 so they follow the same property.
 
 ## What reaches an executable

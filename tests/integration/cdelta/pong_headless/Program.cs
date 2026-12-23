@@ -1,6 +1,6 @@
 using CDelta;
-using KernelEngine;
-using KernelEngine.Sdk;
+using Karnix;
+using Karnix.Sdk;
 using Std;
 
 internal struct FrameSample
@@ -200,7 +200,7 @@ internal static unsafe class Program
         uint matchComponent = 0;
         Check("match component", types->find_part(types, "pong.match", &matchComponent));
         s_matchComponent = matchComponent;
-        uint type = (uint)KernelEngine.Api.ComponentInvalid;
+        uint type = (uint)Karnix.Api.ComponentInvalid;
         Check("register the probe", types->register_type(types, &probe, &type));
         Check("add the probe", types->add_root(types, type, "Probe", null, 0));
     }

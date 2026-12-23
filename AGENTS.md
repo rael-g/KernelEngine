@@ -25,7 +25,7 @@ zig build test --prefix build/native --cache-dir build/zig-cache --global-cache-
 zig build docs --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global  # reference pages from the sources
 zig build coverage -Dcoverage --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global  # Zig test coverage, Linux
 dotnet build
-dotnet test KernelEngine.slnx
+dotnet test Karnix.slnx
 dotnet run scripts/verify.cs              # every stage the CI runs; name one to run it alone (build, gates, docs, ...)
 dotnet run scripts/ci_local.cs            # verify.cs in a fresh clone inside the CI image; --windows for the Windows target
 ```
@@ -65,7 +65,7 @@ dotnet run scripts/ci_local.cs            # verify.cs in a fresh clone inside th
 ## Architecture
 
 ```
-Layer 4  C# managed    src/csharp/<domain>/KernelEngine.*/        game code, framework, wrappers
+Layer 4  C# managed    src/csharp/<domain>/Karnix.*/        game code, framework, wrappers
 Layer 3  C# bindings   src/csharp/<domain>/*/Native/Generated/    ClangSharp and kabic output
 Layer 2  plugins       src/zig/<domain>/<plugin>/                 every implementation
 Layer 1  contracts     src/c/<audience>/<domain>/                 ABI-stable vtables, headers only
@@ -96,11 +96,11 @@ packages kabic generates (`src/zig/abi/<audience>/<package>/`).
 from the headers' doc tags. kabic's generic output is the default: accept it if it is enough, otherwise ask
 whether the concept belongs in kabic's core, and only a concept that is neither goes to an extension.
 
-**Managed.** Each factory is a class wrapping its vtable. Game code starts from `KernelEngine.Sdk` and
-`KernelEngine.Sdk.Defaults` (`src/csharp/sdk/`); a complete game is
+**Managed.** Each factory is a class wrapping its vtable. Game code starts from `Karnix.Sdk` and
+`Karnix.Sdk.Defaults` (`src/csharp/sdk/`); a complete game is
 [`examples/csharp/games/pong/`](examples/csharp/games/pong/Program.cs); its C twin is
 [`examples/c/pong/`](examples/c/pong/main.c). No service locator: the assembly composes the engine, the C#
-container only holds the `KernelEngineHost` and services over the instances it made, and each plugin still
+container only holds the `KarnixHost` and services over the instances it made, and each plugin still
 receives its dependencies through its factory.
 
 **Dependencies** enter through vcpkg, NuGet or `build.zig.zon`; then a pinned fetch step in the root

@@ -1,0 +1,5 @@
+id          = "Karnix.Text.StbTrueType"
+using       = "Karnix.Text.StbTrueType"
+extension   = "AddStbFontLoader"
+csproj-ref  = "src/csharp/Karnix.Text.StbTrueType/Karnix.Text.StbTrueType.csproj"
+depends-on  = ["Karnix.Kernel"]

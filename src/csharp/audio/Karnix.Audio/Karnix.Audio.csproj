@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\common\Karnix.Common\Karnix.Common.csproj" />
+    <ProjectReference Include="..\..\ecs\Karnix.Ecs\Karnix.Ecs.csproj" />
+    <ProjectReference Include="..\..\scheduling\Karnix.Schedule\Karnix.Schedule.csproj" />
+    <ProjectReference Include="..\..\framework\Karnix.Framework\Karnix.Framework.csproj" />
+    <ProjectReference Include="..\..\framework\Karnix.Framework.Nodes\Karnix.Framework.Nodes.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+
+    <NativeDep Include="ke_audio_module" />
+  </ItemGroup>
+
+  <Import Project="../../NativeDependencies.targets" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\logger\Karnix.Logger.Interop\Karnix.Logger.Interop.csproj" />
+  </ItemGroup>
+</Project>

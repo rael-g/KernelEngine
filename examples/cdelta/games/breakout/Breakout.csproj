@@ -69,7 +69,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../../../src/cdelta/sdk/KernelEngine.Sdk/KernelEngine.Sdk.csproj" />
+    <ProjectReference Include="../../../../src/cdelta/sdk/Karnix.Sdk/Karnix.Sdk.csproj" />
   </ItemGroup>
 
   <ItemGroup>

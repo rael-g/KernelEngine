@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <NativeDep Include="ke_gpu_device_webgpu" />
+    <NativeDep Include="ke_view_space" />
+    <NativeDep Include="ke_render_service" />
+    <NativeDep Include="ke_render_binder_grouped" />
+    <NativeDep Include="ke_render_frame" />
+    <NativeDep Include="ke_render_scene" />
+    <NativeDep Include="ke_resource_cache_default" />
+    <NativeDep Include="ke_render_tonemap" />
+    <NativeDep Include="ke_render_skybox" />
+    <NativeDep Include="ke_render_ui" />
+    <NativeDep Include="ke_render_gbuffer" />
+    <NativeDep Include="ke_render_camera" />
+    <NativeDep Include="ke_render_shadow" />
+    <NativeDep Include="ke_render_cluster" />
+    <NativeDep Include="ke_render_deferred_lighting" />
+    <NativeDep Include="ke_render_forward" />
+    <NativeDep Include="wgpu_native" />
+  </ItemGroup>
+
+  <Import Project="../../NativeDependencies.targets" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\configuration\Karnix.Settings\Karnix.Settings.csproj" />
+    <ProjectReference Include="..\Karnix.Render.Frame\Karnix.Render.Frame.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.RenderGraph\Karnix.RenderGraph.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.Extraction\Karnix.Extraction.csproj" />
+    <ProjectReference Include="..\..\common\Karnix.Common\Karnix.Common.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.View\Karnix.View.csproj" />
+    <ProjectReference Include="..\Karnix.Render.Abstractions\Karnix.Render.Abstractions.csproj" />
+    <ProjectReference Include="..\Karnix.Render\Karnix.Render.csproj" />
+    <ProjectReference Include="..\..\asset\Karnix.Asset\Karnix.Asset.csproj" />
+    <ProjectReference Include="..\..\framework\Karnix.Framework\Karnix.Framework.csproj" />
+    <ProjectReference Include="..\..\framework\Karnix.Framework.Nodes\Karnix.Framework.Nodes.csproj" />
+
+    <ProjectReference Include="..\..\logger\Karnix.Logger\Karnix.Logger.csproj" />
+    <ProjectReference Include="..\..\ecs\Karnix.Ecs\Karnix.Ecs.csproj" />
+    <ProjectReference Include="..\..\window\Karnix.Window\Karnix.Window.csproj" />
+    <ProjectReference Include="..\..\io\Karnix.Io\Karnix.Io.csproj" />
+    <ProjectReference Include="..\..\tasks\Karnix.Async\Karnix.Async.csproj" />
+    <ProjectReference Include="..\..\asset\Karnix.Text\Karnix.Text.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+  </ItemGroup>
+
+</Project>

@@ -10,7 +10,7 @@ every C example into its own build graph as a path dependency (`build.zig.zon`; 
 zig build --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global
 zig build test --prefix build/native --cache-dir build/zig-cache --global-cache-dir build/zig-global
 dotnet build
-dotnet test KernelEngine.slnx
+dotnet test Karnix.slnx
 dotnet run scripts/verify.cs
 ```
 
@@ -92,7 +92,7 @@ the `build.zig` that was invoked and offers no option to move it, so the root bu
 
 After every plugin is built, the root build writes `<--prefix>/abi.stamp`: one line per contract header
 (`src/c/**/*.h`), SDK header (`src/sdk/c/**/*.h`) and factory header (`src/zig/**/include/**/*.h`), each a
-SHA-256 of the file with its carriage returns removed (`scripts/abi_stamp.zig`). `tests/csharp/KernelEngine.Kernel.Tests/NativeFreshnessTests.cs`
+SHA-256 of the file with its carriage returns removed (`scripts/abi_stamp.zig`). `tests/csharp/Karnix.Kernel.Tests/NativeFreshnessTests.cs`
 re-hashes those headers under `build/native` and fails, naming the files, when one has changed since
 the libraries were built, or when there is no stamp. A library built from an older header still loads,
 and nothing else tells it apart from a current one.

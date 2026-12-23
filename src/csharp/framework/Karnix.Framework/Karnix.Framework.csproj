@@ -1,0 +1,40 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Karnix.Framework</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <NativeDep Include="ke_framework" />
+  </ItemGroup>
+
+  <Import Project="../../NativeDependencies.targets" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\common\Karnix.Common\Karnix.Common.csproj" />
+    <ProjectReference Include="..\..\scheduling\Karnix.Scheduler\Karnix.Scheduler.csproj" />
+    <ProjectReference Include="..\..\scheduling\Karnix.Schedule\Karnix.Schedule.csproj" />
+    <ProjectReference Include="..\..\assembly\Karnix.Part\Karnix.Part.csproj" />
+    <ProjectReference Include="..\..\asset\Karnix.Asset\Karnix.Asset.csproj" />
+    <ProjectReference Include="..\..\asset\Karnix.Text\Karnix.Text.csproj" />
+    <ProjectReference Include="..\..\ecs\Karnix.Ecs\Karnix.Ecs.csproj" />
+    <ProjectReference Include="..\..\window\Karnix.Window\Karnix.Window.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.Render.Native\Karnix.Render.Native.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.Render\Karnix.Render.csproj" />
+    <ProjectReference Include="..\..\logger\Karnix.Logger\Karnix.Logger.csproj" />
+    <ProjectReference Include="..\..\input\Karnix.Input\Karnix.Input.csproj" />
+    <ProjectReference Include="..\..\ecs\Karnix.Ecs.Flecs\Karnix.Ecs.Flecs.csproj" />
+    <ProjectReference Include="..\..\configuration\Karnix.Configuration\Karnix.Configuration.csproj" />
+    <ProjectReference Include="..\..\io\Karnix.Io\Karnix.Io.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+  </ItemGroup>
+
+</Project>
+

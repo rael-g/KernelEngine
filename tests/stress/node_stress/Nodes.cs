@@ -1,4 +1,4 @@
-using KernelEngine.Framework.Nodes;
+using Karnix.Framework.Nodes;
 
 namespace NodeStress;
 

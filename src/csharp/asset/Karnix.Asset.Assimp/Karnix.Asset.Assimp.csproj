@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NativeTarget>ke_asset_assimp</NativeTarget>
+  </PropertyGroup>
+
+  <Import Project="../../NativeDependencies.targets" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\Karnix.Asset\Karnix.Asset.csproj" />
+    <ProjectReference Include="..\..\io\Karnix.Io\Karnix.Io.csproj" />
+    <ProjectReference Include="..\..\assembly\Karnix.Part\Karnix.Part.csproj" />
+    <ProjectReference Include="..\..\common\Karnix.Common\Karnix.Common.csproj" />
+    <ProjectReference Include="..\..\logger\Karnix.Logger\Karnix.Logger.csproj" />
+    <ProjectReference Include="..\..\render\Karnix.Render\Karnix.Render.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\logger\Karnix.Logger.Interop\Karnix.Logger.Interop.csproj" />
+  </ItemGroup>
+</Project>
+

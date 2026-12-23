@@ -1,5 +1,5 @@
-using KernelEngine;
-using KernelEngine.Sdk;
+using Karnix;
+using Karnix.Sdk;
 using Std;
 
 internal struct GoalScored
@@ -447,7 +447,7 @@ internal static unsafe class Pong
         };
         for (int i = 0; i < 6; i++)
         {
-            uint type = (uint)KernelEngine.Api.ComponentInvalid;
+            uint type = (uint)Karnix.Api.ComponentInvalid;
             Ke.ke_result registered = types->register_type(types, &descs[i], &type);
             if (registered != Ke.ke_result.KE_OK) return registered;
         }

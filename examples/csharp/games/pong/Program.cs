@@ -1,18 +1,18 @@
-using KernelEngine;
-using KernelEngine.Assembly.Templates;
-using KernelEngine.Framework.Nodes;
-using KernelEngine.Physics;
+using Karnix;
+using Karnix.Assembly.Templates;
+using Karnix.Framework.Nodes;
+using Karnix.Physics;
 
 using Microsoft.Extensions.DependencyInjection;
 
 using Pong;
 
-using var services = new ServiceCollection().AddDefaultKernelEngine(AppContext.BaseDirectory, assembly =>
+using var services = new ServiceCollection().AddDefaultKarnix(AppContext.BaseDirectory, assembly =>
 {
     using (var desktop = new TemplateDesktopComposition()) desktop.Compose(assembly);
     using (var physics = new TemplatePhysics2DComposition()) physics.Compose(assembly);
 }).BuildServiceProvider();
-var host = services.GetRequiredService<KernelEngineHost>();
+var host = services.GetRequiredService<KarnixHost>();
 host.Start();
 
 Shapes.Create(services.GetRequiredKeyedService<IShapeSets2d>("physics"));

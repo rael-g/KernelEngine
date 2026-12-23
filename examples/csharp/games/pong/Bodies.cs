@@ -1,6 +1,6 @@
-using KernelEngine.Common;
-using KernelEngine.Framework.Nodes;
-using KernelEngine.Physics;
+using Karnix.Common;
+using Karnix.Framework.Nodes;
+using Karnix.Physics;
 
 namespace Pong;
 

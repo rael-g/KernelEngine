@@ -10,7 +10,7 @@ This is a map of the four layers and of the files that cross them. How the bound
 | 1, contracts | `src/c/{data,api,spi}/<domain>/karnix/<domain>/*.h` | vtable shapes, descriptor structs, components, enums; headers only |
 | 2, plugins | `src/zig/<domain>/<plugin>/` | every implementation, one shared library each |
 | 3, bindings | `src/csharp/<domain>/*/Native/Generated/` | P/Invoke surface generated from layers 1 and 2 |
-| 4, managed | `src/csharp/<domain>/KernelEngine.*/` | wrappers, the C# node SDK, game code |
+| 4, managed | `src/csharp/<domain>/Karnix.*/` | wrappers, the C# node SDK, game code |
 
 The C SDK is not a layer. Its headers are `src/sdk/c/`: helpers over the contracts a C game includes, and the
 declarations of two libraries. `ke_sdk` (`src/zig/sdk/host/`) opens a project, giving its configuration and
@@ -35,7 +35,7 @@ same headers, driven by `scripts/api_domains.json`. Neither output is edited by 
 
 **Layer 4 reaches native code through layer 3.** The managed projects copy the plugin libraries
 from `build/native/lib` (`NativeDependencies.targets`); game code starts from the SDK: a
-`KernelEngineHost` opens an assembly, adds the parts of the libraries the host links, the project file's
+`KarnixHost` opens an assembly, adds the parts of the libraries the host links, the project file's
 `[composition]` table and what the game composes (the SDK's templates, `src/zig/assembly/templates/`, and its own
 instances), and creates every instance when it starts.
 

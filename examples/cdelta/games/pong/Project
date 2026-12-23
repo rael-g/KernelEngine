@@ -1,7 +1,7 @@
 [window]
 width = 960
 height = 540
-title = "KernelEngine — Pong (CΔ)"
+title = "Karnix — Pong (CΔ)"
 fullscreen = false
 
 [target]

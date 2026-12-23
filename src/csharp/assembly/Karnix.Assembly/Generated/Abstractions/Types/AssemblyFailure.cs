@@ -1,0 +1,14 @@
+using System.Numerics;
+
+namespace Karnix.Assembly;
+
+public enum AssemblyFailure : uint
+{
+    UnknownPart = 1,
+    UnknownName = 2,
+    Unsatisfied = 3,
+    WrongContract = 5,
+    Cycle = 6,
+    Duplicate = 8,
+    SharedSection = 9,
+}

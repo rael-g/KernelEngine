@@ -1,0 +1,54 @@
+<Solution>
+  <Folder Name="/examples/" />
+  <Folder Name="/examples/csharp/">
+  </Folder>
+  <Folder Name="/examples/csharp/games/">
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/csharp/">
+    <Project Path="src/csharp/configuration/Karnix.Configuration/Karnix.Configuration.csproj" />
+    <Project Path="src/csharp/logger/Karnix.Logger/Karnix.Logger.csproj" />
+    <Project Path="src/csharp/input/Karnix.Input/Karnix.Input.csproj" />
+    <Project Path="src/csharp/ecs/Karnix.Ecs/Karnix.Ecs.csproj" />
+    <Project Path="src/csharp/ecs/Karnix.Ecs.Flecs/Karnix.Ecs.Flecs.csproj" />
+    <Project Path="src/csharp/result/Karnix.Result/Karnix.Result.csproj" />
+    <Project Path="src/csharp/scheduling/Karnix.Scheduler/Karnix.Scheduler.csproj" />
+    <Project Path="src/csharp/scheduling/Karnix.Schedule/Karnix.Schedule.csproj" />
+    <Project Path="src/csharp/tasks/Karnix.Completion/Karnix.Completion.csproj" />
+    <Project Path="src/csharp/configuration/Karnix.Settings/Karnix.Settings.csproj" />
+    <Project Path="src/csharp/assembly/Karnix.Part/Karnix.Part.csproj" />
+    <Project Path="src/csharp/assembly/Karnix.Assembly/Karnix.Assembly.csproj" />
+    <Project Path="src/csharp/assembly/Karnix.Assembly.Default/Karnix.Assembly.Default.csproj" />
+    <Project Path="src/csharp/assembly/Karnix.Assembly.Toml/Karnix.Assembly.Toml.csproj" />
+    <Project Path="src/csharp/assembly/Karnix.Assembly.Templates/Karnix.Assembly.Templates.csproj" />
+    <Project Path="src/csharp/scheduling/Karnix.Runner/Karnix.Runner.csproj" />
+    <Project Path="src/csharp/scheduling/Karnix.Runner.Headless/Karnix.Runner.Headless.csproj" />
+    <Project Path="src/csharp/scheduling/Karnix.Runner.Window/Karnix.Runner.Window.csproj" />
+    <Project Path="src/csharp/render/Karnix.Extraction/Karnix.Extraction.csproj" />
+    <Project Path="src/csharp/tasks/Karnix.Job/Karnix.Job.csproj" />
+    <Project Path="src/csharp/tasks/Karnix.Job.Enki/Karnix.Job.Enki.csproj" />
+    <Project Path="src/csharp/tasks/Karnix.Job.Inline/Karnix.Job.Inline.csproj" />
+    <Project Path="src/csharp/tasks/Karnix.Async/Karnix.Async.csproj" />
+    <Project Path="src/csharp/tasks/Karnix.Async.Enki/Karnix.Async.Enki.csproj" />
+    <Project Path="src/csharp/tasks/Karnix.Async.Inline/Karnix.Async.Inline.csproj" />
+    <Project Path="src/csharp/io/Karnix.FileSystem/Karnix.FileSystem.csproj" />
+    <Project Path="src/csharp/io/Karnix.FileSystem.Std/Karnix.FileSystem.Std.csproj" />
+    <Project Path="src/csharp/io/Karnix.Io/Karnix.Io.csproj" />
+    <Project Path="src/csharp/io/Karnix.Io.Std/Karnix.Io.Std.csproj" />
+    <Project Path="src/csharp/io/Karnix.Io.Inline/Karnix.Io.Inline.csproj" />
+    <Project Path="src/csharp/asset/Karnix.Text/Karnix.Text.csproj" />
+    <Project Path="src/csharp/window/Karnix.Window/Karnix.Window.csproj" />
+    <Project Path="src/csharp/window/Karnix.Window.Glfw/Karnix.Window.Glfw.csproj" />
+    <Project Path="src/csharp/common/Karnix.Common/Karnix.Common.csproj" />
+    <Project Path="src/csharp/ecs/Karnix.Ecs.Abstractions/Karnix.Ecs.Abstractions.csproj" />
+    <Project Path="src/csharp/input/Karnix.Input.Abstractions/Karnix.Input.Abstractions.csproj" />
+    <Project Path="src/csharp/logger/Karnix.Logger.Abstractions/Karnix.Logger.Abstractions.csproj" />
+    <Project Path="src/csharp/logger/Karnix.Logger.Interop/Karnix.Logger.Interop.csproj" />
+    <Project Path="src/csharp/scheduling/Karnix.Scheduler.Abstractions/Karnix.Scheduler.Abstractions.csproj" />
+    <Project Path="src/csharp/scheduling/Karnix.Schedule.Abstractions/Karnix.Schedule.Abstractions.csproj" />
+    <Project Path="src/csharp/asset/Karnix.Text.StbTrueType/Karnix.Text.StbTrueType.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/csharp/Karnix.Configuration.Tests/Karnix.Configuration.Tests.csproj" />
+  </Folder>
+</Solution>

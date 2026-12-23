@@ -1,6 +1,6 @@
 using System.Numerics;
 
-using KernelEngine.Physics;
+using Karnix.Physics;
 
 namespace Pong;
 

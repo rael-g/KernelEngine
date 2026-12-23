@@ -1,0 +1,5 @@
+id          = "Karnix.Window.Glfw"
+using       = "Karnix.Window.Glfw"
+extension   = "AddGlfwWindow"
+csproj-ref  = "src/csharp/Karnix.Window.Glfw/Karnix.Window.Glfw.csproj"
+depends-on  = ["Karnix.Configuration"]

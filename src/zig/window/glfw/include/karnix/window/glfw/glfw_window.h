@@ -24,7 +24,7 @@ struct ke_input;
  * Creates a window and starts it.
  * @param input [borrowed,optional] Input sink target.
  * @param settings [borrowed] Read once: the KE_WINDOW_SETTING_* keys, each with this
- *        implementation's default when absent (title "KernelEngine", 1280 by 720, not fullscreen).
+ *        implementation's default when absent (title "Karnix", 1280 by 720, not fullscreen).
  * @param out_window [out] Receives the window; left zeroed on failure.
  * @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p settings or @p out_window, or a
  *         setting that is unknown, of another type or outside 1 to 16384 for a size;

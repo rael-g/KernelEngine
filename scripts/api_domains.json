@@ -15,7 +15,7 @@
     "resultAbiIncludeDirs": ["src/c/data/result"],
     "resultType": "ke_result",
     "resultOk": "Ok",
-    "resultManagedType": "KernelEngine.Result.Native.Result",
+    "resultManagedType": "Karnix.Result.Native.Result",
     "resultFailure": "General",
     "resultGeneralException": "System.InvalidOperationException",
     "resultExceptions": {
@@ -29,9 +29,9 @@
       "AlreadyExists": "System.InvalidOperationException",
       "Cancelled": "System.OperationCanceledException"
     },
-    "commonManagedNamespace": "KernelEngine.Common",
+    "commonManagedNamespace": "Karnix.Common",
     "includeDirectoryName": "karnix",
-    "commonBindingsNamespace": "KernelEngine.Common.Native",
+    "commonBindingsNamespace": "Karnix.Common.Native",
     "bindingsMethodsClass": "NativeMethods"
   },
   "domains": [
@@ -59,12 +59,12 @@
         "src/c/spi/ecs"
       ],
       "apiJson": "src/csharp/input/ke_api.json",
-      "namespace": "KernelEngine.Input",
-      "nativeNamespace": "KernelEngine.Input.Native",
-      "outDir": "src/csharp/input/KernelEngine.Input/Generated",
-      "abstractionsOutDir": "src/csharp/input/KernelEngine.Input.Abstractions/Generated",
+      "namespace": "Karnix.Input",
+      "nativeNamespace": "Karnix.Input.Native",
+      "outDir": "src/csharp/input/Karnix.Input/Generated",
+      "abstractionsOutDir": "src/csharp/input/Karnix.Input.Abstractions/Generated",
       "usings": [
-        "KernelEngine.Logger.Native"
+        "Karnix.Logger.Native"
       ],
       "library": "ke_input_default"
     },
@@ -83,9 +83,9 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/window/ke_api.json",
-      "namespace": "KernelEngine.Window",
-      "nativeNamespace": "KernelEngine.Window.Native",
-      "outDir": "src/csharp/window/KernelEngine.Window/Generated",
+      "namespace": "Karnix.Window",
+      "nativeNamespace": "Karnix.Window.Native",
+      "outDir": "src/csharp/window/Karnix.Window/Generated",
       "usings": []
     },
     {
@@ -103,10 +103,10 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/logger/ke_api.json",
-      "namespace": "KernelEngine.Logger",
-      "nativeNamespace": "KernelEngine.Logger.Native",
-      "outDir": "src/csharp/logger/KernelEngine.Logger/Generated",
-      "abstractionsOutDir": "src/csharp/logger/KernelEngine.Logger.Abstractions/Generated",
+      "namespace": "Karnix.Logger",
+      "nativeNamespace": "Karnix.Logger.Native",
+      "outDir": "src/csharp/logger/Karnix.Logger/Generated",
+      "abstractionsOutDir": "src/csharp/logger/Karnix.Logger.Abstractions/Generated",
       "usings": []
     },
     {
@@ -124,9 +124,9 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/io/file_system.ke_api.json",
-      "namespace": "KernelEngine.FileSystem",
-      "nativeNamespace": "KernelEngine.FileSystem.Native",
-      "outDir": "src/csharp/io/KernelEngine.FileSystem/Generated",
+      "namespace": "Karnix.FileSystem",
+      "nativeNamespace": "Karnix.FileSystem.Native",
+      "outDir": "src/csharp/io/Karnix.FileSystem/Generated",
       "usings": []
     },
     {
@@ -144,12 +144,12 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/configuration/ke_api.json",
-      "namespace": "KernelEngine.Configuration",
-      "nativeNamespace": "KernelEngine.Configuration.Native",
-      "outDir": "src/csharp/configuration/KernelEngine.Configuration/Generated",
+      "namespace": "Karnix.Configuration",
+      "nativeNamespace": "Karnix.Configuration.Native",
+      "outDir": "src/csharp/configuration/Karnix.Configuration/Generated",
       "usings": [
-        "KernelEngine.Settings",
-        "KernelEngine.Settings.Native"
+        "Karnix.Settings",
+        "Karnix.Settings.Native"
       ]
     },
     {
@@ -180,9 +180,9 @@
         "src/c/spi/scheduling"
       ],
       "apiJson": "src/csharp/render/render_gpu.ke_api.json",
-      "namespace": "KernelEngine.Render.Gpu",
-      "nativeNamespace": "KernelEngine.Render.Native",
-      "outDir": "src/csharp/render/KernelEngine.Render/Generated/Gpu"
+      "namespace": "Karnix.Render.Gpu",
+      "nativeNamespace": "Karnix.Render.Native",
+      "outDir": "src/csharp/render/Karnix.Render/Generated/Gpu"
     },
     {
       "name": "view",
@@ -220,10 +220,10 @@
       ],
       "composeHeaders": [ "src/c/data/math/karnix/math/math.h" ],
       "apiJson": "src/csharp/render/view.ke_api.json",
-      "usings": [ "KernelEngine.Render" ],
-      "namespace": "KernelEngine.View",
-      "nativeNamespace": "KernelEngine.View.Native",
-      "outDir": "src/csharp/render/KernelEngine.View/Generated"
+      "usings": [ "Karnix.Render" ],
+      "namespace": "Karnix.View",
+      "nativeNamespace": "Karnix.View.Native",
+      "outDir": "src/csharp/render/Karnix.View/Generated"
     },
     {
       "name": "render_ui",
@@ -248,10 +248,10 @@
         "src/c/spi/scheduling"
       ],
       "apiJson": "src/csharp/render/render_ui.ke_api.json",
-      "namespace": "KernelEngine.Render.Webgpu",
-      "nativeNamespace": "KernelEngine.Render.Webgpu.Native",
-      "outDir": "src/csharp/render/KernelEngine.Render.Webgpu/Generated/Ui",
-      "usings": [ "KernelEngine.Text" ]
+      "namespace": "Karnix.Render.Webgpu",
+      "nativeNamespace": "Karnix.Render.Webgpu.Native",
+      "outDir": "src/csharp/render/Karnix.Render.Webgpu/Generated/Ui",
+      "usings": [ "Karnix.Text" ]
     },
     {
       "name": "io",
@@ -274,13 +274,13 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/io/ke_api.json",
-      "namespace": "KernelEngine.Io",
-      "nativeNamespace": "KernelEngine.Io.Native",
-      "outDir": "src/csharp/io/KernelEngine.Io/Generated",
+      "namespace": "Karnix.Io",
+      "nativeNamespace": "Karnix.Io.Native",
+      "outDir": "src/csharp/io/Karnix.Io/Generated",
       "usings": [
-        "KernelEngine.FileSystem.Native",
-        "KernelEngine.Completion",
-        "KernelEngine.Completion.Native"
+        "Karnix.FileSystem.Native",
+        "Karnix.Completion",
+        "Karnix.Completion.Native"
       ]
     },
     {
@@ -311,11 +311,11 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/scheduling/scheduler.ke_api.json",
-      "namespace": "KernelEngine.Scheduler",
-      "nativeNamespace": "KernelEngine.Scheduler.Native",
-      "outDir": "src/csharp/scheduling/KernelEngine.Scheduler/Generated",
-      "abstractionsOutDir": "src/csharp/scheduling/KernelEngine.Scheduler.Abstractions/Generated",
-      "usings": ["KernelEngine.Completion", "KernelEngine.Completion.Native", "KernelEngine.Job", "KernelEngine.Job.Native", "KernelEngine.Async", "KernelEngine.Async.Native"],
+      "namespace": "Karnix.Scheduler",
+      "nativeNamespace": "Karnix.Scheduler.Native",
+      "outDir": "src/csharp/scheduling/Karnix.Scheduler/Generated",
+      "abstractionsOutDir": "src/csharp/scheduling/Karnix.Scheduler.Abstractions/Generated",
+      "usings": ["Karnix.Completion", "Karnix.Completion.Native", "Karnix.Job", "Karnix.Job.Native", "Karnix.Async", "Karnix.Async.Native"],
       "library": "ke_scheduler"
     },
     {
@@ -349,11 +349,11 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/scheduling/schedule.ke_api.json",
-      "namespace": "KernelEngine.Schedule",
-      "nativeNamespace": "KernelEngine.Schedule.Native",
-      "outDir": "src/csharp/scheduling/KernelEngine.Schedule/Generated",
-      "abstractionsOutDir": "src/csharp/scheduling/KernelEngine.Schedule.Abstractions/Generated",
-      "usings": ["KernelEngine.Completion", "KernelEngine.Completion.Native", "KernelEngine.Job", "KernelEngine.Job.Native", "KernelEngine.Ecs", "KernelEngine.Ecs.Native"],
+      "namespace": "Karnix.Schedule",
+      "nativeNamespace": "Karnix.Schedule.Native",
+      "outDir": "src/csharp/scheduling/Karnix.Schedule/Generated",
+      "abstractionsOutDir": "src/csharp/scheduling/Karnix.Schedule.Abstractions/Generated",
+      "usings": ["Karnix.Completion", "Karnix.Completion.Native", "Karnix.Job", "Karnix.Job.Native", "Karnix.Ecs", "Karnix.Ecs.Native"],
       "library": "ke_schedule"
     },
     {
@@ -378,10 +378,10 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/ecs/ke_api.json",
-      "namespace": "KernelEngine.Ecs",
-      "nativeNamespace": "KernelEngine.Ecs.Native",
-      "abstractionsOutDir": "src/csharp/ecs/KernelEngine.Ecs.Abstractions/Generated",
-      "outDir": "src/csharp/ecs/KernelEngine.Ecs/Generated",
+      "namespace": "Karnix.Ecs",
+      "nativeNamespace": "Karnix.Ecs.Native",
+      "abstractionsOutDir": "src/csharp/ecs/Karnix.Ecs.Abstractions/Generated",
+      "outDir": "src/csharp/ecs/Karnix.Ecs/Generated",
       "usings": []
     },
     {
@@ -401,9 +401,9 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/audio/ke_api.json",
-      "namespace": "KernelEngine.Audio",
-      "nativeNamespace": "KernelEngine.Audio.Native",
-      "outDir": "src/csharp/audio/KernelEngine.Audio/Generated",
+      "namespace": "Karnix.Audio",
+      "nativeNamespace": "Karnix.Audio.Native",
+      "outDir": "src/csharp/audio/Karnix.Audio/Generated",
       "usings": []
     },
     {
@@ -430,10 +430,10 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/physics/ke_api.json",
-      "namespace": "KernelEngine.Physics",
-      "nativeNamespace": "KernelEngine.Physics.Native",
-      "outDir": "src/csharp/physics/KernelEngine.Physics/Generated",
-      "abstractionsOutDir": "src/csharp/physics/KernelEngine.Physics.Abstractions/Generated",
+      "namespace": "Karnix.Physics",
+      "nativeNamespace": "Karnix.Physics.Native",
+      "outDir": "src/csharp/physics/Karnix.Physics/Generated",
+      "abstractionsOutDir": "src/csharp/physics/Karnix.Physics.Abstractions/Generated",
       "usings": []
     },
     {
@@ -458,11 +458,11 @@
         "src/c/data/physics/karnix/physics/shape_2d.h"
       ],
       "apiJson": "src/csharp/physics/components.ke_api.json",
-      "namespace": "KernelEngine.Physics",
-      "nativeNamespace": "KernelEngine.Physics.Native",
-      "outDir": "src/csharp/physics/KernelEngine.Physics/Scene",
-      "usings": ["KernelEngine.Ecs", "KernelEngine.Render", "KernelEngine.Input", 
-        "KernelEngine.Physics", "KernelEngine.Ecs.Native"]
+      "namespace": "Karnix.Physics",
+      "nativeNamespace": "Karnix.Physics.Native",
+      "outDir": "src/csharp/physics/Karnix.Physics/Scene",
+      "usings": ["Karnix.Ecs", "Karnix.Render", "Karnix.Input", 
+        "Karnix.Physics", "Karnix.Ecs.Native"]
     },
     {
       "name": "audio_components",
@@ -484,11 +484,11 @@
         "src/c/data/ecs/karnix/ecs/transform.h"
       ],
       "apiJson": "src/csharp/audio/components.ke_api.json",
-      "namespace": "KernelEngine.Audio",
-      "nativeNamespace": "KernelEngine.Audio.Native",
-      "outDir": "src/csharp/audio/KernelEngine.Audio/Scene",
-      "usings": ["KernelEngine.Ecs", "KernelEngine.Render", "KernelEngine.Input", 
-        "KernelEngine.Audio", "KernelEngine.Ecs.Native"]
+      "namespace": "Karnix.Audio",
+      "nativeNamespace": "Karnix.Audio.Native",
+      "outDir": "src/csharp/audio/Karnix.Audio/Scene",
+      "usings": ["Karnix.Ecs", "Karnix.Render", "Karnix.Input", 
+        "Karnix.Audio", "Karnix.Ecs.Native"]
     },
     {
       "name": "text",
@@ -506,10 +506,10 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/asset/text.ke_api.json",
-      "namespace": "KernelEngine.Text",
-      "nativeNamespace": "KernelEngine.Text.Native",
-      "outDir": "src/csharp/asset/KernelEngine.Text/Generated",
-      "abstractionsOutDir": "src/csharp/asset/KernelEngine.Text/Generated/Abstractions",
+      "namespace": "Karnix.Text",
+      "nativeNamespace": "Karnix.Text.Native",
+      "outDir": "src/csharp/asset/Karnix.Text/Generated",
+      "abstractionsOutDir": "src/csharp/asset/Karnix.Text/Generated/Abstractions",
       "usings": []
     },
     {
@@ -545,11 +545,11 @@
         "src/c/spi/scheduling"
       ],
       "apiJson": "src/csharp/render/ke_api.json",
-      "namespace": "KernelEngine.Render",
-      "nativeNamespace": "KernelEngine.Render.Native",
-      "abstractionsOutDir": "src/csharp/render/KernelEngine.Render.Abstractions/Generated",
-      "outDir": "src/csharp/render/KernelEngine.Render/Generated",
-      "usings": ["KernelEngine.Ecs.Native"]
+      "namespace": "Karnix.Render",
+      "nativeNamespace": "Karnix.Render.Native",
+      "abstractionsOutDir": "src/csharp/render/Karnix.Render.Abstractions/Generated",
+      "outDir": "src/csharp/render/Karnix.Render/Generated",
+      "usings": ["Karnix.Ecs.Native"]
     },
     {
       "name": "asset_loader",
@@ -573,10 +573,10 @@
       ],
       "composeHeaders": [ "src/c/spi/asset/karnix/asset/mesh_data.h" ],
       "apiJson": "src/csharp/asset/asset_loader.ke_api.json",
-      "namespace": "KernelEngine.Asset",
-      "nativeNamespace": "KernelEngine.Asset.Native",
-      "outDir": "src/csharp/asset/KernelEngine.Asset/Generated",
-      "usings": ["KernelEngine.Render" ]
+      "namespace": "Karnix.Asset",
+      "nativeNamespace": "Karnix.Asset.Native",
+      "outDir": "src/csharp/asset/Karnix.Asset/Generated",
+      "usings": ["Karnix.Render" ]
     },
     {
       "name": "mesh_data",
@@ -601,11 +601,11 @@
         "src/c/spi/scheduling"
       ],
       "apiJson": "src/csharp/asset/mesh_data.ke_api.json",
-      "namespace": "KernelEngine.Asset",
-      "nativeNamespace": "KernelEngine.Asset.Native",
-      "outDir": "src/csharp/asset/KernelEngine.Asset/Generated",
-      "usings": ["KernelEngine.Render", 
-        "KernelEngine.Common"
+      "namespace": "Karnix.Asset",
+      "nativeNamespace": "Karnix.Asset.Native",
+      "outDir": "src/csharp/asset/Karnix.Asset/Generated",
+      "usings": ["Karnix.Render", 
+        "Karnix.Common"
       ]
     },
     {
@@ -630,10 +630,10 @@
       ],
       "composeHeaders": [ "src/c/spi/asset/karnix/asset/mesh_data.h" ],
       "apiJson": "src/csharp/asset/image_loader.ke_api.json",
-      "namespace": "KernelEngine.Asset",
-      "nativeNamespace": "KernelEngine.Asset.Native",
-      "outDir": "src/csharp/asset/KernelEngine.Asset/Generated",
-      "usings": ["KernelEngine.Render"]
+      "namespace": "Karnix.Asset",
+      "nativeNamespace": "Karnix.Asset.Native",
+      "outDir": "src/csharp/asset/Karnix.Asset/Generated",
+      "usings": ["Karnix.Render"]
     },
     {
       "name": "asset_resolver",
@@ -668,15 +668,15 @@
         "src/c/spi/scheduling"
       ],
       "apiJson": "src/csharp/framework/asset_resolver.ke_api.json",
-      "namespace": "KernelEngine.Framework",
-      "nativeNamespace": "KernelEngine.Framework.Native",
-      "outDir": "src/csharp/framework/KernelEngine.Framework/Generated",
-      "usings": ["KernelEngine.Ecs", "KernelEngine.Input", 
-        "KernelEngine.Asset",
-        "KernelEngine.Asset.Native",
-        "KernelEngine.Text",
-        "KernelEngine.Text.Native",
-        "KernelEngine.Render.Native"
+      "namespace": "Karnix.Framework",
+      "nativeNamespace": "Karnix.Framework.Native",
+      "outDir": "src/csharp/framework/Karnix.Framework/Generated",
+      "usings": ["Karnix.Ecs", "Karnix.Input", 
+        "Karnix.Asset",
+        "Karnix.Asset.Native",
+        "Karnix.Text",
+        "Karnix.Text.Native",
+        "Karnix.Render.Native"
       ]
     },
     {
@@ -697,12 +697,12 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/framework/spatial.ke_api.json",
-      "namespace": "KernelEngine.Common",
-      "nativeNamespace": "KernelEngine.Common.Native",
-      "abstractionsOutDir": "src/csharp/common/KernelEngine.Common/Generated/Contract",
-      "outDir": "src/csharp/framework/KernelEngine.Framework/Scene",
-      "usings": ["KernelEngine.Render", "KernelEngine.Input", 
-        "KernelEngine.Ecs", "KernelEngine.Ecs.Native"]
+      "namespace": "Karnix.Common",
+      "nativeNamespace": "Karnix.Common.Native",
+      "abstractionsOutDir": "src/csharp/common/Karnix.Common/Generated/Contract",
+      "outDir": "src/csharp/framework/Karnix.Framework/Scene",
+      "usings": ["Karnix.Render", "Karnix.Input", 
+        "Karnix.Ecs", "Karnix.Ecs.Native"]
     },
     {
       "name": "scene_tree",
@@ -733,11 +733,11 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/framework/scene_tree.ke_api.json",
-      "namespace": "KernelEngine.Framework",
-      "nativeNamespace": "KernelEngine.Framework.Native",
-      "outDir": "src/csharp/framework/KernelEngine.Framework/Generated",
-      "usings": ["KernelEngine.Render", "KernelEngine.Input", 
-        "KernelEngine.Ecs.Native"
+      "namespace": "Karnix.Framework",
+      "nativeNamespace": "Karnix.Framework.Native",
+      "outDir": "src/csharp/framework/Karnix.Framework/Generated",
+      "usings": ["Karnix.Render", "Karnix.Input", 
+        "Karnix.Ecs.Native"
       ]
     },
     {
@@ -758,10 +758,10 @@
         "src/c/data/tasks"
       ],
       "apiJson": "src/csharp/render/components.ke_api.json",
-      "namespace": "KernelEngine.Render",
-      "nativeNamespace": "KernelEngine.Render.Native",
-      "outDir": "src/csharp/render/KernelEngine.Render/Scene",
-      "usings": ["KernelEngine.Ecs", "KernelEngine.Render", "KernelEngine.Input", "KernelEngine.Ecs.Native"],
+      "namespace": "Karnix.Render",
+      "nativeNamespace": "Karnix.Render.Native",
+      "outDir": "src/csharp/render/Karnix.Render/Scene",
+      "usings": ["Karnix.Ecs", "Karnix.Render", "Karnix.Input", "Karnix.Ecs.Native"],
       "composeHeaders": [
         "src/c/data/math/karnix/math/math.h",
         "src/c/data/ecs/karnix/ecs/transform.h"
@@ -785,10 +785,10 @@
         "src/c/data/tasks"
       ],
       "apiJson": "src/csharp/render/ui_components.ke_api.json",
-      "namespace": "KernelEngine.Render",
-      "nativeNamespace": "KernelEngine.Render.Native",
-      "outDir": "src/csharp/render/KernelEngine.Render/Scene",
-      "usings": ["KernelEngine.Ecs", "KernelEngine.Render", "KernelEngine.Input", "KernelEngine.Ecs.Native"],
+      "namespace": "Karnix.Render",
+      "nativeNamespace": "Karnix.Render.Native",
+      "outDir": "src/csharp/render/Karnix.Render/Scene",
+      "usings": ["Karnix.Ecs", "Karnix.Render", "Karnix.Input", "Karnix.Ecs.Native"],
       "composeHeaders": [
         "src/c/data/math/karnix/math/math.h",
         "src/c/data/ecs/karnix/ecs/transform.h"
@@ -818,11 +818,11 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/framework/node_types.ke_api.json",
-      "namespace": "KernelEngine.Framework.Nodes",
-      "nativeNamespace": "KernelEngine.Framework.Nodes.Native",
-      "outDir": "src/csharp/framework/KernelEngine.Framework.Nodes/Generated",
+      "namespace": "Karnix.Framework.Nodes",
+      "nativeNamespace": "Karnix.Framework.Nodes.Native",
+      "outDir": "src/csharp/framework/Karnix.Framework.Nodes/Generated",
       "usings": [
-        "KernelEngine.Ecs.Native"
+        "Karnix.Ecs.Native"
       ]
     },
     {
@@ -853,11 +853,11 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/framework/nodes.ke_api.json",
-      "namespace": "KernelEngine.Framework.Nodes",
-      "nativeNamespace": "KernelEngine.Framework.Nodes.Native",
-      "outDir": "src/csharp/framework/KernelEngine.Framework.Nodes/Generated",
+      "namespace": "Karnix.Framework.Nodes",
+      "nativeNamespace": "Karnix.Framework.Nodes.Native",
+      "outDir": "src/csharp/framework/Karnix.Framework.Nodes/Generated",
       "usings": [
-        "KernelEngine.Ecs.Native"
+        "Karnix.Ecs.Native"
       ]
     },
     {
@@ -888,11 +888,11 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/framework/scene_files.ke_api.json",
-      "namespace": "KernelEngine.Framework.Nodes",
-      "nativeNamespace": "KernelEngine.Framework.Nodes.Native",
-      "outDir": "src/csharp/framework/KernelEngine.Framework.Nodes/Generated",
+      "namespace": "Karnix.Framework.Nodes",
+      "nativeNamespace": "Karnix.Framework.Nodes.Native",
+      "outDir": "src/csharp/framework/Karnix.Framework.Nodes/Generated",
       "usings": [
-        "KernelEngine.Ecs.Native"
+        "Karnix.Ecs.Native"
       ]
     },
     {
@@ -926,11 +926,11 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/framework/input_actions.ke_api.json",
-      "namespace": "KernelEngine.Framework",
-      "nativeNamespace": "KernelEngine.Framework.Native",
-      "outDir": "src/csharp/framework/KernelEngine.Framework/Generated",
-      "usings": ["KernelEngine.Ecs", "KernelEngine.Render", 
-        "KernelEngine.Input.Native"
+      "namespace": "Karnix.Framework",
+      "nativeNamespace": "Karnix.Framework.Native",
+      "outDir": "src/csharp/framework/Karnix.Framework/Generated",
+      "usings": ["Karnix.Ecs", "Karnix.Render", 
+        "Karnix.Input.Native"
       ]
     },
     {
@@ -954,10 +954,10 @@
         "src/c/spi/scheduling"
       ],
       "apiJson": "src/csharp/common/mesh.ke_api.json",
-      "namespace": "KernelEngine.Common",
-      "nativeNamespace": "KernelEngine.Common.Native",
-      "outDir": "src/csharp/common/KernelEngine.Common/Generated",
-      "abstractionsOutDir": "src/csharp/common/KernelEngine.Common/Generated/Contract",
+      "namespace": "Karnix.Common",
+      "nativeNamespace": "Karnix.Common.Native",
+      "outDir": "src/csharp/common/Karnix.Common/Generated",
+      "abstractionsOutDir": "src/csharp/common/Karnix.Common/Generated/Contract",
       "usings": []
     },
     {
@@ -973,10 +973,10 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/common/math.ke_api.json",
-      "namespace": "KernelEngine.Common",
-      "nativeNamespace": "KernelEngine.Common.Native",
-      "outDir": "src/csharp/common/KernelEngine.Common/Generated",
-      "abstractionsOutDir": "src/csharp/common/KernelEngine.Common/Generated/Contract",
+      "namespace": "Karnix.Common",
+      "nativeNamespace": "Karnix.Common.Native",
+      "outDir": "src/csharp/common/Karnix.Common/Generated",
+      "abstractionsOutDir": "src/csharp/common/Karnix.Common/Generated/Contract",
       "usings": []
     },
     {
@@ -1005,11 +1005,11 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/render/extraction.ke_api.json",
-      "namespace": "KernelEngine.Extraction",
-      "nativeNamespace": "KernelEngine.Extraction.Native",
-      "outDir": "src/csharp/render/KernelEngine.Extraction/Generated",
-      "abstractionsOutDir": "src/csharp/render/KernelEngine.Extraction/Generated/Abstractions",
-      "usings": ["KernelEngine.Completion", "KernelEngine.Completion.Native", "KernelEngine.Ecs", "KernelEngine.Ecs.Native"]
+      "namespace": "Karnix.Extraction",
+      "nativeNamespace": "Karnix.Extraction.Native",
+      "outDir": "src/csharp/render/Karnix.Extraction/Generated",
+      "abstractionsOutDir": "src/csharp/render/Karnix.Extraction/Generated/Abstractions",
+      "usings": ["Karnix.Completion", "Karnix.Completion.Native", "Karnix.Ecs", "Karnix.Ecs.Native"]
     },
     {
       "name": "render_graph",
@@ -1040,11 +1040,11 @@
         "src/c/spi/scheduling"
       ],
       "apiJson": "src/csharp/render/render_graph.ke_api.json",
-      "namespace": "KernelEngine.RenderGraph",
-      "nativeNamespace": "KernelEngine.RenderGraph.Native",
-      "outDir": "src/csharp/render/KernelEngine.RenderGraph/Generated",
-      "abstractionsOutDir": "src/csharp/render/KernelEngine.RenderGraph/Generated/Abstractions",
-      "usings": ["KernelEngine.Completion", "KernelEngine.Completion.Native", "KernelEngine.Render", "KernelEngine.Render.Native"],
+      "namespace": "Karnix.RenderGraph",
+      "nativeNamespace": "Karnix.RenderGraph.Native",
+      "outDir": "src/csharp/render/Karnix.RenderGraph/Generated",
+      "abstractionsOutDir": "src/csharp/render/Karnix.RenderGraph/Generated/Abstractions",
+      "usings": ["Karnix.Completion", "Karnix.Completion.Native", "Karnix.Render", "Karnix.Render.Native"],
       "library": "ke_render_graph_simple"
     },
     {
@@ -1074,11 +1074,11 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/render/render_frame.ke_api.json",
-      "namespace": "KernelEngine.Render.Frame",
-      "nativeNamespace": "KernelEngine.Render.Frame.Native",
-      "outDir": "src/csharp/render/KernelEngine.Render.Frame/Generated",
-      "abstractionsOutDir": "src/csharp/render/KernelEngine.Render.Frame/Generated/Abstractions",
-      "usings": ["KernelEngine.Ecs.Native", "KernelEngine.Render", "KernelEngine.RenderGraph", "KernelEngine.RenderGraph.Native"]
+      "namespace": "Karnix.Render.Frame",
+      "nativeNamespace": "Karnix.Render.Frame.Native",
+      "outDir": "src/csharp/render/Karnix.Render.Frame/Generated",
+      "abstractionsOutDir": "src/csharp/render/Karnix.Render.Frame/Generated/Abstractions",
+      "usings": ["Karnix.Ecs.Native", "Karnix.Render", "Karnix.RenderGraph", "Karnix.RenderGraph.Native"]
     },
         {
       "name": "part",
@@ -1095,13 +1095,13 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/assembly/part.ke_api.json",
-      "namespace": "KernelEngine.Part",
-      "nativeNamespace": "KernelEngine.Part.Native",
-      "outDir": "src/csharp/assembly/KernelEngine.Part/Generated",
-      "abstractionsOutDir": "src/csharp/assembly/KernelEngine.Part/Generated/Abstractions",
+      "namespace": "Karnix.Part",
+      "nativeNamespace": "Karnix.Part.Native",
+      "outDir": "src/csharp/assembly/Karnix.Part/Generated",
+      "abstractionsOutDir": "src/csharp/assembly/Karnix.Part/Generated/Abstractions",
       "usings": [
-        "KernelEngine.Completion",
-        "KernelEngine.Completion.Native"
+        "Karnix.Completion",
+        "Karnix.Completion.Native"
       ]
     },
     {
@@ -1134,14 +1134,14 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/assembly/ke_api.json",
-      "namespace": "KernelEngine.Assembly",
-      "nativeNamespace": "KernelEngine.Assembly.Native",
-      "outDir": "src/csharp/assembly/KernelEngine.Assembly/Generated",
-      "abstractionsOutDir": "src/csharp/assembly/KernelEngine.Assembly/Generated/Abstractions",
+      "namespace": "Karnix.Assembly",
+      "nativeNamespace": "Karnix.Assembly.Native",
+      "outDir": "src/csharp/assembly/Karnix.Assembly/Generated",
+      "abstractionsOutDir": "src/csharp/assembly/Karnix.Assembly/Generated/Abstractions",
       "usings": [
-        "KernelEngine.Part",
-        "KernelEngine.Part.Native",
-        "KernelEngine.Logger"
+        "Karnix.Part",
+        "Karnix.Part.Native",
+        "Karnix.Logger"
       ]
     },
     {
@@ -1156,10 +1156,10 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/scheduling/runner.ke_api.json",
-      "namespace": "KernelEngine.Runner",
-      "nativeNamespace": "KernelEngine.Runner.Native",
-      "outDir": "src/csharp/scheduling/KernelEngine.Runner/Generated",
-      "abstractionsOutDir": "src/csharp/scheduling/KernelEngine.Runner/Generated/Abstractions"
+      "namespace": "Karnix.Runner",
+      "nativeNamespace": "Karnix.Runner.Native",
+      "outDir": "src/csharp/scheduling/Karnix.Runner/Generated",
+      "abstractionsOutDir": "src/csharp/scheduling/Karnix.Runner/Generated/Abstractions"
     },
     {
       "name": "completion",
@@ -1174,10 +1174,10 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/tasks/completion.ke_api.json",
-      "namespace": "KernelEngine.Completion",
-      "nativeNamespace": "KernelEngine.Completion.Native",
-      "outDir": "src/csharp/tasks/KernelEngine.Completion/Generated",
-      "abstractionsOutDir": "src/csharp/tasks/KernelEngine.Completion/Generated/Abstractions",
+      "namespace": "Karnix.Completion",
+      "nativeNamespace": "Karnix.Completion.Native",
+      "outDir": "src/csharp/tasks/Karnix.Completion/Generated",
+      "abstractionsOutDir": "src/csharp/tasks/Karnix.Completion/Generated/Abstractions",
       "usings": []
     },
     {
@@ -1195,10 +1195,10 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/configuration/settings.ke_api.json",
-      "namespace": "KernelEngine.Settings",
-      "nativeNamespace": "KernelEngine.Settings.Native",
-      "outDir": "src/csharp/configuration/KernelEngine.Settings/Generated",
-      "abstractionsOutDir": "src/csharp/configuration/KernelEngine.Settings/Generated/Abstractions",
+      "namespace": "Karnix.Settings",
+      "nativeNamespace": "Karnix.Settings.Native",
+      "outDir": "src/csharp/configuration/Karnix.Settings/Generated",
+      "abstractionsOutDir": "src/csharp/configuration/Karnix.Settings/Generated/Abstractions",
       "usings": []
     },
     {
@@ -1219,13 +1219,13 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/tasks/job.ke_api.json",
-      "namespace": "KernelEngine.Job",
-      "nativeNamespace": "KernelEngine.Job.Native",
-      "outDir": "src/csharp/tasks/KernelEngine.Job/Generated",
-      "abstractionsOutDir": "src/csharp/tasks/KernelEngine.Job/Generated/Abstractions",
+      "namespace": "Karnix.Job",
+      "nativeNamespace": "Karnix.Job.Native",
+      "outDir": "src/csharp/tasks/Karnix.Job/Generated",
+      "abstractionsOutDir": "src/csharp/tasks/Karnix.Job/Generated/Abstractions",
       "usings": [
-        "KernelEngine.Completion",
-        "KernelEngine.Completion.Native"
+        "Karnix.Completion",
+        "Karnix.Completion.Native"
       ]
     },
     {
@@ -1249,13 +1249,13 @@
         "src/c/data/result"
       ],
       "apiJson": "src/csharp/tasks/async.ke_api.json",
-      "namespace": "KernelEngine.Async",
-      "nativeNamespace": "KernelEngine.Async.Native",
-      "outDir": "src/csharp/tasks/KernelEngine.Async/Generated",
-      "abstractionsOutDir": "src/csharp/tasks/KernelEngine.Async/Generated/Abstractions",
+      "namespace": "Karnix.Async",
+      "nativeNamespace": "Karnix.Async.Native",
+      "outDir": "src/csharp/tasks/Karnix.Async/Generated",
+      "abstractionsOutDir": "src/csharp/tasks/Karnix.Async/Generated/Abstractions",
       "usings": [
-        "KernelEngine.Completion",
-        "KernelEngine.Completion.Native"
+        "Karnix.Completion",
+        "Karnix.Completion.Native"
       ]
     }
   ],
@@ -1431,8 +1431,8 @@
   "bindings": [
     {
       "name": "Assimp",
-      "project": "src/csharp/asset/KernelEngine.Asset.Assimp",
-      "namespace": "KernelEngine.Asset.Assimp.Native",
+      "project": "src/csharp/asset/Karnix.Asset.Assimp",
+      "namespace": "Karnix.Asset.Assimp.Native",
       "headers": [
         "src/zig/asset/assimp/include/karnix/asset/assimp/assimp_loader.h",
         "src/zig/asset/assimp/include/karnix/asset/assimp/asset_assimp_parts.h",
@@ -1443,8 +1443,8 @@
     },
     {
       "name": "StbImage",
-      "project": "src/csharp/asset/KernelEngine.Asset.StbImage",
-      "namespace": "KernelEngine.Asset.StbImage.Native",
+      "project": "src/csharp/asset/Karnix.Asset.StbImage",
+      "namespace": "Karnix.Asset.StbImage.Native",
       "headers": [
         "src/zig/asset/stb_image/include/karnix/asset/stb_image/stb_image_loader.h",
         "src/zig/asset/stb_image/include/karnix/asset/stb_image/asset_stb_image_parts.h",
@@ -1455,8 +1455,8 @@
     },
     {
       "name": "Asset",
-      "project": "src/csharp/asset/KernelEngine.Asset",
-      "namespace": "KernelEngine.Asset.Native",
+      "project": "src/csharp/asset/Karnix.Asset",
+      "namespace": "Karnix.Asset.Native",
       "headers": [
         "src/c/spi/asset/karnix/asset/mesh_data.h",
         "src/c/spi/asset/karnix/asset/mesh_shape.h",
@@ -1469,8 +1469,8 @@
     },
     {
       "name": "MiniAudio",
-      "project": "src/csharp/audio/KernelEngine.Audio.MiniAudio",
-      "namespace": "KernelEngine.Audio.MiniAudio.Native",
+      "project": "src/csharp/audio/Karnix.Audio.MiniAudio",
+      "namespace": "Karnix.Audio.MiniAudio.Native",
       "headers": [
         "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/miniaudio_audio.h",
         "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/audio_miniaudio_log.h",
@@ -1481,8 +1481,8 @@
     },
     {
       "name": "Audio",
-      "project": "src/csharp/audio/KernelEngine.Audio",
-      "namespace": "KernelEngine.Audio.Native",
+      "project": "src/csharp/audio/Karnix.Audio",
+      "namespace": "Karnix.Audio.Native",
       "headers": [
         "src/c/data/audio/karnix/audio/sound_ids.h",
         "src/c/spi/audio/karnix/audio/audio.h",
@@ -1493,8 +1493,8 @@
     },
     {
       "name": "AudioModule",
-      "project": "src/csharp/audio/KernelEngine.Audio",
-      "namespace": "KernelEngine.Audio.Native",
+      "project": "src/csharp/audio/Karnix.Audio",
+      "namespace": "Karnix.Audio.Native",
       "headers": [
         "src/zig/audio/module/include/karnix/audio/module/audio_module_log.h",
         "src/zig/audio/module/include/karnix/audio/module/sound_module.h",
@@ -1507,8 +1507,8 @@
     },
     {
       "name": "Common",
-      "project": "src/csharp/common/KernelEngine.Common",
-      "namespace": "KernelEngine.Common.Native",
+      "project": "src/csharp/common/Karnix.Common",
+      "namespace": "Karnix.Common.Native",
       "headers": [
         "src/c/data/math/karnix/math/math.h",
         "src/c/spi/resource_cache/karnix/resource_cache/resource_cache.h",
@@ -1519,8 +1519,8 @@
     },
     {
       "name": "Store",
-      "project": "src/csharp/configuration/KernelEngine.Configuration",
-      "namespace": "KernelEngine.Configuration.Native",
+      "project": "src/csharp/configuration/Karnix.Configuration",
+      "namespace": "Karnix.Configuration.Native",
       "headers": [
         "src/c/api/configuration/karnix/configuration/configuration.h",
         "src/c/spi/configuration/karnix/configuration/configuration_source.h",
@@ -1532,8 +1532,8 @@
     },
     {
       "name": "Toml",
-      "project": "src/csharp/configuration/KernelEngine.Configuration",
-      "namespace": "KernelEngine.Configuration.Native",
+      "project": "src/csharp/configuration/Karnix.Configuration",
+      "namespace": "Karnix.Configuration.Native",
       "headers": [
         "src/zig/configuration/toml/include/karnix/configuration/toml/configuration_toml.h",
         "src/zig/configuration/toml/include/karnix/configuration/toml/configuration_toml_log.h"
@@ -1543,8 +1543,8 @@
     },
     {
       "name": "EcsFlecs",
-      "project": "src/csharp/ecs/KernelEngine.Ecs.Flecs",
-      "namespace": "KernelEngine.Ecs.Flecs.Native",
+      "project": "src/csharp/ecs/Karnix.Ecs.Flecs",
+      "namespace": "Karnix.Ecs.Flecs.Native",
       "headers": [
         "src/zig/ecs/flecs/include/karnix/ecs/ke_ecs_flecs.h",
         "src/zig/ecs/flecs/include/karnix/ecs/ecs_flecs_parts.h",
@@ -1559,8 +1559,8 @@
     },
     {
       "name": "Ecs",
-      "project": "src/csharp/ecs/KernelEngine.Ecs",
-      "namespace": "KernelEngine.Ecs.Native",
+      "project": "src/csharp/ecs/Karnix.Ecs",
+      "namespace": "Karnix.Ecs.Native",
       "headers": [
         "src/c/data/ecs/karnix/ecs/variant.h",
         "src/c/spi/ecs/karnix/ecs/commands.h",
@@ -1573,8 +1573,8 @@
     },
     {
       "name": "RenderNodes",
-      "project": "src/csharp/render/KernelEngine.Render.Nodes",
-      "namespace": "KernelEngine.Render.Nodes.Native",
+      "project": "src/csharp/render/Karnix.Render.Nodes",
+      "namespace": "Karnix.Render.Nodes.Native",
       "headers": [
         "src/c/api/render/karnix/render/node_types.h",
         "src/c/api/render/karnix/render/ui/node_types.h"
@@ -1584,8 +1584,8 @@
     },
     {
       "name": "FrameworkNodes",
-      "project": "src/csharp/framework/KernelEngine.Framework.Nodes",
-      "namespace": "KernelEngine.Framework.Nodes.Native",
+      "project": "src/csharp/framework/Karnix.Framework.Nodes",
+      "namespace": "Karnix.Framework.Nodes.Native",
       "headers": [
         "src/c/data/framework/karnix/framework/node_ids.h",
         "src/c/api/framework/karnix/framework/node_types.h",
@@ -1605,8 +1605,8 @@
     },
     {
       "name": "Framework",
-      "project": "src/csharp/framework/KernelEngine.Framework",
-      "namespace": "KernelEngine.Framework.Native",
+      "project": "src/csharp/framework/Karnix.Framework",
+      "namespace": "Karnix.Framework.Native",
       "headers": [
         "src/c/data/framework/karnix/framework/components.h",
         "src/c/spi/framework/karnix/framework/scene_tree.h",
@@ -1629,8 +1629,8 @@
     },
     {
       "name": "Input",
-      "project": "src/csharp/input/KernelEngine.Input",
-      "namespace": "KernelEngine.Input.Native",
+      "project": "src/csharp/input/Karnix.Input",
+      "namespace": "Karnix.Input.Native",
       "headers": [
         "src/c/data/input/karnix/input/key.h",
         "src/c/spi/input/karnix/input/snapshot.h",
@@ -1645,8 +1645,8 @@
     },
     {
       "name": "LogCallback",
-      "project": "src/csharp/logger/KernelEngine.Logger.Abstractions",
-      "namespace": "KernelEngine.Logger.Native",
+      "project": "src/csharp/logger/Karnix.Logger.Abstractions",
+      "namespace": "Karnix.Logger.Native",
       "headers": [
         "src/c/data/logger/karnix/logger/log_level.h",
         "src/c/data/logger/karnix/logger/log_callback.h"
@@ -1655,8 +1655,8 @@
     },
     {
       "name": "Box2D",
-      "project": "src/csharp/physics/KernelEngine.Physics.Box2D",
-      "namespace": "KernelEngine.Physics.Box2D.Native",
+      "project": "src/csharp/physics/Karnix.Physics.Box2D",
+      "namespace": "Karnix.Physics.Box2D.Native",
       "headers": [
         "src/zig/physics/box2d/include/karnix/physics/box2d/box2d_physics.h",
         "src/zig/physics/box2d/include/karnix/physics/box2d/physics_2d_box2d_parts.h",
@@ -1667,8 +1667,8 @@
     },
     {
       "name": "Body2DModule",
-      "project": "src/csharp/physics/KernelEngine.Physics",
-      "namespace": "KernelEngine.Physics.Native",
+      "project": "src/csharp/physics/Karnix.Physics",
+      "namespace": "Karnix.Physics.Native",
       "headers": [
         "src/zig/physics/body2d/include/karnix/physics/body2d/body2d_module.h",
         "src/zig/physics/body2d/include/karnix/physics/body2d/physics_body2d_parts.h",
@@ -1681,8 +1681,8 @@
     },
     {
       "name": "Physics",
-      "project": "src/csharp/physics/KernelEngine.Physics",
-      "namespace": "KernelEngine.Physics.Native",
+      "project": "src/csharp/physics/Karnix.Physics",
+      "namespace": "Karnix.Physics.Native",
       "headers": [
         "src/c/data/physics/karnix/physics/body_2d.h",
         "src/c/data/physics/karnix/physics/shape_2d.h",
@@ -1695,8 +1695,8 @@
     },
     {
       "name": "GpuDevice",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/webgpu/include/karnix/render/webgpu/gpu_device_webgpu_create.h",
         "src/zig/render/webgpu/include/karnix/render/webgpu/gpu_device_webgpu_log.h",
@@ -1707,8 +1707,8 @@
     },
     {
       "name": "GpuWindowTarget",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/webgpu/include/karnix/render/webgpu/gpu_render_target_webgpu_window_create.h"
       ],
@@ -1717,8 +1717,8 @@
     },
     {
       "name": "RenderServiceFactory",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/service/include/karnix/render/service/render_service_create.h",
         "src/zig/render/service/include/karnix/render/service/render_service_log.h",
@@ -1729,8 +1729,8 @@
     },
     {
       "name": "BinderGrouped",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/binder_grouped/include/karnix/render/binder_grouped/resource_binder_grouped_create.h",
         "src/zig/render/binder_grouped/include/karnix/render/binder_grouped/render_binder_grouped_log.h",
@@ -1741,8 +1741,8 @@
     },
     {
       "name": "Camera",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/camera/include/karnix/render/camera/camera_create.h",
         "src/zig/render/camera/include/karnix/render/camera/render_camera_log.h",
@@ -1753,8 +1753,8 @@
     },
     {
       "name": "RenderFrame",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/frame/include/karnix/render/frame/frame_create.h", "src/zig/render/frame/include/karnix/render/frame/frame_systems_create.h",
         "src/zig/render/frame/include/karnix/render/frame/render_frame_log.h"
@@ -1764,8 +1764,8 @@
     },
     {
       "name": "RenderSceneResolve",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/scene/include/karnix/render/scene/scene_resolve_create.h",
         "src/zig/render/scene/include/karnix/render/scene/scene_resolve_systems_create.h",
@@ -1776,8 +1776,8 @@
     },
     {
       "name": "RenderLabelResolve",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/scene/include/karnix/render/scene/label_resolve_create.h",
         "src/zig/render/scene/include/karnix/render/scene/render_scene_log.h",
@@ -1788,8 +1788,8 @@
     },
     {
       "name": "Shadow",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/shadow/include/karnix/render/shadow/shadow_create.h",
         "src/zig/render/shadow/include/karnix/render/shadow/render_shadow_log.h",
@@ -1800,8 +1800,8 @@
     },
     {
       "name": "Cluster",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/cluster/include/karnix/render/cluster/cluster_create.h",
         "src/zig/render/cluster/include/karnix/render/cluster/render_cluster_log.h",
@@ -1812,8 +1812,8 @@
     },
     {
       "name": "Gbuffer",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/gbuffer/include/karnix/render/gbuffer/gbuffer_create.h",
         "src/zig/render/gbuffer/include/karnix/render/gbuffer/render_gbuffer_log.h",
@@ -1824,8 +1824,8 @@
     },
     {
       "name": "DeferredLighting",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/deferred_lighting/include/karnix/render/deferred_lighting/deferred_lighting_create.h",
         "src/zig/render/deferred_lighting/include/karnix/render/deferred_lighting/render_deferred_lighting_log.h",
@@ -1836,8 +1836,8 @@
     },
     {
       "name": "Skybox",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/skybox/include/karnix/render/skybox/skybox_create.h",
         "src/zig/render/skybox/include/karnix/render/skybox/render_skybox_log.h",
@@ -1848,8 +1848,8 @@
     },
     {
       "name": "Forward",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/forward/include/karnix/render/forward/forward_create.h",
         "src/zig/render/forward/include/karnix/render/forward/render_forward_log.h",
@@ -1860,8 +1860,8 @@
     },
     {
       "name": "Tonemap",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/zig/render/tonemap/include/karnix/render/tonemap/tonemap_create.h",
         "src/zig/render/tonemap/include/karnix/render/tonemap/render_tonemap_log.h",
@@ -1872,8 +1872,8 @@
     },
     {
       "name": "Ui",
-      "project": "src/csharp/render/KernelEngine.Render.Webgpu",
-      "namespace": "KernelEngine.Render.Webgpu.Native",
+      "project": "src/csharp/render/Karnix.Render.Webgpu",
+      "namespace": "Karnix.Render.Webgpu.Native",
       "headers": [
         "src/c/spi/render/karnix/render/ui/ui.h",
         "src/zig/render/ui/include/karnix/render/ui/ui_create.h",
@@ -1887,8 +1887,8 @@
     },
     {
       "name": "Render",
-      "project": "src/csharp/render/KernelEngine.Render.Native",
-      "namespace": "KernelEngine.Render.Native",
+      "project": "src/csharp/render/Karnix.Render.Native",
+      "namespace": "Karnix.Render.Native",
       "headers": [
         "src/c/data/render/karnix/render/handles.h",
         "src/c/spi/render/karnix/render/mesh.h",
@@ -1912,8 +1912,8 @@
     },
     {
       "name": "Result",
-      "project": "src/csharp/result/KernelEngine.Result",
-      "namespace": "KernelEngine.Result.Native",
+      "project": "src/csharp/result/Karnix.Result",
+      "namespace": "Karnix.Result.Native",
       "headers": [
         "src/c/data/result/karnix/result/result.h"
       ],
@@ -1921,8 +1921,8 @@
     },
     {
       "name": "Scheduler",
-      "project": "src/csharp/scheduling/KernelEngine.Scheduler",
-      "namespace": "KernelEngine.Scheduler.Native",
+      "project": "src/csharp/scheduling/Karnix.Scheduler",
+      "namespace": "Karnix.Scheduler.Native",
       "headers": [
         "src/c/spi/scheduling/karnix/scheduling/scheduler.h",
         "src/zig/scheduling/scheduler/include/karnix/scheduler/scheduler_create.h",
@@ -1934,8 +1934,8 @@
     },
     {
       "name": "RenderGraph",
-      "project": "src/csharp/render/KernelEngine.RenderGraph",
-      "namespace": "KernelEngine.RenderGraph.Native",
+      "project": "src/csharp/render/Karnix.RenderGraph",
+      "namespace": "Karnix.RenderGraph.Native",
       "headers": [
         "src/c/spi/render/karnix/render/render_graph.h"
       ],
@@ -1944,8 +1944,8 @@
     },
     {
       "name": "RenderGraphSimple",
-      "project": "src/csharp/render/KernelEngine.RenderGraph.Simple",
-      "namespace": "KernelEngine.RenderGraph.Simple.Native",
+      "project": "src/csharp/render/Karnix.RenderGraph.Simple",
+      "namespace": "Karnix.RenderGraph.Simple.Native",
       "headers": [
         "src/zig/render/graph_simple/include/karnix/render_graph/simple/render_graph_simple_create.h",
         "src/zig/render/graph_simple/include/karnix/render_graph/simple/render_graph_simple_log.h",
@@ -1956,8 +1956,8 @@
     },
     {
       "name": "RenderFrameContract",
-      "project": "src/csharp/render/KernelEngine.Render.Frame",
-      "namespace": "KernelEngine.Render.Frame.Native",
+      "project": "src/csharp/render/Karnix.Render.Frame",
+      "namespace": "Karnix.Render.Frame.Native",
       "headers": [
         "src/c/spi/render/karnix/render/frame.h",
         "src/zig/render/frame/include/karnix/render/frame/render_frame_parts.h"
@@ -1967,8 +1967,8 @@
     },
     {
       "name": "Schedule",
-      "project": "src/csharp/scheduling/KernelEngine.Schedule",
-      "namespace": "KernelEngine.Schedule.Native",
+      "project": "src/csharp/scheduling/Karnix.Schedule",
+      "namespace": "Karnix.Schedule.Native",
       "headers": [
         "src/c/spi/scheduling/karnix/scheduling/schedule.h",
         "src/zig/scheduling/schedule/include/karnix/schedule/schedule_create.h",
@@ -1980,8 +1980,8 @@
     },
     {
       "name": "FileSystem",
-      "project": "src/csharp/io/KernelEngine.FileSystem",
-      "namespace": "KernelEngine.FileSystem.Native",
+      "project": "src/csharp/io/Karnix.FileSystem",
+      "namespace": "Karnix.FileSystem.Native",
       "headers": [
         "src/c/spi/io/karnix/io/file_system.h"
       ],
@@ -1990,8 +1990,8 @@
     },
     {
       "name": "FileSystemStd",
-      "project": "src/csharp/io/KernelEngine.FileSystem.Std",
-      "namespace": "KernelEngine.FileSystem.Std.Native",
+      "project": "src/csharp/io/Karnix.FileSystem.Std",
+      "namespace": "Karnix.FileSystem.Std.Native",
       "headers": [
         "src/zig/io/file_system_std/include/karnix/file_system/std/file_system_std_create.h",
         "src/zig/io/file_system_std/include/karnix/file_system/std/file_system_std_log.h"
@@ -2001,8 +2001,8 @@
     },
     {
       "name": "Io",
-      "project": "src/csharp/io/KernelEngine.Io",
-      "namespace": "KernelEngine.Io.Native",
+      "project": "src/csharp/io/Karnix.Io",
+      "namespace": "Karnix.Io.Native",
       "headers": [
         "src/c/spi/io/karnix/io/io.h"
       ],
@@ -2011,8 +2011,8 @@
     },
     {
       "name": "IoStd",
-      "project": "src/csharp/io/KernelEngine.Io.Std",
-      "namespace": "KernelEngine.Io.Std.Native",
+      "project": "src/csharp/io/Karnix.Io.Std",
+      "namespace": "Karnix.Io.Std.Native",
       "headers": [
         "src/zig/io/std/include/karnix/io/std/io_std_create.h",
         "src/zig/io/std/include/karnix/io/std/io_std_parts.h",
@@ -2023,8 +2023,8 @@
     },
     {
       "name": "IoInline",
-      "project": "src/csharp/io/KernelEngine.Io.Inline",
-      "namespace": "KernelEngine.Io.Inline.Native",
+      "project": "src/csharp/io/Karnix.Io.Inline",
+      "namespace": "Karnix.Io.Inline.Native",
       "headers": [
         "src/zig/io/inline/include/karnix/io/inline/io_inline_create.h",
         "src/zig/io/inline/include/karnix/io/inline/io_inline_parts.h",
@@ -2035,8 +2035,8 @@
     },
     {
       "name": "AssemblyDefault",
-      "project": "src/csharp/assembly/KernelEngine.Assembly.Default",
-      "namespace": "KernelEngine.Assembly.Default.Native",
+      "project": "src/csharp/assembly/Karnix.Assembly.Default",
+      "namespace": "Karnix.Assembly.Default.Native",
       "headers": [
         "src/zig/assembly/default/include/karnix/assembly/default/assembly_default_create.h",
         "src/zig/assembly/default/include/karnix/assembly/default/assembly_default_log.h"
@@ -2046,8 +2046,8 @@
     },
     {
       "name": "AssemblyToml",
-      "project": "src/csharp/assembly/KernelEngine.Assembly.Toml",
-      "namespace": "KernelEngine.Assembly.Toml.Native",
+      "project": "src/csharp/assembly/Karnix.Assembly.Toml",
+      "namespace": "Karnix.Assembly.Toml.Native",
       "headers": [
         "src/zig/assembly/toml/include/karnix/assembly/toml/assembly_toml_create.h",
         "src/zig/assembly/toml/include/karnix/assembly/toml/assembly_toml_log.h"
@@ -2057,8 +2057,8 @@
     },
     {
       "name": "CompositionTemplates",
-      "project": "src/csharp/assembly/KernelEngine.Assembly.Templates",
-      "namespace": "KernelEngine.Assembly.Templates.Native",
+      "project": "src/csharp/assembly/Karnix.Assembly.Templates",
+      "namespace": "Karnix.Assembly.Templates.Native",
       "headers": [
         "src/zig/assembly/templates/include/karnix/assembly/templates/composition_template_runtime_create.h",
         "src/zig/assembly/templates/include/karnix/assembly/templates/composition_template_desktop_create.h",
@@ -2072,8 +2072,8 @@
     },
     {
       "name": "RunnerWindow",
-      "project": "src/csharp/scheduling/KernelEngine.Runner.Window",
-      "namespace": "KernelEngine.Runner.Window.Native",
+      "project": "src/csharp/scheduling/Karnix.Runner.Window",
+      "namespace": "Karnix.Runner.Window.Native",
       "headers": [
         "src/zig/scheduling/runner_window/include/karnix/runner/window/runner_window_create.h",
         "src/zig/scheduling/runner_window/include/karnix/runner/window/runner_window_log.h",
@@ -2084,8 +2084,8 @@
     },
     {
       "name": "RunnerHeadless",
-      "project": "src/csharp/scheduling/KernelEngine.Runner.Headless",
-      "namespace": "KernelEngine.Runner.Headless.Native",
+      "project": "src/csharp/scheduling/Karnix.Runner.Headless",
+      "namespace": "Karnix.Runner.Headless.Native",
       "headers": [
         "src/zig/scheduling/runner_headless/include/karnix/runner/headless/runner_headless_create.h",
         "src/zig/scheduling/runner_headless/include/karnix/runner/headless/runner_headless_log.h",
@@ -2096,8 +2096,8 @@
     },
     {
       "name": "StbTrueType",
-      "project": "src/csharp/asset/KernelEngine.Text.StbTrueType",
-      "namespace": "KernelEngine.Text.StbTrueType.Native",
+      "project": "src/csharp/asset/Karnix.Text.StbTrueType",
+      "namespace": "Karnix.Text.StbTrueType.Native",
       "headers": [
         "src/zig/asset/text_stb_truetype/include/karnix/text/stb_truetype/stb_font.h",
         "src/zig/asset/text_stb_truetype/include/karnix/text/stb_truetype/text_stb_truetype_log.h",
@@ -2108,8 +2108,8 @@
     },
     {
       "name": "Text",
-      "project": "src/csharp/asset/KernelEngine.Text",
-      "namespace": "KernelEngine.Text.Native",
+      "project": "src/csharp/asset/Karnix.Text",
+      "namespace": "Karnix.Text.Native",
       "headers": [
         "src/c/spi/asset/karnix/asset/font.h"
       ],
@@ -2118,8 +2118,8 @@
     },
     {
       "name": "ViewSpaceRh",
-      "project": "src/csharp/render/KernelEngine.View",
-      "namespace": "KernelEngine.View.Native",
+      "project": "src/csharp/render/Karnix.View",
+      "namespace": "Karnix.View.Native",
       "headers": [
         "src/zig/render/view_space/include/karnix/view/space/view_space_rh_create.h"
       ],
@@ -2128,8 +2128,8 @@
     },
     {
       "name": "ViewSpace",
-      "project": "src/csharp/render/KernelEngine.View",
-      "namespace": "KernelEngine.View.Native",
+      "project": "src/csharp/render/Karnix.View",
+      "namespace": "Karnix.View.Native",
       "headers": [
         "src/c/spi/render/karnix/render/view_space.h",
         "src/zig/render/view_space/include/karnix/view/space/view_space_lh_create.h",
@@ -2141,8 +2141,8 @@
     },
     {
       "name": "Glfw",
-      "project": "src/csharp/window/KernelEngine.Window.Glfw",
-      "namespace": "KernelEngine.Window.Glfw.Native",
+      "project": "src/csharp/window/Karnix.Window.Glfw",
+      "namespace": "Karnix.Window.Glfw.Native",
       "headers": [
         "src/zig/window/glfw/include/karnix/window/glfw/glfw_window.h",
         "src/zig/window/glfw/include/karnix/window/glfw/window_glfw_log.h",
@@ -2153,8 +2153,8 @@
     },
     {
       "name": "Window",
-      "project": "src/csharp/window/KernelEngine.Window",
-      "namespace": "KernelEngine.Window.Native",
+      "project": "src/csharp/window/Karnix.Window",
+      "namespace": "Karnix.Window.Native",
       "headers": [
         "src/c/spi/window/karnix/window/window.h"
       ],
@@ -2163,8 +2163,8 @@
     },
     {
       "name": "Extraction",
-      "project": "src/csharp/render/KernelEngine.Extraction",
-      "namespace": "KernelEngine.Extraction.Native",
+      "project": "src/csharp/render/Karnix.Extraction",
+      "namespace": "Karnix.Extraction.Native",
       "headers": [
         "src/c/spi/render/karnix/render/extraction.h"
       ],
@@ -2173,8 +2173,8 @@
     },
     {
       "name": "ExtractionDefault",
-      "project": "src/csharp/render/KernelEngine.Extraction",
-      "namespace": "KernelEngine.Extraction.Native",
+      "project": "src/csharp/render/Karnix.Extraction",
+      "namespace": "Karnix.Extraction.Native",
       "headers": [
         "src/zig/render/extraction_default/include/karnix/extraction/default/extraction_create.h",
         "src/zig/render/extraction_default/include/karnix/extraction/default/extraction_history_create.h",
@@ -2186,8 +2186,8 @@
     },
         {
       "name": "Part",
-      "project": "src/csharp/assembly/KernelEngine.Part",
-      "namespace": "KernelEngine.Part.Native",
+      "project": "src/csharp/assembly/Karnix.Part",
+      "namespace": "Karnix.Part.Native",
       "headers": [
         "src/c/data/assembly/karnix/assembly/part.h"
       ],
@@ -2196,8 +2196,8 @@
     },
     {
       "name": "Assembly",
-      "project": "src/csharp/assembly/KernelEngine.Assembly",
-      "namespace": "KernelEngine.Assembly.Native",
+      "project": "src/csharp/assembly/Karnix.Assembly",
+      "namespace": "Karnix.Assembly.Native",
       "headers": [
         "src/c/api/assembly/karnix/assembly/assembly.h",
         "src/c/api/assembly/karnix/assembly/composition.h",
@@ -2208,8 +2208,8 @@
     },
     {
       "name": "Runner",
-      "project": "src/csharp/scheduling/KernelEngine.Runner",
-      "namespace": "KernelEngine.Runner.Native",
+      "project": "src/csharp/scheduling/Karnix.Runner",
+      "namespace": "Karnix.Runner.Native",
       "headers": [
         "src/c/api/scheduling/karnix/scheduling/runner.h"
       ],
@@ -2218,8 +2218,8 @@
     },
     {
       "name": "Completion",
-      "project": "src/csharp/tasks/KernelEngine.Completion",
-      "namespace": "KernelEngine.Completion.Native",
+      "project": "src/csharp/tasks/Karnix.Completion",
+      "namespace": "Karnix.Completion.Native",
       "headers": [
         "src/c/data/tasks/karnix/tasks/completion.h"
       ],
@@ -2228,8 +2228,8 @@
     },
     {
       "name": "Settings",
-      "project": "src/csharp/configuration/KernelEngine.Settings",
-      "namespace": "KernelEngine.Settings.Native",
+      "project": "src/csharp/configuration/Karnix.Settings",
+      "namespace": "Karnix.Settings.Native",
       "headers": [
         "src/c/data/configuration/karnix/configuration/settings.h"
       ],
@@ -2238,8 +2238,8 @@
     },
     {
       "name": "Job",
-      "project": "src/csharp/tasks/KernelEngine.Job",
-      "namespace": "KernelEngine.Job.Native",
+      "project": "src/csharp/tasks/Karnix.Job",
+      "namespace": "Karnix.Job.Native",
       "headers": [
         "src/c/spi/tasks/karnix/tasks/job_system.h"
       ],
@@ -2248,8 +2248,8 @@
     },
     {
       "name": "Async",
-      "project": "src/csharp/tasks/KernelEngine.Async",
-      "namespace": "KernelEngine.Async.Native",
+      "project": "src/csharp/tasks/Karnix.Async",
+      "namespace": "Karnix.Async.Native",
       "headers": [
         "src/c/spi/tasks/karnix/tasks/async.h"
       ],
@@ -2258,8 +2258,8 @@
     },
     {
       "name": "JobEnki",
-      "project": "src/csharp/tasks/KernelEngine.Job.Enki",
-      "namespace": "KernelEngine.Job.Enki.Native",
+      "project": "src/csharp/tasks/Karnix.Job.Enki",
+      "namespace": "Karnix.Job.Enki.Native",
       "headers": [
         "src/zig/tasks/job_enki/include/karnix/job/enki/job_system_enki_create.h",
         "src/zig/tasks/job_enki/include/karnix/job/enki/job_system_enki_parts.h",
@@ -2270,8 +2270,8 @@
     },
     {
       "name": "JobInline",
-      "project": "src/csharp/tasks/KernelEngine.Job.Inline",
-      "namespace": "KernelEngine.Job.Inline.Native",
+      "project": "src/csharp/tasks/Karnix.Job.Inline",
+      "namespace": "Karnix.Job.Inline.Native",
       "headers": [
         "src/zig/tasks/job_inline/include/karnix/job/inline/job_system_inline_create.h",
         "src/zig/tasks/job_inline/include/karnix/job/inline/job_system_inline_parts.h",
@@ -2282,8 +2282,8 @@
     },
     {
       "name": "AsyncEnki",
-      "project": "src/csharp/tasks/KernelEngine.Async.Enki",
-      "namespace": "KernelEngine.Async.Enki.Native",
+      "project": "src/csharp/tasks/Karnix.Async.Enki",
+      "namespace": "Karnix.Async.Enki.Native",
       "headers": [
         "src/zig/tasks/async_enki/include/karnix/async/enki/async_enki_create.h",
         "src/zig/tasks/async_enki/include/karnix/async/enki/async_enki_parts.h",
@@ -2294,8 +2294,8 @@
     },
     {
       "name": "AsyncInline",
-      "project": "src/csharp/tasks/KernelEngine.Async.Inline",
-      "namespace": "KernelEngine.Async.Inline.Native",
+      "project": "src/csharp/tasks/Karnix.Async.Inline",
+      "namespace": "Karnix.Async.Inline.Native",
       "headers": [
         "src/zig/tasks/async_inline/include/karnix/async/inline/async_inline_create.h",
         "src/zig/tasks/async_inline/include/karnix/async/inline/async_inline_parts.h",

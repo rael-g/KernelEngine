@@ -1,5 +1,0 @@
-id          = "KernelEngine.Text.StbTrueType"
-using       = "KernelEngine.Text.StbTrueType"
-extension   = "AddStbFontLoader"
-csproj-ref  = "src/csharp/KernelEngine.Text.StbTrueType/KernelEngine.Text.StbTrueType.csproj"
-depends-on  = ["KernelEngine.Kernel"]

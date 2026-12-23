@@ -1,5 +1,5 @@
-using KernelEngine.Framework.Nodes;
-using KernelEngine.Render;
+using Karnix.Framework.Nodes;
+using Karnix.Render;
 
 namespace Pong;
 

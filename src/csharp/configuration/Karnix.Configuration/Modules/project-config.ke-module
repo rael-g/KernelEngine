@@ -1,0 +1,5 @@
+id          = "Karnix.Configuration"
+using       = "Karnix.Configuration"
+extension   = "AddProjectConfig"
+csproj-ref  = "src/csharp/Karnix.Configuration/Karnix.Configuration.csproj"
+depends-on  = []

@@ -1,0 +1,34 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Karnix.Schedule</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <NativeDep Include="ke_schedule" />
+  </ItemGroup>
+
+  <Import Project="../../NativeDependencies.targets" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\configuration\Karnix.Settings\Karnix.Settings.csproj" />
+    <ProjectReference Include="..\Karnix.Schedule.Abstractions\Karnix.Schedule.Abstractions.csproj" />
+    <ProjectReference Include="..\..\common\Karnix.Common\Karnix.Common.csproj" />
+    <ProjectReference Include="..\..\assembly\Karnix.Part\Karnix.Part.csproj" />
+    <ProjectReference Include="..\..\tasks\Karnix.Completion\Karnix.Completion.csproj" />
+    <ProjectReference Include="..\..\tasks\Karnix.Job\Karnix.Job.csproj" />
+    <ProjectReference Include="..\..\ecs\Karnix.Ecs\Karnix.Ecs.csproj" />
+    <ProjectReference Include="..\..\ecs\Karnix.Ecs.Flecs\Karnix.Ecs.Flecs.csproj" />
+    <ProjectReference Include="..\..\logger\Karnix.Logger.Abstractions\Karnix.Logger.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\logger\Karnix.Logger.Interop\Karnix.Logger.Interop.csproj" />
+  </ItemGroup>
+</Project>
+

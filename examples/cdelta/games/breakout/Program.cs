@@ -1,6 +1,6 @@
 using CDelta;
-using KernelEngine;
-using KernelEngine.Sdk;
+using Karnix;
+using Karnix.Sdk;
 using Std;
 
 internal static unsafe class Program
@@ -34,7 +34,7 @@ internal static unsafe class Program
 
     static int Main()
     {
-        var host = new KernelEngineHost();
+        var host = new KarnixHost();
         uint made = host.Open("cdelta_breakout_project");
         if (made == 0)
         {

@@ -10,7 +10,7 @@
 
   <ItemGroup>
     <Compile Include="../../../../examples/cdelta/games/breakout/Contracts.cs;../../../../examples/cdelta/games/breakout/Game.cs" />
-    <ProjectReference Include="../../../../src/cdelta/sdk/KernelEngine.Sdk/KernelEngine.Sdk.csproj" />
+    <ProjectReference Include="../../../../src/cdelta/sdk/Karnix.Sdk/Karnix.Sdk.csproj" />
   </ItemGroup>
 
   <ItemGroup>

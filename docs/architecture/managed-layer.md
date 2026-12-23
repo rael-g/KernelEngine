@@ -11,8 +11,8 @@ is in abi.md. How a wrapper works inside is on the generated page of its file.
 | generated wrapper | one class per vtable, under `Generated/` | the owner struct a factory returned, or a borrowed pointer | managed methods over the vtable slots |
 | native interface | one per domain, such as `INativeEcs`, `INativeIo` | nothing | the wrapper's pointer, as `Native` |
 | result translation | the private `NativeResult` of each generated class | a `ke_result`, or a managed exception | the exception the manifest names for the code, or the code it stands for |
-| SDK | `KernelEngineHost`, `AddKernelEngine` | how to open an assembly, and what to write into it | every instance made when it starts, keyed services over them, the runner on the calling thread |
-| defaults | `DefaultProject`, `AddDefaultKernelEngine` | a project directory and a composition file | the parts of every default library and the composition the file holds |
+| SDK | `KarnixHost`, `AddKarnix` | how to open an assembly, and what to write into it | every instance made when it starts, keyed services over them, the runner on the calling thread |
+| defaults | `DefaultProject`, `AddDefaultKarnix` | a project directory and a composition file | the parts of every default library and the composition the file holds |
 
 ## What ties the parts together
 
@@ -37,7 +37,7 @@ managed code. The call that observes the failure throws `InvalidOperationExcepti
 what was queued, or the exception the manifest names for the code.
 
 **A game is composed by the assembly, not by the container.** The container holds the host and the
-services over it: `AddKernelEngine` registers nothing native, only factories that ask the started host for
+services over it: `AddKarnix` registers nothing native, only factories that ask the started host for
 an instance by name, so asking before it started fails. Starting the host resolves the composition and creates
 every instance; stopping it destroys them in the reverse order. A game registers its node types between
 `Start` and `Run`, before the first tick opens the first scene. No engine part asks the container for a

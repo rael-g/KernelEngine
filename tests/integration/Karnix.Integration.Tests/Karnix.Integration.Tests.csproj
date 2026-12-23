@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="coverlet.collector" Version="6.0.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\csharp\asset\Karnix.Asset.Assimp\Karnix.Asset.Assimp.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\job\Karnix.Job.Enki\Karnix.Job.Enki.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\async\Karnix.Async.Enki\Karnix.Async.Enki.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\sdk\Karnix.Sdk.Defaults\Karnix.Sdk.Defaults.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\file_system\Karnix.FileSystem.Std\Karnix.FileSystem.Std.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\io\Karnix.Io.Std\Karnix.Io.Std.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\ecs\Karnix.Ecs.Flecs\Karnix.Ecs.Flecs.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\scheduler\Karnix.Scheduler\Karnix.Scheduler.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\framework\Karnix.Framework\Karnix.Framework.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\framework\Karnix.Framework.Nodes\Karnix.Framework.Nodes.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\configuration\Karnix.Configuration\Karnix.Configuration.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\input\Karnix.Input\Karnix.Input.csproj" />
+    <ProjectReference Include="..\..\..\src\csharp\generators\Karnix.Framework.Nodes.Generator\Karnix.Framework.Nodes.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\..\examples\assets\Box.gltf;..\..\..\examples\assets\Box0.bin" Link="assets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="scenes\*.scene.toml" Link="scenes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\..\..\examples\csharp\games\pong\*.cs" Exclude="..\..\..\examples\csharp\games\pong\Program.cs" Link="pong\%(Filename)%(Extension)" />
+    <AdditionalFiles Include="..\..\..\examples\csharp\games\pong\scenes\*.scene.toml" Link="pong\scenes\%(Filename)%(Extension)" />
+    <None Include="..\..\..\examples\csharp\games\pong\scenes\*.scene.toml" Link="pong\scenes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\examples\assets\sounds\*" Link="pong\assets\sounds\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\c\pong_headless\Project" Link="pong\Project" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
