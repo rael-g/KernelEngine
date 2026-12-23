@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_AUDIO_MODULE_AUDIO_MODULE_PARTS_H_
 #define KERNEL_ENGINE_AUDIO_MODULE_AUDIO_MODULE_PARTS_H_
 
-#include <kernel_engine/audio/module/sound_module.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_AUDIO_MODULE_API
+#  ifdef KE_AUDIO_MODULE_EXPORT
+#    define KE_AUDIO_MODULE_API KE_EXPORT
+#  else
+#    define KE_AUDIO_MODULE_API KE_IMPORT
+#  endif
 #endif
 
 /**

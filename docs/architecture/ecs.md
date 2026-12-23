@@ -2,7 +2,7 @@
 
 This is a map: the parts around the ecs, what each receives and what it hands on. How a part works
 inside is on the generated page of its file. The contract is `ke_ecs` in
-`src/c/ecs/kernel_engine/ecs/ke_ecs.h`; its one implementation is
+`src/c/spi/ecs/kernel_engine/ecs/ke_ecs.h`; its one implementation is
 `src/zig/ecs/flecs/src/ecs_flecs.zig`, made by `ke_ecs_flecs_create`.
 
 ## The parts

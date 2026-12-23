@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_ASYNC_ENKI_ASYNC_ENKI_PARTS_H_
 #define KERNEL_ENGINE_ASYNC_ENKI_ASYNC_ENKI_PARTS_H_
 
-#include <kernel_engine/async/enki/async_enki_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_ASYNC_ENKI_CREATE_API
+#  ifdef KE_ASYNC_ENKI_CREATE_EXPORT
+#    define KE_ASYNC_ENKI_CREATE_API KE_EXPORT
+#  else
+#    define KE_ASYNC_ENKI_CREATE_API KE_IMPORT
+#  endif
 #endif
 
 /**

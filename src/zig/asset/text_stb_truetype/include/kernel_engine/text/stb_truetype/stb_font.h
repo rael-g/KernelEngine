@@ -3,17 +3,14 @@
 
 #include <kernel_engine/io/io.h>
 #include <kernel_engine/asset/font.h>
+#include <kernel_engine/common/export.h>
 
-#if defined(_WIN32) || defined(__CYGWIN__)
-    #ifdef KE_TEXT_STB_TRUETYPE_EXPORT
-        #define KE_TEXT_STB_TRUETYPE_API __declspec(dllexport)
-    #elif defined(KE_TEXT_STB_TRUETYPE_STATIC)
-        #define KE_TEXT_STB_TRUETYPE_API
-    #else
-        #define KE_TEXT_STB_TRUETYPE_API __declspec(dllimport)
-    #endif
-#else
-    #define KE_TEXT_STB_TRUETYPE_API __attribute__((visibility("default")))
+#ifndef KE_TEXT_STB_TRUETYPE_API
+#  ifdef KE_TEXT_STB_TRUETYPE_EXPORT
+#    define KE_TEXT_STB_TRUETYPE_API KE_EXPORT
+#  else
+#    define KE_TEXT_STB_TRUETYPE_API KE_IMPORT
+#  endif
 #endif
 
 #ifdef __cplusplus

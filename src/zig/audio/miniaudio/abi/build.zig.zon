@@ -4,12 +4,12 @@
     .fingerprint = 0x1f537d109d9732ff,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
-        .abi_audio = .{ .path = "../../../abi/audio" },
-        .abi_io = .{ .path = "../../../abi/io" },
-        .abi_logger = .{ .path = "../../../abi/logger" },
-        .abi_part = .{ .path = "../../../abi/part" },
-        .abi_result = .{ .path = "../../../abi/result" },
-        .abi_settings = .{ .path = "../../../abi/settings" },
+        .abi_audio = .{ .path = "../../../abi/spi/audio" },
+        .abi_io = .{ .path = "../../../abi/spi/io" },
+        .abi_logger = .{ .path = "../../../abi/data/logger" },
+        .abi_part = .{ .path = "../../../abi/data/part" },
+        .abi_result = .{ .path = "../../../abi/data/result" },
+        .abi_settings = .{ .path = "../../../abi/data/settings" },
     },
     .paths = .{"."},
 }

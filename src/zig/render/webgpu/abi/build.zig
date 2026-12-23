@@ -21,15 +21,16 @@ pub fn build(b: *std.Build) void {
         \\#include <kernel_engine/render/webgpu/gpu_device_webgpu_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
-    translated.addIncludePath(b.path("../../../../c/tasks"));
+    translated.addIncludePath(b.path("../../../../c/spi/tasks"));
+    translated.addIncludePath(b.path("../../../../c/data/tasks"));
     translated.addIncludePath(b.path("../include"));
     translated.addIncludePath(b.path("../../../common/include"));
-    translated.addIncludePath(b.path("../../../../c/logger"));
-    translated.addIncludePath(b.path("../../../../c/assembly"));
-    translated.addIncludePath(b.path("../../../../c/render"));
-    translated.addIncludePath(b.path("../../../../c/result"));
-    translated.addIncludePath(b.path("../../../../c/configuration"));
-    translated.addIncludePath(b.path("../../../../c/window"));
+    translated.addIncludePath(b.path("../../../../c/data/logger"));
+    translated.addIncludePath(b.path("../../../../c/data/assembly"));
+    translated.addIncludePath(b.path("../../../../c/spi/render"));
+    translated.addIncludePath(b.path("../../../../c/data/result"));
+    translated.addIncludePath(b.path("../../../../c/data/configuration"));
+    translated.addIncludePath(b.path("../../../../c/spi/window"));
     const tests = b.addTest(.{ .root_module = b.createModule(.{
         .root_source_file = b.path("layout_test.zig"),
         .link_libc = true,
@@ -41,14 +42,15 @@ pub fn build(b: *std.Build) void {
         },
     }) });
     tests.root_module.addCSourceFile(.{ .file = b.path("layout_values.c") });
-    tests.root_module.addIncludePath(b.path("../../../../c/tasks"));
+    tests.root_module.addIncludePath(b.path("../../../../c/spi/tasks"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/tasks"));
     tests.root_module.addIncludePath(b.path("../include"));
     tests.root_module.addIncludePath(b.path("../../../common/include"));
-    tests.root_module.addIncludePath(b.path("../../../../c/logger"));
-    tests.root_module.addIncludePath(b.path("../../../../c/assembly"));
-    tests.root_module.addIncludePath(b.path("../../../../c/render"));
-    tests.root_module.addIncludePath(b.path("../../../../c/result"));
-    tests.root_module.addIncludePath(b.path("../../../../c/configuration"));
-    tests.root_module.addIncludePath(b.path("../../../../c/window"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/logger"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/assembly"));
+    tests.root_module.addIncludePath(b.path("../../../../c/spi/render"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/result"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/configuration"));
+    tests.root_module.addIncludePath(b.path("../../../../c/spi/window"));
     b.step("test", "Check the gpu_device_webgpu_factory ABI against its headers").dependOn(&b.addRunArtifact(tests).step);
 }

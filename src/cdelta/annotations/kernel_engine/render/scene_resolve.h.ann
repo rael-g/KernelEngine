@@ -1,3 +1,0 @@
-ke_render_scene_resolve ann.table(self: self)
-ke_render_scene_resolve.handle ann.hidden
-ke_render_scene_resolve_handle ann.owner(value: ref, release: destroy)

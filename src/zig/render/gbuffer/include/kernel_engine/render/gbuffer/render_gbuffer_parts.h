@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_RENDER_GBUFFER_RENDER_GBUFFER_PARTS_H_
 #define KERNEL_ENGINE_RENDER_GBUFFER_RENDER_GBUFFER_PARTS_H_
 
-#include <kernel_engine/render/gbuffer/gbuffer_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_RENDER_GBUFFER_API
+#  ifdef KE_RENDER_GBUFFER_EXPORT
+#    define KE_RENDER_GBUFFER_API KE_EXPORT
+#  else
+#    define KE_RENDER_GBUFFER_API KE_IMPORT
+#  endif
 #endif
 
 /**

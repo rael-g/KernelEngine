@@ -6,18 +6,13 @@
 #include <kernel_engine/result/result.h>
 #include <kernel_engine/assembly/part.h>
 #include <kernel_engine/scheduling/schedule.h>
+#include <kernel_engine/common/export.h>
 
 #ifndef KE_AUDIO_MODULE_API
-#  if defined(_WIN32) || defined(__CYGWIN__)
-#    if defined(KE_AUDIO_MODULE_STATIC)
-#      define KE_AUDIO_MODULE_API
-#    elif defined(KE_AUDIO_MODULE_EXPORT)
-#      define KE_AUDIO_MODULE_API __declspec(dllexport)
-#    else
-#      define KE_AUDIO_MODULE_API __declspec(dllimport)
-#    endif
+#  ifdef KE_AUDIO_MODULE_EXPORT
+#    define KE_AUDIO_MODULE_API KE_EXPORT
 #  else
-#    define KE_AUDIO_MODULE_API __attribute__((visibility("default")))
+#    define KE_AUDIO_MODULE_API KE_IMPORT
 #  endif
 #endif
 

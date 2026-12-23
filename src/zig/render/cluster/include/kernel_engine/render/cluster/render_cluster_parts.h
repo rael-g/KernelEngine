@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_RENDER_CLUSTER_RENDER_CLUSTER_PARTS_H_
 #define KERNEL_ENGINE_RENDER_CLUSTER_RENDER_CLUSTER_PARTS_H_
 
-#include <kernel_engine/render/cluster/cluster_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_RENDER_CLUSTER_API
+#  ifdef KE_RENDER_CLUSTER_EXPORT
+#    define KE_RENDER_CLUSTER_API KE_EXPORT
+#  else
+#    define KE_RENDER_CLUSTER_API KE_IMPORT
+#  endif
 #endif
 
 /**

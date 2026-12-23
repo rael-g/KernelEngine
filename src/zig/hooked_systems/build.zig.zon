@@ -4,9 +4,9 @@
     .fingerprint = 0x6f3b40dc29a77cb6,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
-        .abi_ecs = .{ .path = "../abi/ecs" },
-        .abi_schedule = .{ .path = "../abi/schedule" },
-        .abi_result = .{ .path = "../abi/result" },
+        .abi_ecs = .{ .path = "../abi/spi/ecs" },
+        .abi_schedule = .{ .path = "../abi/spi/schedule" },
+        .abi_result = .{ .path = "../abi/data/result" },
     },
     .paths = .{"."},
 }

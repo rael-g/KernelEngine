@@ -2,18 +2,15 @@
 #define KERNEL_ENGINE_CONFIGURATION_CONFIGURATION_CREATE_H_
 
 #include <kernel_engine/configuration/configuration.h>
+#include <kernel_engine/common/export.h>
 
-#if defined(_WIN32) || defined(__CYGWIN__)
-    #ifdef KE_CONFIGURATION_EXPORT
-        #define KE_CONFIGURATION_API __declspec(dllexport)
-    #elif defined(KE_CONFIGURATION_STATIC)
-        #define KE_CONFIGURATION_API
-    #else
-        #define KE_CONFIGURATION_API __declspec(dllimport)
+    #ifndef KE_CONFIGURATION_API
+    #  ifdef KE_CONFIGURATION_EXPORT
+    #    define KE_CONFIGURATION_API KE_EXPORT
+    #  else
+    #    define KE_CONFIGURATION_API KE_IMPORT
+    #  endif
     #endif
-#else
-    #define KE_CONFIGURATION_API __attribute__((visibility("default")))
-#endif
 
 #ifdef __cplusplus
 extern "C"

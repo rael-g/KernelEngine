@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_IO_STD_IO_STD_PARTS_H_
 #define KERNEL_ENGINE_IO_STD_IO_STD_PARTS_H_
 
-#include <kernel_engine/io/std/io_std_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_IO_STD_API
+#  ifdef KE_IO_STD_EXPORT
+#    define KE_IO_STD_API KE_EXPORT
+#  else
+#    define KE_IO_STD_API KE_IMPORT
+#  endif
 #endif
 
 /**

@@ -1,15 +1,22 @@
 #ifndef KERNEL_ENGINE_RENDER_FRAME_RENDER_FRAME_PARTS_H_
 #define KERNEL_ENGINE_RENDER_FRAME_RENDER_FRAME_PARTS_H_
 
-#include <kernel_engine/render/frame/frame_create.h>
-#include <kernel_engine/render/frame/frame_systems_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_RENDER_FRAME_API
+#  ifdef KE_RENDER_FRAME_EXPORT
+#    define KE_RENDER_FRAME_API KE_EXPORT
+#  else
+#    define KE_RENDER_FRAME_API KE_IMPORT
+#  endif
 #endif
 
 /**

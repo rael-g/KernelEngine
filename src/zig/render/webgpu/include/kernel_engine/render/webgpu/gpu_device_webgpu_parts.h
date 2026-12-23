@@ -1,15 +1,22 @@
 #ifndef KERNEL_ENGINE_RENDER_WEBGPU_GPU_DEVICE_WEBGPU_PARTS_H_
 #define KERNEL_ENGINE_RENDER_WEBGPU_GPU_DEVICE_WEBGPU_PARTS_H_
 
-#include <kernel_engine/render/webgpu/gpu_device_webgpu_create.h>
-#include <kernel_engine/render/webgpu/gpu_render_target_webgpu_window_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_GPU_WEBGPU_API
+#  ifdef KE_GPU_WEBGPU_EXPORT
+#    define KE_GPU_WEBGPU_API KE_EXPORT
+#  else
+#    define KE_GPU_WEBGPU_API KE_IMPORT
+#  endif
 #endif
 
 /**

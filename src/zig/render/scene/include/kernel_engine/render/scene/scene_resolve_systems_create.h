@@ -5,18 +5,15 @@
 #include <kernel_engine/scheduling/schedule.h>
 #include <kernel_engine/result/result.h>
 #include <kernel_engine/render/scene_resolve.h>
+#include <kernel_engine/common/export.h>
 
-#if defined(_WIN32) || defined(__CYGWIN__)
-    #ifdef KE_RENDER_SCENE_EXPORT
-        #define KE_RENDER_SCENE_API __declspec(dllexport)
-    #elif defined(KE_RENDER_SCENE_STATIC)
-        #define KE_RENDER_SCENE_API
-    #else
-        #define KE_RENDER_SCENE_API __declspec(dllimport)
+    #ifndef KE_RENDER_SCENE_API
+    #  ifdef KE_RENDER_SCENE_EXPORT
+    #    define KE_RENDER_SCENE_API KE_EXPORT
+    #  else
+    #    define KE_RENDER_SCENE_API KE_IMPORT
+    #  endif
     #endif
-#else
-    #define KE_RENDER_SCENE_API __attribute__((visibility("default")))
-#endif
 
 #ifdef __cplusplus
 extern "C"

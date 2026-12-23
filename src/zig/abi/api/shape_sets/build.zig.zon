@@ -1,0 +1,11 @@
+.{
+    .name = .abi_shape_sets,
+    .version = "0.1.0",
+    .fingerprint = 0xad2436e1eeda11dc,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_physics_shapes = .{ .path = "../../data/physics_shapes" },
+        .abi_result = .{ .path = "../../data/result" },
+    },
+    .paths = .{"."},
+}

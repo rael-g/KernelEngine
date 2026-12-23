@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_WINDOW_GLFW_WINDOW_GLFW_PARTS_H_
 #define KERNEL_ENGINE_WINDOW_GLFW_WINDOW_GLFW_PARTS_H_
 
-#include <kernel_engine/window/glfw/glfw_window.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_WINDOW_API
+#  ifdef KE_WINDOW_EXPORT
+#    define KE_WINDOW_API KE_EXPORT
+#  else
+#    define KE_WINDOW_API KE_IMPORT
+#  endif
 #endif
 
 /**

@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_TEXT_STB_TRUETYPE_TEXT_STB_TRUETYPE_PARTS_H_
 #define KERNEL_ENGINE_TEXT_STB_TRUETYPE_TEXT_STB_TRUETYPE_PARTS_H_
 
-#include <kernel_engine/text/stb_truetype/stb_font.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_TEXT_STB_TRUETYPE_API
+#  ifdef KE_TEXT_STB_TRUETYPE_EXPORT
+#    define KE_TEXT_STB_TRUETYPE_API KE_EXPORT
+#  else
+#    define KE_TEXT_STB_TRUETYPE_API KE_IMPORT
+#  endif
 #endif
 
 /**

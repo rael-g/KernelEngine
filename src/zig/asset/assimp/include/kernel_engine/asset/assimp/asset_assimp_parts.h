@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_ASSET_ASSIMP_ASSET_ASSIMP_PARTS_H_
 #define KERNEL_ENGINE_ASSET_ASSIMP_ASSET_ASSIMP_PARTS_H_
 
-#include <kernel_engine/asset/assimp/assimp_loader.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_ASSET_ASSIMP_API
+#  ifdef KE_ASSET_ASSIMP_EXPORT
+#    define KE_ASSET_ASSIMP_API KE_EXPORT
+#  else
+#    define KE_ASSET_ASSIMP_API KE_IMPORT
+#  endif
 #endif
 
 /**

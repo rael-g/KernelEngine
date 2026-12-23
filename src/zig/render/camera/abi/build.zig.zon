@@ -4,12 +4,12 @@
     .fingerprint = 0x5c6692f3eb3f5147,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
-        .abi_logger = .{ .path = "../../../abi/logger" },
-        .abi_part = .{ .path = "../../../abi/part" },
-        .abi_render = .{ .path = "../../../abi/render" },
-        .abi_render_gpu = .{ .path = "../../../abi/render_gpu" },
-        .abi_result = .{ .path = "../../../abi/result" },
-        .abi_view = .{ .path = "../../../abi/view" },
+        .abi_logger = .{ .path = "../../../abi/data/logger" },
+        .abi_part = .{ .path = "../../../abi/data/part" },
+        .abi_render = .{ .path = "../../../abi/spi/render" },
+        .abi_render_gpu = .{ .path = "../../../abi/spi/render_gpu" },
+        .abi_result = .{ .path = "../../../abi/data/result" },
+        .abi_view = .{ .path = "../../../abi/spi/view" },
     },
     .paths = .{"."},
 }

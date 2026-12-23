@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_PHYSICS_BODY2D_PHYSICS_BODY2D_PARTS_H_
 #define KERNEL_ENGINE_PHYSICS_BODY2D_PHYSICS_BODY2D_PARTS_H_
 
-#include <kernel_engine/physics/body2d/body2d_module.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_PHYSICS_BODY2D_API
+#  ifdef KE_PHYSICS_BODY2D_EXPORT
+#    define KE_PHYSICS_BODY2D_API KE_EXPORT
+#  else
+#    define KE_PHYSICS_BODY2D_API KE_IMPORT
+#  endif
 #endif
 
 /**

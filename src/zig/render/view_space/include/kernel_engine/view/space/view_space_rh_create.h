@@ -3,19 +3,20 @@
 
 #include <kernel_engine/render/view_space.h>
 #include <kernel_engine/result/result.h>
+#include <kernel_engine/common/export.h>
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-#if defined(_WIN32) && defined(KE_VIEW_SPACE_EXPORT)
-#define KE_VIEW_SPACE_API __declspec(dllexport)
-#elif defined(_WIN32)
-#define KE_VIEW_SPACE_API __declspec(dllimport)
-#else
-#define KE_VIEW_SPACE_API
-#endif
+    #ifndef KE_VIEW_SPACE_API
+    #  ifdef KE_VIEW_SPACE_EXPORT
+    #    define KE_VIEW_SPACE_API KE_EXPORT
+    #  else
+    #    define KE_VIEW_SPACE_API KE_IMPORT
+    #  endif
+    #endif
 
     /**
      * Right-handed view space: the camera looks down -z. A visible point has

@@ -1,0 +1,13 @@
+.{
+    .name = .abi_scene_tree,
+    .version = "0.1.0",
+    .fingerprint = 0xbf695a58fc977d65,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_ecs = .{ .path = "../ecs" },
+        .abi_ecs_components = .{ .path = "../../data/ecs_components" },
+        .abi_framework_components = .{ .path = "../../data/framework_components" },
+        .abi_result = .{ .path = "../../data/result" },
+    },
+    .paths = .{"."},
+}

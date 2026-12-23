@@ -1,9 +1,0 @@
-ke_physics_2d ann.table(self: self)
-ke_physics_2d.handle ann.hidden
-ke_physics_2d.create_body.out_body ann.out
-ke_physics_2d.find_shape_set.name ann.text
-ke_physics_2d.find_shape_set.out_set ann.out
-ke_physics_2d.contacts.out_events ann.out ann.sequence(count: capacity)
-ke_physics_2d.contacts.out_count ann.out
-ke_physics_2d.get_body_state.out ann.out
-ke_physics_2d_handle ann.owner(value: ref, release: destroy)

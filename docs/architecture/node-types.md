@@ -2,7 +2,7 @@
 
 This is a map: the parts that turn a node type into components and systems, in C and in C#, and
 what each hands on. How a part works inside is on the generated page of its file. The contract is
-`src/c/framework/kernel_engine/framework/node_types.h`, the plugin `src/zig/framework/`, the C#
+`src/c/api/framework/kernel_engine/framework/node_types.h`, the plugin `src/zig/framework/`, the C#
 SDK `src/csharp/framework/KernelEngine.Framework.Nodes/` and its generator
 `src/csharp/generators/KernelEngine.Framework.Nodes.Generator/`.
 

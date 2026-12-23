@@ -1,7 +1,7 @@
 # Physics
 
 This is a map: the parts of the 2D physics domain, what each receives and what it hands on. How a
-part works inside is on the generated page of its file. Contracts are under `src/c/physics/`,
+part works inside is on the generated page of its file. Contracts are under `physics/` of `src/c/api/` and `src/c/spi/`,
 plugins under `src/zig/physics/`.
 
 ## The parts

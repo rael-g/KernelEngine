@@ -16,6 +16,7 @@
 #include <kernel_engine/render/scene/render_scene_parts.h>
 #include <kernel_engine/render/ui/render_ui_parts.h>
 #include <kernel_engine/runner/headless/runner_headless_parts.h>
+#include <kernel_engine/scheduling/schedule.h>
 #include <kernel_engine/scheduler/scheduler_parts.h>
 #include <kernel_engine/schedule/schedule_parts.h>
 #include <kernel_engine/scheduling/runner.h>

@@ -1,8 +1,8 @@
 # Input
 
 This is a map: the parts between the OS and a node, what each receives and what it hands on. How a
-part works inside is on the generated page of its file. Contracts are under `src/c/input/` and
-`src/c/window/`, plugins under `src/zig/input/` and `src/zig/window/`.
+part works inside is on the generated page of its file. Contracts are under `src/c/spi/input/` and
+`src/c/spi/window/`, plugins under `src/zig/input/` and `src/zig/window/`.
 
 ## The parts
 

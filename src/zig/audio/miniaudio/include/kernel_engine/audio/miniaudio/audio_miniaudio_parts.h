@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_AUDIO_MINIAUDIO_AUDIO_MINIAUDIO_PARTS_H_
 #define KERNEL_ENGINE_AUDIO_MINIAUDIO_AUDIO_MINIAUDIO_PARTS_H_
 
-#include <kernel_engine/audio/miniaudio/miniaudio_audio.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_AUDIO_MINIAUDIO_API
+#  ifdef KE_AUDIO_MINIAUDIO_EXPORT
+#    define KE_AUDIO_MINIAUDIO_API KE_EXPORT
+#  else
+#    define KE_AUDIO_MINIAUDIO_API KE_IMPORT
+#  endif
 #endif
 
 /**

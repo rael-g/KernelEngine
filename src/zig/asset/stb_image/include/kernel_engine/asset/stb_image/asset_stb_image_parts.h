@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_ASSET_STB_IMAGE_ASSET_STB_IMAGE_PARTS_H_
 #define KERNEL_ENGINE_ASSET_STB_IMAGE_ASSET_STB_IMAGE_PARTS_H_
 
-#include <kernel_engine/asset/stb_image/stb_image_loader.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_ASSET_STB_IMAGE_API
+#  ifdef KE_ASSET_STB_IMAGE_EXPORT
+#    define KE_ASSET_STB_IMAGE_API KE_EXPORT
+#  else
+#    define KE_ASSET_STB_IMAGE_API KE_IMPORT
+#  endif
 #endif
 
 /**

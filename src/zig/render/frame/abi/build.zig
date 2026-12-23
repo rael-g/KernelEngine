@@ -23,19 +23,22 @@ pub fn build(b: *std.Build) void {
         \\#include <kernel_engine/render/frame/render_frame_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
-    translated.addIncludePath(b.path("../../../../c/tasks"));
-    translated.addIncludePath(b.path("../../../../c/ecs"));
-    translated.addIncludePath(b.path("../../../../c/logger"));
-    translated.addIncludePath(b.path("../../../../c/math"));
-    translated.addIncludePath(b.path("../../../../c/render"));
-    translated.addIncludePath(b.path("../../../../c/assembly"));
+    translated.addIncludePath(b.path("../../../../c/data/tasks"));
+    translated.addIncludePath(b.path("../../../../c/spi/ecs"));
+    translated.addIncludePath(b.path("../../../../c/data/ecs"));
+    translated.addIncludePath(b.path("../../../../c/spi/tasks"));
+    translated.addIncludePath(b.path("../../../../c/data/logger"));
+    translated.addIncludePath(b.path("../../../../c/data/math"));
+    translated.addIncludePath(b.path("../../../../c/spi/render"));
+    translated.addIncludePath(b.path("../../../../c/data/assembly"));
+    translated.addIncludePath(b.path("../../../../c/data/render"));
     translated.addIncludePath(b.path("../include"));
     translated.addIncludePath(b.path("../../../common/include"));
-    translated.addIncludePath(b.path("../../../../c/asset"));
-    translated.addIncludePath(b.path("../../../../c/result"));
-    translated.addIncludePath(b.path("../../../../c/scheduling"));
+    translated.addIncludePath(b.path("../../../../c/data/asset"));
+    translated.addIncludePath(b.path("../../../../c/data/result"));
+    translated.addIncludePath(b.path("../../../../c/spi/scheduling"));
     translated.addIncludePath(b.path("../../../scheduling/schedule/include"));
-    translated.addIncludePath(b.path("../../../../c/configuration"));
+    translated.addIncludePath(b.path("../../../../c/data/configuration"));
     const tests = b.addTest(.{ .root_module = b.createModule(.{
         .root_source_file = b.path("layout_test.zig"),
         .link_libc = true,
@@ -47,18 +50,21 @@ pub fn build(b: *std.Build) void {
         },
     }) });
     tests.root_module.addCSourceFile(.{ .file = b.path("layout_values.c") });
-    tests.root_module.addIncludePath(b.path("../../../../c/tasks"));
-    tests.root_module.addIncludePath(b.path("../../../../c/ecs"));
-    tests.root_module.addIncludePath(b.path("../../../../c/logger"));
-    tests.root_module.addIncludePath(b.path("../../../../c/math"));
-    tests.root_module.addIncludePath(b.path("../../../../c/render"));
-    tests.root_module.addIncludePath(b.path("../../../../c/assembly"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/tasks"));
+    tests.root_module.addIncludePath(b.path("../../../../c/spi/ecs"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/ecs"));
+    tests.root_module.addIncludePath(b.path("../../../../c/spi/tasks"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/logger"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/math"));
+    tests.root_module.addIncludePath(b.path("../../../../c/spi/render"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/assembly"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/render"));
     tests.root_module.addIncludePath(b.path("../include"));
     tests.root_module.addIncludePath(b.path("../../../common/include"));
-    tests.root_module.addIncludePath(b.path("../../../../c/asset"));
-    tests.root_module.addIncludePath(b.path("../../../../c/result"));
-    tests.root_module.addIncludePath(b.path("../../../../c/scheduling"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/asset"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/result"));
+    tests.root_module.addIncludePath(b.path("../../../../c/spi/scheduling"));
     tests.root_module.addIncludePath(b.path("../../../scheduling/schedule/include"));
-    tests.root_module.addIncludePath(b.path("../../../../c/configuration"));
+    tests.root_module.addIncludePath(b.path("../../../../c/data/configuration"));
     b.step("test", "Check the render_frame_factory ABI against its headers").dependOn(&b.addRunArtifact(tests).step);
 }

@@ -4,18 +4,13 @@
 
 #include <kernel_engine/asset/asset_loader.h>
 #include <kernel_engine/io/io.h>
+#include <kernel_engine/common/export.h>
 
 #ifndef KE_ASSET_ASSIMP_API
-#  if defined(_WIN32) || defined(__CYGWIN__)
-#    if defined(KE_ASSET_ASSIMP_STATIC)
-#      define KE_ASSET_ASSIMP_API
-#    elif defined(KE_ASSET_ASSIMP_EXPORT)
-#      define KE_ASSET_ASSIMP_API __declspec(dllexport)
-#    else
-#      define KE_ASSET_ASSIMP_API __declspec(dllimport)
-#    endif
+#  ifdef KE_ASSET_ASSIMP_EXPORT
+#    define KE_ASSET_ASSIMP_API KE_EXPORT
 #  else
-#    define KE_ASSET_ASSIMP_API __attribute__((visibility("default")))
+#    define KE_ASSET_ASSIMP_API KE_IMPORT
 #  endif
 #endif
 

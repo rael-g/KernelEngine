@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_JOB_INLINE_JOB_SYSTEM_INLINE_PARTS_H_
 #define KERNEL_ENGINE_JOB_INLINE_JOB_SYSTEM_INLINE_PARTS_H_
 
-#include <kernel_engine/job/inline/job_system_inline_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_JOB_SYSTEM_INLINE_CREATE_API
+#  ifdef KE_JOB_SYSTEM_INLINE_CREATE_EXPORT
+#    define KE_JOB_SYSTEM_INLINE_CREATE_API KE_EXPORT
+#  else
+#    define KE_JOB_SYSTEM_INLINE_CREATE_API KE_IMPORT
+#  endif
 #endif
 
 /**

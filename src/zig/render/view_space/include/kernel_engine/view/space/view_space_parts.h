@@ -1,15 +1,22 @@
 #ifndef KERNEL_ENGINE_VIEW_SPACE_VIEW_SPACE_PARTS_H_
 #define KERNEL_ENGINE_VIEW_SPACE_VIEW_SPACE_PARTS_H_
 
-#include <kernel_engine/view/space/view_space_lh_create.h>
-#include <kernel_engine/view/space/view_space_rh_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_VIEW_SPACE_API
+#  ifdef KE_VIEW_SPACE_EXPORT
+#    define KE_VIEW_SPACE_API KE_EXPORT
+#  else
+#    define KE_VIEW_SPACE_API KE_IMPORT
+#  endif
 #endif
 
 /**

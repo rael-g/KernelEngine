@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_IO_INLINE_IO_INLINE_PARTS_H_
 #define KERNEL_ENGINE_IO_INLINE_IO_INLINE_PARTS_H_
 
-#include <kernel_engine/io/inline/io_inline_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_IO_INLINE_API
+#  ifdef KE_IO_INLINE_EXPORT
+#    define KE_IO_INLINE_API KE_EXPORT
+#  else
+#    define KE_IO_INLINE_API KE_IMPORT
+#  endif
 #endif
 
 /**

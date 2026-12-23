@@ -8,7 +8,7 @@ on the generated page of its header, under `src/c/`.
 
 | part | declared in | receives | hands on |
 |---|---|---|---|
-| contract struct | one header per contract in `src/c/<domain>/` | a call through a slot, with the struct as first argument | a `ke_result`, and a value through a last `out_` parameter |
+| contract struct | one header per contract in `src/c/{data,api,spi}/<domain>/` | a call through a slot, with the struct as first argument | a `ke_result`, and a value through a last `out_` parameter |
 | owner | `ke_<name>_handle`, beside its contract, for example `ke_window_handle` | nothing | the borrowed contract pointer (`ref`) and the function that destroys it (`destroy`) |
 | factory | the factory header in a plugin's `include/`, for example `ke_window_glfw_create` | its dependencies and what the host computes, positionally, then the `ke_settings` it is created with (the window reads the `KE_WINDOW_SETTING_*` keys), and the `out_` handle | `KE_OK` and an owner through the output |
 | result code | `ke_result` in `kernel_engine/result/result.h` | nothing | `KE_OK`, or the code of the failure |

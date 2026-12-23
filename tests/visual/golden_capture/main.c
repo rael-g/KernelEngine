@@ -4,6 +4,8 @@
 #include <kernel_engine/assembly/templates/composition_template_render_create.h>
 #include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
 #include <kernel_engine/render/cluster/render_cluster_parts.h>
+#include <kernel_engine/render/gpu/gpu_device.h>
+#include <kernel_engine/render/gpu/gpu_render_target.h>
 #include <kernel_engine/render/shadow/render_shadow_parts.h>
 #include <kernel_engine/render/texture_target/gpu_render_target_texture_parts.h>
 #include <kernel_engine/runner/headless/runner_headless_parts.h>

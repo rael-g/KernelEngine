@@ -1,7 +1,7 @@
 # Logging
 
 This is a map: the parts of the logging mechanism and what each hands on. How a part works inside
-is on the generated page of its file. The contract is under `src/c/logger/`, the shared Zig module
+is on the generated page of its file. The contract is under `src/c/data/logger/`, the shared Zig module
 is `src/zig/logger/log.zig`, the managed side is under `src/csharp/logger/`.
 
 ## The parts

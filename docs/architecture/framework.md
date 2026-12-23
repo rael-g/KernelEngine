@@ -1,7 +1,7 @@
 # Framework
 
 This is a map: the pieces of the framework plugin, what each receives and what it hands on. How a
-piece works inside is on the generated page of its file. Contracts are under `src/c/framework/`,
+piece works inside is on the generated page of its file. Contracts are under `framework/` of `src/c/api/` and `src/c/spi/`,
 the plugin under `src/zig/framework/`, the managed projection under `src/csharp/framework/`.
 
 ## The pieces

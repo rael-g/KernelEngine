@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_PHYSICS_BOX2D_PHYSICS_2D_BOX2D_PARTS_H_
 #define KERNEL_ENGINE_PHYSICS_BOX2D_PHYSICS_2D_BOX2D_PARTS_H_
 
-#include <kernel_engine/physics/box2d/box2d_physics.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_PHYSICS_BOX2D_API
+#  ifdef KE_PHYSICS_BOX2D_EXPORT
+#    define KE_PHYSICS_BOX2D_API KE_EXPORT
+#  else
+#    define KE_PHYSICS_BOX2D_API KE_IMPORT
+#  endif
 #endif
 
 /**

@@ -1,7 +1,7 @@
 # Configuration
 
 This is a map: the parts of the configuration domain and what each hands on. How a part works
-inside is on the generated page of its file. The contract is under `src/c/configuration/`, the
+inside is on the generated page of its file. The store is under `src/c/api/configuration/`, the source under `src/c/spi/configuration/`, the
 plugins under `src/zig/configuration/`, the managed side under `src/csharp/configuration/`.
 
 ## The parts
@@ -10,7 +10,7 @@ plugins under `src/zig/configuration/`, the managed side under `src/csharp/confi
 |---|---|---|---|
 | store | `ke_configuration`, made by `ke_configuration_create` | typed writes by section and key | typed reads, and a section as `ke_settings` |
 | source | `ke_configuration_source`, made for TOML by `ke_configuration_toml_create` | a store and a file path | writes into the store through its setter slots |
-| settings | `ke_settings` under `src/c/configuration/`, handed by the store's `section` | a key | its value, or that it is absent or of another type |
+| settings | `ke_settings` under `src/c/data/configuration/`, handed by the store's `section` | a key | its value, or that it is absent or of another type |
 | schema | `settings_schema` (`src/zig/configuration/settings_schema/`), read by each plugin's factory | a `ke_settings` and the struct of the plugin's settings | the struct filled, with the plugin's defaults for absent keys |
 | managed store | `Configuration`, `IConfiguration` | a `ConfigurationSource` loading into it, such as `ConfigurationTomlConfigurationSource`, and typed writes | typed reads, and `Section` as `PartSettings` |
 

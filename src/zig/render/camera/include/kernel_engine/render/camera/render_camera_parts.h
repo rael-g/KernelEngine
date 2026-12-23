@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_RENDER_CAMERA_RENDER_CAMERA_PARTS_H_
 #define KERNEL_ENGINE_RENDER_CAMERA_RENDER_CAMERA_PARTS_H_
 
-#include <kernel_engine/render/camera/camera_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_RENDER_CAMERA_API
+#  ifdef KE_RENDER_CAMERA_EXPORT
+#    define KE_RENDER_CAMERA_API KE_EXPORT
+#  else
+#    define KE_RENDER_CAMERA_API KE_IMPORT
+#  endif
 #endif
 
 /**

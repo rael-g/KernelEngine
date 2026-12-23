@@ -5,11 +5,11 @@
     .minimum_zig_version = "0.14.0",
 
     .dependencies = .{
-        .abi_configuration_source = .{ .path = "../../abi/configuration_source" },
-        .abi_configuration = .{ .path = "../../abi/configuration" },
+        .abi_configuration_source = .{ .path = "../../abi/spi/configuration_source" },
+        .abi_configuration = .{ .path = "../../abi/api/configuration" },
         .abi_configuration_toml_factory = .{ .path = "abi" },
-        .abi_file_system = .{ .path = "../../abi/file_system" },
-        .abi_result = .{ .path = "../../abi/result" },
+        .abi_file_system = .{ .path = "../../abi/spi/file_system" },
+        .abi_result = .{ .path = "../../abi/data/result" },
         .ke_common = .{ .path = "../../common" },
         .ke_build = .{ .path = "../../build" },
         .ke_logger = .{ .path = "../../logger" },

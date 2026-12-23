@@ -8,18 +8,13 @@
 #include <kernel_engine/physics/physics_2d.h>
 #include <kernel_engine/assembly/part.h>
 #include <kernel_engine/scheduling/schedule.h>
+#include <kernel_engine/common/export.h>
 
 #ifndef KE_PHYSICS_BODY2D_API
-#  if defined(_WIN32) || defined(__CYGWIN__)
-#    if defined(KE_PHYSICS_BODY2D_STATIC)
-#      define KE_PHYSICS_BODY2D_API
-#    elif defined(KE_PHYSICS_BODY2D_EXPORT)
-#      define KE_PHYSICS_BODY2D_API __declspec(dllexport)
-#    else
-#      define KE_PHYSICS_BODY2D_API __declspec(dllimport)
-#    endif
+#  ifdef KE_PHYSICS_BODY2D_EXPORT
+#    define KE_PHYSICS_BODY2D_API KE_EXPORT
 #  else
-#    define KE_PHYSICS_BODY2D_API __attribute__((visibility("default")))
+#    define KE_PHYSICS_BODY2D_API KE_IMPORT
 #  endif
 #endif
 

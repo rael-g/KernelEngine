@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_ECS_ECS_FLECS_PARTS_H_
 #define KERNEL_ENGINE_ECS_ECS_FLECS_PARTS_H_
 
-#include <kernel_engine/ecs/ke_ecs_flecs.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_ECS_FLECS_API
+#  ifdef KE_ECS_FLECS_EXPORT
+#    define KE_ECS_FLECS_API KE_EXPORT
+#  else
+#    define KE_ECS_FLECS_API KE_IMPORT
+#  endif
 #endif
 
 /**

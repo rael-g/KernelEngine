@@ -10,18 +10,15 @@
 #include <kernel_engine/render/gpu/gpu_device.h>
 #include <kernel_engine/assembly/part.h>
 #include <kernel_engine/scheduling/schedule.h>
+#include <kernel_engine/common/export.h>
 
-#if defined(_WIN32) || defined(__CYGWIN__)
-    #ifdef KE_RENDER_GBUFFER_EXPORT
-        #define KE_RENDER_GBUFFER_API __declspec(dllexport)
-    #elif defined(KE_RENDER_GBUFFER_STATIC)
-        #define KE_RENDER_GBUFFER_API
-    #else
-        #define KE_RENDER_GBUFFER_API __declspec(dllimport)
+    #ifndef KE_RENDER_GBUFFER_API
+    #  ifdef KE_RENDER_GBUFFER_EXPORT
+    #    define KE_RENDER_GBUFFER_API KE_EXPORT
+    #  else
+    #    define KE_RENDER_GBUFFER_API KE_IMPORT
+    #  endif
     #endif
-#else
-    #define KE_RENDER_GBUFFER_API __attribute__((visibility("default")))
-#endif
 
 #ifdef __cplusplus
 extern "C"

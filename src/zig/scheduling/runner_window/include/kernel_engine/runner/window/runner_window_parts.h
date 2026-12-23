@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_RUNNER_WINDOW_RUNNER_WINDOW_PARTS_H_
 #define KERNEL_ENGINE_RUNNER_WINDOW_RUNNER_WINDOW_PARTS_H_
 
-#include <kernel_engine/runner/window/runner_window_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_RUNNER_WINDOW_API
+#  ifdef KE_RUNNER_WINDOW_EXPORT
+#    define KE_RUNNER_WINDOW_API KE_EXPORT
+#  else
+#    define KE_RUNNER_WINDOW_API KE_IMPORT
+#  endif
 #endif
 
 /**

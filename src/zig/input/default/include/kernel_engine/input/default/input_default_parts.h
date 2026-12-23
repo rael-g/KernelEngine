@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_INPUT_DEFAULT_INPUT_DEFAULT_PARTS_H_
 #define KERNEL_ENGINE_INPUT_DEFAULT_INPUT_DEFAULT_PARTS_H_
 
-#include <kernel_engine/input/default/input_default_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_INPUT_DEFAULT_API
+#  ifdef KE_INPUT_DEFAULT_EXPORT
+#    define KE_INPUT_DEFAULT_API KE_EXPORT
+#  else
+#    define KE_INPUT_DEFAULT_API KE_IMPORT
+#  endif
 #endif
 
 /**

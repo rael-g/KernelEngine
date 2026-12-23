@@ -4,18 +4,13 @@
 
 #include <kernel_engine/configuration/settings.h>
 #include <kernel_engine/window/window.h>
+#include <kernel_engine/common/export.h>
 
 #ifndef KE_WINDOW_API
-#  if defined(_WIN32) || defined(__CYGWIN__)
-#    if defined(KE_WINDOW_STATIC)
-#      define KE_WINDOW_API
-#    elif defined(KE_WINDOW_EXPORT)
-#      define KE_WINDOW_API __declspec(dllexport)
-#    else
-#      define KE_WINDOW_API __declspec(dllimport)
-#    endif
+#  ifdef KE_WINDOW_EXPORT
+#    define KE_WINDOW_API KE_EXPORT
 #  else
-#    define KE_WINDOW_API __attribute__((visibility("default")))
+#    define KE_WINDOW_API KE_IMPORT
 #  endif
 #endif
 

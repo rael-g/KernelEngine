@@ -1,14 +1,22 @@
 #ifndef KERNEL_ENGINE_RENDER_SHADOW_RENDER_SHADOW_PARTS_H_
 #define KERNEL_ENGINE_RENDER_SHADOW_RENDER_SHADOW_PARTS_H_
 
-#include <kernel_engine/render/shadow/shadow_create.h>
 #include <kernel_engine/assembly/part.h>
+#include <kernel_engine/common/export.h>
 
 #include <stddef.h>
 
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifndef KE_RENDER_SHADOW_API
+#  ifdef KE_RENDER_SHADOW_EXPORT
+#    define KE_RENDER_SHADOW_API KE_EXPORT
+#  else
+#    define KE_RENDER_SHADOW_API KE_IMPORT
+#  endif
 #endif
 
 /**

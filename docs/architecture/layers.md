@@ -7,7 +7,7 @@ This is a map of the four layers and of the files that cross them. How the bound
 
 | layer | where | holds |
 |---|---|---|
-| 1, contracts | `src/c/<domain>/kernel_engine/<domain>/*.h` | vtable shapes, descriptor structs, components, enums; headers only |
+| 1, contracts | `src/c/{data,api,spi}/<domain>/kernel_engine/<domain>/*.h` | vtable shapes, descriptor structs, components, enums; headers only |
 | 2, plugins | `src/zig/<domain>/<plugin>/` | every implementation, one shared library each |
 | 3, bindings | `src/csharp/<domain>/*/Native/Generated/` | P/Invoke surface generated from layers 1 and 2 |
 | 4, managed | `src/csharp/<domain>/KernelEngine.*/` | wrappers, the C# node SDK, game code |
@@ -17,7 +17,7 @@ declarations of two libraries. `ke_sdk` (`src/zig/sdk/host/`) opens a project, g
 assembly, and runs it; `ke_sdk_defaults` (`src/zig/sdk/defaults/`) adds the parts of the default desktop engine, so a
 program that links only the first links no window and no GPU.
 
-A file's layer is decided by where it sits. The domains are `ls src/c`; the plugins are the
+A file's layer is decided by where it sits. The domains are `ls src/c/*`; the plugins are the
 `ctx.member("` calls of the root `build.zig`, and a plugin not declared there is not built.
 
 **A plugin is a directory with its own `build.zig`.** It compiles to one dynamic library
@@ -50,7 +50,11 @@ plugin names in the `common` list of its build description and imports by that n
 
 ## What decides which directory a file goes in
 
-- What a caller may require of a whole class of implementations goes in `src/c/`.
+- What a caller may require of a whole class of implementations goes in `src/c/`: in `api/` when a game, in any
+  language, would call it; in `spi/` when only implementations do; in `data/` when it is vocabulary both use.
+- `data/` includes only `data/`; `api/` and `spi/` include `data/` and never each other. A library's `_parts.h`
+  and `_log.h` include only `data/`. `scripts/check_engine_rules.cs` checks both, and a game builds without the
+  `spi/` directories.
 - An implementation, or the factory header that creates it, goes in `src/zig/<domain>/<plugin>/`.
 - A contract header never lives under `src/zig/`, and a factory header never under `src/c/`.
 - Anything generated goes in `Generated/` and is not edited.

@@ -4,18 +4,13 @@
 #include <kernel_engine/configuration/settings.h>
 #include <kernel_engine/tasks/job_system.h>
 #include <kernel_engine/physics/physics_2d.h>
+#include <kernel_engine/common/export.h>
 
 #ifndef KE_PHYSICS_BOX2D_API
-#  if defined(_WIN32) || defined(__CYGWIN__)
-#    if defined(KE_PHYSICS_BOX2D_STATIC)
-#      define KE_PHYSICS_BOX2D_API
-#    elif defined(KE_PHYSICS_BOX2D_EXPORT)
-#      define KE_PHYSICS_BOX2D_API __declspec(dllexport)
-#    else
-#      define KE_PHYSICS_BOX2D_API __declspec(dllimport)
-#    endif
+#  ifdef KE_PHYSICS_BOX2D_EXPORT
+#    define KE_PHYSICS_BOX2D_API KE_EXPORT
 #  else
-#    define KE_PHYSICS_BOX2D_API __attribute__((visibility("default")))
+#    define KE_PHYSICS_BOX2D_API KE_IMPORT
 #  endif
 #endif
 

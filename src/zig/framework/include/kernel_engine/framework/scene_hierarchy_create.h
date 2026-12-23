@@ -4,27 +4,20 @@
 #include <kernel_engine/ecs/ke_ecs.h>
 #include <kernel_engine/assembly/part.h>
 #include <kernel_engine/scheduling/schedule.h>
+#include <kernel_engine/common/export.h>
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-#ifndef KE_FRAMEWORK_API
-#if defined(_WIN32) || defined(__CYGWIN__)
-#ifdef KE_FRAMEWORK_STATIC
-#define KE_FRAMEWORK_API
-#else
-#ifdef KE_FRAMEWORK_EXPORT
-#define KE_FRAMEWORK_API __declspec(dllexport)
-#else
-#define KE_FRAMEWORK_API __declspec(dllimport)
-#endif
-#endif
-#else
-#define KE_FRAMEWORK_API __attribute__((visibility("default")))
-#endif
-#endif
+    #ifndef KE_FRAMEWORK_API
+    #  ifdef KE_FRAMEWORK_EXPORT
+    #    define KE_FRAMEWORK_API KE_EXPORT
+    #  else
+    #    define KE_FRAMEWORK_API KE_IMPORT
+    #  endif
+    #endif
 
     /// Creates the module that keeps every world transform equal to its local transform composed
     /// with its parent's world transform: it registers one system in @p post_update_set of
