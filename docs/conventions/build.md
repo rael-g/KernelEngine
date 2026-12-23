@@ -1,6 +1,6 @@
 # Build
 
-`zig build`, run at the repository root, is the only native entry point. The root `build.zig` fetches toolchains, runs vcpkg, and takes every plugin and
+`zig build`, run at the repository root, is the only native entry point. The root `build.zig` fetches toolchains, runs vcpkg, and takes every provider and
 every C example into its own build graph as a path dependency (`build.zig.zon`; `Ctx.member` and
 `Ctx.example` in `build.zig`). One `zig build` process compiles all of them, with one cache.
 
@@ -44,7 +44,7 @@ of its language or of the project, which resolves it:
 - **NuGet** for .NET packages (`nuget.config`).
 - **`build.zig.zon`** for Zig packages, for C sources that a `build.zig` compiles, and for the archives
   of the [fetched tools](#fetched-tools), declared `lazy` so only the ones the host and the target need
-  are downloaded, each checked by its hash. A library a plugin links is source built by the graph,
+  are downloaded, each checked by its hash. A library a provider links is source built by the graph,
   never a binary chosen per operating system; a tool is the exception, a binary per host or target.
 
 Two fallbacks exist, in this order, and each is an exception that has to be justified by the package
@@ -76,57 +76,57 @@ Everything a build fetches or produces is under `build/`, apart from the `zig-pk
 | `build/nuget/packages/` | NuGet's global packages folder, set by `nuget.config` at the repository root |
 | `build/nuget/http-cache/` | NuGet's HTTP cache, set by `scripts/verify.cs` for the commands it runs |
 | `build/zig-cache/` | Zig's local cache, when the root build is given `--cache-dir build/zig-cache`, as `scripts/verify.cs`, `scripts/coverage.cs` and `scripts/check_sdk.cs` give it; the vcpkg ports' `zig cc` is always given it. The `zig-cache` stage of `scripts/verify.cs` deletes it past a size ceiling, and every `.zig-cache` under `src/` (`scripts/trim_zig_cache.cs`). A `zig build` typed without the option caches into `.zig-cache/` beside the invocation |
-| `<--prefix>/lib`, `/bin`, `/gen` | plugin libraries, executables, generated shader output |
+| `<--prefix>/lib`, `/bin`, `/gen` | provider libraries, executables, generated shader output |
 
-`--prefix` is the install root the caller picks. The root installs every plugin's library under
+`--prefix` is the install root the caller picks. The root installs every provider's library under
 `lib` and every example's executable under `bin`, named after the example
 so all of them converge in one tree.
 
 A Zig package is declared by URL and hash in a `build.zig.zon`: `docir` in the root's, `zmath` in
-that of each plugin that imports it. Zig 0.16 unpacks every package of a build into `zig-pkg/` beside
+that of each provider that imports it. Zig 0.16 unpacks every package of a build into `zig-pkg/` beside
 the `build.zig` that was invoked and offers no option to move it, so the root build keeps one
 `zig-pkg/` at the repository root, ignored by git. It is the one thing a build writes outside
 `build/` and outside the user's home.
 
 ## Which headers the libraries were built from
 
-After every plugin is built, the root build writes `<--prefix>/abi.stamp`: one line per contract header
+After every provider is built, the root build writes `<--prefix>/abi.stamp`: one line per contract header
 (`src/c/**/*.h`), SDK header (`src/sdk/c/**/*.h`) and factory header (`src/zig/**/include/**/*.h`), each a
 SHA-256 of the file with its carriage returns removed (`scripts/abi_stamp.zig`). `tests/csharp/Karnix.Kernel.Tests/NativeFreshnessTests.cs`
 re-hashes those headers under `build/native` and fails, naming the files, when one has changed since
 the libraries were built, or when there is no stamp. A library built from an older header still loads,
 and nothing else tells it apart from a current one.
 
-## What a plugin receives
+## What a provider receives
 
-A plugin's `build.zig` is a description handed to `ke_build.plugin` (`src/zig/build/build.zig`): its
+A provider's `build.zig` is a description handed to `ke_build.library` (`src/zig/build/build.zig`): its
 root file, the ABI packages of the contracts it consumes, the `ke_common` modules it uses, the
 third-party headers it translates and its tests. The contracts reach it as the Zig packages kabic
-generates, declared in the plugin's own `build.zig.zon`, so a contract the plugin did not declare is
+generates, declared in the provider's own `build.zig.zon`, so a contract the provider did not declare is
 not importable. Its options are only the paths of the third-party libraries it wraps
 (`glfw-include`, `glfw-lib`), each required. The root passes them as the arguments of
 `b.dependency`, with its own `target` and `optimize`, from its `ctx.member` call; the same
 `build.zig` still runs alone from its directory, given the same options as `-D` flags.
 
-A plugin that links another plugin's library takes it from `<--prefix>/lib`, so the root makes its
+A provider that links another provider's library takes it from `<--prefix>/lib`, so the root makes its
 compile step wait for the steps listed in the `deps` argument of `Ctx.member`:
-the install steps of the plugins it links, and the fetch or shader steps it reads the output of.
+the install steps of the providers it links, and the fetch or shader steps it reads the output of.
 
-## What a plugin library exports
+## What a provider library exports
 
-On Linux `ke_build.plugin` gives every library the version script `src/zig/build/exports.map`, which keeps
-only the `ke_` symbols in its export table, so the third-party code a plugin compiles in is not offered to a
+On Linux `ke_build.library` gives every library the version script `src/zig/build/exports.map`, which keeps
+only the `ke_` symbols in its export table, so the third-party code a provider compiles in is not offered to a
 host or to another library. As a workaround for Zig's own linker, which ignores a version script, the
 library is compiled with LLVM and linked by LLD. `scripts/check_exports.cs` reads every library the root
 build declares under `build/native/lib` and fails when one exports a symbol the headers under its
-plugin's `include/` do not declare. It reads ELF only; the Windows DLLs are not checked.
+provider's `include/` do not declare. It reads ELF only; the Windows DLLs are not checked.
 
 ## Tests
 
 `Ctx.member` takes a required `Tests` argument, `.has_tests` or `.no_tests`, so a
-plugin cannot be declared without answering the question. For a `.has_tests` plugin the root hangs
-the plugin's own `test` step off its `test` step, and makes every test run wait for the installed
-libraries, since a test may load one. The plugin's test module is built
+provider cannot be declared without answering the question. For a `.has_tests` provider the root hangs
+the provider's own `test` step off its `test` step, and makes every test run wait for the installed
+libraries, since a test may load one. The provider's test module is built
 with the options its library was given, because both come from the one `b.dependency` call.
 
 ## Fetched tools
@@ -164,7 +164,7 @@ a Windows runner costs minutes even when nothing was rebuilt.
 `zig build docs` reads the sources as two documents and writes each under `<--prefix>/docs/`: as
 one JSON file, as one Markdown file, and as a directory of pages with an `index.md` and a `toc.yml`
 that a site generator takes as it is. `engine` is every C header and Zig file under `src`, each
-once, at the path it has there: the contracts under `c/`, each plugin under `zig/` with its factory
+once, at the path it has there: the contracts under `c/`, each provider under `zig/` with its factory
 header and its implementation files apart. `kabic` is the kabic repository, one page per namespace
 and per type. Every `build.zig` and every `third_party` directory is left out, and so are
 `src/csharp` and `src/shaders` from the first. The steps come from `docir`, a dependency of the
@@ -193,9 +193,9 @@ The root `build.zig` separates what runs on the machine doing the build (the **h
 | vcpkg binary | host | `vcpkg.exe` | `vcpkg` (the `glibc` asset) |
 | `slangc` | host | `slang_windows`, `slangc.exe` | `slang_linux`, `slangc` |
 
-That split is what lets a Linux host build the Windows target: `dotnet run scripts/verify.cs -- cross-windows` runs `zig build -Dtarget=x86_64-windows-gnu` into `build/cross-windows`, with the ports installed under their own root, `build/vcpkg-installed-x64-windows-zig`, because a vcpkg manifest root keeps one triplet's packages and installing another would remove the first. It compiles and links every plugin, example and DLL; it does not run any of them, and it cannot reproduce what the Windows runner image brings (its `tar`, its `ccache`).
+That split is what lets a Linux host build the Windows target: `dotnet run scripts/verify.cs -- cross-windows` runs `zig build -Dtarget=x86_64-windows-gnu` into `build/cross-windows`, with the ports installed under their own root, `build/vcpkg-installed-x64-windows-zig`, because a vcpkg manifest root keeps one triplet's packages and installing another would remove the first. It compiles and links every provider, example and DLL; it does not run any of them, and it cannot reproduce what the Windows runner image brings (its `tar`, its `ccache`).
 
-Every plugin is given the root's target, and the Windows triplet builds vcpkg ports with
+Every provider is given the root's target, and the Windows triplet builds vcpkg ports with
 `zig cc` through a mingw-style toolchain file, so no Visual Studio or Windows SDK is involved. Both
 toolchain files include `vcpkg-triplets/zig-common.cmake`, which names `zig` as the C and C++ compiler
 with `cc` and `c++` as its leading argument and archives with `zig ar`, so there is no wrapper script
@@ -203,8 +203,8 @@ per command and none per shell; they add only the target system and, for Windows
 x86_64-windows-gnu`. Static archives keep the GNU `lib*.a` naming; assimp's `zlib` and
 `minizip` archives are named `libzs.a` and `libminizips[d].a` there.
 
-A plugin library is installed under Zig's own per-target name: `<name>.dll` on Windows, with no `lib`
-prefix, and `lib<name>.so` elsewhere. After every plugin and the wgpu-native
+A provider library is installed under Zig's own per-target name: `<name>.dll` on Windows, with no `lib`
+prefix, and `lib<name>.so` elsewhere. After every provider and the wgpu-native
 copy are built, the root copies every `*.dll` from `lib/` into `bin/` as well, so that an executable
 in `bin/` finds its libraries beside it. On other targets nothing is copied to
 `bin/`.

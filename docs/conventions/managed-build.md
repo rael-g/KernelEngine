@@ -1,6 +1,6 @@
 # Managed build
 
-A C# project never builds native code. The native build puts every plugin library in
+A C# project never builds native code. The native build puts every provider library in
 `<--prefix>/lib` (`docs/conventions/build.md`), and each managed project that P/Invokes a library
 names it and has MSBuild copy it next to its own assembly. The shared definition is
 `src/csharp/NativeDependencies.targets`.
@@ -57,9 +57,9 @@ no targets file, and its output directory holds `libke_async_enki.so`,
 (`ls build/artifacts/bin/pong/debug`). A library a project does not declare is not
 copied.
 
-A plugin that links another library carries an `$ORIGIN` `RUNPATH` (`readelf -d
+A provider that links another library carries an `$ORIGIN` `RUNPATH` (`readelf -d
 build/native/lib/libke_audio_miniaudio.so`), so the library it links resolves from the directory the
-plugin is in, the native prefix or the assembly's output directory.
+provider is in, the native prefix or the assembly's output directory.
 
 ## The stale-library trap
 

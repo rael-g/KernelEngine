@@ -2,12 +2,12 @@
 
 This is a map: the parts between a path and a resource on the GPU, what each receives and what it
 hands on. How a part works inside is on the generated page of its file. Contracts are under
-`src/c/spi/asset/` and `src/c/spi/resource_cache/`, plugins under `src/zig/asset/`,
+`src/c/spi/asset/` and `src/c/spi/resource_cache/`, providers under `src/zig/asset/`,
 `src/zig/resource_cache/` and `src/zig/framework/`.
 
 ## The parts
 
-| part | contract | plugin | receives | hands on |
+| part | contract | provider | receives | hands on |
 |---|---|---|---|---|
 | image loader | `ke_image_loader` | stb_image | a file path | RGBA8 pixels in a `ke_texture_data` |
 | font loader | `ke_font_loader` | stb_truetype | a path, a size, a codepoint range | an atlas and glyph metrics in a `ke_font_data` |

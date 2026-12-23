@@ -119,7 +119,7 @@ pub fn build(b: *std.Build) void {
         .executable_dirs = &.{"bin"},
     }).path(if (host_windows) "bin/slangc.exe" else "bin/slangc") else .{ .cwd_relative = slangc_given.? };
 
-    const kcov: ?std.Build.LazyPath = if (b.option(bool, "coverage", "Build kcov and give the coverage step every plugin's test coverage") orelse false)
+    const kcov: ?std.Build.LazyPath = if (b.option(bool, "coverage", "Build kcov and give the coverage step every provider's test coverage") orelse false)
         if (b.lazyDependency("kcov", .{
             .target = b.resolveTargetQuery(.{ .cpu_arch = b.graph.host.result.cpu.arch, .os_tag = .linux, .abi = .musl }),
             .optimize = .ReleaseSafe,
@@ -128,7 +128,7 @@ pub fn build(b: *std.Build) void {
         null;
 
     const libraries_step = b.allocator.create(std.Build.Step) catch @panic("OOM");
-    libraries_step.* = std.Build.Step.init(.{ .id = .custom, .name = "plugin libraries", .owner = b });
+    libraries_step.* = std.Build.Step.init(.{ .id = .custom, .name = "provider libraries", .owner = b });
     var ctx = Ctx{
         .b = b,
         .root = root,
@@ -136,10 +136,10 @@ pub fn build(b: *std.Build) void {
         .vcpkg_step = ports_step,
         .exe_suffix = if (target.result.os.tag == .windows) ".exe" else "",
         .slangc = slangc,
-        .plugins_step = b.step("plugins", "Build every native plugin into the shared prefix"),
+        .providers_step = b.step("providers", "Build every native provider into the shared prefix"),
         .cdelta_tool = cdeltaTool(b, root),
         .libraries_step = libraries_step,
-        .test_step = b.step("test", "Run every plugin's own Zig tests"),
+        .test_step = b.step("test", "Run every provider's own Zig tests"),
         .docs_step = b.step("docs", "Write the documentation of the native sources"),
         .kcov = kcov,
     };
@@ -524,10 +524,10 @@ pub fn build(b: *std.Build) void {
         .@"ke-lib-dir" = lib_dir,
     }, linked_by_sdk, .has_tests);
 
-    ctx.plugins_step.dependOn(ctx.libraries_step);
+    ctx.providers_step.dependOn(ctx.libraries_step);
     b.getInstallStep().dependOn(&wgpu_copy.step);
-    b.getInstallStep().dependOn(ctx.plugins_step);
-    ctx.plugins_step.dependOn(&wgpu_copy.step);
+    b.getInstallStep().dependOn(ctx.providers_step);
+    ctx.providers_step.dependOn(&wgpu_copy.step);
 
     var stamp_threaded: std.Io.Threaded = .init(b.allocator, .{});
     defer stamp_threaded.deinit();
@@ -537,7 +537,7 @@ pub fn build(b: *std.Build) void {
     stamp_install.step.dependOn(ctx.libraries_step);
     stamp_install.step.dependOn(&wgpu_copy.step);
     b.getInstallStep().dependOn(&stamp_install.step);
-    ctx.plugins_step.dependOn(&stamp_install.step);
+    ctx.providers_step.dependOn(&stamp_install.step);
 
     if (target.result.os.tag == .windows) {
         const copy_dlls_to_bin = b.addInstallDirectory(.{
@@ -630,7 +630,7 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration") }),
         }),
         .@"link-m" = true,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
 
     const desktop_include_dirs = joinPaths(b, &.{
         game_contracts,
@@ -683,13 +683,13 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .@"include-dirs" = desktop_include_dirs,
         .libs = desktop_libs,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const breakout = ctx.example("c_breakout", .{
         .target = target,
         .optimize = optimize,
         .@"include-dirs" = desktop_include_dirs,
         .libs = desktop_libs,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const pong_dir = b.pathJoin(&.{ root, "examples/c/pong" });
     b.getInstallStep().dependOn(&b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ pong_dir, "Project" }) }, "bin/pong/Project").step);
     b.getInstallStep().dependOn(&b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ pong_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "pong/scenes" }).step);
@@ -750,7 +750,7 @@ pub fn build(b: *std.Build) void {
         .game = pong_dir,
         .@"include-dirs" = headless_include_dirs,
         .libs = headless_libs,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const pong_headless_dir = b.pathJoin(&.{ root, "tests/integration/c/pong_headless" });
     const pong_headless_files = [_]*std.Build.Step{
         &b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ root, "examples/assets/sounds" }) }, .install_dir = .bin, .install_subdir = "pong_headless/assets/sounds" }).step,
@@ -773,7 +773,7 @@ pub fn build(b: *std.Build) void {
         .game = breakout_dir,
         .@"include-dirs" = headless_include_dirs,
         .libs = headless_libs,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const breakout_headless_dir = b.pathJoin(&.{ root, "tests/integration/c/breakout_headless" });
     const breakout_headless_files = [_]*std.Build.Step{
         &b.addInstallFile(.{ .cwd_relative = b.pathJoin(&.{ breakout_headless_dir, "Project" }) }, "bin/breakout_headless/Project").step,
@@ -794,7 +794,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .@"include-dirs" = joinPaths(b, &.{ headless_include_dirs, provider_contracts }),
         .libs = headless_libs,
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const engine_headless_dir = b.pathJoin(&.{ root, "tests/integration/c/engine_headless" });
     const scene_files = b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ engine_headless_dir, "scenes/scenes" }) }, .install_dir = .bin, .install_subdir = "engine_headless/scenes/scenes" });
     for ([_][]const u8{ "input", "physics", "scenes", "text" }) |scenario| {
@@ -873,7 +873,7 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_shadow") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_cluster") }),
         }),
-    }, &.{ctx.plugins_step});
+    }, &.{ctx.providers_step});
     const golden_scenes = b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ golden_dir, "scenes" }) }, .install_dir = .bin, .install_subdir = "golden_scenes" });
     b.getInstallStep().dependOn(&golden_scenes.step);
     b.getInstallStep().dependOn(&b.addInstallDirectory(.{ .source_dir = .{ .cwd_relative = b.pathJoin(&.{ root, "examples/c/pong/scenes" }) }, .install_dir = .bin, .install_subdir = "golden_scenes/pong/scenes" }).step);
@@ -960,7 +960,7 @@ fn installSdk(ctx: *Ctx, src_c: []const u8, sdk_include: []const u8, common_incl
     defer threaded.deinit();
     const io = threaded.io();
     include_dirs.appendSlice(b.allocator, contractDirs(b, src_c, &.{ "data", "api" })) catch @panic("OOM");
-    include_dirs.appendSlice(b.allocator, ctx.plugin_includes.items) catch @panic("OOM");
+    include_dirs.appendSlice(b.allocator, ctx.provider_includes.items) catch @panic("OOM");
     include_dirs.appendSlice(b.allocator, &.{ sdk_include, common_include }) catch @panic("OOM");
     for (include_dirs.items) |dir| {
         std.Io.Dir.accessAbsolute(io, dir, .{}) catch continue;
@@ -1047,7 +1047,7 @@ const Ctx = struct {
     prefix: []const u8,
     vcpkg_step: *std.Build.Step,
     slangc: std.Build.LazyPath,
-    plugins_step: *std.Build.Step,
+    providers_step: *std.Build.Step,
     cdelta_tool: *std.Build.Step,
     libraries_step: *std.Build.Step,
     test_step: *std.Build.Step,
@@ -1055,7 +1055,7 @@ const Ctx = struct {
     exe_suffix: []const u8,
     kcov: ?std.Build.LazyPath,
     libraries: std.ArrayList([]const u8) = .empty,
-    plugin_includes: std.ArrayList([]const u8) = .empty,
+    provider_includes: std.ArrayList([]const u8) = .empty,
     coverage_reports: std.ArrayList(std.Build.LazyPath) = .empty,
 
     fn addSlangInputs(ctx: *Ctx, run: *std.Build.Step.Run, dir_path: []const u8) void {
@@ -1189,8 +1189,8 @@ const Ctx = struct {
         return steps.toOwnedSlice(b.allocator) catch @panic("OOM");
     }
 
-    /// Takes the plugin `name` as a dependency of this graph, given `args`, and installs its library
-    /// under `lib`. The library is built after the ports and after `deps`, and a plugin with
+    /// Takes the provider `name` as a dependency of this graph, given `args`, and installs its library
+    /// under `lib`. The library is built after the ports and after `deps`, and a provider with
     /// `.has_tests` joins the `test` step.
     fn member(ctx: *Ctx, name: []const u8, args: anytype, deps: []const *std.Build.Step, tests: Tests) *std.Build.Step.InstallArtifact {
         const b = ctx.b;
@@ -1203,7 +1203,7 @@ const Ctx = struct {
         ctx.libraries_step.dependOn(&install.step);
         ctx.libraries.append(b.allocator, artifact.name) catch @panic("OOM");
         const include = dependency.builder.pathFromRoot("include");
-        if (dependency.builder.build_root.handle.access(b.graph.io, "include", .{})) |_| ctx.plugin_includes.append(b.allocator, include) catch @panic("OOM") else |_| {}
+        if (dependency.builder.build_root.handle.access(b.graph.io, "include", .{})) |_| ctx.provider_includes.append(b.allocator, include) catch @panic("OOM") else |_| {}
 
         switch (tests) {
             .no_tests => {},
@@ -1215,7 +1215,7 @@ const Ctx = struct {
                         if (compile.step.owner == dependency.builder) orderTranslations(compile, ctx.vcpkg_step, deps);
                     }
                 }
-                for (own_tests.dependencies.items) |run| run.dependOn(ctx.plugins_step);
+                for (own_tests.dependencies.items) |run| run.dependOn(ctx.providers_step);
                 ctx.test_step.dependOn(own_tests);
                 if (ctx.kcov != null) ctx.coverage_reports.append(b.allocator, dependency.namedLazyPath("coverage")) catch @panic("OOM");
             },
@@ -1224,11 +1224,11 @@ const Ctx = struct {
         return install;
     }
 
-    /// Gives the `coverage` step one report merged by kcov from every plugin's, installed under
+    /// Gives the `coverage` step one report merged by kcov from every provider's, installed under
     /// `coverage`; without `-Dcoverage` the step says how to ask for it.
     fn mergeCoverage(ctx: *Ctx) void {
         const b = ctx.b;
-        const step = b.step("coverage", "Merge every plugin's test coverage, measured by kcov, under coverage");
+        const step = b.step("coverage", "Merge every provider's test coverage, measured by kcov, under coverage");
         const kcov = ctx.kcov orelse {
             step.dependOn(&b.addFail("the coverage step needs -Dcoverage").step);
             return;
@@ -1327,7 +1327,7 @@ const Ctx = struct {
         ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, std.fs.path.dirname(project) orelse "." }));
         ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, "src/cdelta/sdk" }));
         run.step.dependOn(ctx.cdelta_tool);
-        run.step.dependOn(ctx.plugins_step);
+        run.step.dependOn(ctx.providers_step);
         run.step.dependOn(ctx.vcpkg_step);
         return run;
     }
@@ -1523,7 +1523,7 @@ fn joinPaths(b: *std.Build, paths: []const []const u8) []const u8 {
     return std.mem.join(b.allocator, "|", paths) catch @panic("OOM");
 }
 
-/// Every plugin's own build.zig installs a shared library under Zig's default
+/// Every provider's own build.zig installs a shared library under Zig's default
 /// per-target name — "name.dll" on Windows (no "lib" prefix), "libname.so"
 /// elsewhere — so any consumer resolving one of these paths by hand (an
 /// example's or test suite's `-Dlibs=`) needs to match that convention.

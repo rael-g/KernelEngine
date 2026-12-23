@@ -1,5 +1,5 @@
 //! The grouped resource binder: every group a shader declares is one bind group, and every material
-//! is one bind group of its own, behind the one factory the plugin exports.
+//! is one bind group of its own, behind the one factory the provider exports.
 
 const abi_render_gpu = @import("abi_render_gpu");
 const std = @import("std");

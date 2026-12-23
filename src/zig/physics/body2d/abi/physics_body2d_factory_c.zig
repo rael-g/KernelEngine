@@ -38,7 +38,7 @@ pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaqu
 /// queue stops there: the operations recorded after it are dropped.
 pub const ke_defer_fn = ?*const fn (?*abi_ecs.c.ke_ecs, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
-/// Receives one line a plugin library logged. Each plugin library exports ` <library
+/// Receives one line a provider library logged. Each provider library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library
 /// >_log.h`; the host sets it once, before the library logs, and a NULL callback sends the
 /// library's lines to stderr, which is also where they go until it is set. Called on whichever

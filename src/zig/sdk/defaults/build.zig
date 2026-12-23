@@ -34,7 +34,7 @@ const libraries = [_][]const u8{
 };
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_sdk_defaults",
         .root = "src/sdk_defaults.zig",
         .abi = &.{ "abi_assembly", "abi_async_enki_factory", "abi_audio_miniaudio_factory", "abi_audio_module_factory", "abi_ecs_flecs_factory", "abi_extraction_default_factory", "abi_framework_factory", "abi_gpu_device_webgpu_factory", "abi_input_default_factory", "abi_io_std_factory", "abi_job_system_enki_factory", "abi_part", "abi_physics_2d_box2d_factory", "abi_physics_body2d_factory", "abi_render_binder_grouped_factory", "abi_render_camera_factory", "abi_render_deferred_lighting_factory", "abi_render_forward_factory", "abi_render_frame_factory", "abi_render_gbuffer_factory", "abi_render_graph_simple_factory", "abi_render_scene_factory", "abi_render_service_factory", "abi_render_tonemap_factory", "abi_render_ui_factory", "abi_result", "abi_runner_window_factory", "abi_schedule_factory", "abi_scheduler_factory", "abi_sdk_defaults_factory", "abi_text_stb_truetype_factory", "abi_view_space_factory", "abi_window_glfw_factory" },

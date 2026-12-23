@@ -17,7 +17,7 @@ pub const ke_job_fn = ?*const fn (?*anyopaque, ?*const abi_job.c.ke_job_ctx) cal
 /// One range of a parallel_for, run on a worker; ranges cover [0, item_count) without overlap.
 pub const ke_job_range_fn = ?*const fn (?*anyopaque, u32, u32, u32) callconv(.c) abi_result.c.ke_result;
 
-/// Receives one line a plugin library logged. Each plugin library exports ` <library
+/// Receives one line a provider library logged. Each provider library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library
 /// >_log.h`; the host sets it once, before the library logs, and a NULL callback sends the
 /// library's lines to stderr, which is also where they go until it is set. Called on whichever

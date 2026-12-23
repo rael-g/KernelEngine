@@ -24,7 +24,7 @@ pub const ke_gpu_pipeline_ready_func = ?*const fn (abi_result.c.ke_result, ke_gp
 /// Receives the outcome of mapping a buffer for reading.
 pub const ke_gpu_buffer_mapped_func = ?*const fn (abi_result.c.ke_result, ke_gpu_buffer, ?*anyopaque) callconv(.c) void;
 
-/// Receives one line a plugin library logged. Each plugin library exports ` <library
+/// Receives one line a provider library logged. Each provider library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library
 /// >_log.h`; the host sets it once, before the library logs, and a NULL callback sends the
 /// library's lines to stderr, which is also where they go until it is set. Called on whichever

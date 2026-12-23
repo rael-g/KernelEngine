@@ -1,4 +1,4 @@
-//! The mingw DLL entry point, declared so that a plugin root can re-export it. A workaround: Zig's
+//! The mingw DLL entry point, declared so that a provider root can re-export it. A workaround: Zig's
 //! own DLL entry point does not run the static initializers of linked C and C++ libraries, and the
 //! re-export is what makes them run.
 

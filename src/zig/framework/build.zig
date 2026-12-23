@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_framework",
         .root = "src/framework_root.zig",
         .abi = &.{ "abi_framework_components", "abi_spatial_contract", "abi_scene_tree", "abi_render_material", "abi_render_handles", "abi_mesh_data", "abi_mesh", "abi_input_actions", "abi_settings", "abi_image_loader", "abi_ecs_variant", "abi_asset_resolver", "abi_ecs", "abi_framework_factory", "abi_input", "abi_io", "abi_math", "abi_render", "abi_result", "abi_scheduler", "abi_schedule", "abi_part", "abi_spatial", "abi_text", "abi_spatial_node_types", "abi_ecs_components", "abi_input_action_states", "abi_input_keys", "abi_node_ids", "abi_node_types", "abi_nodes", "abi_scene_files" },

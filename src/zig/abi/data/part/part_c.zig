@@ -16,7 +16,7 @@ pub const KE_PART_CARDINALITY_OPTIONAL: ke_part_cardinality = 2;
 /// Any number.
 pub const KE_PART_CARDINALITY_MANY: ke_part_cardinality = 3;
 
-/// Receives one line a plugin library logged. Each plugin library exports ` <library
+/// Receives one line a provider library logged. Each provider library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library
 /// >_log.h`; the host sets it once, before the library logs, and a NULL callback sends the
 /// library's lines to stderr, which is also where they go until it is set. Called on whichever

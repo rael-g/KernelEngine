@@ -1,4 +1,4 @@
-//! The entry of the GLFW window plugin: the exported factory `ke_window_glfw_create`, which builds
+//! The entry of the GLFW window provider: the exported factory `ke_window_glfw_create`, which builds
 //! a window from a GLFW device and starts it.
 
 const std = @import("std");

@@ -1,4 +1,4 @@
-//! Where one plugin library's `std.log` goes: to the callback the host set through the library's
+//! Where one provider library's `std.log` goes: to the callback the host set through the library's
 //! exported `<library>_set_log_callback`, or to stderr while none is set.
 
 const std = @import("std");

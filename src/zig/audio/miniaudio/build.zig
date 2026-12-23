@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_audio_miniaudio",
         .root = "src/miniaudio_audio.zig",
         .abi = &.{ "abi_part", "abi_resource_cache", "abi_audio", "abi_io", "abi_resource_cache_default_factory", "abi_result", "abi_settings", "abi_sound_ids" },

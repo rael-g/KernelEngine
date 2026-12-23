@@ -32,7 +32,7 @@ dotnet run scripts/ci_local.cs            # verify.cs in a fresh clone inside th
 
 - The root `build.zig` is the only native orchestrator. It fetches vcpkg itself (manifest mode, no
   `VCPKG_ROOT`) and builds each plugin as a path dependency declared in `build.zig.zon`. Each plugin's own
-  `build.zig` is a description handed to `ke_build.plugin` (`src/zig/build/build.zig`) and builds standalone.
+  `build.zig` is a description handed to `ke_build.library` (`src/zig/build/build.zig`) and builds standalone.
 - `--cache-dir` and `--global-cache-dir` are required; without them Zig caches into `.zig-cache/` at the root
   and into the home directory. Everything fetched or produced lands under `build/`, except `zig-pkg/` at the
   root.

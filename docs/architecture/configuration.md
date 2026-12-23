@@ -2,7 +2,7 @@
 
 This is a map: the parts of the configuration domain and what each hands on. How a part works
 inside is on the generated page of its file. The store is under `src/c/api/configuration/`, the source under `src/c/spi/configuration/`, the
-plugins under `src/zig/configuration/`, the managed side under `src/csharp/configuration/`.
+providers under `src/zig/configuration/`, the managed side under `src/csharp/configuration/`.
 
 ## The parts
 
@@ -11,10 +11,10 @@ plugins under `src/zig/configuration/`, the managed side under `src/csharp/confi
 | store | `ke_configuration`, made by `ke_configuration_create` | typed writes by section and key | typed reads, and a section as `ke_settings` |
 | source | `ke_configuration_source`, made for TOML by `ke_configuration_toml_create` | a store and a file path | writes into the store through its setter slots |
 | settings | `ke_settings` under `src/c/data/configuration/`, handed by the store's `section` | a key | its value, or that it is absent or of another type |
-| schema | `settings_schema` (`src/zig/configuration/settings_schema/`), read by each plugin's factory | a `ke_settings` and the struct of the plugin's settings | the struct filled, with the plugin's defaults for absent keys |
+| schema | `settings_schema` (`src/zig/configuration/settings_schema/`), read by each provider's factory | a `ke_settings` and the struct of the provider's settings | the struct filled, with the provider's defaults for absent keys |
 | managed store | `Configuration`, `IConfiguration` | a `ConfigurationSource` loading into it, such as `ConfigurationTomlConfigurationSource`, and typed writes | typed reads, and `Section` as `PartSettings` |
 
-The store is in the plugin `ke_configuration`, the TOML source in `ke_configuration_toml`; a
+The store is in the provider `ke_configuration`, the TOML source in `ke_configuration_toml`; a
 source knows the store only through its contract, and another source fits beside it.
 
 ## What ties the parts together
@@ -28,7 +28,7 @@ skipped.
 
 **A part reads its section once.** The host hands each factory the section of its part as
 `ke_settings`, a borrowed view that reads the store when asked. The factory reads it through
-`settings_schema` as it is made: an absent key takes the default the plugin declares, and a key it
+`settings_schema` as it is made: an absent key takes the default the provider declares, and a key it
 does not know, a value of another type or out of range refuses the creation with a warning naming
 the key. A value that changes while the part lives is a slot of its contract, not a setting, and the
 store calls no one when it is written.
@@ -43,5 +43,5 @@ are parts like the others, so their sections are in the file too.
 
 - The default file is "Project"; a relative path resolves against `AppContext.BaseDirectory`.
 - Which section each part receives is chosen by the SDK that makes it; the keys are declared by the
-  contract as macros (`KE_WINDOW_SETTING_TITLE`) or by the plugin's settings struct.
+  contract as macros (`KE_WINDOW_SETTING_TITLE`) or by the provider's settings struct.
 - A section name with a dot means a nested table of the file.

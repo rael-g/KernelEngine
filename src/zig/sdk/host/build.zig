@@ -10,7 +10,7 @@ const libraries = [_][]const u8{
 };
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_sdk",
         .root = "src/sdk_host.zig",
         .abi = &.{ "abi_assembly", "abi_assembly_default_factory", "abi_assembly_toml_factory", "abi_configuration", "abi_configuration_factory", "abi_configuration_toml_factory", "abi_file_system", "abi_file_system_std_factory", "abi_result", "abi_runner", "abi_sdk_host_factory", "abi_composition_source", "abi_configuration_source" },

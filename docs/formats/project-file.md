@@ -21,7 +21,7 @@ the key (`settings_schema`, `src/zig/configuration/settings_schema/settings_sche
 ## Which part reads a section
 
 Each part is made with its section as `ke_settings` and reads the keys its contract declares
-(`KE_<DOMAIN>_SETTING_*`) and those its plugin declares in its settings struct, with the plugin's
+(`KE_<DOMAIN>_SETTING_*`) and those its provider declares in its settings struct, with the provider's
 default for an absent key. Which section an instance reads is the `section` of the instance in the composition
 (the templates in `src/zig/assembly/templates/src/composition_templates.zig`, or the game's own); an instance
 with none reads empty settings. The sections of the templates:

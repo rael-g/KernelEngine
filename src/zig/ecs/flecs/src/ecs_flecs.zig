@@ -1070,7 +1070,7 @@ fn destroy(self_in: ?*abi_ecs.c.ke_ecs) callconv(.c) void {
     heap.gpa.destroy(s);
 }
 
-/// The factory the plugin exports. Its settings are read once through `Settings`. A failure after the world exists finalizes it and frees the state,
+/// The factory the provider exports. Its settings are read once through `Settings`. A failure after the world exists finalizes it and frees the state,
 /// leaving the handle zeroed.
 /// Slot `pair`. A pair id is flecs's own pair of the relation's component entity and the target, or
 /// flecs's wildcard for KE_ENTITY_WILDCARD.

@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    const built = ke_build.plugin(b, .{
+    const built = ke_build.library(b, .{
         .name = "ke_ecs_flecs",
         .root = "src/ecs_flecs.zig",
         .abi = &.{ "abi_part", "abi_ecs_variant", "abi_asset_resolver", "abi_ecs", "abi_ecs_flecs_factory", "abi_math", "abi_result", "abi_settings", "abi_ecs_components" },

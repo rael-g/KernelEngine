@@ -2,11 +2,11 @@
 
 This is a map: the parts between the OS and a node, what each receives and what it hands on. How a
 part works inside is on the generated page of its file. Contracts are under `src/c/spi/input/` and
-`src/c/spi/window/`, plugins under `src/zig/input/` and `src/zig/window/`.
+`src/c/spi/window/`, providers under `src/zig/input/` and `src/zig/window/`.
 
 ## The parts
 
-| part | contract | plugin | receives | hands on |
+| part | contract | provider | receives | hands on |
 |---|---|---|---|---|
 | window | `ke_window` | glfw | OS events, a borrowed `ke_input` | calls on the four sinks of `ke_input` |
 | input | `ke_input` | default | the sink calls | live queries, a `ke_input_snapshot`, a queue of events |
@@ -54,7 +54,7 @@ slots a program calls; with no configuration the maps are whatever the program a
 - The key and button codes are passed unchanged from the GLFW callbacks to `ke_input`; no table
   translates them.
 - `KE_INPUT_MAX_KEYS` (512) and `KE_INPUT_MAX_MOUSE_BUTTONS` (32) bound the codes both sides send;
-  a code outside them is ignored. The capacity of the event queue is private to the plugin.
+  a code outside them is ignored. The capacity of the event queue is private to the provider.
 - The system name "input.actions" is a literal of `src/zig/framework/src/input_actions.zig`.
 - The window is created with the settings `KE_WINDOW_SETTING_TITLE`, `KE_WINDOW_SETTING_WIDTH`,
   `KE_WINDOW_SETTING_HEIGHT` and `KE_WINDOW_SETTING_FULLSCREEN`; the default composition hands it the "window" section of the project file.

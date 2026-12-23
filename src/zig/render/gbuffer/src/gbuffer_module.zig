@@ -345,7 +345,7 @@ fn destroyOwner(ref: ?*anyopaque) callconv(.c) void {
     gpa.destroy(gb);
 }
 
-/// The factory the plugin exports, declared in the plugin's factory header. A missing scene, frame,
+/// The factory the provider exports, declared in the provider's factory header. A missing scene, frame,
 /// render service or device fails as an invalid argument and a failed allocation as out of memory.
 /// A failing setup fails with its code and leaves the handle zeroed after releasing the module.
 export fn ke_render_gbuffer_create(

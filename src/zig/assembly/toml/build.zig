@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_assembly_toml",
         .root = "src/assembly_toml.zig",
         .abi = &.{ "abi_assembly", "abi_assembly_toml_factory", "abi_file_system", "abi_result", "abi_composition_source" },

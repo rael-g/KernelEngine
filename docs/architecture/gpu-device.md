@@ -6,7 +6,7 @@ inside is on the generated page of its file.
 
 ## The parts
 
-| part | contract | plugin | receives | hands on |
+| part | contract | provider | receives | hands on |
 |---|---|---|---|---|
 | device | `ke_gpu_device` | webgpu | optionally a `ke_async`, and its settings (`KE_GPU_DEVICE_SETTING_ENABLE_VALIDATION`, `KE_GPU_DEVICE_SETTING_DEBUG_LABELS`) | buffers, textures, views, samplers, shader modules, pipelines, bind groups |
 | recording | `ke_gpu_command_encoder`, `ke_gpu_render_pass`, `ke_gpu_compute_pass`, `ke_gpu_command_buffer` | webgpu | the device | command buffers, for `queue_submit` |
@@ -44,7 +44,7 @@ them is in [pipeline-cache.md](pipeline-cache.md).
 
 ## What the parts agree on without a contract
 
-- The window target accepts only a device made by the webgpu plugin, and refuses any other.
+- The window target accepts only a device made by the webgpu provider, and refuses any other.
 - A creation the device rejects returns `KE_RESULT_GENERAL`, and the backend's reason goes to
   the log.
 - Labels reach a capture tool only when the device was created with the setting

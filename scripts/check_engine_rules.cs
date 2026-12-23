@@ -40,8 +40,8 @@ var zeroDefault = new Regex(@"\b0 (takes|selects) the default|zero field takes i
 var defaultsConstant = new Regex(@"\bstatic const \w+ \w+_defaults\s*=");
 var declared = new Regex(@"^\s*KE_\w*API\s[^;{#]*?\b(\w+)\s*\(", RegexOptions.Multiline);
 
-var plugins = sources.Where(s => s.Key.StartsWith("src/zig/", StringComparison.Ordinal)).ToList();
-var zig = plugins.Where(s => s.Key.EndsWith(".zig", StringComparison.Ordinal) && !IsBuildFile(s.Key)).ToList();
+var providers = sources.Where(s => s.Key.StartsWith("src/zig/", StringComparison.Ordinal)).ToList();
+var zig = providers.Where(s => s.Key.EndsWith(".zig", StringComparison.Ordinal) && !IsBuildFile(s.Key)).ToList();
 var contracts = sources.Where(s => s.Key.StartsWith("src/c/", StringComparison.Ordinal)).ToList();
 var headers = sources.Where(s => s.Key.StartsWith("src/", StringComparison.Ordinal) && s.Key.EndsWith(".h", StringComparison.Ordinal)).ToList();
 var native = sources.Where(s => s.Key.StartsWith("src/", StringComparison.Ordinal)
@@ -50,7 +50,7 @@ var managed = sources.Where(s => s.Key.EndsWith(".cs", StringComparison.Ordinal)
 Dictionary<string, List<string>> Declarations(IEnumerable<KeyValuePair<string, string[]>> files) => files
     .ToDictionary(s => s.Key, s => declared.Matches(Regex.Replace(string.Join('\n', s.Value), @"/\*.*?\*/", "", RegexOptions.Singleline))
         .Select(m => m.Groups[1].Value).ToList());
-var factoryHeaders = Declarations(plugins
+var factoryHeaders = Declarations(providers
     .Where(s => s.Key.EndsWith(".h", StringComparison.Ordinal) && s.Key.Contains("/include/", StringComparison.Ordinal))
     .Where(s => !s.Key.StartsWith("src/zig/common/", StringComparison.Ordinal)));
 var sdkHeaders = Declarations(headers.Where(s => s.Key.StartsWith("src/sdk/", StringComparison.Ordinal)));
@@ -64,10 +64,10 @@ IEnumerable<string> Reaching(IEnumerable<KeyValuePair<string, string[]>> files, 
     .SelectMany(s => s.Value.Select((l, i) => (s.Key, Line: i + 1, Match: include.Match(l))))
     .Where(x => x.Match.Success && rootOf.TryGetValue(x.Match.Groups[1].Value, out var root) && !allowed(x.Key).Contains(root))
     .Select(x => $"{x.Key}:{x.Line}: {x.Match.Groups[1].Value} is in {rootOf[x.Match.Groups[1].Value]}/");
-var partShaped = plugins
+var partShaped = providers
     .Where(s => s.Key.EndsWith(".h", StringComparison.Ordinal) && s.Key.Contains("/include/", StringComparison.Ordinal))
     .SelectMany(s => prototype.Matches(Regex.Replace(string.Join('\n', s.Value), @"/\*.*?\*/", "", RegexOptions.Singleline))
-        .Select(m => (Plugin: s.Key[..s.Key.IndexOf("/include/", StringComparison.Ordinal)], Factory: m.Groups[1].Value,
+        .Select(m => (Provider: s.Key[..s.Key.IndexOf("/include/", StringComparison.Ordinal)], Factory: m.Groups[1].Value,
             Parameters: m.Groups[2].Value.Split(',').Select(p => Regex.Replace(p.Trim(), @"\s+", " ")).ToList())))
     .Where(f => f.Parameters.Count > 0
         && !assemblyMadeOf.Contains(f.Parameters[^1].Split(' ')[0])
@@ -109,20 +109,20 @@ var rules = new List<Rule>
         Lines(zig, l => abort.IsMatch(l), outsideTests: true).Concat(Lines(native, l => abort.IsMatch(l)))),
     new("no failure turned into a crash with `catch unreachable` or `orelse unreachable`", 4,
         Lines(zig, l => crashOnFailure.IsMatch(l), outsideTests: true)),
-    new("no mutex or condition variable in a plugin; the job and async systems synchronise", 0,
+    new("no mutex or condition variable in a provider; the job and async systems synchronise", 0,
         Lines(zig, l => threading.IsMatch(l), outsideTests: true)),
     new("only the job system, the async system and an I/O implementation start threads", 0,
         Lines(zig.Where(f => !threadOwners.Any(o => f.Key.StartsWith(o, StringComparison.Ordinal))), l => threadStart.IsMatch(l), outsideTests: true)),
     new("a thread owner starts its threads from a ceiling, never an unlimited pool", 0,
         Lines(zig.Where(f => threadOwners.Any(o => f.Key.StartsWith(o, StringComparison.Ordinal))), l => unboundedPool.IsMatch(l), outsideTests: true)),
-    new("a plugin's root file turns off the per-thread signal stack with std_options", 0,
+    new("a provider's root file turns off the per-thread signal stack with std_options", 0,
         tracked.Where(p => p.StartsWith("src/zig/", StringComparison.Ordinal) && IsBuildFile(p)
                 && !p.StartsWith("src/zig/result/", StringComparison.Ordinal))
             .Where(p => sources[p].Any(l => l.Contains(".linkage = .dynamic", StringComparison.Ordinal)))
             .Select(p => (Build: p, Root: LibraryRoot(p, sources[p])))
             .Where(x => x.Root is not null && !(sources.TryGetValue(x.Root, out var root) && root.Any(l => l.Contains("signal_stack_size = null", StringComparison.Ordinal))))
             .Select(x => $"{x.Root}: no std_options with signal_stack_size = null")),
-    new("a plugin's root routes std.log to its library's log callback, declared in one <library>_log.h", 0,
+    new("a provider's root routes std.log to its library's log callback, declared in one <library>_log.h", 0,
         tracked.Where(p => p.StartsWith("src/zig/", StringComparison.Ordinal) && IsBuildFile(p)
                 && !p.StartsWith("src/zig/common/", StringComparison.Ordinal))
             .Where(p => sources[p].Any(l => l.Contains(".linkage = .dynamic", StringComparison.Ordinal)))
@@ -151,7 +151,7 @@ var rules = new List<Rule>
     new("data includes only data; api and spi never include each other", 0,
         Reaching(contracts.Where(s => Regex.IsMatch(s.Key, "^src/c/(data|api|spi)/")), key => ["data", key.Split('/')[2]])),
     new("a library's parts and log headers include only data", 0,
-        Reaching(plugins.Where(s => Regex.IsMatch(s.Key, @"/include/.*_(parts|log)\.h$")), _ => ["data"])),
+        Reaching(providers.Where(s => Regex.IsMatch(s.Key, @"/include/.*_(parts|log)\.h$")), _ => ["data"])),
     new("the SDK and the games include no spi", 0,
         Reaching(sources.Where(s => Regex.IsMatch(s.Key, @"^(src/sdk/c|examples/c/(pong|breakout)|tests/integration/c/(pong|breakout)_headless)/.*\.[ch]$")), _ => ["data", "api"])),
     new("a contract header declares no export macro", 0,
@@ -164,10 +164,10 @@ var rules = new List<Rule>
             .SelectMany(s => s.Value.Select((l, i) => (s.Key, Line: i + 1, Match: exportFn.Match(l))))
             .Where(x => x.Match.Success && !declaredNames.Contains(x.Match.Groups[1].Value))
             .Select(x => $"{x.Key}:{x.Line}: {x.Match.Groups[1].Value}")),
-    new("a plugin whose factory takes only dependencies, hooks and settings exports its parts", 0,
+    new("a provider whose factory takes only dependencies, hooks and settings exports its parts", 0,
         partShaped.Where(f => !declaredNames.Any(n => n.EndsWith("_parts", StringComparison.Ordinal)
-                && factoryHeaders.Any(h => h.Key.StartsWith(f.Plugin + "/include/", StringComparison.Ordinal) && h.Value.Contains(n))))
-            .Select(f => $"{f.Plugin}: {f.Factory} has no part")),
+                && factoryHeaders.Any(h => h.Key.StartsWith(f.Provider + "/include/", StringComparison.Ordinal) && h.Value.Contains(n))))
+            .Select(f => $"{f.Provider}: {f.Factory} has no part")),
     new("a factory header declares one function", 0,
         factoryHeaders.Where(h => h.Value.Count > 1).SelectMany(h => h.Value.Skip(1).Select(n => $"{h.Key}: {n}"))),
     new("a contract declares no defaults", 0,
@@ -186,7 +186,7 @@ var rules = new List<Rule>
         Lines(managed, l => slashComment.IsMatch(l))),
     new("a shader in the engine leaves its binding numbers to the compiler", 0,
         Lines(sources.Where(s => s.Key.StartsWith("src/", StringComparison.Ordinal) && s.Key.EndsWith(".slang", StringComparison.Ordinal)), l => shaderBindingNumber.IsMatch(l))),
-    new("a plugin binds a shader's parameters by name, never by number", 0,
+    new("a provider binds a shader's parameters by name, never by number", 0,
         Lines(sources.Where(s => s.Key.StartsWith("src/zig/", StringComparison.Ordinal) && s.Key.EndsWith(".zig", StringComparison.Ordinal)), l => bindingNumber.IsMatch(l))),
     new("no comment in a shader", 0,
         Lines(sources.Where(s => s.Key.EndsWith(".slang", StringComparison.Ordinal)), l => slashComment.IsMatch(l))),

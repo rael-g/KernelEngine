@@ -1,4 +1,4 @@
-//! The window render target of the webgpu plugin: a `ke_gpu_render_target` whose frames are the
+//! The window render target of the webgpu provider: a `ke_gpu_render_target` whose frames are the
 //! images of a window's surface.
 
 const abi_render_gpu = @import("abi_render_gpu");
@@ -489,7 +489,7 @@ fn presentModeOf(surface: wgpu.WGPUSurface, adapter: wgpu.WGPUAdapter, mode: abi
 /// The exported factory, applying `config` as given or the defaults of every field when it is null.
 /// Every failure leaves the handle zeroed, logging why, and releases the surface and display made
 /// so far, so nothing is left allocated. A device is refused unless its `get_default_queue` slot is
-/// the function this plugin installs, and a present mode its settings name no value of is refused.
+/// the function this provider installs, and a present mode its settings name no value of is refused.
 /// The target's settings: the contract's key, with this implementation's default.
 const TargetSettings = struct {
     present_mode: enum { fifo, mailbox, immediate } = .fifo,

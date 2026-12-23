@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_async_inline",
         .root = "src/async_inline.zig",
         .abi = &.{ "abi_part", "abi_completion", "abi_async", "abi_async_inline_factory", "abi_result", "abi_settings" },

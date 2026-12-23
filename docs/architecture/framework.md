@@ -1,12 +1,12 @@
 # Framework
 
-This is a map: the pieces of the framework plugin, what each receives and what it hands on. How a
+This is a map: the pieces of the framework provider, what each receives and what it hands on. How a
 piece works inside is on the generated page of its file. Contracts are under `framework/` of `src/c/api/` and `src/c/spi/`,
-the plugin under `src/zig/framework/`, the managed projection under `src/csharp/framework/`.
+the provider under `src/zig/framework/`, the managed projection under `src/csharp/framework/`.
 
 ## The pieces
 
-The framework is one plugin, `ke_framework`, with one factory header per piece. A piece is reached
+The framework is one provider, `ke_framework`, with one factory header per piece. A piece is reached
 only through its vtable.
 
 | piece | contract | factory | receives | hands on |

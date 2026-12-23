@@ -2,7 +2,7 @@
 
 This is a map: the parts that turn a node type into components and systems, in C and in C#, and
 what each hands on. How a part works inside is on the generated page of its file. The contract is
-`src/c/api/framework/karnix/framework/node_types.h`, the plugin `src/zig/framework/`, the C#
+`src/c/api/framework/karnix/framework/node_types.h`, the provider `src/zig/framework/`, the C#
 SDK `src/csharp/framework/Karnix.Framework.Nodes/` and its generator
 `src/csharp/generators/Karnix.Framework.Nodes.Generator/`.
 
@@ -10,9 +10,9 @@ SDK `src/csharp/framework/Karnix.Framework.Nodes/` and its generator
 
 | part | where | receives | hands on |
 |---|---|---|---|
-| `ke_node_types` | the framework plugin | a `ke_node_type_desc`: name, fields, initial bytes, `with`, behaviours, handlers; a `ke_event_desc` per event | a tag per type, its fields registered as a component, each `with` part registered by its description, one system per behaviour and per handler; an id per event and per part found |
-| `ke_nodes` | the framework plugin, over the same types | a system that is not a behaviour | the queue of the behaviour running, spawn, raise, and what a type carries and handles |
-| `ke_node_ctx` | the framework plugin | a behaviour's call | the walk over the nodes, the parts of any node, text and names, the tree, spawn and destroy, events, actions by reference, the scene slot, exit |
+| `ke_node_types` | the framework provider | a `ke_node_type_desc`: name, fields, initial bytes, `with`, behaviours, handlers; a `ke_event_desc` per event | a tag per type, its fields registered as a component, each `with` part registered by its description, one system per behaviour and per handler; an id per event and per part found |
+| `ke_nodes` | the framework provider, over the same types | a system that is not a behaviour | the queue of the behaviour running, spawn, raise, and what a type carries and handles |
+| `ke_node_ctx` | the framework provider | a behaviour's call | the walk over the nodes, the parts of any node, text and names, the tree, spawn and destroy, events, actions by reference, the scene slot, exit |
 | C SDK `field.h`, `node.h` | `src/sdk/c/karnix/sdk/` | a field list, a struct type, an event's data type, a format | the reflection a descriptor needs (`KE_STRUCT`, `KE_FIELD_TABLE`, `KE_NODE_FIELDS`, `KE_EVENT_DATA`), `KE_TRY`, `KE_COUNT`, formatted text (`ke_sdk_set_textf`, `ke_sdk_label_textf`) |
 | `node_types.h` | each domain that declares components: `render`, `render/ui`, `audio`, `physics`; `spatial_node_types.h` in `framework` | nothing | the domain's node types as data: each component's initial value, each type's `with`, each pointing at the description its component's contract declares |
 | `ke_render_nodes_create`, `ke_ui_nodes_create`, `ke_audio_nodes_create`, `ke_physics_nodes_create`, `ke_spatial_nodes_create` | a library of each domain: render scene, render ui, audio module, physics body2d, framework | a `ke_node_types` | the domain's node types registered, through the factory or its part |
@@ -51,6 +51,6 @@ the SDK's `Node`; no pointer reaches the game's code.
 
 - A C# node type's field names: the snake case of its property names.
 - An event type registered by `NodeWorld.RegisterEvent<T>` is named by the full name of `T`.
-- An action is a `ke_action_ref` field: a scene writes its name, the plugin resolves it when the scene loads and again when the action maps change.
+- An action is a `ke_action_ref` field: a scene writes its name, the provider resolves it when the scene loads and again when the action maps change.
 - Diagnostics: "KENG001" a node type that is not partial, "KENG002" an instance field that is not
   readonly, "KENG003" an exported property a field table cannot describe, "KENG004" a string property without `[MaxLength]`, "KENG005" the instance handed out as `this`, read by a lambda or a local function, or awaited in an async method.

@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_render_binder_grouped",
         .root = "src/resource_binder_grouped.zig",
         .abi = &.{ "abi_part", "abi_render_gpu", "abi_asset_resolver", "abi_io", "abi_render", "abi_render_binder_grouped_factory", "abi_result", "abi_settings" },

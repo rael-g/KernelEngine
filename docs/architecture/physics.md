@@ -2,11 +2,11 @@
 
 This is a map: the parts of the 2D physics domain, what each receives and what it hands on. How a
 part works inside is on the generated page of its file. Contracts are under `physics/` of `src/c/api/` and `src/c/spi/`,
-plugins under `src/zig/physics/`.
+providers under `src/zig/physics/`.
 
 ## The parts
 
-| part | contract | plugin | receives | hands on |
+| part | contract | provider | receives | hands on |
 |---|---|---|---|---|
 | world | `ke_physics_2d`, `ke_shape_sets_2d` | box2d | a `ke_job_system` and its settings (`KE_PHYSICS_2D_SETTING_GRAVITY_X`, `KE_PHYSICS_2D_SETTING_GRAVITY_Y`), then body requests and `set_gravity`, and the shape sets a game makes by name | body ids, the set a name holds, body state and the contacts of a step |
 | components | `ke_static_body2d`, `ke_rigidbody2d`, `ke_kinematic_body2d`, `ke_body2d_runtime_component` | none | scene fields, script writes | the description of a body, its shape set by name, and the run-time state the module keeps |

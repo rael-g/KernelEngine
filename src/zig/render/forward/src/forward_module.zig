@@ -400,7 +400,7 @@ fn destroyOwner(ref: ?*anyopaque) callconv(.c) void {
     gpa.destroy(fwd);
 }
 
-/// Factory declared in the plugin's forward_create.h. A missing settings, scene, frame, service or
+/// Factory declared in the provider's forward_create.h. A missing settings, scene, frame, service or
 /// device fails as an invalid argument; a failure in `setup` fails with its code, the module and its
 /// GPU objects released.
 export fn ke_render_forward_create(

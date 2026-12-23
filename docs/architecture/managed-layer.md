@@ -1,6 +1,6 @@
 # Managed layer
 
-This is a map: the seams between the C# wrappers and the native plugins, and how a game is
+This is a map: the seams between the C# wrappers and the native providers, and how a game is
 composed on top. Layers and placement are in layers.md; the failure record that crosses the C ABI
 is in abi.md. How a wrapper works inside is on the generated page of its file.
 

@@ -2,7 +2,7 @@ const std = @import("std");
 const ke_build = @import("ke_build");
 
 pub fn build(b: *std.Build) void {
-    _ = ke_build.plugin(b, .{
+    _ = ke_build.library(b, .{
         .name = "ke_physics_2d_box2d",
         .root = "src/box2d_physics.zig",
         .abi = &.{ "abi_part", "abi_completion", "abi_job", "abi_math", "abi_physics", "abi_physics_2d_box2d_factory", "abi_result", "abi_settings", "abi_physics_shapes", "abi_shape_sets" },

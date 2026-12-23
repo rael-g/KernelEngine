@@ -1,10 +1,10 @@
-//! The Zig side of `ke_result`: the error set a plugin fails with through `try`, and the
+//! The Zig side of `ke_result`: the error set a provider fails with through `try`, and the
 //! conversions between it and the code at the ABI edge.
 
 const std = @import("std");
 const c = @import("abi_result").c;
 
-/// The error set and conversions of a plugin. `domain` pairs each error of the plugin's domain with the code
+/// The error set and conversions of a provider. `domain` pairs each error of the provider's domain with the code
 /// its header declares for it, as `.{ .{ error.ShaderCompilation, c.KE_RESULT_RENDER_SHADER_COMPILATION } }`.
 /// A general code of the header with no error here fails the build.
 pub fn Result(comptime domain: anytype) type {
@@ -39,7 +39,7 @@ pub fn Result(comptime domain: anytype) type {
         /// The code of a call that succeeded.
         pub const ok: c.ke_result = @intCast(c.KE_OK);
 
-        /// The errors a call of the plugin fails with: the general ones and those of its domain.
+        /// The errors a call of the provider fails with: the general ones and those of its domain.
         pub const Error = blk: {
             var set = error{};
             for (pairs) |pair| set = set || @TypeOf(pair[0]);

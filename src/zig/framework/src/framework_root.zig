@@ -1,5 +1,5 @@
 //! The root module of the framework library: it sets the standard options and pulls every file of
-//! the plugin into the compilation so that their exports end up in the library.
+//! the provider into the compilation so that their exports end up in the library.
 
 const std = @import("std");
 
