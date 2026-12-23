@@ -626,7 +626,7 @@ ke_body_state_2d size=24 align=4
   velocity_x 12
   velocity_y 16
   angular_velocity 20
-ke_physics_2d size=144 align=8
+ke_physics_2d size=152 align=8
   handle 0
   set_gravity 8
   step 16

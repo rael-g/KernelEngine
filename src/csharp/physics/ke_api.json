@@ -564,6 +564,143 @@
   ],
   "vtables": [
     {
+      "name": "ke_physics_2d_debug_sink",
+      "doc": "Receives the primitives a world draws of itself, in the world\u0027s own coordinates, each with the colour the world gives what it shows. A sink holds no state the world reads and fails nothing: it draws, or drops what it cannot.",
+      "tags": [
+        "interface"
+      ],
+      "fields": [
+        {
+          "name": "handle",
+          "type": "void *",
+          "tags": [],
+          "doc": null
+        }
+      ],
+      "slots": [
+        {
+          "name": "polygon",
+          "returns": "void",
+          "tags": [],
+          "doc": "A closed polygon, its vertices in counter-clockwise order.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "vertices",
+              "type": "const ke_vec2 *",
+              "tags": [
+                "array_of:count"
+              ],
+              "doc": "Valid during the call."
+            },
+            {
+              "name": "count",
+              "type": "uint32_t",
+              "tags": [],
+              "doc": "How many vertices there are."
+            },
+            {
+              "name": "color",
+              "type": "ke_vec4",
+              "tags": [],
+              "doc": "Red, green, blue and alpha, each in [0, 1]."
+            }
+          ],
+          "receiver": "struct ke_physics_2d_debug_sink *"
+        },
+        {
+          "name": "circle",
+          "returns": "void",
+          "tags": [],
+          "doc": "A circle, with the radius that turns with angle drawn so a rotation can be seen.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "center",
+              "type": "ke_vec2",
+              "tags": [],
+              "doc": "The middle of the circle."
+            },
+            {
+              "name": "radius",
+              "type": "float",
+              "tags": [],
+              "doc": "Its radius."
+            },
+            {
+              "name": "angle",
+              "type": "float",
+              "tags": [],
+              "doc": "Radians, counter-clockwise positive, of the circle\u0027s body."
+            },
+            {
+              "name": "color",
+              "type": "ke_vec4",
+              "tags": [],
+              "doc": "Red, green, blue and alpha, each in [0, 1]."
+            }
+          ],
+          "receiver": "struct ke_physics_2d_debug_sink *"
+        },
+        {
+          "name": "segment",
+          "returns": "void",
+          "tags": [],
+          "doc": "A segment.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "a",
+              "type": "ke_vec2",
+              "tags": [],
+              "doc": "One end."
+            },
+            {
+              "name": "b",
+              "type": "ke_vec2",
+              "tags": [],
+              "doc": "The other end."
+            },
+            {
+              "name": "color",
+              "type": "ke_vec4",
+              "tags": [],
+              "doc": "Red, green, blue and alpha, each in [0, 1]."
+            }
+          ],
+          "receiver": "struct ke_physics_2d_debug_sink *"
+        },
+        {
+          "name": "point",
+          "returns": "void",
+          "tags": [],
+          "doc": "A point, a contact for instance.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "position",
+              "type": "ke_vec2",
+              "tags": [],
+              "doc": "Where it is."
+            },
+            {
+              "name": "size",
+              "type": "float",
+              "tags": [],
+              "doc": "Its size in the world\u0027s own units."
+            },
+            {
+              "name": "color",
+              "type": "ke_vec4",
+              "tags": [],
+              "doc": "Red, green, blue and alpha, each in [0, 1]."
+            }
+          ],
+          "receiver": "struct ke_physics_2d_debug_sink *"
+        }
+      ]
+    },
+    {
       "name": "ke_physics_2d",
       "doc": "A 2D rigid-body physics world. One instance is one world; several worlds take several instances. Not thread-safe \u2014 call all methods on the same thread.",
       "tags": [],
@@ -965,6 +1102,24 @@
               "type": "float",
               "tags": [],
               "doc": null
+            }
+          ],
+          "receiver": "struct ke_physics_2d *"
+        },
+        {
+          "name": "debug_draw",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Draws what the world holds to sink: the shapes of every body, and the points where bodies touch. Called on the thread that steps the world; nothing is retained after it returns.",
+          "return_doc": "KE_OK, or KE_RESULT_INVALID_ARGUMENT for a null sink.",
+          "params": [
+            {
+              "name": "sink",
+              "type": "ke_physics_2d_debug_sink *",
+              "tags": [
+                "borrowed"
+              ],
+              "doc": "Receives each primitive during the call."
             }
           ],
           "receiver": "struct ke_physics_2d *"

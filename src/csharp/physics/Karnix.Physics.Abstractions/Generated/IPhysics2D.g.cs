@@ -57,4 +57,8 @@ public interface IPhysics2D : IDisposable
     void SetBodyFixedRotation(Body2d body, bool @fixed);
     /// <summary>Scales world gravity for this body alone. 1 leaves it at the world's value, 0 makes the body weightless, and a negative value makes it fall upward.</summary>
     void SetBodyGravityScale(Body2d body, float scale);
+    /// <summary>Draws what the world holds to sink: the shapes of every body, and the points where bodies touch. Called on the thread that steps the world; nothing is retained after it returns.</summary>
+    /// <param name="sink">Receives each primitive during the call.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    void DebugDraw(nint sink);
 }

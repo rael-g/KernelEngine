@@ -62,4 +62,7 @@ public unsafe partial struct ke_physics_2d
 
     [NativeTypeName("void (*)(struct ke_physics_2d *, ke_body_2d, float)")]
     public delegate* unmanaged[Cdecl]<ke_physics_2d*, global::Karnix.Physics.Body2d, float, void> set_body_gravity_scale;
+
+    [NativeTypeName("ke_result (*)(struct ke_physics_2d *, ke_physics_2d_debug_sink *)")]
+    public delegate* unmanaged[Cdecl]<ke_physics_2d*, ke_physics_2d_debug_sink*, Karnix.Result.Native.Result> debug_draw;
 }

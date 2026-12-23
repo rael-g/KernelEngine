@@ -47,6 +47,49 @@ extern "C"
     } ke_body_state_2d;
 
     /**
+     * [interface] Receives the primitives a world draws of itself, in the world's own coordinates, each with the
+     * colour the world gives what it shows. A sink holds no state the world reads and fails nothing: it draws, or
+     * drops what it cannot.
+     */
+    typedef struct ke_physics_2d_debug_sink
+    {
+        void *handle;
+
+        /**
+         * A closed polygon, its vertices in counter-clockwise order.
+         * @param vertices [array_of:count] Valid during the call.
+         * @param count How many vertices there are.
+         * @param color Red, green, blue and alpha, each in [0, 1].
+         */
+        void (*polygon)(struct ke_physics_2d_debug_sink *self, const ke_vec2 *vertices, uint32_t count, ke_vec4 color);
+
+        /**
+         * A circle, with the radius that turns with @p angle drawn so a rotation can be seen.
+         * @param center The middle of the circle.
+         * @param radius Its radius.
+         * @param angle Radians, counter-clockwise positive, of the circle's body.
+         * @param color Red, green, blue and alpha, each in [0, 1].
+         */
+        void (*circle)(struct ke_physics_2d_debug_sink *self, ke_vec2 center, float radius, float angle, ke_vec4 color);
+
+        /**
+         * A segment.
+         * @param a One end.
+         * @param b The other end.
+         * @param color Red, green, blue and alpha, each in [0, 1].
+         */
+        void (*segment)(struct ke_physics_2d_debug_sink *self, ke_vec2 a, ke_vec2 b, ke_vec4 color);
+
+        /**
+         * A point, a contact for instance.
+         * @param position Where it is.
+         * @param size Its size in the world's own units.
+         * @param color Red, green, blue and alpha, each in [0, 1].
+         */
+        void (*point)(struct ke_physics_2d_debug_sink *self, ke_vec2 position, float size, ke_vec4 color);
+    } ke_physics_2d_debug_sink;
+
+    /**
      * A 2D rigid-body physics world. One instance is one world; several worlds take
      * several instances. Not thread-safe — call all methods on the same thread.
      */
@@ -161,6 +204,14 @@ extern "C"
          * makes the body weightless, and a negative value makes it fall upward.
          */
         void (*set_body_gravity_scale)(struct ke_physics_2d *self, ke_body_2d body, float scale);
+
+        /**
+         * Draws what the world holds to @p sink: the shapes of every body, and the points where bodies touch.
+         * Called on the thread that steps the world; nothing is retained after it returns.
+         * @param sink [borrowed] Receives each primitive during the call.
+         * @return KE_OK, or KE_RESULT_INVALID_ARGUMENT for a null sink.
+         */
+        ke_result (*debug_draw)(struct ke_physics_2d *self, ke_physics_2d_debug_sink *sink);
 
     } ke_physics_2d;
 
