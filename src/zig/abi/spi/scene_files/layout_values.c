@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/framework/scene_files.h>
+#include <karnix/framework/scene_files.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_scene_slot_component),
     offsetof(ke_scene_slot_component, path),

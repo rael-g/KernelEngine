@@ -1,6 +1,6 @@
 #include <stddef.h>
-#include <kernel_engine/ecs/ke_ecs.h>
-#include <kernel_engine/ecs/commands.h>
+#include <karnix/ecs/ke_ecs.h>
+#include <karnix/ecs/commands.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_ecs_query_term),
     offsetof(ke_ecs_query_term, component),

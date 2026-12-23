@@ -13,7 +13,7 @@ pub fn build(b: *std.Build) void {
     abi.addImport("ui_components", b.dependency("abi_ui_components", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/ui/node_types.h>
+        \\#include <karnix/render/ui/node_types.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/ecs"));

@@ -1,5 +1,5 @@
-#ifndef KERNEL_ENGINE_WINDOW_GLFW_C_H_
-#define KERNEL_ENGINE_WINDOW_GLFW_C_H_
+#ifndef KARNIX_WINDOW_GLFW_C_H_
+#define KARNIX_WINDOW_GLFW_C_H_
 
 #include <GLFW/glfw3.h>
 #if defined(_WIN32)

@@ -1,8 +1,8 @@
 #include <stddef.h>
-#include <kernel_engine/input/input.h>
-#include <kernel_engine/input/snapshot.h>
-#include <kernel_engine/input/event.h>
-#include <kernel_engine/input/default/input_default_create.h>
+#include <karnix/input/input.h>
+#include <karnix/input/snapshot.h>
+#include <karnix/input/event.h>
+#include <karnix/input/default/input_default_create.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_input_snapshot),
     offsetof(ke_input_snapshot, keys_down),

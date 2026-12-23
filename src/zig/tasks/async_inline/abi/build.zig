@@ -12,9 +12,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("settings", b.dependency("abi_settings", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/async/inline/async_inline_create.h>
-        \\#include <kernel_engine/async/inline/async_inline_parts.h>
-        \\#include <kernel_engine/async/inline/async_inline_log.h>
+        \\#include <karnix/async/inline/async_inline_create.h>
+        \\#include <karnix/async/inline/async_inline_parts.h>
+        \\#include <karnix/async/inline/async_inline_log.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/tasks"));

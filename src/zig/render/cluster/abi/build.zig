@@ -19,9 +19,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("view", b.dependency("abi_view", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/cluster/cluster_create.h>
-        \\#include <kernel_engine/render/cluster/render_cluster_log.h>
-        \\#include <kernel_engine/render/cluster/render_cluster_parts.h>
+        \\#include <karnix/render/cluster/cluster_create.h>
+        \\#include <karnix/render/cluster/render_cluster_log.h>
+        \\#include <karnix/render/cluster/render_cluster_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/framework/nodes.h>
+#include <karnix/framework/nodes.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_nodes),
     offsetof(ke_nodes, handle),

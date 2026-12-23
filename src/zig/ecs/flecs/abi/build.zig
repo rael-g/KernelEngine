@@ -12,9 +12,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("settings", b.dependency("abi_settings", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/ecs/ecs_flecs_log.h>
-        \\#include <kernel_engine/ecs/ke_ecs_flecs.h>
-        \\#include <kernel_engine/ecs/ecs_flecs_parts.h>
+        \\#include <karnix/ecs/ecs_flecs_log.h>
+        \\#include <karnix/ecs/ke_ecs_flecs.h>
+        \\#include <karnix/ecs/ecs_flecs_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

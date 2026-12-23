@@ -14,9 +14,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("window", b.dependency("abi_window", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/runner/window/runner_window_create.h>
-        \\#include <kernel_engine/runner/window/runner_window_log.h>
-        \\#include <kernel_engine/runner/window/runner_window_parts.h>
+        \\#include <karnix/runner/window/runner_window_create.h>
+        \\#include <karnix/runner/window/runner_window_log.h>
+        \\#include <karnix/runner/window/runner_window_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/tasks"));

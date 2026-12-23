@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/render/mesh.h>
+#include <karnix/render/mesh.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_mesh_vertex),
     offsetof(ke_mesh_vertex, position),

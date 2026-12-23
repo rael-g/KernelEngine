@@ -1,10 +1,10 @@
 #include <stddef.h>
-#include <kernel_engine/render/gpu/ndc_convention.h>
-#include <kernel_engine/render/gpu/gpu_enums.h>
-#include <kernel_engine/render/gpu/gpu_commands.h>
-#include <kernel_engine/render/gpu/gpu_device.h>
-#include <kernel_engine/render/gpu/gpu_render_target.h>
-#include <kernel_engine/render/binding/resource_binder.h>
+#include <karnix/render/gpu/ndc_convention.h>
+#include <karnix/render/gpu/gpu_enums.h>
+#include <karnix/render/gpu/gpu_commands.h>
+#include <karnix/render/gpu/gpu_device.h>
+#include <karnix/render/gpu/gpu_render_target.h>
+#include <karnix/render/binding/resource_binder.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_ndc_convention),
     offsetof(ke_ndc_convention, z_zero_to_one),

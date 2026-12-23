@@ -12,9 +12,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/asset/stb_image/asset_stb_image_log.h>
-        \\#include <kernel_engine/asset/stb_image/stb_image_loader.h>
-        \\#include <kernel_engine/asset/stb_image/asset_stb_image_parts.h>
+        \\#include <karnix/asset/stb_image/asset_stb_image_log.h>
+        \\#include <karnix/asset/stb_image/stb_image_loader.h>
+        \\#include <karnix/asset/stb_image/asset_stb_image_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../include"));

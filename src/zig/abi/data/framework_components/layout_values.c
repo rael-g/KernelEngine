@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/framework/components.h>
+#include <karnix/framework/components.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_hierarchy_component),
     offsetof(ke_hierarchy_component, parent),

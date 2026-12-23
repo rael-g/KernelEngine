@@ -11,10 +11,10 @@ pub fn build(b: *std.Build) void {
     abi.addImport("view", b.dependency("abi_view", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/view/space/view_space_lh_create.h>
-        \\#include <kernel_engine/view/space/view_space_log.h>
-        \\#include <kernel_engine/view/space/view_space_rh_create.h>
-        \\#include <kernel_engine/view/space/view_space_parts.h>
+        \\#include <karnix/view/space/view_space_lh_create.h>
+        \\#include <karnix/view/space/view_space_log.h>
+        \\#include <karnix/view/space/view_space_rh_create.h>
+        \\#include <karnix/view/space/view_space_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

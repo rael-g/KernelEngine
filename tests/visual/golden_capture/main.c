@@ -1,18 +1,18 @@
 #include "pong.h"
 
-#include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
-#include <kernel_engine/assembly/templates/composition_template_render_create.h>
-#include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
-#include <kernel_engine/render/cluster/render_cluster_parts.h>
-#include <kernel_engine/render/gpu/gpu_device.h>
-#include <kernel_engine/render/gpu/gpu_render_target.h>
-#include <kernel_engine/render/shadow/render_shadow_parts.h>
-#include <kernel_engine/render/texture_target/gpu_render_target_texture_parts.h>
-#include <kernel_engine/runner/headless/runner_headless_parts.h>
-#include <kernel_engine/scheduling/runner.h>
-#include <kernel_engine/sdk/defaults.h>
-#include <kernel_engine/sdk/node.h>
-#include <kernel_engine/sdk/host.h>
+#include <karnix/assembly/templates/composition_template_physics2d_create.h>
+#include <karnix/assembly/templates/composition_template_render_create.h>
+#include <karnix/assembly/templates/composition_template_runtime_create.h>
+#include <karnix/render/cluster/render_cluster_parts.h>
+#include <karnix/render/gpu/gpu_device.h>
+#include <karnix/render/gpu/gpu_render_target.h>
+#include <karnix/render/shadow/render_shadow_parts.h>
+#include <karnix/render/texture_target/gpu_render_target_texture_parts.h>
+#include <karnix/runner/headless/runner_headless_parts.h>
+#include <karnix/scheduling/runner.h>
+#include <karnix/sdk/defaults.h>
+#include <karnix/sdk/node.h>
+#include <karnix/sdk/host.h>
 
 #include <stb_image_write.h>
 

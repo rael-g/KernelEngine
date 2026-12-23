@@ -14,8 +14,8 @@ pub fn build(b: *std.Build) void {
     abi.addImport("spatial", b.dependency("abi_spatial", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/components.h>
-        \\#include <kernel_engine/render/component_fields.h>
+        \\#include <karnix/render/components.h>
+        \\#include <karnix/render/component_fields.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/ecs"));

@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/render/frame.h>
+#include <karnix/render/frame.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_render_frame),
     offsetof(ke_render_frame, handle),

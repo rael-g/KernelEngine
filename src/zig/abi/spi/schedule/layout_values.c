@@ -1,6 +1,6 @@
 #include <stddef.h>
-#include <kernel_engine/scheduling/schedule.h>
-#include <kernel_engine/schedule/schedule_create.h>
+#include <karnix/scheduling/schedule.h>
+#include <karnix/schedule/schedule_create.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_schedule_set_desc),
     offsetof(ke_schedule_set_desc, name),

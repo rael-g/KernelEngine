@@ -12,7 +12,7 @@ pub fn build(b: *std.Build) void {
     abi.addImport("text", b.dependency("abi_text", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/asset/asset_resolver.h>
+        \\#include <karnix/asset/asset_resolver.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/asset"));

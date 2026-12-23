@@ -7,7 +7,7 @@ pub fn build(b: *std.Build) void {
     const abi = b.addModule("abi", .{ .root_source_file = b.path("result.zig") });
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/result/result.h>
+        \\#include <karnix/result/result.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/result"));

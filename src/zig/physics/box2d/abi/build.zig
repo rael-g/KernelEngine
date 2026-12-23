@@ -13,9 +13,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("settings", b.dependency("abi_settings", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/physics/box2d/box2d_physics.h>
-        \\#include <kernel_engine/physics/box2d/physics_2d_box2d_log.h>
-        \\#include <kernel_engine/physics/box2d/physics_2d_box2d_parts.h>
+        \\#include <karnix/physics/box2d/box2d_physics.h>
+        \\#include <karnix/physics/box2d/physics_2d_box2d_log.h>
+        \\#include <karnix/physics/box2d/physics_2d_box2d_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

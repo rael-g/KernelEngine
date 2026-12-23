@@ -12,8 +12,8 @@ pub fn build(b: *std.Build) void {
     abi.addImport("spatial", b.dependency("abi_spatial", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/audio/components.h>
-        \\#include <kernel_engine/audio/component_fields.h>
+        \\#include <karnix/audio/components.h>
+        \\#include <karnix/audio/component_fields.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/audio"));

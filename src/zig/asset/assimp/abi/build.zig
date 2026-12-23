@@ -12,9 +12,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/asset/assimp/asset_assimp_log.h>
-        \\#include <kernel_engine/asset/assimp/assimp_loader.h>
-        \\#include <kernel_engine/asset/assimp/asset_assimp_parts.h>
+        \\#include <karnix/asset/assimp/asset_assimp_log.h>
+        \\#include <karnix/asset/assimp/assimp_loader.h>
+        \\#include <karnix/asset/assimp/asset_assimp_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../include"));

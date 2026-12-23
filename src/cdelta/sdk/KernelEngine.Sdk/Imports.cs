@@ -2,22 +2,22 @@ using Std;
 
 namespace KernelEngine.Sdk;
 
-[Import("kernel_engine/framework/node_types.h", "kernel_engine/audio/node_types.h", "kernel_engine/physics/node_types.h",
-    "kernel_engine/physics/shape_sets_2d.h",
-    "kernel_engine/render/ui/component_fields.h", "kernel_engine/ecs/component_fields.h", "kernel_engine/sdk/node.h",
-    "kernel_engine/sdk/host.h", "kernel_engine/sdk/defaults.h",
-    "kernel_engine/assembly/templates/composition_template_audio_create.h",
-    "kernel_engine/assembly/templates/composition_template_desktop_create.h",
-    "kernel_engine/assembly/templates/composition_template_physics2d_create.h",
-    "kernel_engine/assembly/templates/composition_template_runtime_create.h",
-    "kernel_engine/async/enki/async_enki_parts.h", "kernel_engine/audio/miniaudio/audio_miniaudio_parts.h",
-    "kernel_engine/audio/module/audio_module_parts.h",
-    "kernel_engine/ecs/ecs_flecs_parts.h", "kernel_engine/framework/framework_parts.h",
-    "kernel_engine/input/default/input_default_parts.h", "kernel_engine/io/std/io_std_parts.h",
-    "kernel_engine/job/enki/job_system_enki_parts.h", "kernel_engine/physics/body2d/physics_body2d_parts.h",
-    "kernel_engine/physics/box2d/physics_2d_box2d_parts.h", "kernel_engine/render/scene/render_scene_parts.h",
-    "kernel_engine/render/ui/render_ui_parts.h", "kernel_engine/runner/headless/runner_headless_parts.h",
-    "kernel_engine/scheduler/scheduler_parts.h", "kernel_engine/schedule/schedule_parts.h", "kernel_engine/scheduling/runner.h",
+[Import("karnix/framework/node_types.h", "karnix/audio/node_types.h", "karnix/physics/node_types.h",
+    "karnix/physics/shape_sets_2d.h",
+    "karnix/render/ui/component_fields.h", "karnix/ecs/component_fields.h", "karnix/sdk/node.h",
+    "karnix/sdk/host.h", "karnix/sdk/defaults.h",
+    "karnix/assembly/templates/composition_template_audio_create.h",
+    "karnix/assembly/templates/composition_template_desktop_create.h",
+    "karnix/assembly/templates/composition_template_physics2d_create.h",
+    "karnix/assembly/templates/composition_template_runtime_create.h",
+    "karnix/async/enki/async_enki_parts.h", "karnix/audio/miniaudio/audio_miniaudio_parts.h",
+    "karnix/audio/module/audio_module_parts.h",
+    "karnix/ecs/ecs_flecs_parts.h", "karnix/framework/framework_parts.h",
+    "karnix/input/default/input_default_parts.h", "karnix/io/std/io_std_parts.h",
+    "karnix/job/enki/job_system_enki_parts.h", "karnix/physics/body2d/physics_body2d_parts.h",
+    "karnix/physics/box2d/physics_2d_box2d_parts.h", "karnix/render/scene/render_scene_parts.h",
+    "karnix/render/ui/render_ui_parts.h", "karnix/runner/headless/runner_headless_parts.h",
+    "karnix/scheduler/scheduler_parts.h", "karnix/schedule/schedule_parts.h", "karnix/scheduling/runner.h",
     Only = ["ke_", "KE_"], Project = "KernelEngine")]
 public static unsafe partial class Ke
 {

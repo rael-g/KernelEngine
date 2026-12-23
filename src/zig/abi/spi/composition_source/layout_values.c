@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/assembly/composition_source.h>
+#include <karnix/assembly/composition_source.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_composition_source),
     offsetof(ke_composition_source, handle),

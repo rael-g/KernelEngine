@@ -1,6 +1,6 @@
 #include <stddef.h>
-#include <kernel_engine/render/components.h>
-#include <kernel_engine/render/component_fields.h>
+#include <karnix/render/components.h>
+#include <karnix/render/component_fields.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_camera),
     offsetof(ke_camera, fov),

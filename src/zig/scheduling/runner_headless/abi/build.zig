@@ -15,9 +15,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("settings", b.dependency("abi_settings", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/runner/headless/runner_headless_create.h>
-        \\#include <kernel_engine/runner/headless/runner_headless_log.h>
-        \\#include <kernel_engine/runner/headless/runner_headless_parts.h>
+        \\#include <karnix/runner/headless/runner_headless_create.h>
+        \\#include <karnix/runner/headless/runner_headless_log.h>
+        \\#include <karnix/runner/headless/runner_headless_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/tasks"));

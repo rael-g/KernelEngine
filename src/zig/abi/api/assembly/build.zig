@@ -10,8 +10,8 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/assembly/assembly.h>
-        \\#include <kernel_engine/assembly/composition.h>
+        \\#include <karnix/assembly/assembly.h>
+        \\#include <karnix/assembly/composition.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/api/assembly"));

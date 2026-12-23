@@ -1,7 +1,7 @@
 #include <stddef.h>
-#include <kernel_engine/asset/mesh_data.h>
-#include <kernel_engine/asset/mesh_shape.h>
-#include <kernel_engine/asset/vertex.h>
+#include <karnix/asset/mesh_data.h>
+#include <karnix/asset/mesh_shape.h>
+#include <karnix/asset/vertex.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_vertex),
     offsetof(ke_vertex, x),

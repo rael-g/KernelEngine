@@ -10,8 +10,8 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/ecs/ke_ecs.h>
-        \\#include <kernel_engine/ecs/commands.h>
+        \\#include <karnix/ecs/ke_ecs.h>
+        \\#include <karnix/ecs/commands.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/ecs"));

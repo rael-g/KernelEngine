@@ -16,9 +16,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("schedule", b.dependency("abi_schedule", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/tonemap/render_tonemap_log.h>
-        \\#include <kernel_engine/render/tonemap/tonemap_create.h>
-        \\#include <kernel_engine/render/tonemap/render_tonemap_parts.h>
+        \\#include <karnix/render/tonemap/render_tonemap_log.h>
+        \\#include <karnix/render/tonemap/tonemap_create.h>
+        \\#include <karnix/render/tonemap/render_tonemap_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

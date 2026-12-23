@@ -13,9 +13,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("settings", b.dependency("abi_settings", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/io/std/io_std_create.h>
-        \\#include <kernel_engine/io/std/io_std_log.h>
-        \\#include <kernel_engine/io/std/io_std_parts.h>
+        \\#include <karnix/io/std/io_std_create.h>
+        \\#include <karnix/io/std/io_std_log.h>
+        \\#include <karnix/io/std/io_std_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

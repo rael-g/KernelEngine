@@ -12,9 +12,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("text", b.dependency("abi_text", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/text/stb_truetype/stb_font.h>
-        \\#include <kernel_engine/text/stb_truetype/text_stb_truetype_log.h>
-        \\#include <kernel_engine/text/stb_truetype/text_stb_truetype_parts.h>
+        \\#include <karnix/text/stb_truetype/stb_font.h>
+        \\#include <karnix/text/stb_truetype/text_stb_truetype_log.h>
+        \\#include <karnix/text/stb_truetype/text_stb_truetype_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

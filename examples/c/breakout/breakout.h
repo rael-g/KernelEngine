@@ -1,10 +1,10 @@
 #ifndef BREAKOUT_BREAKOUT_H_
 #define BREAKOUT_BREAKOUT_H_
 
-#include <kernel_engine/framework/node_types.h>
-#include <kernel_engine/physics/shape_sets_2d.h>
-#include <kernel_engine/sdk/field.h>
-#include <kernel_engine/sdk/node.h>
+#include <karnix/framework/node_types.h>
+#include <karnix/physics/shape_sets_2d.h>
+#include <karnix/sdk/field.h>
+#include <karnix/sdk/node.h>
 
 #include <stdbool.h>
 #include <stdint.h>

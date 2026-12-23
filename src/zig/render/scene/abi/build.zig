@@ -21,12 +21,12 @@ pub fn build(b: *std.Build) void {
     abi.addImport("settings", b.dependency("abi_settings", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/scene/label_resolve_create.h>
-        \\#include <kernel_engine/render/scene/render_scene_log.h>
-        \\#include <kernel_engine/render/scene/scene_resolve_create.h>
-        \\#include <kernel_engine/render/scene/scene_resolve_systems_create.h>
-        \\#include <kernel_engine/render/scene/render_scene_parts.h>
-        \\#include <kernel_engine/render/scene/render_nodes_create.h>
+        \\#include <karnix/render/scene/label_resolve_create.h>
+        \\#include <karnix/render/scene/render_scene_log.h>
+        \\#include <karnix/render/scene/scene_resolve_create.h>
+        \\#include <karnix/render/scene/scene_resolve_systems_create.h>
+        \\#include <karnix/render/scene/render_scene_parts.h>
+        \\#include <karnix/render/scene/render_nodes_create.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/asset"));

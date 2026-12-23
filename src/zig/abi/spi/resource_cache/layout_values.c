@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/resource_cache/resource_cache.h>
+#include <karnix/resource_cache/resource_cache.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_resource_cache),
     offsetof(ke_resource_cache, handle),

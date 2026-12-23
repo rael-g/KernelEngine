@@ -27,18 +27,18 @@ pub fn build(b: *std.Build) void {
     abi.addImport("text", b.dependency("abi_text", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/framework/asset_resolver_create.h>
-        \\#include <kernel_engine/framework/render_assets_create.h>
-        \\#include <kernel_engine/framework/framework_log.h>
-        \\#include <kernel_engine/framework/input_actions_create.h>
-        \\#include <kernel_engine/framework/input_actions_evaluation_create.h>
-        \\#include <kernel_engine/framework/scene_hierarchy_create.h>
-        \\#include <kernel_engine/framework/scene_tree_create.h>
-        \\#include <kernel_engine/framework/node_types_create.h>
-        \\#include <kernel_engine/framework/node_types_systems_create.h>
-        \\#include <kernel_engine/framework/scene_files_create.h>
-        \\#include <kernel_engine/framework/framework_parts.h>
-        \\#include <kernel_engine/framework/spatial_nodes_create.h>
+        \\#include <karnix/framework/asset_resolver_create.h>
+        \\#include <karnix/framework/render_assets_create.h>
+        \\#include <karnix/framework/framework_log.h>
+        \\#include <karnix/framework/input_actions_create.h>
+        \\#include <karnix/framework/input_actions_evaluation_create.h>
+        \\#include <karnix/framework/scene_hierarchy_create.h>
+        \\#include <karnix/framework/scene_tree_create.h>
+        \\#include <karnix/framework/node_types_create.h>
+        \\#include <karnix/framework/node_types_systems_create.h>
+        \\#include <karnix/framework/scene_files_create.h>
+        \\#include <karnix/framework/framework_parts.h>
+        \\#include <karnix/framework/spatial_nodes_create.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../c/spi/asset"));

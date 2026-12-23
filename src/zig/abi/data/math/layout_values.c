@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/math/math.h>
+#include <karnix/math/math.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_vec2),
     offsetof(ke_vec2, x),

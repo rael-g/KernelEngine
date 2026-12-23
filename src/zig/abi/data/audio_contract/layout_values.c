@@ -1,6 +1,6 @@
 #include <stddef.h>
-#include <kernel_engine/audio/component_fields.h>
-#include <kernel_engine/audio/components.h>
+#include <karnix/audio/component_fields.h>
+#include <karnix/audio/components.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_sound),
     offsetof(ke_sound, path),

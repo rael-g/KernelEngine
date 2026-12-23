@@ -15,10 +15,10 @@ pub fn build(b: *std.Build) void {
     abi.addImport("window", b.dependency("abi_window", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/webgpu/gpu_device_webgpu_create.h>
-        \\#include <kernel_engine/render/webgpu/gpu_device_webgpu_log.h>
-        \\#include <kernel_engine/render/webgpu/gpu_render_target_webgpu_window_create.h>
-        \\#include <kernel_engine/render/webgpu/gpu_device_webgpu_parts.h>
+        \\#include <karnix/render/webgpu/gpu_device_webgpu_create.h>
+        \\#include <karnix/render/webgpu/gpu_device_webgpu_log.h>
+        \\#include <karnix/render/webgpu/gpu_render_target_webgpu_window_create.h>
+        \\#include <karnix/render/webgpu/gpu_device_webgpu_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/tasks"));

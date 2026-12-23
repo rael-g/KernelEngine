@@ -10,8 +10,8 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/renderdoc_target/gpu_render_target_renderdoc_create.h>
-        \\#include <kernel_engine/render/renderdoc_target/gpu_render_target_renderdoc_log.h>
+        \\#include <karnix/render/renderdoc_target/gpu_render_target_renderdoc_create.h>
+        \\#include <karnix/render/renderdoc_target/gpu_render_target_renderdoc_log.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../include"));

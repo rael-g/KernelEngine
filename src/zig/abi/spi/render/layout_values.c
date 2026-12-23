@@ -1,9 +1,9 @@
 #include <stddef.h>
-#include <kernel_engine/render/service/render_service.h>
-#include <kernel_engine/render/assets.h>
-#include <kernel_engine/render/camera.h>
-#include <kernel_engine/render/scene_resolve.h>
-#include <kernel_engine/render/resource_groups.h>
+#include <karnix/render/service/render_service.h>
+#include <karnix/render/assets.h>
+#include <karnix/render/camera.h>
+#include <karnix/render/scene_resolve.h>
+#include <karnix/render/resource_groups.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_render_frame_globals),
     offsetof(ke_render_frame_globals, view),

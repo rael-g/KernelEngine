@@ -12,7 +12,7 @@ pub fn build(b: *std.Build) void {
     abi.addImport("spatial_node_types", b.dependency("abi_spatial_node_types", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/physics/node_types.h>
+        \\#include <karnix/physics/node_types.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/ecs"));

@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/ecs/variant.h>
+#include <karnix/ecs/variant.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_variant),
     offsetof(ke_variant, type),

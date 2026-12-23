@@ -8,9 +8,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/asset/mesh_data.h>
-        \\#include <kernel_engine/asset/mesh_shape.h>
-        \\#include <kernel_engine/asset/vertex.h>
+        \\#include <karnix/asset/mesh_data.h>
+        \\#include <karnix/asset/mesh_shape.h>
+        \\#include <karnix/asset/vertex.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/asset"));

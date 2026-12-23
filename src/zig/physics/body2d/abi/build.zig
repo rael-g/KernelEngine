@@ -16,10 +16,10 @@ pub fn build(b: *std.Build) void {
     abi.addImport("schedule", b.dependency("abi_schedule", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/physics/body2d/body2d_module.h>
-        \\#include <kernel_engine/physics/body2d/physics_body2d_log.h>
-        \\#include <kernel_engine/physics/body2d/physics_body2d_parts.h>
-        \\#include <kernel_engine/physics/body2d/physics_nodes_create.h>
+        \\#include <karnix/physics/body2d/body2d_module.h>
+        \\#include <karnix/physics/body2d/physics_body2d_log.h>
+        \\#include <karnix/physics/body2d/physics_body2d_parts.h>
+        \\#include <karnix/physics/body2d/physics_nodes_create.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

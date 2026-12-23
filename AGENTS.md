@@ -79,7 +79,7 @@ Each domain of a root is its own include path, so a consumer sees only what it a
 header.
 
 **Plugins.** `src/zig/` holds implementations and no contract. A plugin is a shared library exporting one
-create function per factory header (`<plugin>/include/kernel_engine/<domain>/...`), one log-callback
+create function per factory header (`<plugin>/include/karnix/<domain>/...`), one log-callback
 setter, and its parts (`<library>_parts`, a `ke_part` per factory whose arguments are only dependencies,
 hooks and settings, made with the `part` package); everything else is a vtable that factory returns. It logs
 with `std.log`, the host sets where each library's log goes, and the host injects every dependency.
@@ -138,7 +138,7 @@ The full rules are in [`docs/conventions/docs.md`](docs/conventions/docs.md).
 ### C and Zig
 
 - `snake_case` with a `ke_` prefix on everything crossing the ABI; `.h` headers guarded by
-  `KERNEL_ENGINE_<DOMAIN>_<NAME>_H_`. Contract headers declare vtable shapes only: no export macros, no
+  `KARNIX_<DOMAIN>_<NAME>_H_`. Contract headers declare vtable shapes only: no export macros, no
   plain functions.
 - A call that can fail returns `ke_result`, writes its value through a last `out_` parameter, and logs the
   reason with `log.warn`. Callers check it.

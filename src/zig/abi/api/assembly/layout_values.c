@@ -1,6 +1,6 @@
 #include <stddef.h>
-#include <kernel_engine/assembly/assembly.h>
-#include <kernel_engine/assembly/composition.h>
+#include <karnix/assembly/assembly.h>
+#include <karnix/assembly/composition.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_assembly),
     offsetof(ke_assembly, handle),

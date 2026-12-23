@@ -13,9 +13,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("settings", b.dependency("abi_settings", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/binder_grouped/render_binder_grouped_log.h>
-        \\#include <kernel_engine/render/binder_grouped/resource_binder_grouped_create.h>
-        \\#include <kernel_engine/render/binder_grouped/render_binder_grouped_parts.h>
+        \\#include <karnix/render/binder_grouped/render_binder_grouped_log.h>
+        \\#include <karnix/render/binder_grouped/resource_binder_grouped_create.h>
+        \\#include <karnix/render/binder_grouped/render_binder_grouped_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

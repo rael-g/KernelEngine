@@ -1,10 +1,10 @@
-#include <kernel_engine/result/result.h>
-#include <kernel_engine/render/gpu/gpu_device.h>
-#include <kernel_engine/render/gpu/gpu_commands.h>
-#include <kernel_engine/render/gpu/gpu_enums.h>
-#include <kernel_engine/render/gpu/gpu_render_target.h>
-#include <kernel_engine/render/webgpu/gpu_device_webgpu_create.h>
-#include <kernel_engine/render/texture_target/gpu_render_target_texture_create.h>
+#include <karnix/result/result.h>
+#include <karnix/render/gpu/gpu_device.h>
+#include <karnix/render/gpu/gpu_commands.h>
+#include <karnix/render/gpu/gpu_enums.h>
+#include <karnix/render/gpu/gpu_render_target.h>
+#include <karnix/render/webgpu/gpu_device_webgpu_create.h>
+#include <karnix/render/texture_target/gpu_render_target_texture_create.h>
 
 static const char triangle_vs_wgsl[] = {
 #embed "triangle_vs.wgsl"

@@ -1,0 +1,44 @@
+#ifndef KARNIX_RENDER_UI_UI_CREATE_H_
+#define KARNIX_RENDER_UI_UI_CREATE_H_
+
+#include <karnix/result/result.h>
+#include <karnix/ecs/ke_ecs.h>
+#include <karnix/render/extraction.h>
+#include <karnix/ecs/ecs.h>
+#include <karnix/render/frame.h>
+#include <karnix/render/scene_resolve.h>
+#include <karnix/render/service/render_service.h>
+#include <karnix/render/gpu/gpu_device.h>
+#include <karnix/render/handles.h>
+#include <karnix/render/ui/components.h>
+#include <karnix/render/ui/ui.h>
+#include <karnix/common/export.h>
+
+    #ifndef KE_RENDER_UI_API
+    #  ifdef KE_RENDER_UI_EXPORT
+    #    define KE_RENDER_UI_API KE_EXPORT
+    #  else
+    #    define KE_RENDER_UI_API KE_IMPORT
+    #  endif
+    #endif
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+    /// Makes the ui pass and registers its quad and label components in @p main and @p render, with a copy of
+    /// each in @p extraction. Its systems come from ke_render_ui_systems_create. Every argument but @p out_ui
+    /// must outlive the pass.
+    /// @param out_ui [out] Receives the handle; left zeroed on failure.
+    /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a NULL pointer; the code of the world, the extraction or
+    ///         the GPU object that failed.
+    KE_RENDER_UI_API ke_result ke_render_ui_create(
+        ke_ecs *main, ke_ecs *render, ke_extraction *extraction, ke_render_service *service, ke_gpu_device *device,
+        ke_render_frame *frame, ke_render_ui_handle *out_ui);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

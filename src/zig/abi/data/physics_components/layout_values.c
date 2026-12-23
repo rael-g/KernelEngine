@@ -1,6 +1,6 @@
 #include <stddef.h>
-#include <kernel_engine/physics/components.h>
-#include <kernel_engine/physics/component_fields.h>
+#include <karnix/physics/components.h>
+#include <karnix/physics/component_fields.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_static_body2d),
     offsetof(ke_static_body2d, shapes),

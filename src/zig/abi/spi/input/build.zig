@@ -10,10 +10,10 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/input/input.h>
-        \\#include <kernel_engine/input/snapshot.h>
-        \\#include <kernel_engine/input/event.h>
-        \\#include <kernel_engine/input/default/input_default_create.h>
+        \\#include <karnix/input/input.h>
+        \\#include <karnix/input/snapshot.h>
+        \\#include <karnix/input/event.h>
+        \\#include <karnix/input/default/input_default_create.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/input"));

@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/asset/asset_loader.h>
+#include <karnix/asset/asset_loader.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_asset_loader),
     offsetof(ke_asset_loader, handle),

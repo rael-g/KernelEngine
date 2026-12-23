@@ -1,7 +1,7 @@
 # GPU device
 
 This is a map: the parts of the GPU layer, what each receives and what it hands on. The
-contract is in the headers under `src/c/spi/render/kernel_engine/render/gpu/`; how a part works
+contract is in the headers under `src/c/spi/render/karnix/render/gpu/`; how a part works
 inside is on the generated page of its file.
 
 ## The parts

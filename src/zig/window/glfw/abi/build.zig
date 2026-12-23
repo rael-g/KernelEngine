@@ -13,9 +13,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("window", b.dependency("abi_window", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/window/glfw/glfw_window.h>
-        \\#include <kernel_engine/window/glfw/window_glfw_log.h>
-        \\#include <kernel_engine/window/glfw/window_glfw_parts.h>
+        \\#include <karnix/window/glfw/glfw_window.h>
+        \\#include <karnix/window/glfw/window_glfw_log.h>
+        \\#include <karnix/window/glfw/window_glfw_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

@@ -8,12 +8,12 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/gpu/ndc_convention.h>
-        \\#include <kernel_engine/render/gpu/gpu_enums.h>
-        \\#include <kernel_engine/render/gpu/gpu_commands.h>
-        \\#include <kernel_engine/render/gpu/gpu_device.h>
-        \\#include <kernel_engine/render/gpu/gpu_render_target.h>
-        \\#include <kernel_engine/render/binding/resource_binder.h>
+        \\#include <karnix/render/gpu/ndc_convention.h>
+        \\#include <karnix/render/gpu/gpu_enums.h>
+        \\#include <karnix/render/gpu/gpu_commands.h>
+        \\#include <karnix/render/gpu/gpu_device.h>
+        \\#include <karnix/render/gpu/gpu_render_target.h>
+        \\#include <karnix/render/binding/resource_binder.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/render"));

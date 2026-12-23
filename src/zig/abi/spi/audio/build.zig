@@ -9,7 +9,7 @@ pub fn build(b: *std.Build) void {
     abi.addImport("sound_ids", b.dependency("abi_sound_ids", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/audio/audio.h>
+        \\#include <karnix/audio/audio.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/audio"));

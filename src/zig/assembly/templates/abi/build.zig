@@ -10,12 +10,12 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
-        \\#include <kernel_engine/assembly/templates/composition_template_desktop_create.h>
-        \\#include <kernel_engine/assembly/templates/composition_template_render_create.h>
-        \\#include <kernel_engine/assembly/templates/composition_template_audio_create.h>
-        \\#include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
-        \\#include <kernel_engine/assembly/templates/composition_templates_log.h>
+        \\#include <karnix/assembly/templates/composition_template_runtime_create.h>
+        \\#include <karnix/assembly/templates/composition_template_desktop_create.h>
+        \\#include <karnix/assembly/templates/composition_template_render_create.h>
+        \\#include <karnix/assembly/templates/composition_template_audio_create.h>
+        \\#include <karnix/assembly/templates/composition_template_physics2d_create.h>
+        \\#include <karnix/assembly/templates/composition_templates_log.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/api/assembly"));

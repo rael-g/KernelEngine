@@ -1,7 +1,7 @@
 .{
-    .name = .kernel_engine,
+    .name = .karnix,
     .version = "0.1.0",
-    .fingerprint = 0x2298b4f973585c05,
+    .fingerprint = 0x1e3da71a73585c05,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .ke_abi = .{ .path = "src/zig/abi" },

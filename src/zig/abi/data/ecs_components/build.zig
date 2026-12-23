@@ -9,8 +9,8 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/ecs/ecs.h>
-        \\#include <kernel_engine/ecs/component_field.h>
+        \\#include <karnix/ecs/ecs.h>
+        \\#include <karnix/ecs/component_field.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/ecs"));

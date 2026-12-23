@@ -1,9 +1,9 @@
 #include "breakout.h"
 
-#include <kernel_engine/assembly/templates/composition_template_desktop_create.h>
-#include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
-#include <kernel_engine/sdk/defaults.h>
-#include <kernel_engine/sdk/host.h>
+#include <karnix/assembly/templates/composition_template_desktop_create.h>
+#include <karnix/assembly/templates/composition_template_physics2d_create.h>
+#include <karnix/sdk/defaults.h>
+#include <karnix/sdk/host.h>
 
 #include <stdio.h>
 

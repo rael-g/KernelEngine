@@ -15,10 +15,10 @@ pub fn build(b: *std.Build) void {
     abi.addImport("scheduler", b.dependency("abi_scheduler", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/extraction/default/extraction_create.h>
-        \\#include <kernel_engine/extraction/default/extraction_history_create.h>
-        \\#include <kernel_engine/extraction/default/extraction_default_log.h>
-        \\#include <kernel_engine/extraction/default/extraction_default_parts.h>
+        \\#include <karnix/extraction/default/extraction_create.h>
+        \\#include <karnix/extraction/default/extraction_history_create.h>
+        \\#include <karnix/extraction/default/extraction_default_log.h>
+        \\#include <karnix/extraction/default/extraction_default_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/tasks"));

@@ -12,9 +12,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("settings", b.dependency("abi_settings", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/job/enki/job_system_enki_create.h>
-        \\#include <kernel_engine/job/enki/job_system_enki_log.h>
-        \\#include <kernel_engine/job/enki/job_system_enki_parts.h>
+        \\#include <karnix/job/enki/job_system_enki_create.h>
+        \\#include <karnix/job/enki/job_system_enki_log.h>
+        \\#include <karnix/job/enki/job_system_enki_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

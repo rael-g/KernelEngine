@@ -15,11 +15,11 @@ pub fn build(b: *std.Build) void {
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/service/render_service.h>
-        \\#include <kernel_engine/render/assets.h>
-        \\#include <kernel_engine/render/camera.h>
-        \\#include <kernel_engine/render/scene_resolve.h>
-        \\#include <kernel_engine/render/resource_groups.h>
+        \\#include <karnix/render/service/render_service.h>
+        \\#include <karnix/render/assets.h>
+        \\#include <karnix/render/camera.h>
+        \\#include <karnix/render/scene_resolve.h>
+        \\#include <karnix/render/resource_groups.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/ecs"));

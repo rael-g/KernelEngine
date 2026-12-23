@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/configuration/configuration_source.h>
+#include <karnix/configuration/configuration_source.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_configuration_source),
     offsetof(ke_configuration_source, handle),

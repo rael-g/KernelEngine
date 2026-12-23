@@ -17,9 +17,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("schedule", b.dependency("abi_schedule", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/gbuffer/gbuffer_create.h>
-        \\#include <kernel_engine/render/gbuffer/render_gbuffer_log.h>
-        \\#include <kernel_engine/render/gbuffer/render_gbuffer_parts.h>
+        \\#include <karnix/render/gbuffer/gbuffer_create.h>
+        \\#include <karnix/render/gbuffer/render_gbuffer_log.h>
+        \\#include <karnix/render/gbuffer/render_gbuffer_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

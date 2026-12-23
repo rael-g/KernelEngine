@@ -1,9 +1,9 @@
 #include "breakout.h"
 
-#include <kernel_engine/physics/node_types.h>
-#include <kernel_engine/render/ui/components.h>
-#include <kernel_engine/sdk/field.h>
-#include <kernel_engine/sdk/node.h>
+#include <karnix/physics/node_types.h>
+#include <karnix/render/ui/components.h>
+#include <karnix/sdk/field.h>
+#include <karnix/sdk/node.h>
 
 #include <math.h>
 

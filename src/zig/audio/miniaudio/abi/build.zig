@@ -13,9 +13,9 @@ pub fn build(b: *std.Build) void {
     abi.addImport("settings", b.dependency("abi_settings", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/audio/miniaudio/audio_miniaudio_log.h>
-        \\#include <kernel_engine/audio/miniaudio/miniaudio_audio.h>
-        \\#include <kernel_engine/audio/miniaudio/audio_miniaudio_parts.h>
+        \\#include <karnix/audio/miniaudio/audio_miniaudio_log.h>
+        \\#include <karnix/audio/miniaudio/miniaudio_audio.h>
+        \\#include <karnix/audio/miniaudio/audio_miniaudio_parts.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/audio"));

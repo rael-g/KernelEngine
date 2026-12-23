@@ -1,0 +1,43 @@
+#ifndef KARNIX_FRAMEWORK_INPUT_ACTIONS_EVALUATION_CREATE_H_
+#define KARNIX_FRAMEWORK_INPUT_ACTIONS_EVALUATION_CREATE_H_
+
+#include <karnix/framework/input_action_states.h>
+#include <karnix/input/input.h>
+#include <karnix/assembly/part.h>
+#include <karnix/scheduling/schedule.h>
+#include <karnix/common/export.h>
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+    #ifndef KE_FRAMEWORK_API
+    #  ifdef KE_FRAMEWORK_EXPORT
+    #    define KE_FRAMEWORK_API KE_EXPORT
+    #  else
+    #    define KE_FRAMEWORK_API KE_IMPORT
+    #  endif
+    #endif
+
+    /// Creates the module that evaluates @p states: it registers the exclusive system
+    /// "input.actions" in @p pre_update_set of @p pre_update, which each run advances @p input's
+    /// frame and evaluates the maps against its snapshot. Destroying the module unregisters it.
+    /// @param states [borrowed] Of the actions ke_input_actions_create made; must outlive the module.
+    /// @param input [borrowed] Must outlive the module.
+    /// @param pre_update [borrowed] Must outlive the module.
+    /// @param pre_update_set The set of @p pre_update the system joins.
+    /// @param out_module [out] Receives the module; left zeroed on failure.
+    /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument or states this library did not
+    ///         create; KE_RESULT_OUT_OF_MEMORY; the code the schedule refused the system with.
+    KE_FRAMEWORK_API ke_result ke_input_actions_evaluation_create(
+        ke_input_action_states *states,
+        ke_input               *input,
+        ke_schedule            *pre_update,
+        ke_schedule_set_id      pre_update_set,
+        ke_owner               *out_module);
+#ifdef __cplusplus
+}
+#endif
+
+#endif

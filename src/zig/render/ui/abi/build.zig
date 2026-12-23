@@ -22,11 +22,11 @@ pub fn build(b: *std.Build) void {
     abi.addImport("ui_components", b.dependency("abi_ui_components", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/render/ui/render_ui_log.h>
-        \\#include <kernel_engine/render/ui/ui_create.h>
-        \\#include <kernel_engine/render/ui/ui_systems_create.h>
-        \\#include <kernel_engine/render/ui/render_ui_parts.h>
-        \\#include <kernel_engine/render/ui/ui_nodes_create.h>
+        \\#include <karnix/render/ui/render_ui_log.h>
+        \\#include <karnix/render/ui/ui_create.h>
+        \\#include <karnix/render/ui/ui_systems_create.h>
+        \\#include <karnix/render/ui/render_ui_parts.h>
+        \\#include <karnix/render/ui/ui_nodes_create.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/data/tasks"));

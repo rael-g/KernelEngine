@@ -15,10 +15,10 @@ pub fn build(b: *std.Build) void {
     abi.addImport("schedule", b.dependency("abi_schedule", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/audio/module/audio_module_log.h>
-        \\#include <kernel_engine/audio/module/sound_module.h>
-        \\#include <kernel_engine/audio/module/audio_module_parts.h>
-        \\#include <kernel_engine/audio/module/audio_nodes_create.h>
+        \\#include <karnix/audio/module/audio_module_log.h>
+        \\#include <karnix/audio/module/sound_module.h>
+        \\#include <karnix/audio/module/audio_module_parts.h>
+        \\#include <karnix/audio/module/audio_nodes_create.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../../c/spi/audio"));

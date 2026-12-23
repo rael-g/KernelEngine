@@ -1,6 +1,6 @@
 #include <stddef.h>
-#include <kernel_engine/ecs/component_fields.h>
-#include <kernel_engine/ecs/transform.h>
+#include <karnix/ecs/component_fields.h>
+#include <karnix/ecs/transform.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_node3d),
     offsetof(ke_node3d, position),

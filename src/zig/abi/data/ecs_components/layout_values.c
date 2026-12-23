@@ -1,6 +1,6 @@
 #include <stddef.h>
-#include <kernel_engine/ecs/ecs.h>
-#include <kernel_engine/ecs/component_field.h>
+#include <karnix/ecs/ecs.h>
+#include <karnix/ecs/component_field.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_component_field),
     offsetof(ke_component_field, name),

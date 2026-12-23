@@ -75,14 +75,14 @@ const testing = std.testing;
 test "the stamp lists contract, SDK and factory headers by path with a digest of each, and nothing else" {
     var tmp = testing.tmpDir(.{});
     defer tmp.cleanup();
-    try tmp.dir.createDirPath(testing.io, "src/c/dom/kernel_engine/dom");
-    try tmp.dir.createDirPath(testing.io, "src/sdk/c/kernel_engine/sdk");
-    try tmp.dir.createDirPath(testing.io, "src/zig/dom/plug/include/kernel_engine/dom");
+    try tmp.dir.createDirPath(testing.io, "src/c/dom/karnix/dom");
+    try tmp.dir.createDirPath(testing.io, "src/sdk/c/karnix/sdk");
+    try tmp.dir.createDirPath(testing.io, "src/zig/dom/plug/include/karnix/dom");
     try tmp.dir.createDirPath(testing.io, "src/zig/dom/plug/src");
     try tmp.dir.createDirPath(testing.io, "src/zig/dom/plug/third_party/lib/include");
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/c/dom/kernel_engine/dom/a.h", .data = "int a;\n" });
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/sdk/c/kernel_engine/sdk/host.h", .data = "int host;\n" });
-    try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/zig/dom/plug/include/kernel_engine/dom/make.h", .data = "int make;\n" });
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/c/dom/karnix/dom/a.h", .data = "int a;\n" });
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/sdk/c/karnix/sdk/host.h", .data = "int host;\n" });
+    try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/zig/dom/plug/include/karnix/dom/make.h", .data = "int make;\n" });
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/zig/dom/plug/src/internal.h", .data = "int internal;\n" });
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/zig/dom/plug/third_party/lib/include/vendored.h", .data = "int vendored;\n" });
     try tmp.dir.writeFile(testing.io, .{ .sub_path = "src/zig/dom/plug/src/impl.zig", .data = "const x = 1;\n" });
@@ -93,9 +93,9 @@ test "the stamp lists contract, SDK and factory headers by path with a digest of
     defer testing.allocator.free(stamp);
 
     try testing.expect(std.mem.startsWith(u8, stamp, stamp_header));
-    try testing.expect(std.mem.indexOf(u8, stamp, "  src/c/dom/kernel_engine/dom/a.h\n") != null);
-    try testing.expect(std.mem.indexOf(u8, stamp, "  src/sdk/c/kernel_engine/sdk/host.h\n") != null);
-    try testing.expect(std.mem.indexOf(u8, stamp, "  src/zig/dom/plug/include/kernel_engine/dom/make.h\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stamp, "  src/c/dom/karnix/dom/a.h\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stamp, "  src/sdk/c/karnix/sdk/host.h\n") != null);
+    try testing.expect(std.mem.indexOf(u8, stamp, "  src/zig/dom/plug/include/karnix/dom/make.h\n") != null);
     try testing.expect(std.mem.indexOf(u8, stamp, "internal.h") == null);
     try testing.expect(std.mem.indexOf(u8, stamp, "vendored.h") == null);
     try testing.expect(std.mem.indexOf(u8, stamp, "impl.zig") == null);

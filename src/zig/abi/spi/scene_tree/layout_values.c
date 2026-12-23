@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include <kernel_engine/framework/scene_tree.h>
+#include <karnix/framework/scene_tree.h>
 const unsigned long long layout_values[] = {
     sizeof(ke_scene_tree),
     offsetof(ke_scene_tree, handle),

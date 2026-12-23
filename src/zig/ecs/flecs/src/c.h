@@ -1,5 +1,5 @@
-#ifndef KERNEL_ENGINE_ECS_FLECS_C_H_
-#define KERNEL_ENGINE_ECS_FLECS_C_H_
+#ifndef KARNIX_ECS_FLECS_C_H_
+#define KARNIX_ECS_FLECS_C_H_
 
 #include <flecs.h>
 

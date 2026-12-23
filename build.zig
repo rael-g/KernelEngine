@@ -150,7 +150,7 @@ pub fn build(b: *std.Build) void {
     ctx.docs_step.dependOn(&docir_install.step);
     ctx.docs_step.dependOn(docir.addSourceDocs(b, docir_exe, b.path("src"), .{
         .name = "engine",
-        .title = "KernelEngine",
+        .title = "Karnix",
         .pages = true,
         .excluded_dirs = &.{ b.path("src/csharp"), b.path("src/shaders") },
         .excluded_names = &.{ "build.zig", "third_party" },
@@ -951,8 +951,8 @@ pub fn build(b: *std.Build) void {
 }
 
 /// Makes the install prefix a C SDK: every game contract, factory and SDK header under `include/`, the
-/// contracts between providers under `include/spi/`, and beside the libraries a CMake package (`lib/cmake/KernelEngine`) and pkg-config files
-/// (`lib/pkgconfig`) naming each of them.
+/// contracts between providers under `include/spi/`, and beside the libraries a CMake package
+/// (`lib/cmake/Karnix`) and pkg-config files (`lib/pkgconfig`) naming each of them.
 fn installSdk(ctx: *Ctx, src_c: []const u8, sdk_include: []const u8, common_include: []const u8) void {
     const b = ctx.b;
     var include_dirs: std.ArrayList([]const u8) = .empty;
@@ -974,66 +974,66 @@ fn installSdk(ctx: *Ctx, src_c: []const u8, sdk_include: []const u8, common_incl
     const w = &cmake.writer;
     w.writeAll(
         \\get_filename_component(_ke_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-        \\if(NOT TARGET KernelEngine::headers)
-        \\  add_library(KernelEngine::headers INTERFACE IMPORTED)
-        \\  set_target_properties(KernelEngine::headers PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_ke_prefix}/include")
+        \\if(NOT TARGET Karnix::headers)
+        \\  add_library(Karnix::headers INTERFACE IMPORTED)
+        \\  set_target_properties(Karnix::headers PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_ke_prefix}/include")
         \\endif()
-        \\if(NOT TARGET KernelEngine::spi_headers)
-        \\  add_library(KernelEngine::spi_headers INTERFACE IMPORTED)
-        \\  set_target_properties(KernelEngine::spi_headers PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_ke_prefix}/include/spi" INTERFACE_LINK_LIBRARIES KernelEngine::headers)
+        \\if(NOT TARGET Karnix::spi_headers)
+        \\  add_library(Karnix::spi_headers INTERFACE IMPORTED)
+        \\  set_target_properties(Karnix::spi_headers PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${_ke_prefix}/include/spi" INTERFACE_LINK_LIBRARIES Karnix::headers)
         \\endif()
         \\
     ) catch @panic("OOM");
     var pkgconfig = b.addWriteFiles();
-    _ = pkgconfig.add("kernel_engine.pc",
+    _ = pkgconfig.add("karnix.pc",
         \\prefix=${pcfiledir}/../..
         \\includedir=${prefix}/include
         \\
-        \\Name: kernel_engine
-        \\Description: The headers of the KernelEngine C SDK
+        \\Name: karnix
+        \\Description: The headers of the Karnix C SDK
         \\Version: 0.1.0
         \\Cflags: -I${includedir}
         \\
     );
-    _ = pkgconfig.add("kernel_engine-spi.pc",
+    _ = pkgconfig.add("karnix-spi.pc",
         \\prefix=${pcfiledir}/../..
         \\includedir=${prefix}/include/spi
         \\
-        \\Name: kernel_engine-spi
-        \\Description: The contracts between the providers of KernelEngine
+        \\Name: karnix-spi
+        \\Description: The contracts between the providers of Karnix
         \\Version: 0.1.0
-        \\Requires: kernel_engine
+        \\Requires: karnix
         \\Cflags: -I${includedir}
         \\
     );
     for (ctx.libraries.items) |lib| {
         w.print(
-            \\if(NOT TARGET KernelEngine::{0s})
-            \\  add_library(KernelEngine::{0s} SHARED IMPORTED)
+            \\if(NOT TARGET Karnix::{0s})
+            \\  add_library(Karnix::{0s} SHARED IMPORTED)
             \\  if(WIN32)
-            \\    set_target_properties(KernelEngine::{0s} PROPERTIES IMPORTED_LOCATION "${{_ke_prefix}}/bin/{0s}.dll" IMPORTED_IMPLIB "${{_ke_prefix}}/lib/{0s}.lib")
+            \\    set_target_properties(Karnix::{0s} PROPERTIES IMPORTED_LOCATION "${{_ke_prefix}}/bin/{0s}.dll" IMPORTED_IMPLIB "${{_ke_prefix}}/lib/{0s}.lib")
             \\  else()
-            \\    set_target_properties(KernelEngine::{0s} PROPERTIES IMPORTED_LOCATION "${{_ke_prefix}}/lib/${{CMAKE_SHARED_LIBRARY_PREFIX}}{0s}${{CMAKE_SHARED_LIBRARY_SUFFIX}}")
+            \\    set_target_properties(Karnix::{0s} PROPERTIES IMPORTED_LOCATION "${{_ke_prefix}}/lib/${{CMAKE_SHARED_LIBRARY_PREFIX}}{0s}${{CMAKE_SHARED_LIBRARY_SUFFIX}}")
             \\  endif()
-            \\  set_target_properties(KernelEngine::{0s} PROPERTIES INTERFACE_LINK_LIBRARIES KernelEngine::headers)
+            \\  set_target_properties(Karnix::{0s} PROPERTIES INTERFACE_LINK_LIBRARIES Karnix::headers)
             \\endif()
             \\
         , .{lib}) catch @panic("OOM");
-        _ = pkgconfig.add(b.fmt("kernel_engine-{s}.pc", .{lib}), b.fmt(
+        _ = pkgconfig.add(b.fmt("karnix-{s}.pc", .{lib}), b.fmt(
             \\prefix=${{pcfiledir}}/../..
             \\libdir=${{prefix}}/lib
             \\
-            \\Name: kernel_engine-{0s}
-            \\Description: The {0s} library of the KernelEngine C SDK
+            \\Name: karnix-{0s}
+            \\Description: The {0s} library of the Karnix C SDK
             \\Version: 0.1.0
-            \\Requires: kernel_engine
+            \\Requires: karnix
             \\Libs: -L${{libdir}} -l{0s} -Wl,-rpath,${{libdir}}
             \\
         , .{lib}));
     }
     w.writeAll("unset(_ke_prefix)\n") catch @panic("OOM");
-    const config = b.addWriteFiles().add("KernelEngineConfig.cmake", cmake.written());
-    b.getInstallStep().dependOn(&b.addInstallFileWithDir(config, .lib, "cmake/KernelEngine/KernelEngineConfig.cmake").step);
+    const config = b.addWriteFiles().add("KarnixConfig.cmake", cmake.written());
+    b.getInstallStep().dependOn(&b.addInstallFileWithDir(config, .lib, "cmake/Karnix/KarnixConfig.cmake").step);
     b.getInstallStep().dependOn(&b.addInstallDirectory(.{ .source_dir = pkgconfig.getDirectory(), .install_dir = .lib, .install_subdir = "pkgconfig" }).step);
 }
 
