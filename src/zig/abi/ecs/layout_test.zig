@@ -23,9 +23,6 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_component_field, translated("ke_component_field"));
-    try expectSameLayout(abi.c.ke_component_desc, translated("ke_component_desc"));
-    try expectSameLayout(abi.c.ke_component_meta, translated("ke_component_meta"));
     try expectSameLayout(abi.c.ke_ecs_query_term, translated("ke_ecs_query_term"));
     try expectSameLayout(abi.c.ke_ecs_query_desc, translated("ke_ecs_query_desc"));
     try expectSameLayout(abi.c.ke_ecs_segment, translated("ke_ecs_segment"));
@@ -51,35 +48,13 @@ test "every enum value is the header's value" {
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
     try std.testing.expectEqual(@as(i128, c.KE_QUERY_INVALID), @as(i128, abi.c.KE_QUERY_INVALID));
-    try std.testing.expectEqual(@as(i128, c.KE_ENTITY_INVALID), @as(i128, abi.c.KE_ENTITY_INVALID));
-    try std.testing.expectEqual(@as(i128, c.KE_ENTITY_WILDCARD), @as(i128, abi.c.KE_ENTITY_WILDCARD));
-    try std.testing.expectEqual(@as(i128, c.KE_COMPONENT_INVALID), @as(i128, abi.c.KE_COMPONENT_INVALID));
 }
 
-extern const layout_values: [76]c_ulonglong;
+extern const layout_values: [57]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_component_field),
-        @offsetOf(abi.c.ke_component_field, "name"),
-        @offsetOf(abi.c.ke_component_field, "type"),
-        @offsetOf(abi.c.ke_component_field, "offset"),
-        @offsetOf(abi.c.ke_component_field, "size"),
-        @offsetOf(abi.c.ke_component_field, "default_value"),
-        @offsetOf(abi.c.ke_component_field, "enum_names"),
-        @offsetOf(abi.c.ke_component_field, "enum_count"),
-        @sizeOf(abi.c.ke_component_desc),
-        @offsetOf(abi.c.ke_component_desc, "name"),
-        @offsetOf(abi.c.ke_component_desc, "size"),
-        @offsetOf(abi.c.ke_component_desc, "alignment"),
-        @offsetOf(abi.c.ke_component_desc, "fields"),
-        @sizeOf(abi.c.ke_component_meta),
-        @offsetOf(abi.c.ke_component_meta, "cid"),
-        @offsetOf(abi.c.ke_component_meta, "size"),
-        @offsetOf(abi.c.ke_component_meta, "alignment"),
-        @offsetOf(abi.c.ke_component_meta, "fields"),
-        @offsetOf(abi.c.ke_component_meta, "field_count"),
         @sizeOf(abi.c.ke_ecs_query_term),
         @offsetOf(abi.c.ke_ecs_query_term, "component"),
         @offsetOf(abi.c.ke_ecs_query_term, "access"),

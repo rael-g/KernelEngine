@@ -5,7 +5,7 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
 
     const abi = b.addModule("abi", .{ .root_source_file = b.path("render.zig") });
-    abi.addImport("ecs", b.dependency("abi_ecs", .{}).module("abi"));
+    abi.addImport("ecs_components", b.dependency("abi_ecs_components", .{}).module("abi"));
     abi.addImport("math", b.dependency("abi_math", .{}).module("abi"));
     abi.addImport("mesh", b.dependency("abi_mesh", .{}).module("abi"));
     abi.addImport("render_components", b.dependency("abi_render_components", .{}).module("abi"));

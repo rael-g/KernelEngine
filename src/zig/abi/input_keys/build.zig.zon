@@ -1,10 +1,9 @@
 .{
-    .name = .abi_framework,
+    .name = .abi_input_keys,
     .version = "0.1.0",
-    .fingerprint = 0x0081b801974fef69,
+    .fingerprint = 0xe412905ba7ecb766,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
-        .abi_ecs = .{ .path = "../ecs" },
         .abi_result = .{ .path = "../result" },
     },
     .paths = .{"."},

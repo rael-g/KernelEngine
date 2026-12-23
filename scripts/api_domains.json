@@ -37,6 +37,7 @@
   "domains": [
     {
       "name": "input",
+      "zigPackage": false,
       "headers": [
         "src/c/input/kernel_engine/input/input.h",
         "src/c/input/kernel_engine/input/snapshot.h",
@@ -121,6 +122,7 @@
     },
     {
       "name": "configuration",
+      "zigPackage": false,
       "headers": [
         "src/c/configuration/kernel_engine/configuration/configuration.h",
         "src/c/configuration/kernel_engine/configuration/configuration_source.h"
@@ -306,6 +308,7 @@
     },
     {
       "name": "ecs",
+      "zigPackage": false,
       "providers": [
         "ke_ecs_commands"
       ],
@@ -331,6 +334,7 @@
     },
     {
       "name": "audio",
+      "zigPackage": false,
       "headers": [
         "src/c/audio/kernel_engine/audio/sound_ids.h",
         "src/c/audio/kernel_engine/audio/audio.h"
@@ -350,6 +354,7 @@
     },
     {
       "name": "physics",
+      "zigPackage": false,
       "providers": [
         "ke_shape_sets_2d"
       ],
@@ -693,6 +698,7 @@
     },
     {
       "name": "node_types",
+      "zigPackage": false,
       "providers": [
         "ke_node_ctx"
       ],
@@ -778,6 +784,7 @@
     },
     {
       "name": "input_actions",
+      "zigPackage": false,
       "providers": [
         "ke_input_action_states"
       ],
@@ -953,6 +960,7 @@
     },
     {
       "name": "assembly",
+      "zigPackage": false,
       "headers": [
         "src/c/assembly/kernel_engine/assembly/assembly.h",
         "src/c/assembly/kernel_engine/assembly/composition.h",
@@ -1090,6 +1098,23 @@
     }
   ],
   "zig": [
+    { "name": "ecs", "headers": ["src/c/ecs/kernel_engine/ecs/ke_ecs.h", "src/c/ecs/kernel_engine/ecs/commands.h"], "includeDirs": ["src/c/configuration", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result"] },
+    { "name": "ecs_components", "headers": ["src/c/ecs/kernel_engine/ecs/ecs.h", "src/c/ecs/kernel_engine/ecs/component_field.h"], "includeDirs": ["src/c/configuration", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result"] },
+    { "name": "input", "headers": ["src/c/input/kernel_engine/input/input.h", "src/c/input/kernel_engine/input/snapshot.h", "src/c/input/kernel_engine/input/event.h", "src/zig/input/default/include/kernel_engine/input/default/input_default_create.h"], "includeDirs": ["src/c/configuration", "src/c/input", "src/c/math", "src/zig/input/default/include", "src/zig/common/include", "src/c/result", "src/c/ecs"] },
+    { "name": "input_keys", "headers": ["src/c/input/kernel_engine/input/key.h"], "includeDirs": ["src/c/configuration", "src/c/input", "src/c/math", "src/zig/input/default/include", "src/zig/common/include", "src/c/result", "src/c/ecs"] },
+    { "name": "configuration", "headers": ["src/c/configuration/kernel_engine/configuration/configuration.h"], "includeDirs": ["src/c/configuration", "src/zig/common/include", "src/c/result"] },
+    { "name": "configuration_source", "headers": ["src/c/configuration/kernel_engine/configuration/configuration_source.h"], "includeDirs": ["src/c/configuration", "src/zig/common/include", "src/c/result"] },
+    { "name": "assembly", "headers": ["src/c/assembly/kernel_engine/assembly/assembly.h", "src/c/assembly/kernel_engine/assembly/composition.h"], "includeDirs": ["src/c/assembly", "src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/ecs", "src/c/math", "src/c/logger", "src/zig/common/include", "src/c/result"] },
+    { "name": "composition_source", "headers": ["src/c/assembly/kernel_engine/assembly/composition_source.h"], "includeDirs": ["src/c/assembly", "src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/ecs", "src/c/math", "src/c/logger", "src/zig/common/include", "src/c/result"] },
+    { "name": "audio", "headers": ["src/c/audio/kernel_engine/audio/audio.h"], "includeDirs": ["src/c/configuration", "src/c/audio", "src/c/math", "src/zig/common/include", "src/c/result"] },
+    { "name": "sound_ids", "headers": ["src/c/audio/kernel_engine/audio/sound_ids.h"], "includeDirs": ["src/c/configuration", "src/c/audio", "src/c/math", "src/zig/common/include", "src/c/result"] },
+    { "name": "physics", "headers": ["src/c/physics/kernel_engine/physics/physics_2d.h"], "includeDirs": ["src/c/configuration", "src/c/physics", "src/c/math", "src/zig/common/include", "src/c/result"] },
+    { "name": "physics_shapes", "headers": ["src/c/physics/kernel_engine/physics/body_2d.h", "src/c/physics/kernel_engine/physics/shape_2d.h"], "includeDirs": ["src/c/configuration", "src/c/physics", "src/c/math", "src/zig/common/include", "src/c/result"] },
+    { "name": "shape_sets", "headers": ["src/c/physics/kernel_engine/physics/shape_sets_2d.h"], "includeDirs": ["src/c/configuration", "src/c/physics", "src/c/math", "src/zig/common/include", "src/c/result"] },
+    { "name": "node_types", "headers": ["src/c/framework/kernel_engine/framework/node_types.h"], "includeDirs": ["src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/framework", "src/zig/framework/include", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result"] },
+    { "name": "node_ids", "headers": ["src/c/framework/kernel_engine/framework/node_ids.h"], "includeDirs": ["src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/framework", "src/zig/framework/include", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result"] },
+    { "name": "input_actions", "headers": ["src/c/framework/kernel_engine/framework/input_actions.h"], "includeDirs": ["src/c/configuration", "src/c/framework", "src/zig/framework/include", "src/c/input", "src/c/scheduling", "src/c/tasks", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result"] },
+    { "name": "input_action_states", "headers": ["src/c/framework/kernel_engine/framework/input_action_states.h"], "includeDirs": ["src/c/configuration", "src/c/framework", "src/zig/framework/include", "src/c/input", "src/c/scheduling", "src/c/tasks", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result"] },
     { "name": "spatial_node_types", "headers": ["src/c/framework/kernel_engine/framework/spatial_node_types.h"], "includeDirs": ["src/c/assembly", "src/c/logger", "src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/framework", "src/c/audio", "src/c/physics", "src/c/render", "src/c/asset", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result", "src/c/input"] },
     { "name": "render_node_types", "headers": ["src/c/render/kernel_engine/render/node_types.h"], "includeDirs": ["src/c/assembly", "src/c/logger", "src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/framework", "src/c/audio", "src/c/physics", "src/c/render", "src/c/asset", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result", "src/c/input"] },
     { "name": "ui_node_types", "headers": ["src/c/render/kernel_engine/render/ui/node_types.h"], "includeDirs": ["src/c/assembly", "src/c/logger", "src/c/configuration", "src/c/scheduling", "src/c/tasks", "src/c/framework", "src/c/audio", "src/c/physics", "src/c/render", "src/c/asset", "src/c/ecs", "src/c/math", "src/zig/common/include", "src/c/result", "src/c/input"] },
@@ -1179,7 +1204,6 @@
     { "name": "view_space_factory", "packageDir": "src/zig/render/view_space/abi", "headers": ["src/zig/render/view_space/include/kernel_engine/view/space/view_space_lh_create.h", "src/zig/render/view_space/include/kernel_engine/view/space/view_space_log.h", "src/zig/render/view_space/include/kernel_engine/view/space/view_space_rh_create.h", "src/zig/render/view_space/include/kernel_engine/view/space/view_space_parts.h"], "includeDirs": ["src/c/assembly", "src/c/ecs", "src/c/logger", "src/c/math", "src/c/render", "src/c/result", "src/zig/render/view_space/include", "src/zig/common/include", "src/c/asset", "src/c/audio", "src/c/configuration", "src/c/io", "src/c/framework", "src/c/input", "src/c/physics", "src/c/resource_cache", "src/c/scheduling", "src/c/tasks", "src/c/window"] },
     { "name": "window_glfw_factory", "packageDir": "src/zig/window/glfw/abi", "headers": ["src/zig/window/glfw/include/kernel_engine/window/glfw/glfw_window.h", "src/zig/window/glfw/include/kernel_engine/window/glfw/window_glfw_log.h", "src/zig/window/glfw/include/kernel_engine/window/glfw/window_glfw_parts.h"], "includeDirs": ["src/c/assembly", "src/c/input", "src/c/logger", "src/c/result", "src/c/window", "src/zig/window/glfw/include", "src/zig/common/include", "src/c/asset", "src/c/audio", "src/c/configuration", "src/c/ecs", "src/c/io", "src/c/framework", "src/c/math", "src/c/physics", "src/c/render", "src/c/resource_cache", "src/c/scheduling", "src/c/tasks"] },
     { "name": "audio_contract", "headers": ["src/c/audio/kernel_engine/audio/component_fields.h", "src/c/audio/kernel_engine/audio/components.h"], "includeDirs": ["src/c/asset", "src/c/audio", "src/c/configuration", "src/c/ecs", "src/c/io", "src/c/framework", "src/c/input", "src/c/logger", "src/c/math", "src/c/physics", "src/c/render", "src/c/resource_cache", "src/c/result", "src/c/scheduling", "src/c/tasks", "src/c/window", "src/zig/common/include"] },
-    { "name": "framework", "headers": ["src/c/framework/kernel_engine/framework/node_ids.h", "src/c/framework/kernel_engine/framework/node_types.h", "src/c/framework/kernel_engine/framework/nodes.h", "src/c/framework/kernel_engine/framework/scene_files.h"], "includeDirs": ["src/c/asset", "src/c/audio", "src/c/configuration", "src/c/ecs", "src/c/io", "src/c/framework", "src/c/input", "src/c/logger", "src/c/math", "src/c/physics", "src/c/render", "src/c/resource_cache", "src/c/result", "src/c/scheduling", "src/c/tasks", "src/c/window", "src/zig/common/include"] },
     { "name": "framework_components", "headers": [ "src/c/framework/kernel_engine/framework/components.h" ], "includeDirs": ["src/c/asset", "src/c/audio", "src/c/configuration", "src/c/ecs", "src/c/io", "src/c/framework", "src/c/input", "src/c/logger", "src/c/math", "src/c/physics", "src/c/render", "src/c/resource_cache", "src/c/result", "src/c/scheduling", "src/c/tasks", "src/c/window", "src/zig/common/include"] },
     { "name": "physics_contract", "headers": ["src/c/physics/kernel_engine/physics/component_fields.h", "src/c/physics/kernel_engine/physics/components.h"], "includeDirs": ["src/c/asset", "src/c/audio", "src/c/configuration", "src/c/ecs", "src/c/io", "src/c/framework", "src/c/input", "src/c/logger", "src/c/math", "src/c/physics", "src/c/render", "src/c/resource_cache", "src/c/result", "src/c/scheduling", "src/c/tasks", "src/c/window", "src/zig/common/include"] },
     { "name": "render_contract", "headers": ["src/c/render/kernel_engine/render/component_fields.h", "src/c/render/kernel_engine/render/ui/component_fields.h", "src/c/render/kernel_engine/render/components.h"], "includeDirs": ["src/c/asset", "src/c/audio", "src/c/configuration", "src/c/ecs", "src/c/io", "src/c/framework", "src/c/input", "src/c/logger", "src/c/math", "src/c/physics", "src/c/render", "src/c/resource_cache", "src/c/result", "src/c/scheduling", "src/c/tasks", "src/c/window", "src/zig/common/include"] },

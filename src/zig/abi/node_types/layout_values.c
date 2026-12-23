@@ -1,11 +1,6 @@
 #include <stddef.h>
-#include <kernel_engine/framework/node_ids.h>
 #include <kernel_engine/framework/node_types.h>
 const unsigned long long layout_values[] = {
-    sizeof(ke_node_component),
-    offsetof(ke_node_component, component),
-    offsetof(ke_node_component, data),
-    offsetof(ke_node_component, size),
     sizeof(ke_node_with),
     offsetof(ke_node_with, component),
     offsetof(ke_node_with, initial),

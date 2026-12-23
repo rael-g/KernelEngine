@@ -6,9 +6,10 @@ pub fn build(b: *std.Build) void {
 
     const abi = b.addModule("abi", .{ .root_source_file = b.path("render_ui_factory.zig") });
     abi.addImport("ecs", b.dependency("abi_ecs", .{}).module("abi"));
+    abi.addImport("ecs_components", b.dependency("abi_ecs_components", .{}).module("abi"));
     abi.addImport("extraction", b.dependency("abi_extraction", .{}).module("abi"));
-    abi.addImport("framework", b.dependency("abi_framework", .{}).module("abi"));
     abi.addImport("logger", b.dependency("abi_logger", .{}).module("abi"));
+    abi.addImport("node_types", b.dependency("abi_node_types", .{}).module("abi"));
     abi.addImport("part", b.dependency("abi_part", .{}).module("abi"));
     abi.addImport("render", b.dependency("abi_render", .{}).module("abi"));
     abi.addImport("render_frame", b.dependency("abi_render_frame", .{}).module("abi"));
@@ -31,9 +32,9 @@ pub fn build(b: *std.Build) void {
     translated.addIncludePath(b.path("../../../../c/tasks"));
     translated.addIncludePath(b.path("../../../../c/ecs"));
     translated.addIncludePath(b.path("../../../../c/render"));
-    translated.addIncludePath(b.path("../../../../c/framework"));
     translated.addIncludePath(b.path("../../../../c/logger"));
     translated.addIncludePath(b.path("../../../../c/math"));
+    translated.addIncludePath(b.path("../../../../c/framework"));
     translated.addIncludePath(b.path("../../../../c/assembly"));
     translated.addIncludePath(b.path("../../../../c/asset"));
     translated.addIncludePath(b.path("../include"));
@@ -56,9 +57,9 @@ pub fn build(b: *std.Build) void {
     tests.root_module.addIncludePath(b.path("../../../../c/tasks"));
     tests.root_module.addIncludePath(b.path("../../../../c/ecs"));
     tests.root_module.addIncludePath(b.path("../../../../c/render"));
-    tests.root_module.addIncludePath(b.path("../../../../c/framework"));
     tests.root_module.addIncludePath(b.path("../../../../c/logger"));
     tests.root_module.addIncludePath(b.path("../../../../c/math"));
+    tests.root_module.addIncludePath(b.path("../../../../c/framework"));
     tests.root_module.addIncludePath(b.path("../../../../c/assembly"));
     tests.root_module.addIncludePath(b.path("../../../../c/asset"));
     tests.root_module.addIncludePath(b.path("../include"));

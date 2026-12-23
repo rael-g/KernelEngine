@@ -7,7 +7,7 @@ const abi_scene_tree = @import("abi_scene_tree");
 const std = @import("std");
 
 const abi_ecs = @import("abi_ecs");
-const abi_framework = @import("abi_framework");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_framework_factory = @import("abi_framework_factory");
 const abi_math = @import("abi_math");
 const abi_result = @import("abi_result");
@@ -71,7 +71,7 @@ fn getWorldTransform(s: *State, e: abi_ecs.c.ke_entity) ?*abi_spatial.c.ke_world
 
 /// Registers a component of the contract by its description. A component the ecs already knows keeps
 /// its id, so trees, hierarchies and node types on one ecs share their ids.
-pub fn registerComponent(ecs: *abi_ecs.c.ke_ecs, desc: *const abi_ecs.c.ke_component_desc) R.Error!abi_ecs.c.ke_component_id {
+pub fn registerComponent(ecs: *abi_ecs.c.ke_ecs, desc: *const abi_ecs_components.c.ke_component_desc) R.Error!abi_ecs.c.ke_component_id {
     var cid: abi_ecs.c.ke_component_id = 0;
     try R.check(ecs.component_register.?(ecs, desc, &cid));
     return cid;
@@ -96,37 +96,37 @@ fn identityMatrix() abi_math.c.ke_mat4 {
 
 /// Slot `root`. Returns the root entity, or the invalid entity for a null tree.
 fn vtRoot(self_in: ?*abi_scene_tree.c.ke_scene_tree) callconv(.c) abi_ecs.c.ke_entity {
-    const self = self_in orelse return abi_ecs.c.KE_ENTITY_INVALID;
-    if (self.handle == null) return abi_ecs.c.KE_ENTITY_INVALID;
+    const self = self_in orelse return abi_ecs_components.c.KE_ENTITY_INVALID;
+    if (self.handle == null) return abi_ecs_components.c.KE_ENTITY_INVALID;
     return stateOf(self).root;
 }
 
 /// Slot `parent`. Returns the parent of the entity, or the invalid entity for the root, for an
 /// entity without a hierarchy component and for a null tree.
 fn vtParent(self_in: ?*abi_scene_tree.c.ke_scene_tree, entity: abi_ecs.c.ke_entity) callconv(.c) abi_ecs.c.ke_entity {
-    const self = self_in orelse return abi_ecs.c.KE_ENTITY_INVALID;
-    if (self.handle == null) return abi_ecs.c.KE_ENTITY_INVALID;
-    const h = getHierarchy(stateOf(self), entity) orelse return abi_ecs.c.KE_ENTITY_INVALID;
+    const self = self_in orelse return abi_ecs_components.c.KE_ENTITY_INVALID;
+    if (self.handle == null) return abi_ecs_components.c.KE_ENTITY_INVALID;
+    const h = getHierarchy(stateOf(self), entity) orelse return abi_ecs_components.c.KE_ENTITY_INVALID;
     return h.parent;
 }
 
 /// Slot `first_child`. Returns the first child of the entity, or the invalid entity when it has
 /// none, has no hierarchy component, or the tree is null.
 fn vtFirstChild(self_in: ?*abi_scene_tree.c.ke_scene_tree, entity: abi_ecs.c.ke_entity) callconv(.c) abi_ecs.c.ke_entity {
-    const self = self_in orelse return abi_ecs.c.KE_ENTITY_INVALID;
-    if (self.handle == null) return abi_ecs.c.KE_ENTITY_INVALID;
-    const h = getHierarchy(stateOf(self), entity) orelse return abi_ecs.c.KE_ENTITY_INVALID;
+    const self = self_in orelse return abi_ecs_components.c.KE_ENTITY_INVALID;
+    if (self.handle == null) return abi_ecs_components.c.KE_ENTITY_INVALID;
+    const h = getHierarchy(stateOf(self), entity) orelse return abi_ecs_components.c.KE_ENTITY_INVALID;
     return h.first_child;
 }
 
 fn listChildrenFirst(s: *State, parent: abi_ecs.c.ke_entity, out: []abi_ecs.c.ke_entity, count: *u32) void {
     const h = getHierarchy(s, parent) orelse return;
     var child = h.first_child;
-    while (child != abi_ecs.c.KE_ENTITY_INVALID) {
+    while (child != abi_ecs_components.c.KE_ENTITY_INVALID) {
         listChildrenFirst(s, child, out, count);
         if (count.* < out.len) out[count.*] = child;
         count.* += 1;
-        child = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs.c.KE_ENTITY_INVALID;
+        child = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs_components.c.KE_ENTITY_INVALID;
     }
 }
 
@@ -145,9 +145,9 @@ fn vtChildrenFirst(self_in: ?*abi_scene_tree.c.ke_scene_tree, out_nodes: [*c]abi
 /// Slot `next_sibling`. Returns the sibling created right after the entity under the same parent,
 /// or the invalid entity when it is the last, has no hierarchy component, or the tree is null.
 fn vtNextSibling(self_in: ?*abi_scene_tree.c.ke_scene_tree, entity: abi_ecs.c.ke_entity) callconv(.c) abi_ecs.c.ke_entity {
-    const self = self_in orelse return abi_ecs.c.KE_ENTITY_INVALID;
-    if (self.handle == null) return abi_ecs.c.KE_ENTITY_INVALID;
-    const h = getHierarchy(stateOf(self), entity) orelse return abi_ecs.c.KE_ENTITY_INVALID;
+    const self = self_in orelse return abi_ecs_components.c.KE_ENTITY_INVALID;
+    if (self.handle == null) return abi_ecs_components.c.KE_ENTITY_INVALID;
+    const h = getHierarchy(stateOf(self), entity) orelse return abi_ecs_components.c.KE_ENTITY_INVALID;
     return h.next_sibling;
 }
 
@@ -170,10 +170,10 @@ fn populateNode(s: *State, entity: abi_ecs.c.ke_entity, name: [*c]const u8, pare
 
     if (getHierarchy(s, entity)) |h| {
         h.parent = parent;
-        h.first_child = abi_ecs.c.KE_ENTITY_INVALID;
-        h.last_child = abi_ecs.c.KE_ENTITY_INVALID;
-        h.next_sibling = abi_ecs.c.KE_ENTITY_INVALID;
-        h.prev_sibling = abi_ecs.c.KE_ENTITY_INVALID;
+        h.first_child = abi_ecs_components.c.KE_ENTITY_INVALID;
+        h.last_child = abi_ecs_components.c.KE_ENTITY_INVALID;
+        h.next_sibling = abi_ecs_components.c.KE_ENTITY_INVALID;
+        h.prev_sibling = abi_ecs_components.c.KE_ENTITY_INVALID;
     }
 
     if (@as(?*abi_framework_components.c.ke_name_component, @ptrCast(@alignCast(
@@ -187,7 +187,7 @@ fn populateNode(s: *State, entity: abi_ecs.c.ke_entity, name: [*c]const u8, pare
     const ph = getHierarchy(s, parent);
     if (ph != null and h != null) {
         h.?.prev_sibling = ph.?.last_child;
-        if (ph.?.last_child != abi_ecs.c.KE_ENTITY_INVALID) {
+        if (ph.?.last_child != abi_ecs_components.c.KE_ENTITY_INVALID) {
             if (getHierarchy(s, ph.?.last_child)) |sib| sib.next_sibling = entity;
         } else {
             ph.?.first_child = entity;
@@ -227,13 +227,13 @@ fn vtCreateNode(
     out_node: ?*abi_ecs.c.ke_entity,
 ) callconv(.c) abi_result.c.ke_result {
     const out = out_node orelse return R.code(error.InvalidArgument);
-    out.* = abi_ecs.c.KE_ENTITY_INVALID;
+    out.* = abi_ecs_components.c.KE_ENTITY_INVALID;
     const self = self_in orelse return R.code(error.InvalidArgument);
     if (self.handle == null) return R.code(error.InvalidArgument);
     const s = stateOf(self);
-    const parent = if (parent_in == abi_ecs.c.KE_ENTITY_INVALID) s.root else parent_in;
+    const parent = if (parent_in == abi_ecs_components.c.KE_ENTITY_INVALID) s.root else parent_in;
 
-    var entity: abi_ecs.c.ke_entity = abi_ecs.c.KE_ENTITY_INVALID;
+    var entity: abi_ecs.c.ke_entity = abi_ecs_components.c.KE_ENTITY_INVALID;
     const created = s.ecs.entity_create.?(s.ecs, &entity);
     if (created != abi_result.c.KE_OK) return created;
     populateNode(s, entity, name, parent) catch |err| return R.code(err);
@@ -254,14 +254,14 @@ fn vtCreateNodeDeferred(
     out_node: ?*abi_ecs.c.ke_entity,
 ) callconv(.c) abi_result.c.ke_result {
     const out = out_node orelse return R.code(error.InvalidArgument);
-    out.* = abi_ecs.c.KE_ENTITY_INVALID;
+    out.* = abi_ecs_components.c.KE_ENTITY_INVALID;
     const self = self_in orelse return R.code(error.InvalidArgument);
     const cmds = commands orelse return R.code(error.InvalidArgument);
     if (self.handle == null) return R.code(error.InvalidArgument);
     const s = stateOf(self);
-    const parent = if (parent_in == abi_ecs.c.KE_ENTITY_INVALID) s.root else parent_in;
+    const parent = if (parent_in == abi_ecs_components.c.KE_ENTITY_INVALID) s.root else parent_in;
 
-    var entity: abi_ecs.c.ke_entity = abi_ecs.c.KE_ENTITY_INVALID;
+    var entity: abi_ecs.c.ke_entity = abi_ecs_components.c.KE_ENTITY_INVALID;
     const spawned = cmds.spawn.?(cmds, &entity);
     if (spawned != abi_result.c.KE_OK) return spawned;
     var pc: PendingCreate = .{
@@ -287,25 +287,25 @@ fn nameEqualsSegment(name: ?*const abi_framework_components.c.ke_name_component,
 
 /// The name search of `vtFindNode`. The parent's own name is never compared, only its descendants'.
 fn findByName(s: *State, parent: abi_ecs.c.ke_entity, target: []const u8) abi_ecs.c.ke_entity {
-    const h = getHierarchy(s, parent) orelse return abi_ecs.c.KE_ENTITY_INVALID;
+    const h = getHierarchy(s, parent) orelse return abi_ecs_components.c.KE_ENTITY_INVALID;
     var child = h.first_child;
-    while (child != abi_ecs.c.KE_ENTITY_INVALID) {
+    while (child != abi_ecs_components.c.KE_ENTITY_INVALID) {
         if (nameEqualsSegment(getName(s, child), target)) return child;
         const found = findByName(s, child, target);
-        if (found != abi_ecs.c.KE_ENTITY_INVALID) return found;
-        child = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs.c.KE_ENTITY_INVALID;
+        if (found != abi_ecs_components.c.KE_ENTITY_INVALID) return found;
+        child = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs_components.c.KE_ENTITY_INVALID;
     }
-    return abi_ecs.c.KE_ENTITY_INVALID;
+    return abi_ecs_components.c.KE_ENTITY_INVALID;
 }
 
 fn childBySegment(s: *State, parent: abi_ecs.c.ke_entity, seg: []const u8) abi_ecs.c.ke_entity {
-    const h = getHierarchy(s, parent) orelse return abi_ecs.c.KE_ENTITY_INVALID;
+    const h = getHierarchy(s, parent) orelse return abi_ecs_components.c.KE_ENTITY_INVALID;
     var child = h.first_child;
-    while (child != abi_ecs.c.KE_ENTITY_INVALID) {
+    while (child != abi_ecs_components.c.KE_ENTITY_INVALID) {
         if (nameEqualsSegment(getName(s, child), seg)) return child;
-        child = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs.c.KE_ENTITY_INVALID;
+        child = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs_components.c.KE_ENTITY_INVALID;
     }
-    return abi_ecs.c.KE_ENTITY_INVALID;
+    return abi_ecs_components.c.KE_ENTITY_INVALID;
 }
 
 /// Slot `find_node`. A string without a slash goes to `findByName`, which returns the first match
@@ -316,9 +316,9 @@ fn vtFindNode(
     self_in: ?*abi_scene_tree.c.ke_scene_tree,
     name_or_path: [*c]const u8,
 ) callconv(.c) abi_ecs.c.ke_entity {
-    const self = self_in orelse return abi_ecs.c.KE_ENTITY_INVALID;
+    const self = self_in orelse return abi_ecs_components.c.KE_ENTITY_INVALID;
     if (self.handle == null or name_or_path == null or name_or_path[0] == 0)
-        return abi_ecs.c.KE_ENTITY_INVALID;
+        return abi_ecs_components.c.KE_ENTITY_INVALID;
     const s = stateOf(self);
 
     const path = std.mem.span(name_or_path);
@@ -332,7 +332,7 @@ fn vtFindNode(
     var current = s.root;
     var it = std.mem.splitScalar(u8, rest, '/');
     while (it.next()) |seg| {
-        if (current == abi_ecs.c.KE_ENTITY_INVALID) break;
+        if (current == abi_ecs_components.c.KE_ENTITY_INVALID) break;
         if (seg.len == 0) continue;
         current = childBySegment(s, current, seg);
     }
@@ -345,8 +345,8 @@ fn destroyEntitiesRecursive(s: *State, e: abi_ecs.c.ke_entity) R.Error!void {
     var first: R.Error!void = {};
     if (getHierarchy(s, e)) |h| {
         var child = h.first_child;
-        while (child != abi_ecs.c.KE_ENTITY_INVALID) {
-            const next = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs.c.KE_ENTITY_INVALID;
+        while (child != abi_ecs_components.c.KE_ENTITY_INVALID) {
+            const next = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs_components.c.KE_ENTITY_INVALID;
             destroyEntitiesRecursive(s, child) catch |err| {
                 if (first) |_| first = err else |_| {}
             };
@@ -369,15 +369,15 @@ fn destroySubtree(s: *State, entity: abi_ecs.c.ke_entity) R.Error!void {
     const h_parent = h.parent;
     s.hierarchy_generation +%= 1;
 
-    if (h_parent != abi_ecs.c.KE_ENTITY_INVALID) {
+    if (h_parent != abi_ecs_components.c.KE_ENTITY_INVALID) {
         if (getHierarchy(s, h_parent)) |ph| {
             if (ph.first_child == entity) ph.first_child = h_next;
             if (ph.last_child == entity) ph.last_child = h_prev;
         }
-        if (h_prev != abi_ecs.c.KE_ENTITY_INVALID) {
+        if (h_prev != abi_ecs_components.c.KE_ENTITY_INVALID) {
             if (getHierarchy(s, h_prev)) |prev| prev.next_sibling = h_next;
         }
-        if (h_next != abi_ecs.c.KE_ENTITY_INVALID) {
+        if (h_next != abi_ecs_components.c.KE_ENTITY_INVALID) {
             if (getHierarchy(s, h_next)) |next| next.prev_sibling = h_prev;
         }
     }
@@ -407,7 +407,7 @@ fn cbDestroyNode(ecs: ?*abi_ecs.c.ke_ecs, user: ?*anyopaque) callconv(.c) abi_re
 /// component.
 fn checkDestroyable(self_in: ?*abi_scene_tree.c.ke_scene_tree, entity: abi_ecs.c.ke_entity) R.Error!*State {
     const self = self_in orelse return error.InvalidArgument;
-    if (self.handle == null or entity == abi_ecs.c.KE_ENTITY_INVALID) return error.InvalidArgument;
+    if (self.handle == null or entity == abi_ecs_components.c.KE_ENTITY_INVALID) return error.InvalidArgument;
     const s = stateOf(self);
     if (getHierarchy(s, entity) == null) return error.NotFound;
     return s;
@@ -451,8 +451,8 @@ fn vtDestroyAll(self_in: ?*abi_scene_tree.c.ke_scene_tree) callconv(.c) abi_resu
     s.hierarchy_generation +%= 1;
     var first_failure: abi_result.c.ke_result = R.ok;
     var child = rh.first_child;
-    while (child != abi_ecs.c.KE_ENTITY_INVALID) {
-        const next = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs.c.KE_ENTITY_INVALID;
+    while (child != abi_ecs_components.c.KE_ENTITY_INVALID) {
+        const next = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs_components.c.KE_ENTITY_INVALID;
         destroyEntitiesRecursive(s, child) catch |err| {
             log.warn("destroying the subtree of node {d} failed: {t}", .{ child, err });
             if (first_failure == R.ok) first_failure = R.code(err);
@@ -460,8 +460,8 @@ fn vtDestroyAll(self_in: ?*abi_scene_tree.c.ke_scene_tree) callconv(.c) abi_resu
         child = next;
     }
     if (getHierarchy(s, s.root)) |h| {
-        h.first_child = abi_ecs.c.KE_ENTITY_INVALID;
-        h.last_child = abi_ecs.c.KE_ENTITY_INVALID;
+        h.first_child = abi_ecs_components.c.KE_ENTITY_INVALID;
+        h.last_child = abi_ecs_components.c.KE_ENTITY_INVALID;
     }
     return first_failure;
 }
@@ -483,8 +483,8 @@ fn propagateRecursive(s: *State, entity: abi_ecs.c.ke_entity, parent_world: *con
 
     const h = getHierarchy(s, entity) orelse return;
     var child = h.first_child;
-    while (child != abi_ecs.c.KE_ENTITY_INVALID) {
-        const next = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs.c.KE_ENTITY_INVALID;
+    while (child != abi_ecs_components.c.KE_ENTITY_INVALID) {
+        const next = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs_components.c.KE_ENTITY_INVALID;
         propagateRecursive(s, child, child_parent);
         child = next;
     }
@@ -508,8 +508,8 @@ fn vtPropagateTransforms(self_in: ?*abi_scene_tree.c.ke_scene_tree) callconv(.c)
     const rh = getHierarchy(s, s.root) orelse return;
     s.hierarchy_generation +%= 1;
     var child = rh.first_child;
-    while (child != abi_ecs.c.KE_ENTITY_INVALID) {
-        const next = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs.c.KE_ENTITY_INVALID;
+    while (child != abi_ecs_components.c.KE_ENTITY_INVALID) {
+        const next = if (getHierarchy(s, child)) |ch| ch.next_sibling else abi_ecs_components.c.KE_ENTITY_INVALID;
         propagateRecursive(s, child, &identity);
         child = next;
     }
@@ -549,7 +549,7 @@ fn create(ecs: *abi_ecs.c.ke_ecs) R.Error!abi_scene_tree.c.ke_scene_tree_handle 
     s.* = .{
         .api = std.mem.zeroes(abi_scene_tree.c.ke_scene_tree),
         .ecs = ecs,
-        .root = abi_ecs.c.KE_ENTITY_INVALID,
+        .root = abi_ecs_components.c.KE_ENTITY_INVALID,
         .transform_cid = try registerComponent(ecs, &abi_spatial_contract.c.ke_node3d_desc),
         .transform2d_cid = try registerComponent(ecs, &abi_spatial_contract.c.ke_node2d_desc),
         .world_transform_cid = try registerComponent(ecs, &abi_spatial_contract.c.ke_world_transform_component_desc),
@@ -566,11 +566,11 @@ fn create(ecs: *abi_ecs.c.ke_ecs) R.Error!abi_scene_tree.c.ke_scene_tree_handle 
     }
 
     if (getHierarchy(s, s.root)) |h| {
-        h.parent = abi_ecs.c.KE_ENTITY_INVALID;
-        h.first_child = abi_ecs.c.KE_ENTITY_INVALID;
-        h.last_child = abi_ecs.c.KE_ENTITY_INVALID;
-        h.next_sibling = abi_ecs.c.KE_ENTITY_INVALID;
-        h.prev_sibling = abi_ecs.c.KE_ENTITY_INVALID;
+        h.parent = abi_ecs_components.c.KE_ENTITY_INVALID;
+        h.first_child = abi_ecs_components.c.KE_ENTITY_INVALID;
+        h.last_child = abi_ecs_components.c.KE_ENTITY_INVALID;
+        h.next_sibling = abi_ecs_components.c.KE_ENTITY_INVALID;
+        h.prev_sibling = abi_ecs_components.c.KE_ENTITY_INVALID;
     }
     if (@as(?*abi_framework_components.c.ke_name_component, @ptrCast(@alignCast(
         ecs.component_get.?(ecs, s.root, s.name_cid),
@@ -610,7 +610,7 @@ const fake_max_entities = 128;
 const FakeComponent = struct {
     name: []const u8,
     size: usize,
-    fields: [*c]const abi_ecs.c.ke_component_field,
+    fields: [*c]const abi_ecs_components.c.ke_component_field,
 };
 
 pub const FakeEcs = struct {
@@ -629,7 +629,7 @@ fn fakeEcsOf(self: ?*abi_ecs.c.ke_ecs) *FakeEcs {
 }
 
 fn fakeSlot(f: *FakeEcs, entity: abi_ecs.c.ke_entity, cid: abi_ecs.c.ke_component_id) ?*?[*]u8 {
-    if (entity == abi_ecs.c.KE_ENTITY_INVALID or entity > fake_max_entities) return null;
+    if (entity == abi_ecs_components.c.KE_ENTITY_INVALID or entity > fake_max_entities) return null;
     const row = entity - 1;
     if (!f.alive[row]) return null;
     if (cid == 0 or cid > f.component_count) return null;
@@ -638,7 +638,7 @@ fn fakeSlot(f: *FakeEcs, entity: abi_ecs.c.ke_entity, cid: abi_ecs.c.ke_componen
 
 fn fakeEntityCreate(self: ?*abi_ecs.c.ke_ecs, out_entity: [*c]abi_ecs.c.ke_entity) callconv(.c) abi_result.c.ke_result {
     const f = fakeEcsOf(self);
-    out_entity.* = abi_ecs.c.KE_ENTITY_INVALID;
+    out_entity.* = abi_ecs_components.c.KE_ENTITY_INVALID;
     if (f.next_entity >= fake_max_entities) return R.code(error.OutOfMemory);
     f.next_entity += 1;
     f.alive[f.next_entity - 1] = true;
@@ -652,7 +652,7 @@ fn fakeEntityReserve(self: ?*abi_ecs.c.ke_ecs, out_entity: [*c]abi_ecs.c.ke_enti
 
 fn fakeEntityDestroy(self: ?*abi_ecs.c.ke_ecs, entity: abi_ecs.c.ke_entity) callconv(.c) abi_result.c.ke_result {
     const f = fakeEcsOf(self);
-    if (entity == abi_ecs.c.KE_ENTITY_INVALID or entity > fake_max_entities) return R.code(error.InvalidArgument);
+    if (entity == abi_ecs_components.c.KE_ENTITY_INVALID or entity > fake_max_entities) return R.code(error.InvalidArgument);
     const row = entity - 1;
     f.alive[row] = false;
     for (&f.storage[row]) |*cell| cell.* = null;
@@ -661,7 +661,7 @@ fn fakeEntityDestroy(self: ?*abi_ecs.c.ke_ecs, entity: abi_ecs.c.ke_entity) call
 
 fn fakeComponentRegister(
     self: ?*abi_ecs.c.ke_ecs,
-    params: [*c]const abi_ecs.c.ke_component_desc,
+    params: [*c]const abi_ecs_components.c.ke_component_desc,
     out_cid: [*c]abi_ecs.c.ke_component_id,
 ) callconv(.c) abi_result.c.ke_result {
     const f = fakeEcsOf(self);
@@ -687,7 +687,7 @@ fn answer(out_cid: [*c]abi_ecs.c.ke_component_id, cid: abi_ecs.c.ke_component_id
 fn fakeComponentLookup(
     self: ?*abi_ecs.c.ke_ecs,
     name: [*c]const u8,
-    out_meta: [*c]abi_ecs.c.ke_component_meta,
+    out_meta: [*c]abi_ecs_components.c.ke_component_meta,
 ) callconv(.c) bool {
     const f = fakeEcsOf(self);
     const wanted = std.mem.span(name);
@@ -792,7 +792,7 @@ pub const Fixture = struct {
 
     pub fn create(self: *Fixture, name: [*c]const u8, parent: abi_ecs.c.ke_entity) abi_ecs.c.ke_entity {
         const t = self.tree();
-        var node: abi_ecs.c.ke_entity = abi_ecs.c.KE_ENTITY_INVALID;
+        var node: abi_ecs.c.ke_entity = abi_ecs_components.c.KE_ENTITY_INVALID;
         _ = t.*.create_node.?(t, name, parent, &node);
         return node;
     }
@@ -803,13 +803,13 @@ pub const Fixture = struct {
     }
 
     fn hierarchyOf(self: *Fixture, e: abi_ecs.c.ke_entity) ?*abi_framework_components.c.ke_hierarchy_component {
-        var meta: abi_ecs.c.ke_component_meta = undefined;
+        var meta: abi_ecs_components.c.ke_component_meta = undefined;
         if (!fakeComponentLookup(&self.ecs.vtable, abi_framework_components.c.KE_PART_NAME_HIERARCHY, &meta)) return null;
         return @ptrCast(@alignCast(fakeComponentGet(&self.ecs.vtable, e, meta.cid)));
     }
 
     fn transformOf(self: *Fixture, e: abi_ecs.c.ke_entity) ?*abi_spatial.c.ke_node3d {
-        var meta: abi_ecs.c.ke_component_meta = undefined;
+        var meta: abi_ecs_components.c.ke_component_meta = undefined;
         if (!fakeComponentLookup(&self.ecs.vtable, abi_spatial_contract.c.KE_PART_NAME_TRANSFORM, &meta)) return null;
         if (fakeComponentGet(&self.ecs.vtable, e, meta.cid)) |existing| {
             return @ptrCast(@alignCast(existing));
@@ -826,7 +826,7 @@ pub const Fixture = struct {
     }
 
     fn worldOf(self: *Fixture, e: abi_ecs.c.ke_entity) ?*abi_spatial.c.ke_world_transform_component {
-        var meta: abi_ecs.c.ke_component_meta = undefined;
+        var meta: abi_ecs_components.c.ke_component_meta = undefined;
         if (!fakeComponentLookup(&self.ecs.vtable, abi_spatial_contract.c.KE_PART_NAME_WORLD_TRANSFORM, &meta)) return null;
         return @ptrCast(@alignCast(fakeComponentGet(&self.ecs.vtable, e, meta.cid)));
     }
@@ -839,7 +839,7 @@ test "a fresh tree has one stable root" {
 
     const t = f.tree();
     const r = t.*.root.?(t);
-    try testing.expect(r != abi_ecs.c.KE_ENTITY_INVALID);
+    try testing.expect(r != abi_ecs_components.c.KE_ENTITY_INVALID);
     try testing.expectEqual(r, t.*.root.?(t));
 }
 
@@ -848,8 +848,8 @@ test "a node created without a parent lands under the root" {
     try f.init();
     defer f.deinit();
 
-    const child = f.create("X", abi_ecs.c.KE_ENTITY_INVALID);
-    try testing.expect(child != abi_ecs.c.KE_ENTITY_INVALID);
+    const child = f.create("X", abi_ecs_components.c.KE_ENTITY_INVALID);
+    try testing.expect(child != abi_ecs_components.c.KE_ENTITY_INVALID);
     try testing.expectEqual(child, f.find("X"));
 }
 
@@ -858,9 +858,9 @@ test "a node created with an explicit parent is reachable through it" {
     try f.init();
     defer f.deinit();
 
-    const parent = f.create("Parent", abi_ecs.c.KE_ENTITY_INVALID);
+    const parent = f.create("Parent", abi_ecs_components.c.KE_ENTITY_INVALID);
     const child = f.create("Child", parent);
-    try testing.expect(child != abi_ecs.c.KE_ENTITY_INVALID);
+    try testing.expect(child != abi_ecs_components.c.KE_ENTITY_INVALID);
     try testing.expectEqual(child, f.find("Parent/Child"));
 }
 
@@ -869,13 +869,13 @@ test "every sibling under one parent stays reachable and points back at it" {
     try f.init();
     defer f.deinit();
 
-    const parent = f.create("P", abi_ecs.c.KE_ENTITY_INVALID);
+    const parent = f.create("P", abi_ecs_components.c.KE_ENTITY_INVALID);
     const a = f.create("A", parent);
     const b = f.create("B", parent);
     const d = f.create("C", parent);
-    try testing.expect(a != abi_ecs.c.KE_ENTITY_INVALID);
-    try testing.expect(b != abi_ecs.c.KE_ENTITY_INVALID);
-    try testing.expect(d != abi_ecs.c.KE_ENTITY_INVALID);
+    try testing.expect(a != abi_ecs_components.c.KE_ENTITY_INVALID);
+    try testing.expect(b != abi_ecs_components.c.KE_ENTITY_INVALID);
+    try testing.expect(d != abi_ecs_components.c.KE_ENTITY_INVALID);
 
     try testing.expectEqual(a, f.find("P/A"));
     try testing.expectEqual(b, f.find("P/B"));
@@ -884,7 +884,7 @@ test "every sibling under one parent stays reachable and points back at it" {
     const ph = f.hierarchyOf(parent) orelse return error.MissingHierarchy;
     var walked: usize = 0;
     var cur = ph.first_child;
-    while (cur != abi_ecs.c.KE_ENTITY_INVALID and walked < fake_max_entities) : (walked += 1) {
+    while (cur != abi_ecs_components.c.KE_ENTITY_INVALID and walked < fake_max_entities) : (walked += 1) {
         const ch = f.hierarchyOf(cur) orelse return error.MissingHierarchy;
         try testing.expectEqual(parent, ch.parent);
         cur = ch.next_sibling;
@@ -897,7 +897,7 @@ test "siblings link in the order they were created" {
     try f.init();
     defer f.deinit();
 
-    const parent = f.create("P", abi_ecs.c.KE_ENTITY_INVALID);
+    const parent = f.create("P", abi_ecs_components.c.KE_ENTITY_INVALID);
     const a = f.create("A", parent);
     const b = f.create("B", parent);
     const d = f.create("C", parent);
@@ -906,7 +906,7 @@ test "siblings link in the order they were created" {
     var order: [3]abi_ecs.c.ke_entity = .{ 0, 0, 0 };
     var walked: usize = 0;
     var cur = ph.first_child;
-    while (cur != abi_ecs.c.KE_ENTITY_INVALID and walked < order.len) : (walked += 1) {
+    while (cur != abi_ecs_components.c.KE_ENTITY_INVALID and walked < order.len) : (walked += 1) {
         order[walked] = cur;
         const ch = f.hierarchyOf(cur) orelse return error.MissingHierarchy;
         cur = ch.next_sibling;
@@ -923,7 +923,7 @@ test "the tree walks a child list without anyone reading the hierarchy component
     defer f.deinit();
 
     const tree: *abi_scene_tree.c.ke_scene_tree = @ptrCast(f.handle.ref);
-    const parent = f.create("P", abi_ecs.c.KE_ENTITY_INVALID);
+    const parent = f.create("P", abi_ecs_components.c.KE_ENTITY_INVALID);
     const a = f.create("A", parent);
     const b = f.create("B", parent);
     const d = f.create("C", parent);
@@ -931,7 +931,7 @@ test "the tree walks a child list without anyone reading the hierarchy component
     var order: [3]abi_ecs.c.ke_entity = .{ 0, 0, 0 };
     var walked: usize = 0;
     var cur = tree.first_child.?(tree, parent);
-    while (cur != abi_ecs.c.KE_ENTITY_INVALID and walked < order.len) : (walked += 1) {
+    while (cur != abi_ecs_components.c.KE_ENTITY_INVALID and walked < order.len) : (walked += 1) {
         order[walked] = cur;
         cur = tree.next_sibling.?(tree, cur);
     }
@@ -940,7 +940,7 @@ test "the tree walks a child list without anyone reading the hierarchy component
     try testing.expectEqual(a, order[0]);
     try testing.expectEqual(b, order[1]);
     try testing.expectEqual(d, order[2]);
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, tree.next_sibling.?(tree, d));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, tree.next_sibling.?(tree, d));
 }
 
 test "a child points back at its parent and a root points at nothing" {
@@ -949,12 +949,12 @@ test "a child points back at its parent and a root points at nothing" {
     defer f.deinit();
 
     const tree: *abi_scene_tree.c.ke_scene_tree = @ptrCast(f.handle.ref);
-    const parent = f.create("P", abi_ecs.c.KE_ENTITY_INVALID);
+    const parent = f.create("P", abi_ecs_components.c.KE_ENTITY_INVALID);
     const child = f.create("A", parent);
 
     try testing.expectEqual(parent, tree.parent.?(tree, child));
     try testing.expectEqual(tree.root.?(tree), tree.parent.?(tree, parent));
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, tree.first_child.?(tree, child));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, tree.first_child.?(tree, child));
 }
 
 test "walking an entity the tree never made answers nothing rather than guessing" {
@@ -963,12 +963,12 @@ test "walking an entity the tree never made answers nothing rather than guessing
     defer f.deinit();
 
     const tree: *abi_scene_tree.c.ke_scene_tree = @ptrCast(f.handle.ref);
-    var stranger: abi_ecs.c.ke_entity = abi_ecs.c.KE_ENTITY_INVALID;
+    var stranger: abi_ecs.c.ke_entity = abi_ecs_components.c.KE_ENTITY_INVALID;
     try R.check(f.ecs.vtable.entity_create.?(&f.ecs.vtable, &stranger));
 
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, tree.parent.?(tree, stranger));
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, tree.first_child.?(tree, stranger));
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, tree.next_sibling.?(tree, stranger));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, tree.parent.?(tree, stranger));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, tree.first_child.?(tree, stranger));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, tree.next_sibling.?(tree, stranger));
 }
 
 test "an empty or absent path finds nothing" {
@@ -976,8 +976,8 @@ test "an empty or absent path finds nothing" {
     try f.init();
     defer f.deinit();
 
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find(""));
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find(null));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find(""));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find(null));
 }
 
 test "a name nobody registered finds nothing" {
@@ -985,8 +985,8 @@ test "a name nobody registered finds nothing" {
     try f.init();
     defer f.deinit();
 
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("Unknown"));
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("/Unknown"));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("Unknown"));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("/Unknown"));
 }
 
 test "a bare name finds a direct child of the root" {
@@ -994,7 +994,7 @@ test "a bare name finds a direct child of the root" {
     try f.init();
     defer f.deinit();
 
-    const child = f.create("Player", abi_ecs.c.KE_ENTITY_INVALID);
+    const child = f.create("Player", abi_ecs_components.c.KE_ENTITY_INVALID);
     try testing.expectEqual(child, f.find("Player"));
 }
 
@@ -1003,7 +1003,7 @@ test "a bare name searches the whole subtree, not just the root's children" {
     try f.init();
     defer f.deinit();
 
-    const inter = f.create("Intermediate", abi_ecs.c.KE_ENTITY_INVALID);
+    const inter = f.create("Intermediate", abi_ecs_components.c.KE_ENTITY_INVALID);
     const target = f.create("Target", inter);
     try testing.expectEqual(target, f.find("Target"));
 }
@@ -1013,7 +1013,7 @@ test "a path walks segment by segment however it is anchored" {
     try f.init();
     defer f.deinit();
 
-    const world = f.create("World", abi_ecs.c.KE_ENTITY_INVALID);
+    const world = f.create("World", abi_ecs_components.c.KE_ENTITY_INVALID);
     const player = f.create("Player", world);
     try testing.expectEqual(player, f.find("/World/Player"));
     try testing.expectEqual(player, f.find("World/Player"));
@@ -1025,8 +1025,8 @@ test "a path whose last segment does not exist finds nothing" {
     try f.init();
     defer f.deinit();
 
-    _ = f.create("World", abi_ecs.c.KE_ENTITY_INVALID);
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("/World/Missing"));
+    _ = f.create("World", abi_ecs_components.c.KE_ENTITY_INVALID);
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("/World/Missing"));
 }
 
 test "a leading dot anchors the path at the root" {
@@ -1034,7 +1034,7 @@ test "a leading dot anchors the path at the root" {
     try f.init();
     defer f.deinit();
 
-    const world = f.create("World", abi_ecs.c.KE_ENTITY_INVALID);
+    const world = f.create("World", abi_ecs_components.c.KE_ENTITY_INVALID);
     try testing.expectEqual(world, f.find("./World"));
 }
 
@@ -1043,7 +1043,7 @@ test "a trailing slash does not change what a path names" {
     try f.init();
     defer f.deinit();
 
-    const world = f.create("World", abi_ecs.c.KE_ENTITY_INVALID);
+    const world = f.create("World", abi_ecs_components.c.KE_ENTITY_INVALID);
     try testing.expectEqual(world, f.find("/World/"));
 }
 
@@ -1052,7 +1052,7 @@ test "a deep relative path reaches a grandchild" {
     try f.init();
     defer f.deinit();
 
-    const a = f.create("A", abi_ecs.c.KE_ENTITY_INVALID);
+    const a = f.create("A", abi_ecs_components.c.KE_ENTITY_INVALID);
     const b = f.create("B", a);
     const d = f.create("C", b);
     try testing.expectEqual(d, f.find("A/B/C"));
@@ -1063,7 +1063,7 @@ test "repeated slashes collapse instead of failing the walk" {
     try f.init();
     defer f.deinit();
 
-    const a = f.create("A", abi_ecs.c.KE_ENTITY_INVALID);
+    const a = f.create("A", abi_ecs_components.c.KE_ENTITY_INVALID);
     try testing.expectEqual(a, f.find("//A///"));
 }
 
@@ -1117,10 +1117,10 @@ test "a deferred create exists only once the recorded commands are applied" {
 
     var rec = RecordingCommands.init(&f.ecs.vtable);
     const t = f.tree();
-    var e: abi_ecs.c.ke_entity = abi_ecs.c.KE_ENTITY_INVALID;
-    try testing.expectEqual(R.ok, t.*.create_node_deferred.?(t, "Later", abi_ecs.c.KE_ENTITY_INVALID, rec.bind(), &e));
-    try testing.expect(e != abi_ecs.c.KE_ENTITY_INVALID);
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("Later"));
+    var e: abi_ecs.c.ke_entity = abi_ecs_components.c.KE_ENTITY_INVALID;
+    try testing.expectEqual(R.ok, t.*.create_node_deferred.?(t, "Later", abi_ecs_components.c.KE_ENTITY_INVALID, rec.bind(), &e));
+    try testing.expect(e != abi_ecs_components.c.KE_ENTITY_INVALID);
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("Later"));
 
     rec.apply();
     try testing.expectEqual(e, f.find("Later"));
@@ -1131,14 +1131,14 @@ test "a deferred destroy removes the node only once the recorded commands are ap
     try f.init();
     defer f.deinit();
 
-    const node = f.create("Doomed", abi_ecs.c.KE_ENTITY_INVALID);
+    const node = f.create("Doomed", abi_ecs_components.c.KE_ENTITY_INVALID);
     var rec = RecordingCommands.init(&f.ecs.vtable);
     const t = f.tree();
     try testing.expectEqual(R.ok, t.*.destroy_node_deferred.?(t, node, rec.bind()));
     try testing.expectEqual(node, f.find("Doomed"));
 
     rec.apply();
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("Doomed"));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("Doomed"));
 }
 
 test "a deferred create without a command queue is refused" {
@@ -1148,8 +1148,8 @@ test "a deferred create without a command queue is refused" {
 
     const t = f.tree();
     var e: abi_ecs.c.ke_entity = 7;
-    try testing.expectEqual(R.code(error.InvalidArgument), t.*.create_node_deferred.?(t, "X", abi_ecs.c.KE_ENTITY_INVALID, null, &e));
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, e);
+    try testing.expectEqual(R.code(error.InvalidArgument), t.*.create_node_deferred.?(t, "X", abi_ecs_components.c.KE_ENTITY_INVALID, null, &e));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, e);
 }
 
 test "destroying the invalid entity is refused" {
@@ -1158,7 +1158,7 @@ test "destroying the invalid entity is refused" {
     defer f.deinit();
 
     const t = f.tree();
-    try testing.expectEqual(R.code(error.InvalidArgument), t.*.destroy_node.?(t, abi_ecs.c.KE_ENTITY_INVALID));
+    try testing.expectEqual(R.code(error.InvalidArgument), t.*.destroy_node.?(t, abi_ecs_components.c.KE_ENTITY_INVALID));
 }
 
 test "destroying a node takes its whole subtree with it" {
@@ -1166,15 +1166,15 @@ test "destroying a node takes its whole subtree with it" {
     try f.init();
     defer f.deinit();
 
-    const world = f.create("World", abi_ecs.c.KE_ENTITY_INVALID);
+    const world = f.create("World", abi_ecs_components.c.KE_ENTITY_INVALID);
     _ = f.create("Player", world);
     _ = f.create("Enemy", world);
 
     const t = f.tree();
     try testing.expectEqual(R.ok, t.*.destroy_node.?(t, world));
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("World"));
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("Player"));
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("Enemy"));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("World"));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("Player"));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("Enemy"));
 }
 
 test "a destroyed node is unlinked from its parent" {
@@ -1182,10 +1182,10 @@ test "a destroyed node is unlinked from its parent" {
     try f.init();
     defer f.deinit();
 
-    const child = f.create("X", abi_ecs.c.KE_ENTITY_INVALID);
+    const child = f.create("X", abi_ecs_components.c.KE_ENTITY_INVALID);
     const t = f.tree();
     try testing.expectEqual(R.ok, t.*.destroy_node.?(t, child));
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("X"));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("X"));
 }
 
 test "destroying a middle sibling leaves the chain walkable on both sides" {
@@ -1193,16 +1193,16 @@ test "destroying a middle sibling leaves the chain walkable on both sides" {
     try f.init();
     defer f.deinit();
 
-    _ = f.create("1", abi_ecs.c.KE_ENTITY_INVALID);
-    const c2 = f.create("2", abi_ecs.c.KE_ENTITY_INVALID);
-    _ = f.create("3", abi_ecs.c.KE_ENTITY_INVALID);
+    _ = f.create("1", abi_ecs_components.c.KE_ENTITY_INVALID);
+    const c2 = f.create("2", abi_ecs_components.c.KE_ENTITY_INVALID);
+    _ = f.create("3", abi_ecs_components.c.KE_ENTITY_INVALID);
 
     const t = f.tree();
     try testing.expectEqual(R.ok, t.*.destroy_node.?(t, c2));
 
-    try testing.expect(f.find("1") != abi_ecs.c.KE_ENTITY_INVALID);
-    try testing.expect(f.find("3") != abi_ecs.c.KE_ENTITY_INVALID);
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("2"));
+    try testing.expect(f.find("1") != abi_ecs_components.c.KE_ENTITY_INVALID);
+    try testing.expect(f.find("3") != abi_ecs_components.c.KE_ENTITY_INVALID);
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("2"));
 }
 
 test "clearing the tree removes every child but keeps the root" {
@@ -1210,15 +1210,15 @@ test "clearing the tree removes every child but keeps the root" {
     try f.init();
     defer f.deinit();
 
-    _ = f.create("A", abi_ecs.c.KE_ENTITY_INVALID);
-    _ = f.create("B", abi_ecs.c.KE_ENTITY_INVALID);
+    _ = f.create("A", abi_ecs_components.c.KE_ENTITY_INVALID);
+    _ = f.create("B", abi_ecs_components.c.KE_ENTITY_INVALID);
 
     const t = f.tree();
     try R.check(t.*.destroy_all.?(t));
 
-    try testing.expect(t.*.root.?(t) != abi_ecs.c.KE_ENTITY_INVALID);
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("A"));
-    try testing.expectEqual(abi_ecs.c.KE_ENTITY_INVALID, f.find("B"));
+    try testing.expect(t.*.root.?(t) != abi_ecs_components.c.KE_ENTITY_INVALID);
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("A"));
+    try testing.expectEqual(abi_ecs_components.c.KE_ENTITY_INVALID, f.find("B"));
 }
 
 test "a node with no local transform propagates to identity" {
@@ -1226,8 +1226,8 @@ test "a node with no local transform propagates to identity" {
     try f.init();
     defer f.deinit();
 
-    const n = f.create("N", abi_ecs.c.KE_ENTITY_INVALID);
-    try testing.expect(n != abi_ecs.c.KE_ENTITY_INVALID);
+    const n = f.create("N", abi_ecs_components.c.KE_ENTITY_INVALID);
+    try testing.expect(n != abi_ecs_components.c.KE_ENTITY_INVALID);
     const t = f.tree();
     t.*.propagate_transforms.?(t);
 
@@ -1243,10 +1243,10 @@ test "a child's translation composes with its parent's" {
     try f.init();
     defer f.deinit();
 
-    const parent = f.create("P", abi_ecs.c.KE_ENTITY_INVALID);
+    const parent = f.create("P", abi_ecs_components.c.KE_ENTITY_INVALID);
     const child = f.create("C", parent);
-    try testing.expect(parent != abi_ecs.c.KE_ENTITY_INVALID);
-    try testing.expect(child != abi_ecs.c.KE_ENTITY_INVALID);
+    try testing.expect(parent != abi_ecs_components.c.KE_ENTITY_INVALID);
+    try testing.expect(child != abi_ecs_components.c.KE_ENTITY_INVALID);
 
     (f.transformOf(parent) orelse return error.MissingTransform).position = .{ .x = 10, .y = 0, .z = 0 };
     (f.transformOf(child) orelse return error.MissingTransform).position = .{ .x = 1, .y = 2, .z = 3 };
@@ -1268,7 +1268,7 @@ test "a parent's scale stretches the offset its child sits at" {
     try f.init();
     defer f.deinit();
 
-    const parent = f.create("P", abi_ecs.c.KE_ENTITY_INVALID);
+    const parent = f.create("P", abi_ecs_components.c.KE_ENTITY_INVALID);
     const child = f.create("C", parent);
 
     (f.transformOf(parent) orelse return error.MissingTransform).scale = .{ .x = 2, .y = 2, .z = 2 };
@@ -1287,7 +1287,7 @@ test "a quarter turn about y sends the x axis to minus z" {
     try f.init();
     defer f.deinit();
 
-    const n = f.create("N", abi_ecs.c.KE_ENTITY_INVALID);
+    const n = f.create("N", abi_ecs_components.c.KE_ENTITY_INVALID);
     const s: f32 = 0.70710678;
     (f.transformOf(n) orelse return error.MissingTransform).rotation = .{ .x = 0, .y = s, .z = 0, .w = s };
 
@@ -1305,7 +1305,7 @@ test "a grandchild accumulates every translation on its chain" {
     try f.init();
     defer f.deinit();
 
-    const a = f.create("A", abi_ecs.c.KE_ENTITY_INVALID);
+    const a = f.create("A", abi_ecs_components.c.KE_ENTITY_INVALID);
     const b = f.create("B", a);
     const d = f.create("D", b);
 
@@ -1336,9 +1336,9 @@ test "a tree registers each transform with the field table its header generates"
 
     for (f.ecs.components[0..f.ecs.component_count]) |comp| {
         if (std.mem.eql(u8, comp.name, abi_spatial_contract.c.KE_PART_NAME_TRANSFORM))
-            try testing.expectEqual(@as([*c]const abi_ecs.c.ke_component_field, &abi_spatial_contract.c.ke_node3d_fields), comp.fields);
+            try testing.expectEqual(@as([*c]const abi_ecs_components.c.ke_component_field, &abi_spatial_contract.c.ke_node3d_fields), comp.fields);
         if (std.mem.eql(u8, comp.name, abi_spatial_contract.c.KE_PART_NAME_TRANSFORM2D))
-            try testing.expectEqual(@as([*c]const abi_ecs.c.ke_component_field, &abi_spatial_contract.c.ke_node2d_fields), comp.fields);
+            try testing.expectEqual(@as([*c]const abi_ecs_components.c.ke_component_field, &abi_spatial_contract.c.ke_node2d_fields), comp.fields);
     }
 }
 
@@ -1361,7 +1361,7 @@ test "linking and unlinking a node each move the hierarchy generation" {
     const t = f.tree();
     const before = t.*.hierarchy_generation.?(t);
     try testing.expectEqual(before, t.*.hierarchy_generation.?(t));
-    const n = f.create("Node", abi_ecs.c.KE_ENTITY_INVALID);
+    const n = f.create("Node", abi_ecs_components.c.KE_ENTITY_INVALID);
     const linked = t.*.hierarchy_generation.?(t);
     try testing.expect(linked != before);
     try testing.expectEqual(R.ok, t.*.destroy_node.?(t, n));
@@ -1373,10 +1373,10 @@ test "children first lists a node after its subtree and counts what the buffer c
     try f.init();
     defer f.deinit();
 
-    const a = f.create("A", abi_ecs.c.KE_ENTITY_INVALID);
+    const a = f.create("A", abi_ecs_components.c.KE_ENTITY_INVALID);
     const a1 = f.create("A1", a);
     const a2 = f.create("A2", a);
-    const b = f.create("B", abi_ecs.c.KE_ENTITY_INVALID);
+    const b = f.create("B", abi_ecs_components.c.KE_ENTITY_INVALID);
     const t = f.tree();
 
     var nodes: [4]abi_ecs.c.ke_entity = undefined;
@@ -1392,7 +1392,7 @@ test "children first lists a node after its subtree and counts what the buffer c
 test "creating nodes and destroying the tree leaves no block allocated" {
     var f: Fixture = undefined;
     try f.init();
-    const world = f.create("World", abi_ecs.c.KE_ENTITY_INVALID);
+    const world = f.create("World", abi_ecs_components.c.KE_ENTITY_INVALID);
     _ = f.create("Player", world);
     f.deinit();
     try heap.expectNoLeaks();

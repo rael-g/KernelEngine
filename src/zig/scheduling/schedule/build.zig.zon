@@ -4,6 +4,7 @@
     .fingerprint = 0xbd4d2f9166735a7c,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
+        .abi_ecs_components = .{ .path = "../../abi/ecs_components" },
         .abi_part = .{ .path = "../../abi/part" },
         .abi_scheduler = .{ .path = "../../abi/scheduler" },
         .ke_part = .{ .path = "../../assembly/part" },

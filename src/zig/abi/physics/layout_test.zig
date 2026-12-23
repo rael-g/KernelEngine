@@ -23,24 +23,14 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_body_2d, translated("ke_body_2d"));
-    try expectSameLayout(abi.c.ke_collision_filter_2d, translated("ke_collision_filter_2d"));
-    try expectSameLayout(abi.c.ke_shape_set_2d, translated("ke_shape_set_2d"));
-    try expectSameLayout(abi.c.ke_shape_desc_2d, translated("ke_shape_desc_2d"));
     try expectSameLayout(abi.c.ke_contact_event_2d, translated("ke_contact_event_2d"));
     try expectSameLayout(abi.c.ke_body_state_2d, translated("ke_body_state_2d"));
     try expectSameLayout(abi.c.ke_physics_2d, translated("ke_physics_2d"));
     try expectSameLayout(abi.c.ke_physics_2d_handle, translated("ke_physics_2d_handle"));
-    try expectSameLayout(abi.c.ke_shape_sets_2d, translated("ke_shape_sets_2d"));
 }
 
 test "every enum value is the header's value" {
     @setEvalBranchQuota(100_000_000);
-    try std.testing.expectEqual(@as(i64, c.KE_BODY_TYPE_2D_STATIC), @as(i64, abi.c.KE_BODY_TYPE_2D_STATIC));
-    try std.testing.expectEqual(@as(i64, c.KE_BODY_TYPE_2D_KINEMATIC), @as(i64, abi.c.KE_BODY_TYPE_2D_KINEMATIC));
-    try std.testing.expectEqual(@as(i64, c.KE_BODY_TYPE_2D_DYNAMIC), @as(i64, abi.c.KE_BODY_TYPE_2D_DYNAMIC));
-    try std.testing.expectEqual(@as(i64, c.KE_SHAPE_KIND_2D_BOX), @as(i64, abi.c.KE_SHAPE_KIND_2D_BOX));
-    try std.testing.expectEqual(@as(i64, c.KE_SHAPE_KIND_2D_CIRCLE), @as(i64, abi.c.KE_SHAPE_KIND_2D_CIRCLE));
     try std.testing.expectEqual(@as(i64, c.KE_CONTACT_KIND_2D_BEGIN), @as(i64, abi.c.KE_CONTACT_KIND_2D_BEGIN));
     try std.testing.expectEqual(@as(i64, c.KE_CONTACT_KIND_2D_END), @as(i64, abi.c.KE_CONTACT_KIND_2D_END));
     try std.testing.expectEqual(@as(i64, c.KE_CONTACT_KIND_2D_IMPACT), @as(i64, abi.c.KE_CONTACT_KIND_2D_IMPACT));
@@ -48,33 +38,15 @@ test "every enum value is the header's value" {
 
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
-    try std.testing.expectEqual(std.mem.toBytes(c.KE_BODY_2D_INVALID), std.mem.toBytes(abi.c.KE_BODY_2D_INVALID));
-    try std.testing.expectEqual(std.mem.toBytes(c.KE_SHAPE_SET_2D_INVALID), std.mem.toBytes(abi.c.KE_SHAPE_SET_2D_INVALID));
     try std.testing.expectEqualStrings(c.KE_PHYSICS_2D_SETTING_GRAVITY_X, abi.c.KE_PHYSICS_2D_SETTING_GRAVITY_X);
     try std.testing.expectEqualStrings(c.KE_PHYSICS_2D_SETTING_GRAVITY_Y, abi.c.KE_PHYSICS_2D_SETTING_GRAVITY_Y);
 }
 
-extern const layout_values: [56]c_ulonglong;
+extern const layout_values: [36]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_body_2d),
-        @offsetOf(abi.c.ke_body_2d, "bits"),
-        @sizeOf(abi.c.ke_collision_filter_2d),
-        @offsetOf(abi.c.ke_collision_filter_2d, "layer"),
-        @offsetOf(abi.c.ke_collision_filter_2d, "mask"),
-        @sizeOf(abi.c.ke_shape_set_2d),
-        @offsetOf(abi.c.ke_shape_set_2d, "bits"),
-        @sizeOf(abi.c.ke_shape_desc_2d),
-        @offsetOf(abi.c.ke_shape_desc_2d, "kind"),
-        @offsetOf(abi.c.ke_shape_desc_2d, "half_extents"),
-        @offsetOf(abi.c.ke_shape_desc_2d, "radius"),
-        @offsetOf(abi.c.ke_shape_desc_2d, "offset"),
-        @offsetOf(abi.c.ke_shape_desc_2d, "angle"),
-        @offsetOf(abi.c.ke_shape_desc_2d, "friction"),
-        @offsetOf(abi.c.ke_shape_desc_2d, "bounciness"),
-        @offsetOf(abi.c.ke_shape_desc_2d, "density"),
         @sizeOf(abi.c.ke_contact_event_2d),
         @offsetOf(abi.c.ke_contact_event_2d, "kind"),
         @offsetOf(abi.c.ke_contact_event_2d, "body_a"),
@@ -110,10 +82,6 @@ test "every size and offset is the one C computes" {
         @sizeOf(abi.c.ke_physics_2d_handle),
         @offsetOf(abi.c.ke_physics_2d_handle, "ref"),
         @offsetOf(abi.c.ke_physics_2d_handle, "destroy"),
-        @sizeOf(abi.c.ke_shape_sets_2d),
-        @offsetOf(abi.c.ke_shape_sets_2d, "handle"),
-        @offsetOf(abi.c.ke_shape_sets_2d, "create"),
-        @offsetOf(abi.c.ke_shape_sets_2d, "remove"),
     };
     for (expected, 0..) |value, at| try std.testing.expectEqual(layout_values[at], value);
 }

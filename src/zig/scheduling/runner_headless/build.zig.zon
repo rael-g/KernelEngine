@@ -4,6 +4,7 @@
     .fingerprint = 0xb023c0c7c5c8b6ab,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
+        .abi_input_keys = .{ .path = "../../abi/input_keys" },
         .abi_input = .{ .path = "../../abi/input" },
         .abi_part = .{ .path = "../../abi/part" },
         .abi_result = .{ .path = "../../abi/result" },

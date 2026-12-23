@@ -2,7 +2,7 @@
 
 const std = @import("std");
 const abi_ecs = @import("ecs");
-const abi_framework = @import("framework");
+const abi_node_types = @import("node_types");
 const abi_result = @import("result");
 
 pub const ke_component_id = u32;
@@ -28,14 +28,14 @@ pub const ke_defer_fn = ?*const fn (?*abi_ecs.c.ke_ecs, ?*anyopaque) callconv(.c
 
 /// One call of the update or fixed_update of a type over its nodes. The body walks them with
 /// next, which fills a cursor with each node in turn.
-pub const ke_node_update_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_update_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
 
 /// One call of the ready or exit of a type over its nodes, walked as `ke_node_update_fn`'s.
-pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_ready_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// One call of the handler of an event over every pair of a node of its type and an event raised
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
-pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// A node whose children are the scene file it names. Writing path replaces them: on the first
 /// update once its files are read, the slot's children are destroyed and the file at path is

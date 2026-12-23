@@ -2,13 +2,14 @@
 #define KERNEL_ENGINE_CONFIGURATION_CONFIGURATION_SOURCE_H_
 
 #include <kernel_engine/result/result.h>
-#include <kernel_engine/configuration/configuration.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
+
+    typedef struct ke_configuration ke_configuration;
 
     /// Reads values from somewhere outside the process into a configuration, through its setter
     /// slots. A source keeps nothing between loads; which store it writes to is the caller's choice.

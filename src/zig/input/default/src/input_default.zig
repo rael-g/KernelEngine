@@ -9,6 +9,7 @@ const heap = @import("heap");
 const gpa = heap.gpa;
 
 const abi_input = @import("abi_input");
+const abi_input_keys = @import("abi_input_keys");
 const abi_part = @import("abi_part");
 const part = @import("part");
 const abi_result = @import("abi_result");
@@ -490,9 +491,9 @@ test "draining never writes past the caller capacity and keeps the rest for the 
 
     var events = std.mem.zeroes([1]abi_input.c.ke_input_event);
     try testing.expectEqual(@as(u32, 1), h.ref.?.drain_events.?(h.ref, &events, 1));
-    try testing.expectEqual(@as(abi_input.c.ke_key, 65), events[0].key);
+    try testing.expectEqual(@as(abi_input_keys.c.ke_key, 65), events[0].key);
     try testing.expectEqual(@as(u32, 1), h.ref.?.drain_events.?(h.ref, &events, 1));
-    try testing.expectEqual(@as(abi_input.c.ke_key, 66), events[0].key);
+    try testing.expectEqual(@as(abi_input_keys.c.ke_key, 66), events[0].key);
     try testing.expectEqual(@as(u32, 0), h.ref.?.drain_events.?(h.ref, &events, 1));
 }
 

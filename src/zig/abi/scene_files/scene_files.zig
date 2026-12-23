@@ -2,7 +2,7 @@
 
 const std = @import("std");
 const abi_ecs = @import("ecs");
-const abi_framework = @import("framework");
+const abi_node_types = @import("node_types");
 const abi_result = @import("result");
 
 /// The ABI as the headers declare it.

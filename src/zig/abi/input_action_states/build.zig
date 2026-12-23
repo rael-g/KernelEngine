@@ -4,18 +4,17 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const abi = b.addModule("abi", .{ .root_source_file = b.path("framework.zig") });
-    abi.addImport("ecs", b.dependency("abi_ecs", .{}).module("abi"));
+    const abi = b.addModule("abi", .{ .root_source_file = b.path("input_action_states.zig") });
+    abi.addImport("input", b.dependency("abi_input", .{}).module("abi"));
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/framework/node_ids.h>
-        \\#include <kernel_engine/framework/node_types.h>
-        \\#include <kernel_engine/framework/nodes.h>
-        \\#include <kernel_engine/framework/scene_files.h>
+        \\#include <kernel_engine/framework/input_action_states.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
-    translated.addIncludePath(b.path("../../../c/ecs"));
+    translated.addIncludePath(b.path("../../../c/input"));
+    translated.addIncludePath(b.path("../../input/default/include"));
+    translated.addIncludePath(b.path("../../common/include"));
     translated.addIncludePath(b.path("../../../c/framework"));
     translated.addIncludePath(b.path("../../../c/math"));
     translated.addIncludePath(b.path("../../../c/result"));
@@ -30,9 +29,11 @@ pub fn build(b: *std.Build) void {
         },
     }) });
     tests.root_module.addCSourceFile(.{ .file = b.path("layout_values.c") });
-    tests.root_module.addIncludePath(b.path("../../../c/ecs"));
+    tests.root_module.addIncludePath(b.path("../../../c/input"));
+    tests.root_module.addIncludePath(b.path("../../input/default/include"));
+    tests.root_module.addIncludePath(b.path("../../common/include"));
     tests.root_module.addIncludePath(b.path("../../../c/framework"));
     tests.root_module.addIncludePath(b.path("../../../c/math"));
     tests.root_module.addIncludePath(b.path("../../../c/result"));
-    b.step("test", "Check the framework ABI against its headers").dependOn(&b.addRunArtifact(tests).step);
+    b.step("test", "Check the input_action_states ABI against its headers").dependOn(&b.addRunArtifact(tests).step);
 }

@@ -1,13 +1,14 @@
 #ifndef KERNEL_ENGINE_ASSEMBLY_COMPOSITION_SOURCE_H_
 #define KERNEL_ENGINE_ASSEMBLY_COMPOSITION_SOURCE_H_
 
-#include <kernel_engine/assembly/assembly.h>
 #include <kernel_engine/result/result.h>
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
+
+typedef struct ke_assembly ke_assembly;
 
 /**
  * Reads a composition from somewhere outside the process into an assembly, through its composition slots

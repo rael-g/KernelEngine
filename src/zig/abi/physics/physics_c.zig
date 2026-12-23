@@ -2,31 +2,15 @@
 
 const std = @import("std");
 const abi_math = @import("math");
+const abi_physics_shapes = @import("physics_shapes");
 const abi_result = @import("result");
 
-pub const KE_BODY_2D_INVALID: ke_body_2d = .{ .bits = 0 };
-pub const KE_SHAPE_SET_2D_INVALID: ke_shape_set_2d = .{ .bits = 0 };
 /// Setting every 2D physics world reads, a number: the horizontal gravity it starts with, in
 /// metres per second squared; set_gravity changes it later.
 pub const KE_PHYSICS_2D_SETTING_GRAVITY_X = "gravity_x";
 /// Setting every 2D physics world reads, a number: the vertical gravity it starts with, in
 /// metres per second squared; set_gravity changes it later.
 pub const KE_PHYSICS_2D_SETTING_GRAVITY_Y = "gravity_y";
-
-pub const ke_body_type_2d = c_uint;
-/// Never moves; infinite mass. Floors, walls.
-pub const KE_BODY_TYPE_2D_STATIC: ke_body_type_2d = 0;
-/// Moved by code (set_position/set_velocity), unaffected by forces.
-pub const KE_BODY_TYPE_2D_KINEMATIC: ke_body_type_2d = 1;
-/// Driven by forces, collisions, gravity.
-pub const KE_BODY_TYPE_2D_DYNAMIC: ke_body_type_2d = 2;
-
-/// The shapes a set holds.
-pub const ke_shape_kind_2d = c_uint;
-/// Box, sized by half_extents.
-pub const KE_SHAPE_KIND_2D_BOX: ke_shape_kind_2d = 0;
-/// Circle, sized by radius.
-pub const KE_SHAPE_KIND_2D_CIRCLE: ke_shape_kind_2d = 1;
 
 pub const ke_contact_kind_2d = c_uint;
 /// Two shapes started touching.
@@ -37,50 +21,11 @@ pub const KE_CONTACT_KIND_2D_END: ke_contact_kind_2d = 1;
 /// before the step, faster than the world's hit threshold.
 pub const KE_CONTACT_KIND_2D_IMPACT: ke_contact_kind_2d = 2;
 
-/// Opaque rigid-body handle owned by a ke_physics_2d instance. 0 is reserved as "invalid".
-pub const ke_body_2d = extern struct {
-    bits: u32 = std.mem.zeroes(u32),
-};
-
-/// Which of the 32 collision layers a fixture occupies, and which it tests against. Two fixtures
-/// touch only when each one's layer bit is set in the other's mask, so a mask written on one
-/// side alone never produces a contact.
-pub const ke_collision_filter_2d = extern struct {
-    layer: u32 = std.mem.zeroes(u32),
-    mask: u32 = std.mem.zeroes(u32),
-};
-
-/// Opaque handle to an immutable shape set owned by a ke_physics_2d instance. 0 is reserved as
-/// "invalid".
-pub const ke_shape_set_2d = extern struct {
-    bits: u32 = std.mem.zeroes(u32),
-};
-
-/// One shape of a set: its kind and size, where it sits against the body origin, and its surface
-/// and mass.
-pub const ke_shape_desc_2d = extern struct {
-    kind: ke_shape_kind_2d = std.mem.zeroes(ke_shape_kind_2d),
-    /// Half-width and half-height. Read for a box.
-    half_extents: abi_math.c.ke_vec2 = std.mem.zeroes(abi_math.c.ke_vec2),
-    /// Read for a circle.
-    radius: f32 = std.mem.zeroes(f32),
-    /// Where the shape's center sits from the body origin.
-    offset: abi_math.c.ke_vec2 = std.mem.zeroes(abi_math.c.ke_vec2),
-    /// Radians, CCW positive, about the offset center.
-    angle: f32 = std.mem.zeroes(f32),
-    /// Coulomb friction against other shapes. 0 is frictionless.
-    friction: f32 = std.mem.zeroes(f32),
-    /// Bounciness. 0 absorbs the impact, 1 returns all of it.
-    bounciness: f32 = std.mem.zeroes(f32),
-    /// Mass per unit area. Drives the body's mass and inertia.
-    density: f32 = std.mem.zeroes(f32),
-};
-
 /// One contact of a step between two bodies. The normal points from body_a to body_b.
 pub const ke_contact_event_2d = extern struct {
     kind: ke_contact_kind_2d = std.mem.zeroes(ke_contact_kind_2d),
-    body_a: ke_body_2d = std.mem.zeroes(ke_body_2d),
-    body_b: ke_body_2d = std.mem.zeroes(ke_body_2d),
+    body_a: abi_physics_shapes.c.ke_body_2d = std.mem.zeroes(abi_physics_shapes.c.ke_body_2d),
+    body_b: abi_physics_shapes.c.ke_body_2d = std.mem.zeroes(abi_physics_shapes.c.ke_body_2d),
     normal: abi_math.c.ke_vec2 = std.mem.zeroes(abi_math.c.ke_vec2),
     /// Meters per second, the speed the bodies approached along the normal before the step.
     /// Meaningful on an impact, zero otherwise.
@@ -110,55 +55,44 @@ pub const ke_physics_2d = extern struct {
     /// requires the caller to supply a fixed one.
     step: ?*const fn (?*ke_physics_2d, f32) callconv(.c) void = null,
     /// Creates a body at the given world position.
-    create_body: ?*const fn (?*ke_physics_2d, ke_body_type_2d, abi_math.c.ke_vec2, ?*ke_body_2d) callconv(.c) abi_result.c.ke_result = null,
+    create_body: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_type_2d, abi_math.c.ke_vec2, ?*abi_physics_shapes.c.ke_body_2d) callconv(.c) abi_result.c.ke_result = null,
     /// Destroys the body and all its fixtures. Safe on KE_BODY_2D_INVALID.
-    destroy_body: ?*const fn (?*ke_physics_2d, ke_body_2d) callconv(.c) void = null,
+    destroy_body: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_2d) callconv(.c) void = null,
     /// Finds a shape set created through ke_shape_sets_2d by its name, without taking a reference.
-    find_shape_set: ?*const fn (?*ke_physics_2d, ?[*:0]const u8, ?*ke_shape_set_2d) callconv(.c) abi_result.c.ke_result = null,
+    find_shape_set: ?*const fn (?*ke_physics_2d, ?[*:0]const u8, ?*abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result = null,
     /// Takes one more reference to the set.
-    retain_shape_set: ?*const fn (?*ke_physics_2d, ke_shape_set_2d) callconv(.c) abi_result.c.ke_result = null,
+    retain_shape_set: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result = null,
     /// Gives up one reference taken with retain_shape_set. A set whose name was removed is destroyed
     /// with its last reference; a body that was given the set keeps its fixtures.
-    release_shape_set: ?*const fn (?*ke_physics_2d, ke_shape_set_2d) callconv(.c) abi_result.c.ke_result = null,
+    release_shape_set: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result = null,
     /// Attaches every shape of the set to the body, each placed at its own offset.
-    add_shape_set: ?*const fn (?*ke_physics_2d, ke_body_2d, ke_shape_set_2d, ke_collision_filter_2d, bool) callconv(.c) abi_result.c.ke_result = null,
+    add_shape_set: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_2d, abi_physics_shapes.c.ke_shape_set_2d, abi_physics_shapes.c.ke_collision_filter_2d, bool) callconv(.c) abi_result.c.ke_result = null,
     /// Sets how fast a body's motion dies out on its own, linear and angular, in 1/s. Bodies start
     /// with none.
-    set_body_damping: ?*const fn (?*ke_physics_2d, ke_body_2d, f32, f32) callconv(.c) void = null,
+    set_body_damping: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_2d, f32, f32) callconv(.c) void = null,
     /// Turns continuous collision detection on or off for the body, so it does not tunnel through
     /// thin shapes at speed. Bodies start with it off.
-    set_body_continuous: ?*const fn (?*ke_physics_2d, ke_body_2d, bool) callconv(.c) void = null,
+    set_body_continuous: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_2d, bool) callconv(.c) void = null,
     /// Reads the contacts the last step produced, begin, end and impact, in the order they were
     /// found. They stay valid until the next step; reading does not consume them.
     contacts: ?*const fn (?*ke_physics_2d, ?[*]ke_contact_event_2d, u32, ?*u32) callconv(.c) abi_result.c.ke_result = null,
     /// Reads the body's current pose and motion.
-    get_body_state: ?*const fn (?*ke_physics_2d, ke_body_2d, ?*ke_body_state_2d) callconv(.c) void = null,
+    get_body_state: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_2d, ?*ke_body_state_2d) callconv(.c) void = null,
     /// Teleports the body and skips collision response.
-    set_body_position: ?*const fn (?*ke_physics_2d, ke_body_2d, abi_math.c.ke_vec2, f32) callconv(.c) void = null,
+    set_body_position: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_2d, abi_math.c.ke_vec2, f32) callconv(.c) void = null,
     /// Sets linear velocity directly (m/s).
-    set_body_velocity: ?*const fn (?*ke_physics_2d, ke_body_2d, abi_math.c.ke_vec2) callconv(.c) void = null,
+    set_body_velocity: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_2d, abi_math.c.ke_vec2) callconv(.c) void = null,
     /// Applies a linear impulse (kg*m/s) at the body center.
-    apply_impulse: ?*const fn (?*ke_physics_2d, ke_body_2d, abi_math.c.ke_vec2) callconv(.c) void = null,
+    apply_impulse: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_2d, abi_math.c.ke_vec2) callconv(.c) void = null,
     /// Locks or unlocks the body's rotation. A locked body keeps its current angle and ignores every
     /// torque, including the one a contact imparts. Bodies start unlocked.
-    set_body_fixed_rotation: ?*const fn (?*ke_physics_2d, ke_body_2d, bool) callconv(.c) void = null,
+    set_body_fixed_rotation: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_2d, bool) callconv(.c) void = null,
     /// Scales world gravity for this body alone. 1 leaves it at the world's value, 0 makes the body
     /// weightless, and a negative value makes it fall upward.
-    set_body_gravity_scale: ?*const fn (?*ke_physics_2d, ke_body_2d, f32) callconv(.c) void = null,
+    set_body_gravity_scale: ?*const fn (?*ke_physics_2d, abi_physics_shapes.c.ke_body_2d, f32) callconv(.c) void = null,
 };
 
 pub const ke_physics_2d_handle = extern struct {
     ref: ?*ke_physics_2d = std.mem.zeroes(?*ke_physics_2d),
     destroy: ?*const fn (?*ke_physics_2d) callconv(.c) void = null,
-};
-
-/// The shapes the bodies of a 2D world take, made by a program under the names its nodes give.
-/// The provider of `ke_physics_2d` provides it over the same world.
-pub const ke_shape_sets_2d = extern struct {
-    handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
-    /// Creates an immutable shape set under a name.
-    create: ?*const fn (?*ke_shape_sets_2d, ?[*:0]const u8, ?[*]const ke_shape_desc_2d, u32) callconv(.c) abi_result.c.ke_result = null,
-    /// Removes the set under a name, which is free at once. A body that was given the set keeps its
-    /// shapes.
-    remove: ?*const fn (?*ke_shape_sets_2d, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,
 };

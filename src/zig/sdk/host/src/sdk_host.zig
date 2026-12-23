@@ -8,9 +8,11 @@ pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @imp
 pub const _DllMainCRTStartup = @import("dll_entry")._DllMainCRTStartup;
 
 const abi_assembly = @import("abi_assembly");
+const abi_composition_source = @import("abi_composition_source");
 const abi_assembly_default = @import("abi_assembly_default_factory");
 const abi_assembly_toml = @import("abi_assembly_toml_factory");
 const abi_configuration = @import("abi_configuration");
+const abi_configuration_source = @import("abi_configuration_source");
 const abi_configuration_factory = @import("abi_configuration_factory");
 const abi_configuration_toml = @import("abi_configuration_toml_factory");
 const abi_file_system = @import("abi_file_system");
@@ -33,7 +35,7 @@ const path_capacity = std.Io.Dir.max_path_bytes;
 const State = struct {
     files: abi_file_system.c.ke_file_system_handle = .{},
     configuration: abi_configuration.c.ke_configuration_handle = .{},
-    source: abi_configuration.c.ke_configuration_source_handle = .{},
+    source: abi_configuration_source.c.ke_configuration_source_handle = .{},
     assembly: abi_assembly.c.ke_assembly_handle = .{},
     project_file: ?[:0]u8 = null,
 
@@ -137,7 +139,7 @@ export fn ke_sdk_project_compose(host: ?*const Host) callconv(.c) Code {
     const files = s.files.ref.?;
     var stat: abi_file_system.c.ke_file_stat = undefined;
     if (files.stat.?(files, s.project_file.?.ptr, &stat) != R.ok) return R.ok;
-    var source: abi_assembly.c.ke_composition_source_handle = .{};
+    var source: abi_composition_source.c.ke_composition_source_handle = .{};
     const made = abi_assembly_toml.c.ke_assembly_toml_create(files, &source);
     if (made != R.ok) return made;
     defer source.destroy.?(source.ref);

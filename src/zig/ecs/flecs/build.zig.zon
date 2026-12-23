@@ -4,6 +4,7 @@
     .fingerprint = 0x8d03218e6a52fdca,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
+        .abi_ecs_components = .{ .path = "../../abi/ecs_components" },
         .abi_ecs_variant = .{ .path = "../../abi/ecs_variant" },
         .abi_asset_resolver = .{ .path = "../../abi/asset_resolver" },
         .abi_ecs = .{ .path = "../../abi/ecs" },

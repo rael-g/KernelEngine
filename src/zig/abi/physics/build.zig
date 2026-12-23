@@ -6,13 +6,11 @@ pub fn build(b: *std.Build) void {
 
     const abi = b.addModule("abi", .{ .root_source_file = b.path("physics.zig") });
     abi.addImport("math", b.dependency("abi_math", .{}).module("abi"));
+    abi.addImport("physics_shapes", b.dependency("abi_physics_shapes", .{}).module("abi"));
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/physics/body_2d.h>
-        \\#include <kernel_engine/physics/shape_2d.h>
         \\#include <kernel_engine/physics/physics_2d.h>
-        \\#include <kernel_engine/physics/shape_sets_2d.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
     translated.addIncludePath(b.path("../../../c/math"));

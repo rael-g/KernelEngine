@@ -5,11 +5,11 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
 
     const abi = b.addModule("abi", .{ .root_source_file = b.path("physics_contract.zig") });
-    abi.addImport("ecs", b.dependency("abi_ecs", .{}).module("abi"));
+    abi.addImport("ecs_components", b.dependency("abi_ecs_components", .{}).module("abi"));
     abi.addImport("ecs_variant", b.dependency("abi_ecs_variant", .{}).module("abi"));
     abi.addImport("math", b.dependency("abi_math", .{}).module("abi"));
-    abi.addImport("physics", b.dependency("abi_physics", .{}).module("abi"));
     abi.addImport("physics_components", b.dependency("abi_physics_components", .{}).module("abi"));
+    abi.addImport("physics_shapes", b.dependency("abi_physics_shapes", .{}).module("abi"));
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
     abi.addImport("spatial", b.dependency("abi_spatial", .{}).module("abi"));
 

@@ -8,6 +8,7 @@ pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @imp
 pub const _DllMainCRTStartup = @import("dll_entry")._DllMainCRTStartup;
 
 const abi_input = @import("abi_input");
+const abi_input_keys = @import("abi_input_keys");
 const abi_part = @import("abi_part");
 const abi_result = @import("abi_result");
 const abi_runner = @import("abi_runner");
@@ -251,9 +252,9 @@ test "each scripted transition reaches the input before its frame ticks, in the 
     defer rig.deinit();
     try R.check(rig.run());
     try testing.expectEqualSlices(usize, &.{ 2, 2, 3, 4 }, seen.keys_at[0..4]);
-    try rig.input.received(.on_key).where(keyIs(abi_input.c.KE_KEY_W, abi_input.c.KE_INPUT_ACTION_PRESS)).times(1);
-    try rig.input.received(.on_key).where(keyIs(abi_input.c.KE_KEY_W, abi_input.c.KE_INPUT_ACTION_RELEASE)).times(1);
-    try rig.input.received(.on_key).where(keyIs(abi_input.c.KE_KEY_ESCAPE, abi_input.c.KE_INPUT_ACTION_PRESS)).times(1);
+    try rig.input.received(.on_key).where(keyIs(abi_input_keys.c.KE_KEY_W, abi_input.c.KE_INPUT_ACTION_PRESS)).times(1);
+    try rig.input.received(.on_key).where(keyIs(abi_input_keys.c.KE_KEY_W, abi_input.c.KE_INPUT_ACTION_RELEASE)).times(1);
+    try rig.input.received(.on_key).where(keyIs(abi_input_keys.c.KE_KEY_ESCAPE, abi_input.c.KE_INPUT_ACTION_PRESS)).times(1);
 }
 
 test "a run ends early once the program is asked to end" {

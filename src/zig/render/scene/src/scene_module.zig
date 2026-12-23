@@ -13,6 +13,7 @@ const log = std.log.scoped(.render_scene);
 pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @import("log").Destination("ke_render_scene").logFn };
 
 pub const abi_ecs = @import("abi_ecs");
+pub const abi_ecs_components = @import("abi_ecs_components");
 const abi_part = @import("abi_part");
 const part = @import("part");
 const abi_render = @import("abi_render");
@@ -74,8 +75,8 @@ fn destroyScene(self: ?*abi_render.c.ke_render_scene_resolve) callconv(.c) void 
 }
 
 /// Registers a component of the contract by its description and returns the id the ecs gives it.
-fn registerComponent(e: *abi_ecs.c.ke_ecs, desc: *const abi_ecs.c.ke_component_desc) R.Error!abi_ecs.c.ke_component_id {
-    var cid: abi_ecs.c.ke_component_id = abi_ecs.c.KE_COMPONENT_INVALID;
+fn registerComponent(e: *abi_ecs.c.ke_ecs, desc: *const abi_ecs_components.c.ke_component_desc) R.Error!abi_ecs.c.ke_component_id {
+    var cid: abi_ecs.c.ke_component_id = abi_ecs_components.c.KE_COMPONENT_INVALID;
     try R.check(e.component_register.?(e, desc, &cid));
     return cid;
 }
@@ -343,8 +344,8 @@ test "the scene resolve registers every component in both worlds, copies each in
     const ids = h.ref.?.component_ids.?(h.ref).?;
     const render_ids = h.ref.?.render_component_ids.?(h.ref).?;
     inline for (@typeInfo(abi_render.c.ke_render_scene_component_ids).@"struct".fields) |f| {
-        try testing.expect(@field(ids.*, f.name) != abi_ecs.c.KE_COMPONENT_INVALID);
-        try testing.expect(@field(render_ids.*, f.name) != abi_ecs.c.KE_COMPONENT_INVALID);
+        try testing.expect(@field(ids.*, f.name) != abi_ecs_components.c.KE_COMPONENT_INVALID);
+        try testing.expect(@field(render_ids.*, f.name) != abi_ecs_components.c.KE_COMPONENT_INVALID);
     }
 }
 

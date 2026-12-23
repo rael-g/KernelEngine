@@ -5,6 +5,7 @@
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
         .abi_ecs = .{ .path = "../../../abi/ecs" },
+        .abi_ecs_components = .{ .path = "../../../abi/ecs_components" },
         .abi_logger = .{ .path = "../../../abi/logger" },
         .abi_part = .{ .path = "../../../abi/part" },
         .abi_render = .{ .path = "../../../abi/render" },

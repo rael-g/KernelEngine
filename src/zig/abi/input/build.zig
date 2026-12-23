@@ -5,6 +5,7 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
 
     const abi = b.addModule("abi", .{ .root_source_file = b.path("input.zig") });
+    abi.addImport("input_keys", b.dependency("abi_input_keys", .{}).module("abi"));
     abi.addImport("math", b.dependency("abi_math", .{}).module("abi"));
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
 
@@ -12,7 +13,6 @@ pub fn build(b: *std.Build) void {
         \\#include <kernel_engine/input/input.h>
         \\#include <kernel_engine/input/snapshot.h>
         \\#include <kernel_engine/input/event.h>
-        \\#include <kernel_engine/input/key.h>
         \\#include <kernel_engine/input/default/input_default_create.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });

@@ -4,6 +4,7 @@
     .fingerprint = 0x89a3a28d6ee5cd51,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
+        .abi_composition_source = .{ .path = "../../abi/composition_source" },
         .abi_assembly = .{ .path = "../../abi/assembly" },
         .abi_assembly_toml_factory = .{ .path = "abi" },
         .abi_file_system = .{ .path = "../../abi/file_system" },

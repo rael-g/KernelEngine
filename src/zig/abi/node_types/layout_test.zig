@@ -23,7 +23,6 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_node_component, translated("ke_node_component"));
     try expectSameLayout(abi.c.ke_node_with, translated("ke_node_with"));
     try expectSameLayout(abi.c.ke_event_desc, translated("ke_event_desc"));
     try expectSameLayout(abi.c.ke_action_ref, translated("ke_action_ref"));
@@ -52,15 +51,11 @@ test "every enum value is the header's value" {
     try std.testing.expectEqual(@as(i64, c.KE_EVENT_BROADCAST), @as(i64, abi.c.KE_EVENT_BROADCAST));
 }
 
-extern const layout_values: [66]c_ulonglong;
+extern const layout_values: [62]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_node_component),
-        @offsetOf(abi.c.ke_node_component, "component"),
-        @offsetOf(abi.c.ke_node_component, "data"),
-        @offsetOf(abi.c.ke_node_component, "size"),
         @sizeOf(abi.c.ke_node_with),
         @offsetOf(abi.c.ke_node_with, "component"),
         @offsetOf(abi.c.ke_node_with, "initial"),

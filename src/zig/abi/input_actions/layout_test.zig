@@ -23,7 +23,6 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_input_action_states, translated("ke_input_action_states"));
     try expectSameLayout(abi.c.ke_input_actions, translated("ke_input_actions"));
     try expectSameLayout(abi.c.ke_input_actions_handle, translated("ke_input_actions_handle"));
 }
@@ -36,20 +35,11 @@ test "every enum value is the header's value" {
     try std.testing.expectEqual(@as(i64, c.KE_ACTION_TYPE_AXIS3D), @as(i64, abi.c.KE_ACTION_TYPE_AXIS3D));
 }
 
-extern const layout_values: [25]c_ulonglong;
+extern const layout_values: [16]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_input_action_states),
-        @offsetOf(abi.c.ke_input_action_states, "handle"),
-        @offsetOf(abi.c.ke_input_action_states, "evaluate"),
-        @offsetOf(abi.c.ke_input_action_states, "is_action_down"),
-        @offsetOf(abi.c.ke_input_action_states, "was_action_pressed"),
-        @offsetOf(abi.c.ke_input_action_states, "was_action_released"),
-        @offsetOf(abi.c.ke_input_action_states, "get_axis1d"),
-        @offsetOf(abi.c.ke_input_action_states, "get_axis2d"),
-        @offsetOf(abi.c.ke_input_action_states, "get_axis3d"),
         @sizeOf(abi.c.ke_input_actions),
         @offsetOf(abi.c.ke_input_actions, "handle"),
         @offsetOf(abi.c.ke_input_actions, "add_map"),

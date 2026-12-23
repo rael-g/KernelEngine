@@ -29,12 +29,6 @@ test "every record is laid out as the header lays it out" {
     if (@hasDecl(c, "ke_audio_voice")) try expectSameLayout(abi.c.ke_audio_voice, c.ke_audio_voice);
 }
 
-test "every constant is the header's value" {
-    @setEvalBranchQuota(100_000_000);
-    try std.testing.expectEqual(@as(i128, c.KE_AUDIO_SOUND_INVALID), @as(i128, abi.c.KE_AUDIO_SOUND_INVALID));
-    try std.testing.expectEqual(@as(i128, c.KE_AUDIO_VOICE_INVALID), @as(i128, abi.c.KE_AUDIO_VOICE_INVALID));
-}
-
 extern const layout_values: [12]c_ulonglong;
 
 test "every size and offset is the one C computes" {

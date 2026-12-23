@@ -3,8 +3,8 @@
 const abi_asset_resolver = @import("asset_resolver");
 const abi_ecs = @import("ecs");
 const abi_extraction = @import("extraction");
-const abi_framework = @import("framework");
 const abi_logger = @import("logger");
+const abi_node_types = @import("node_types");
 const abi_part = @import("part");
 const abi_render = @import("render");
 const abi_render_graph = @import("render_graph");
@@ -65,7 +65,7 @@ pub fn renderSceneParts(out_count: ?*usize) ?*const abi_part.c.ke_part {
 
 /// Registers every type of `ke_render_node_types` through types, each with the components its
 /// `with` describes.
-pub fn renderNodesCreate(types: ?*abi_framework.c.ke_node_types) Error!abi_part.c.ke_owner {
+pub fn renderNodesCreate(types: ?*abi_node_types.c.ke_node_types) Error!abi_part.c.ke_owner {
     var written: abi_part.c.ke_owner = undefined;
     try checkResult(c.ke_render_nodes_create(types, &written));
     return written;

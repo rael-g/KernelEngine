@@ -11,6 +11,7 @@ pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @imp
 
 const abi_completion = @import("abi_completion");
 const abi_ecs = @import("abi_ecs");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_part = @import("abi_part");
 const part = @import("part");
 const hooked_systems = @import("hooked_systems");
@@ -112,7 +113,7 @@ fn stateOf(self: ?*Frame) ?*State {
 
 /// Slot `frame_cid`.
 fn frameCid(self: ?*Frame) callconv(.c) abi_ecs.c.ke_component_id {
-    return (stateOf(self) orelse return abi_ecs.c.KE_COMPONENT_INVALID).frame_cid;
+    return (stateOf(self) orelse return abi_ecs_components.c.KE_COMPONENT_INVALID).frame_cid;
 }
 
 /// Slot `graph`.
@@ -377,12 +378,12 @@ fn create(e: *abi_ecs.c.ke_ecs, graph: *g.ke_render_graph, service: *abi_render.
         .graph = graph,
         .service = service,
         .producer = .{ .core = service, .camera = camera },
-        .frame_cid = abi_ecs.c.KE_COMPONENT_INVALID,
+        .frame_cid = abi_ecs_components.c.KE_COMPONENT_INVALID,
         .color_format = color_format,
         .depth_format = depth_format,
         .clear_color = values.clear_color,
     };
-    try R.check(e.component_register.?(e, &abi_ecs.c.ke_component_desc{ .name = "render.frame", .size = 0, .alignment = 0, .fields = null }, &st.frame_cid));
+    try R.check(e.component_register.?(e, &abi_ecs_components.c.ke_component_desc{ .name = "render.frame", .size = 0, .alignment = 0, .fields = null }, &st.frame_cid));
 
     const ids = scene.render_component_ids.?(scene).?;
     const rd = abi_ecs.c.KE_ECS_ACCESS_READ;
@@ -574,7 +575,7 @@ test "the frame registers its tag, and its systems join the begin and submit hoo
     try rig.init();
     defer rig.deinit();
     const h = rig.frame(&no_settings.api);
-    try testing.expect(h.ref.?.frame_cid.?(h.ref) != abi_ecs.c.KE_COMPONENT_INVALID);
+    try testing.expect(h.ref.?.frame_cid.?(h.ref) != abi_ecs_components.c.KE_COMPONENT_INVALID);
     const m = try rig.registered(h);
     try rig.schedule.received(.register_system).times(2);
     m.destroy.?(m.ref);

@@ -12,6 +12,7 @@ pub const std_options: std.Options = .{ .signal_stack_size = null, .logFn = @imp
 
 const zm = @import("zmath");
 const abi_ecs = @import("abi_ecs");
+const abi_ecs_components = @import("abi_ecs_components");
 const abi_render = @import("abi_render");
 const abi_render_ui_factory = @import("abi_render_ui_factory");
 const abi_render_ui = @import("abi_render_ui");
@@ -566,9 +567,9 @@ export fn ke_render_ui_create(
 }
 
 fn registerUi(e: *abi_ecs.c.ke_ecs, quad: *abi_ecs.c.ke_component_id, label: *abi_ecs.c.ke_component_id) R.Error!void {
-    quad.* = abi_ecs.c.KE_COMPONENT_INVALID;
+    quad.* = abi_ecs_components.c.KE_COMPONENT_INVALID;
     try R.check(e.component_register.?(e, &abi_render_contract.c.ke_ui_quad_desc, quad));
-    label.* = abi_ecs.c.KE_COMPONENT_INVALID;
+    label.* = abi_ecs_components.c.KE_COMPONENT_INVALID;
     try R.check(e.component_register.?(e, &abi_render_contract.c.ke_label_desc, label));
 }
 

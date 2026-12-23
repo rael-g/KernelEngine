@@ -6,9 +6,6 @@ const abi_result = @import("result");
 pub const ke_audio_sound = u32;
 pub const ke_audio_voice = u32;
 
-pub const KE_AUDIO_SOUND_INVALID: ke_audio_sound = 0;
-pub const KE_AUDIO_VOICE_INVALID: ke_audio_voice = 0;
-
 /// Audio playback. Every slot is safe to call from a system body.
 pub const ke_audio = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),

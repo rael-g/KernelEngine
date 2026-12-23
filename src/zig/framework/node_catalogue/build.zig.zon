@@ -4,9 +4,9 @@
     .fingerprint = 0x52b2dc6f7ececab,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
+        .abi_node_types = .{ .path = "../../abi/node_types" },
         .ke_build = .{ .path = "../../build" },
         .ke_result = .{ .path = "../../result" },
-        .abi_framework = .{ .path = "../../abi/framework" },
         .abi_part = .{ .path = "../../abi/part" },
         .abi_result = .{ .path = "../../abi/result" },
         .zsub = .{

@@ -6,9 +6,10 @@
     .dependencies = .{
         .abi_asset_resolver = .{ .path = "../../../abi/asset_resolver" },
         .abi_ecs = .{ .path = "../../../abi/ecs" },
+        .abi_ecs_components = .{ .path = "../../../abi/ecs_components" },
         .abi_extraction = .{ .path = "../../../abi/extraction" },
-        .abi_framework = .{ .path = "../../../abi/framework" },
         .abi_logger = .{ .path = "../../../abi/logger" },
+        .abi_node_types = .{ .path = "../../../abi/node_types" },
         .abi_part = .{ .path = "../../../abi/part" },
         .abi_render = .{ .path = "../../../abi/render" },
         .abi_render_graph = .{ .path = "../../../abi/render_graph" },

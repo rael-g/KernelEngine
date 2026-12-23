@@ -3,8 +3,8 @@
 const abi_asset_resolver = @import("asset_resolver");
 const abi_ecs = @import("ecs");
 const abi_extraction = @import("extraction");
-const abi_framework = @import("framework");
 const abi_logger = @import("logger");
+const abi_node_types = @import("node_types");
 const abi_part = @import("part");
 const abi_render = @import("render");
 const abi_render_graph = @import("render_graph");
@@ -92,14 +92,14 @@ pub const ke_schedule_condition_fn = ?*const fn (?*anyopaque, ?*bool) callconv(.
 
 /// One call of the update or fixed_update of a type over its nodes. The body walks them with
 /// next, which fills a cursor with each node in turn.
-pub const ke_node_update_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_update_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque, f32) callconv(.c) abi_result.c.ke_result;
 
 /// One call of the ready or exit of a type over its nodes, walked as `ke_node_update_fn`'s.
-pub const ke_node_ready_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_ready_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// One call of the handler of an event over every pair of a node of its type and an event raised
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
-pub const ke_node_on_fn = ?*const fn (?*abi_framework.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
+pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
 /// Makes the label resolve, whose system "render.label.resolve", in update_set of update, gives
 /// each label of the main world the font it names. Every argument but out_resolve must outlive
@@ -130,4 +130,4 @@ pub extern fn ke_render_scene_parts(out_count: ?*usize) ?*const abi_part.c.ke_pa
 
 /// Registers every type of `ke_render_node_types` through types, each with the components its
 /// `with` describes.
-pub extern fn ke_render_nodes_create(types: ?*abi_framework.c.ke_node_types, out_owner: ?*abi_part.c.ke_owner) abi_result.c.ke_result;
+pub extern fn ke_render_nodes_create(types: ?*abi_node_types.c.ke_node_types, out_owner: ?*abi_part.c.ke_owner) abi_result.c.ke_result;

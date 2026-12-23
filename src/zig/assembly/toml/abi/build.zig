@@ -5,7 +5,7 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
 
     const abi = b.addModule("abi", .{ .root_source_file = b.path("assembly_toml_factory.zig") });
-    abi.addImport("assembly", b.dependency("abi_assembly", .{}).module("abi"));
+    abi.addImport("composition_source", b.dependency("abi_composition_source", .{}).module("abi"));
     abi.addImport("file_system", b.dependency("abi_file_system", .{}).module("abi"));
     abi.addImport("logger", b.dependency("abi_logger", .{}).module("abi"));
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));

@@ -6,9 +6,9 @@ pub fn build(b: *std.Build) void {
 
     const abi = b.addModule("abi", .{ .root_source_file = b.path("audio.zig") });
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
+    abi.addImport("sound_ids", b.dependency("abi_sound_ids", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
-        \\#include <kernel_engine/audio/sound_ids.h>
         \\#include <kernel_engine/audio/audio.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });

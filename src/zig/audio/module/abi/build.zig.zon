@@ -6,8 +6,9 @@
     .dependencies = .{
         .abi_audio = .{ .path = "../../../abi/audio" },
         .abi_ecs = .{ .path = "../../../abi/ecs" },
-        .abi_framework = .{ .path = "../../../abi/framework" },
+        .abi_ecs_components = .{ .path = "../../../abi/ecs_components" },
         .abi_logger = .{ .path = "../../../abi/logger" },
+        .abi_node_types = .{ .path = "../../../abi/node_types" },
         .abi_part = .{ .path = "../../../abi/part" },
         .abi_result = .{ .path = "../../../abi/result" },
         .abi_schedule = .{ .path = "../../../abi/schedule" },

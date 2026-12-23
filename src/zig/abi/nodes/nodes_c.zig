@@ -2,7 +2,7 @@
 
 const std = @import("std");
 const abi_ecs = @import("ecs");
-const abi_framework = @import("framework");
+const abi_node_ids = @import("node_ids");
 const abi_result = @import("result");
 
 pub const ke_component_id = u32;
@@ -31,7 +31,7 @@ pub const ke_nodes = extern struct {
     /// Records a node of type named name under parent into commands, its fields and the components
     /// its type names in `with` holding their initial values. The one way a node is created: a
     /// behaviour's ctx->spawn is this call with its own commands.
-    spawn: ?*const fn (?*ke_nodes, ?*abi_ecs.c.ke_ecs_commands, ke_node_type_id, ?[*:0]const u8, ke_entity, ?[*]const abi_framework.c.ke_node_component, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
+    spawn: ?*const fn (?*ke_nodes, ?*abi_ecs.c.ke_ecs_commands, ke_node_type_id, ?[*:0]const u8, ke_entity, ?[*]const abi_node_ids.c.ke_node_component, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
     /// The bytes a node of type is born with in part.
     initial: ?*const fn (?*ke_nodes, ke_node_type_id, ke_part_id) callconv(.c) ?*const anyopaque = null,
     /// Whether a node of type carries part: its fields or one its type names in `with`.

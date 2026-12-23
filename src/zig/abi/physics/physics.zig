@@ -2,6 +2,7 @@
 
 const std = @import("std");
 const abi_math = @import("math");
+const abi_physics_shapes = @import("physics_shapes");
 const abi_result = @import("result");
 
 /// The ABI as the headers declare it.
@@ -10,19 +11,6 @@ pub const c = @import("physics_c.zig");
 pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
-
-pub const BodyType2d = enum(c.ke_body_type_2d) {
-    static = 0,
-    kinematic = 1,
-    dynamic = 2,
-    _,
-};
-
-pub const ShapeKind2d = enum(c.ke_shape_kind_2d) {
-    box = 0,
-    circle = 1,
-    _,
-};
 
 pub const ContactKind2d = enum(c.ke_contact_kind_2d) {
     begin = 0,
@@ -55,21 +43,21 @@ pub const Physics2d = struct {
                 }
             }.call,
             .create_body = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_type_2d, a1: abi_math.c.ke_vec2, a2: ?*c.ke_body_2d) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_body_type_2d, a1: abi_math.c.ke_vec2, a2: ?*abi_physics_shapes.c.ke_body_2d) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    const value = T.createBody(state, @enumFromInt(a0), a1) catch |failure| return resultOf(failure);
+                    const value = T.createBody(state, a0, a1) catch |failure| return resultOf(failure);
                     (a2 orelse return resultOf(error.Failed)).* = value;
                     return abi_result.c.KE_OK;
                 }
             }.call,
             .destroy_body = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d) callconv(.c) void {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_body_2d) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.destroyBody(state, a0);
                 }
             }.call,
             .find_shape_set = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: ?[*:0]const u8, a1: ?*c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_physics_2d, a0: ?[*:0]const u8, a1: ?*abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.findShapeSet(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
                     (a1 orelse return resultOf(error.Failed)).* = value;
@@ -77,34 +65,34 @@ pub const Physics2d = struct {
                 }
             }.call,
             .retain_shape_set = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     T.retainShapeSet(state, a0) catch |failure| return resultOf(failure);
                     return abi_result.c.KE_OK;
                 }
             }.call,
             .release_shape_set = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_shape_set_2d) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     T.releaseShapeSet(state, a0) catch |failure| return resultOf(failure);
                     return abi_result.c.KE_OK;
                 }
             }.call,
             .add_shape_set = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: c.ke_shape_set_2d, a2: c.ke_collision_filter_2d, a3: bool) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_body_2d, a1: abi_physics_shapes.c.ke_shape_set_2d, a2: abi_physics_shapes.c.ke_collision_filter_2d, a3: bool) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     T.addShapeSet(state, a0, a1, a2, a3) catch |failure| return resultOf(failure);
                     return abi_result.c.KE_OK;
                 }
             }.call,
             .set_body_damping = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: f32, a2: f32) callconv(.c) void {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_body_2d, a1: f32, a2: f32) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.setBodyDamping(state, a0, a1, a2);
                 }
             }.call,
             .set_body_continuous = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: bool) callconv(.c) void {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_body_2d, a1: bool) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.setBodyContinuous(state, a0, a1);
                 }
@@ -117,37 +105,37 @@ pub const Physics2d = struct {
                 }
             }.call,
             .get_body_state = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: ?*c.ke_body_state_2d) callconv(.c) void {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_body_2d, a1: ?*c.ke_body_state_2d) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.getBodyState(state, a0, a1);
                 }
             }.call,
             .set_body_position = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: abi_math.c.ke_vec2, a2: f32) callconv(.c) void {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_body_2d, a1: abi_math.c.ke_vec2, a2: f32) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.setBodyPosition(state, a0, a1, a2);
                 }
             }.call,
             .set_body_velocity = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: abi_math.c.ke_vec2) callconv(.c) void {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_body_2d, a1: abi_math.c.ke_vec2) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.setBodyVelocity(state, a0, a1);
                 }
             }.call,
             .apply_impulse = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: abi_math.c.ke_vec2) callconv(.c) void {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_body_2d, a1: abi_math.c.ke_vec2) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.applyImpulse(state, a0, a1);
                 }
             }.call,
             .set_body_fixed_rotation = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: bool) callconv(.c) void {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_body_2d, a1: bool) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.setBodyFixedRotation(state, a0, a1);
                 }
             }.call,
             .set_body_gravity_scale = &struct {
-                fn call(self: ?*c.ke_physics_2d, a0: c.ke_body_2d, a1: f32) callconv(.c) void {
+                fn call(self: ?*c.ke_physics_2d, a0: abi_physics_shapes.c.ke_body_2d, a1: f32) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
                     return T.setBodyGravityScale(state, a0, a1);
                 }
@@ -167,49 +155,49 @@ pub const Physics2d = struct {
     }
 
     /// Creates a body at the given world position.
-    pub fn createBody(self: Physics2d, @"type": BodyType2d, position: abi_math.c.ke_vec2) Error!c.ke_body_2d {
-        var written: c.ke_body_2d = undefined;
-        try checkResult(self.ptr.create_body.?(self.ptr, @intFromEnum(@"type"), position, &written));
+    pub fn createBody(self: Physics2d, @"type": abi_physics_shapes.c.ke_body_type_2d, position: abi_math.c.ke_vec2) Error!abi_physics_shapes.c.ke_body_2d {
+        var written: abi_physics_shapes.c.ke_body_2d = undefined;
+        try checkResult(self.ptr.create_body.?(self.ptr, @"type", position, &written));
         return written;
     }
 
     /// Destroys the body and all its fixtures. Safe on KE_BODY_2D_INVALID.
-    pub fn destroyBody(self: Physics2d, body: c.ke_body_2d) void {
+    pub fn destroyBody(self: Physics2d, body: abi_physics_shapes.c.ke_body_2d) void {
         return self.ptr.destroy_body.?(self.ptr, body);
     }
 
     /// Finds a shape set created through ke_shape_sets_2d by its name, without taking a reference.
-    pub fn findShapeSet(self: Physics2d, name: [:0]const u8) Error!c.ke_shape_set_2d {
-        var written: c.ke_shape_set_2d = undefined;
+    pub fn findShapeSet(self: Physics2d, name: [:0]const u8) Error!abi_physics_shapes.c.ke_shape_set_2d {
+        var written: abi_physics_shapes.c.ke_shape_set_2d = undefined;
         try checkResult(self.ptr.find_shape_set.?(self.ptr, name.ptr, &written));
         return written;
     }
 
     /// Takes one more reference to the set.
-    pub fn retainShapeSet(self: Physics2d, set: c.ke_shape_set_2d) Error!void {
+    pub fn retainShapeSet(self: Physics2d, set: abi_physics_shapes.c.ke_shape_set_2d) Error!void {
         try checkResult(self.ptr.retain_shape_set.?(self.ptr, set));
     }
 
     /// Gives up one reference taken with retain_shape_set. A set whose name was removed is destroyed
     /// with its last reference; a body that was given the set keeps its fixtures.
-    pub fn releaseShapeSet(self: Physics2d, set: c.ke_shape_set_2d) Error!void {
+    pub fn releaseShapeSet(self: Physics2d, set: abi_physics_shapes.c.ke_shape_set_2d) Error!void {
         try checkResult(self.ptr.release_shape_set.?(self.ptr, set));
     }
 
     /// Attaches every shape of the set to the body, each placed at its own offset.
-    pub fn addShapeSet(self: Physics2d, body: c.ke_body_2d, set: c.ke_shape_set_2d, filter: c.ke_collision_filter_2d, contact_events: bool) Error!void {
+    pub fn addShapeSet(self: Physics2d, body: abi_physics_shapes.c.ke_body_2d, set: abi_physics_shapes.c.ke_shape_set_2d, filter: abi_physics_shapes.c.ke_collision_filter_2d, contact_events: bool) Error!void {
         try checkResult(self.ptr.add_shape_set.?(self.ptr, body, set, filter, contact_events));
     }
 
     /// Sets how fast a body's motion dies out on its own, linear and angular, in 1/s. Bodies start
     /// with none.
-    pub fn setBodyDamping(self: Physics2d, body: c.ke_body_2d, linear: f32, angular: f32) void {
+    pub fn setBodyDamping(self: Physics2d, body: abi_physics_shapes.c.ke_body_2d, linear: f32, angular: f32) void {
         return self.ptr.set_body_damping.?(self.ptr, body, linear, angular);
     }
 
     /// Turns continuous collision detection on or off for the body, so it does not tunnel through
     /// thin shapes at speed. Bodies start with it off.
-    pub fn setBodyContinuous(self: Physics2d, body: c.ke_body_2d, continuous: bool) void {
+    pub fn setBodyContinuous(self: Physics2d, body: abi_physics_shapes.c.ke_body_2d, continuous: bool) void {
         return self.ptr.set_body_continuous.?(self.ptr, body, continuous);
     }
 
@@ -220,79 +208,39 @@ pub const Physics2d = struct {
     }
 
     /// Reads the body's current pose and motion.
-    pub fn getBodyState(self: Physics2d, body: c.ke_body_2d, out: ?*c.ke_body_state_2d) void {
+    pub fn getBodyState(self: Physics2d, body: abi_physics_shapes.c.ke_body_2d, out: ?*c.ke_body_state_2d) void {
         return self.ptr.get_body_state.?(self.ptr, body, out);
     }
 
     /// Teleports the body and skips collision response.
-    pub fn setBodyPosition(self: Physics2d, body: c.ke_body_2d, position: abi_math.c.ke_vec2, angle: f32) void {
+    pub fn setBodyPosition(self: Physics2d, body: abi_physics_shapes.c.ke_body_2d, position: abi_math.c.ke_vec2, angle: f32) void {
         return self.ptr.set_body_position.?(self.ptr, body, position, angle);
     }
 
     /// Sets linear velocity directly (m/s).
-    pub fn setBodyVelocity(self: Physics2d, body: c.ke_body_2d, velocity: abi_math.c.ke_vec2) void {
+    pub fn setBodyVelocity(self: Physics2d, body: abi_physics_shapes.c.ke_body_2d, velocity: abi_math.c.ke_vec2) void {
         return self.ptr.set_body_velocity.?(self.ptr, body, velocity);
     }
 
     /// Applies a linear impulse (kg*m/s) at the body center.
-    pub fn applyImpulse(self: Physics2d, body: c.ke_body_2d, impulse: abi_math.c.ke_vec2) void {
+    pub fn applyImpulse(self: Physics2d, body: abi_physics_shapes.c.ke_body_2d, impulse: abi_math.c.ke_vec2) void {
         return self.ptr.apply_impulse.?(self.ptr, body, impulse);
     }
 
     /// Locks or unlocks the body's rotation. A locked body keeps its current angle and ignores every
     /// torque, including the one a contact imparts. Bodies start unlocked.
-    pub fn setBodyFixedRotation(self: Physics2d, body: c.ke_body_2d, fixed: bool) void {
+    pub fn setBodyFixedRotation(self: Physics2d, body: abi_physics_shapes.c.ke_body_2d, fixed: bool) void {
         return self.ptr.set_body_fixed_rotation.?(self.ptr, body, fixed);
     }
 
     /// Scales world gravity for this body alone. 1 leaves it at the world's value, 0 makes the body
     /// weightless, and a negative value makes it fall upward.
-    pub fn setBodyGravityScale(self: Physics2d, body: c.ke_body_2d, scale: f32) void {
+    pub fn setBodyGravityScale(self: Physics2d, body: abi_physics_shapes.c.ke_body_2d, scale: f32) void {
         return self.ptr.set_body_gravity_scale.?(self.ptr, body, scale);
     }
 
 };
 
-pub const ShapeSets2d = struct {
-    ptr: *c.ke_shape_sets_2d,
-
-    /// The vtable whose slots call the methods of T, which embeds it as the named field.
-    pub fn implement(comptime T: type, comptime field: []const u8) c.ke_shape_sets_2d {
-        return .{
-            .create = &struct {
-                fn call(self: ?*c.ke_shape_sets_2d, a0: ?[*:0]const u8, a1: ?[*]const c.ke_shape_desc_2d, a2: u32) callconv(.c) abi_result.c.ke_result {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    T.create(state, std.mem.span(a0 orelse return resultOf(error.Failed)), if (a1) |items| items[0..a2] else &.{}) catch |failure| return resultOf(failure);
-                    return abi_result.c.KE_OK;
-                }
-            }.call,
-            .remove = &struct {
-                fn call(self: ?*c.ke_shape_sets_2d, a0: ?[*:0]const u8) callconv(.c) abi_result.c.ke_result {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    T.remove(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
-                    return abi_result.c.KE_OK;
-                }
-            }.call,
-        };
-    }
-
-    /// Creates an immutable shape set under a name.
-    pub fn create(self: ShapeSets2d, name: [:0]const u8, shapes: []const c.ke_shape_desc_2d) Error!void {
-        try checkResult(self.ptr.create.?(self.ptr, name.ptr, shapes.ptr, @intCast(shapes.len)));
-    }
-
-    /// Removes the set under a name, which is free at once. A body that was given the set keeps its
-    /// shapes.
-    pub fn remove(self: ShapeSets2d, name: [:0]const u8) Error!void {
-        try checkResult(self.ptr.remove.?(self.ptr, name.ptr));
-    }
-
-};
-
-pub const Body2d = c.ke_body_2d;
-pub const CollisionFilter2d = c.ke_collision_filter_2d;
-pub const ShapeSet2d = c.ke_shape_set_2d;
-pub const ShapeDesc2d = c.ke_shape_desc_2d;
 pub const ContactEvent2d = c.ke_contact_event_2d;
 pub const BodyState2d = c.ke_body_state_2d;
 pub const Physics2dHandle = c.ke_physics_2d_handle;

@@ -4,8 +4,8 @@
     .fingerprint = 0x536a744c10945371,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
-        .abi_ecs = .{ .path = "../ecs" },
-        .abi_framework = .{ .path = "../framework" },
+        .abi_ecs_components = .{ .path = "../ecs_components" },
+        .abi_node_ids = .{ .path = "../node_ids" },
         .abi_result = .{ .path = "../result" },
     },
     .paths = .{"."},

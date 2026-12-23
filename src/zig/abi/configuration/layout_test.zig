@@ -25,13 +25,11 @@ test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
     try expectSameLayout(abi.c.ke_configuration, translated("ke_configuration"));
     try expectSameLayout(abi.c.ke_configuration_handle, translated("ke_configuration_handle"));
-    try expectSameLayout(abi.c.ke_configuration_source, translated("ke_configuration_source"));
-    try expectSameLayout(abi.c.ke_configuration_source_handle, translated("ke_configuration_source_handle"));
     if (@hasDecl(c, "ke_configuration_child_func")) try expectSameLayout(abi.c.ke_configuration_child_func, c.ke_configuration_child_func);
     if (@hasDecl(c, "ke_settings_key_func")) try expectSameLayout(abi.c.ke_settings_key_func, c.ke_settings_key_func);
 }
 
-extern const layout_values: [22]c_ulonglong;
+extern const layout_values: [16]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -51,12 +49,6 @@ test "every size and offset is the one C computes" {
         @sizeOf(abi.c.ke_configuration_handle),
         @offsetOf(abi.c.ke_configuration_handle, "ref"),
         @offsetOf(abi.c.ke_configuration_handle, "destroy"),
-        @sizeOf(abi.c.ke_configuration_source),
-        @offsetOf(abi.c.ke_configuration_source, "handle"),
-        @offsetOf(abi.c.ke_configuration_source, "load"),
-        @sizeOf(abi.c.ke_configuration_source_handle),
-        @offsetOf(abi.c.ke_configuration_source_handle, "ref"),
-        @offsetOf(abi.c.ke_configuration_source_handle, "destroy"),
     };
     for (expected, 0..) |value, at| try std.testing.expectEqual(layout_values[at], value);
 }

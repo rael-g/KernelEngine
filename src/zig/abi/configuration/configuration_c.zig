@@ -46,17 +46,3 @@ pub const ke_configuration_handle = extern struct {
     ref: ?*ke_configuration = std.mem.zeroes(?*ke_configuration),
     destroy: ?*const fn (?*ke_configuration) callconv(.c) void = null,
 };
-
-/// Reads values from somewhere outside the process into a configuration, through its setter
-/// slots. A source keeps nothing between loads; which store it writes to is the caller's choice.
-pub const ke_configuration_source = extern struct {
-    handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
-    /// Writes what path holds into cfg. A path that does not exist writes nothing and succeeds.
-    /// Writes made before a failure stay.
-    load: ?*const fn (?*ke_configuration_source, ?*ke_configuration, ?[*:0]const u8) callconv(.c) abi_result.c.ke_result = null,
-};
-
-pub const ke_configuration_source_handle = extern struct {
-    ref: ?*ke_configuration_source = std.mem.zeroes(?*ke_configuration_source),
-    destroy: ?*const fn (?*ke_configuration_source) callconv(.c) void = null,
-};

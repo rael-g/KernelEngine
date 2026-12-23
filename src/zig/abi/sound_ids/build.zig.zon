@@ -1,0 +1,10 @@
+.{
+    .name = .abi_sound_ids,
+    .version = "0.1.0",
+    .fingerprint = 0x47f2aee4d03cf98c,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_result = .{ .path = "../result" },
+    },
+    .paths = .{"."},
+}

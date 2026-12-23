@@ -5,6 +5,7 @@
     .minimum_zig_version = "0.14.0",
 
     .dependencies = .{
+        .abi_configuration_source = .{ .path = "../../abi/configuration_source" },
         .abi_configuration = .{ .path = "../../abi/configuration" },
         .abi_configuration_toml_factory = .{ .path = "abi" },
         .abi_file_system = .{ .path = "../../abi/file_system" },
