@@ -24,12 +24,12 @@ pub const ke_scene_tree = extern struct {
     /// Creates a node attached under `parent`, or under the root when `parent` is KE_ENTITY_INVALID.
     /// The node exists when the call returns. Fails as an invalid argument for a null tree or
     /// out_node, and as general when the ecs refuses the node.
-    create_node: ?*const fn (?*ke_scene_tree, ?[*:0]const u8, ke_entity, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
+    create_node: ?*const fn (?*ke_scene_tree, ke_name, ke_entity, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
     /// Records the creation of a node into `commands`, with the same placement as create_node. The
     /// id is usable as a reference at once; the node exists when `commands` is applied. For a caller
     /// that may not touch the world, such as a system body. Fails as an invalid argument for a null
     /// tree, commands or out_node, and with the queue's code when it refuses the recording.
-    create_node_deferred: ?*const fn (?*ke_scene_tree, ?[*:0]const u8, ke_entity, ?*abi_ecs.c.ke_ecs_commands, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
+    create_node_deferred: ?*const fn (?*ke_scene_tree, ke_name, ke_entity, ?*abi_ecs.c.ke_ecs_commands, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
     /// Destroys a node and all its descendants, each child before its parent. The node is gone when
     /// the call returns. Fails as an invalid argument for a null tree or the invalid entity, and as
     /// not found for an entity that is not a node.

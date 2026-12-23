@@ -790,9 +790,9 @@
       "fields": [
         {
           "name": "name",
-          "type": "char[64]",
+          "type": "ke_name",
           "tags": [],
-          "doc": null
+          "doc": "Kept by address; NULL for a node without a name."
         }
       ],
       "external": true
@@ -1705,11 +1705,11 @@
           "params": [
             {
               "name": "name",
-              "type": "const char *",
+              "type": "ke_name",
               "tags": [
-                "utf8"
+                "borrowed"
               ],
-              "doc": null
+              "doc": "Kept by address, not copied: it outlives the node. NULL leaves the node without a name."
             },
             {
               "name": "parent",
@@ -1737,11 +1737,11 @@
           "params": [
             {
               "name": "name",
-              "type": "const char *",
+              "type": "ke_name",
               "tags": [
-                "utf8"
+                "borrowed"
               ],
-              "doc": null
+              "doc": "Kept by address, not copied: it outlives the node. NULL leaves the node without a name."
             },
             {
               "name": "parent",

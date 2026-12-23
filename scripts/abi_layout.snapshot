@@ -1105,9 +1105,9 @@ ke_nodes size=72 align=8
   name 64
 
 [scene_files]
-ke_scene_slot size=512 align=1
+ke_scene_slot size=16 align=8
   path 0
-  loaded 256
+  loaded 8
 ke_scene_files size=24 align=8
   handle 0
   instantiate 8

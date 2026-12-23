@@ -44,7 +44,6 @@ test "every record is laid out as the header lays it out" {
 
 test "every constant is the header's value" {
     @setEvalBranchQuota(100_000_000);
-    try std.testing.expectEqual(@as(i128, c.KE_SCENE_SLOT_MAX_PATH), @as(i128, abi.c.KE_SCENE_SLOT_MAX_PATH));
     try std.testing.expectEqualStrings(c.KE_PART_NAME_SCENE_SLOT, abi.c.KE_PART_NAME_SCENE_SLOT);
 }
 

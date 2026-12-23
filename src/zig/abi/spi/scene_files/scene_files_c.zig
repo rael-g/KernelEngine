@@ -16,8 +16,6 @@ pub const ke_query_id = u64;
 pub const ke_removal_tracker = u64;
 pub const ke_text = ?[*:0]const u8;
 
-/// The longest path a scene slot holds, its terminator included.
-pub const KE_SCENE_SLOT_MAX_PATH = 256;
 /// The name the scene slot's component and node type are registered under.
 pub const KE_PART_NAME_SCENE_SLOT = "scene_slot";
 
@@ -39,13 +37,13 @@ pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaqu
 
 /// A node whose children are the scene file it names. Writing path replaces them: on the first
 /// update once its files are read, the slot's children are destroyed and the file at path is
-/// instantiated under the slot; an empty path only destroys them. What lies outside a slot
-/// outlives the change, and several slots hold several scenes at once.
+/// instantiated under the slot; an empty path, or NULL, only destroys them. What lies outside a
+/// slot outlives the change, and several slots hold several scenes at once.
 pub const ke_scene_slot = extern struct {
     /// The scene file the slot holds, as `instantiate` reads a path.
-    path: [256]u8 = std.mem.zeroes([256]u8),
+    path: ke_name = std.mem.zeroes(ke_name),
     /// The path the slot last instantiated. Callers do not write it.
-    loaded: [256]u8 = std.mem.zeroes([256]u8),
+    loaded: ke_name = std.mem.zeroes(ke_name),
 };
 
 /// Scene files: a text that spawns nodes of registered types and writes their components, as a

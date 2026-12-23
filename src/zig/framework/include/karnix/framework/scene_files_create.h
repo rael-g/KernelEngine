@@ -38,8 +38,8 @@ extern "C"
     /// @param settings [borrowed] Read during the call: `first_scene`, none by default.
     /// @param out_files [out] Receives the scene files; left zeroed on failure.
     /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p ecs, @p node_types, @p nodes,
-    ///         @p assets, @p io, @p first_scene, @p settings or @p out_files, settings it refuses, or a first
-    ///         scene longer than a slot holds; KE_RESULT_OUT_OF_MEMORY; the node types' code when
+    ///         @p assets, @p io, @p first_scene, @p settings or @p out_files, or settings it refuses;
+    ///         KE_RESULT_OUT_OF_MEMORY; the node types' code when
     ///         they refuse the scene slot type, or the schedule's when it refuses the system.
     KE_FRAMEWORK_API ke_result ke_scene_files_create(
         ke_ecs                *ecs,

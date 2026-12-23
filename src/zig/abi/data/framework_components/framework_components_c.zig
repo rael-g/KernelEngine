@@ -23,7 +23,8 @@ pub const ke_hierarchy = extern struct {
 };
 
 pub const ke_node_name = extern struct {
-    name: [64]u8 = std.mem.zeroes([64]u8),
+    /// Kept by address; NULL for a node without a name.
+    name: ke_name = std.mem.zeroes(ke_name),
 };
 
 /// The node an event is addressed to, beside the event's own component on the event's entity. An

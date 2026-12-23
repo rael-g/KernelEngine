@@ -2,6 +2,7 @@
 #define KARNIX_FRAMEWORK_COMPONENTS_H_
 
 #include <karnix/ecs/ecs.h>
+#include <karnix/ecs/variant.h>
 
 #include <stdalign.h>
 
@@ -21,7 +22,7 @@ extern "C"
 
     typedef struct ke_node_name
     {
-        char name[64];
+        ke_name name; ///< Kept by address; NULL for a node without a name.
     } ke_node_name;
 
     /// The node an event is addressed to, beside the event's own component on the event's entity.

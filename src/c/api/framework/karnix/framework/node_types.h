@@ -183,7 +183,7 @@ extern "C"
         /// slot replaces its children on its next update.
         /// @param path [utf8] As a scene slot's path.
         /// @return KE_OK; KE_RESULT_NOT_FOUND when no scene slot holds the node;
-        ///         KE_RESULT_INVALID_ARGUMENT for a null @p path or one longer than a slot holds.
+        ///         KE_RESULT_INVALID_ARGUMENT for a null @p path.
         ke_result (*change_scene)(ke_node_ctx *self, const char *path);
 
         /// Records @p data as an event of type @p event. Every handler of a type listing it

@@ -1262,7 +1262,7 @@
           "returns": "ke_result",
           "tags": [],
           "doc": "Points the scene slot nearest above the current node at the scene file path; the slot replaces its children on its next update.",
-          "return_doc": "KE_OK; KE_RESULT_NOT_FOUND when no scene slot holds the node; KE_RESULT_INVALID_ARGUMENT for a null path or one longer than a slot holds.",
+          "return_doc": "KE_OK; KE_RESULT_NOT_FOUND when no scene slot holds the node; KE_RESULT_INVALID_ARGUMENT for a null path.",
           "params": [
             {
               "name": "path",

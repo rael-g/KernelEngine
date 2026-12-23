@@ -1,5 +1,4 @@
 using System.Numerics;
-using System.Runtime.CompilerServices;
 
 using global::Karnix.Common;
 using global::Karnix.Ecs;
@@ -17,23 +16,11 @@ using Karnix.Settings.Native;
 
 namespace Karnix.Framework.Nodes.Native;
 
-public partial struct SceneSlot
+public unsafe partial struct SceneSlot
 {
-    [NativeTypeName("char[256]")]
-    public _PathBytes_e__FixedBuffer PathBytes;
+    [NativeTypeName("ke_name")]
+    public sbyte* Path;
 
-    [NativeTypeName("char[256]")]
-    public _LoadedBytes_e__FixedBuffer LoadedBytes;
-
-    [InlineArray(256)]
-    public partial struct _PathBytes_e__FixedBuffer
-    {
-        public sbyte e0;
-    }
-
-    [InlineArray(256)]
-    public partial struct _LoadedBytes_e__FixedBuffer
-    {
-        public sbyte e0;
-    }
+    [NativeTypeName("ke_name")]
+    public sbyte* Loaded;
 }

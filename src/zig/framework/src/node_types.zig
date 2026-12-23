@@ -324,7 +324,7 @@ fn child(ctx: ?*abi_node_types.c.ke_node_ctx, node: Entity, name: ?[*:0]const u8
     var c = s.tree.first_child.?(s.tree, node);
     while (c != invalid) : (c = s.tree.next_sibling.?(s.tree, c)) {
         const n: *const abi_framework_components.c.ke_node_name = @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, c, s.name_cid) orelse continue));
-        if (std.mem.eql(u8, std.mem.sliceTo(&n.name, 0), wanted)) return c;
+        if (std.mem.eql(u8, std.mem.span(n.name orelse continue), wanted)) return c;
     }
     return invalid;
 }
@@ -427,7 +427,8 @@ fn spawnNode(s: *State, commands: *abi_ecs.c.ke_ecs_commands, type_cid: Cid, nam
         }
     }
     var node: Entity = invalid;
-    var rc = s.tree.create_node_deferred.?(s.tree, name, under, commands, &node);
+    const kept = if (name) |given| internName(s, std.mem.span(given)) orelse return R.code(error.OutOfMemory) else null;
+    var rc = s.tree.create_node_deferred.?(s.tree, kept, under, commands, &node);
     if (rc != R.ok) return rc;
     rc = commands.attach.?(commands, node, t.tag, null, 0);
     if (rc != R.ok) return rc;
@@ -473,7 +474,7 @@ fn lookupMeta(s: *State, name: [*:0]const u8) ?abi_ecs_components.c.ke_component
 fn writeNamed(s: *State, memory: *anyopaque, meta: abi_ecs_components.c.ke_component_meta, field: [*:0]const u8, value: abi_ecs_variant.c.ke_variant) bool {
     const table = meta.fields orelse return false;
     var entry = [1]abi_ecs_variant.c.ke_variant_table_entry{.{ .key = field, .value = value, .consumed = false }};
-    if (fields_apply.apply(s.ecs, .{}, memory, &entry, 1, @ptrCast(table), meta.field_count) != null) return false;
+    if (fields_apply.apply(s.ecs, .{ .nodes = &s.nodes }, memory, &entry, 1, @ptrCast(table), meta.field_count) != null) return false;
     return entry[0].consumed;
 }
 
@@ -493,20 +494,8 @@ fn changeScene(ctx: ?*abi_node_types.c.ke_node_ctx, path_in: ?[*:0]const u8) cal
         return R.code(error.NotFound);
     }
     const slot = s.ecs.component_get.?(s.ecs, holder, meta.cid) orelse return R.code(error.NotFound);
-    if (std.mem.len(path) >= slotPathCapacity(meta)) {
-        log.warn("node types: scene path {s} is longer than a slot holds", .{path});
-        return R.code(error.InvalidArgument);
-    }
     const value: abi_ecs_variant.c.ke_variant = .{ .type = abi_ecs_variant.c.KE_VARIANT_STRING, .unnamed_0 = .{ .s = path } };
     return if (writeNamed(s, slot, meta, scene_slot_path_field, value)) R.ok else R.code(error.InvalidArgument);
-}
-
-fn slotPathCapacity(meta: abi_ecs_components.c.ke_component_meta) usize {
-    const table: [*]const abi_ecs_components.c.ke_component_field = @ptrCast(meta.fields orelse return 0);
-    for (table[0..meta.field_count]) |f| {
-        if (std.mem.eql(u8, std.mem.span(f.name.?), scene_slot_path_field)) return f.size;
-    }
-    return 0;
 }
 
 /// Slot `spawn` of the ctx: the node types' spawn with the behaviour's commands.
@@ -2310,9 +2299,9 @@ const paddle_table = [_]abi_ecs_components.c.ke_component_field{
     .{},
 };
 const slot_cid: Cid = 60;
-const Slot = extern struct { path: [16]u8 };
-const slot_table = [_]abi_ecs_components.c.ke_component_field{ .{ .name = "path", .type = abi_ecs_variant.c.KE_VARIANT_STRING, .offset = 0, .size = 16 }, .{} };
-var slot_at_40: Slot = .{ .path = .{0} ** 16 };
+const Slot = extern struct { path: ?[*:0]const u8 };
+const slot_table = [_]abi_ecs_components.c.ke_component_field{ .{ .name = "path", .type = abi_ecs_variant.c.KE_VARIANT_NAME, .offset = 0, .size = @sizeOf(Slot) }, .{} };
+var slot_at_40: Slot = .{ .path = null };
 
 fn lookupWithTables(args: zsub.For(abi_ecs.c.ke_ecs).Args(.component_lookup)) bool {
     const name = std.mem.span(args[1].?);
@@ -2359,7 +2348,7 @@ fn changeToMenu(ctx: ?*abi_node_types.c.ke_node_ctx, _: ?*anyopaque, _: f32) cal
     return R.ok;
 }
 
-test "change_scene writes the path into the nearest ancestor's scene slot, and refuses one too long" {
+test "change_scene writes the path into the nearest ancestor's scene slot" {
     var f: Fixture = .{};
     try f.init();
     defer f.deinit();
@@ -2367,7 +2356,7 @@ test "change_scene writes the path into the nearest ancestor's scene slot, and r
     _ = f.ecs.when(.component_field_write).does(writeByTable);
     _ = f.ecs.when(.component_get).does(slotAt40);
     _ = f.tree.when(.parent).does(parentOf);
-    slot_at_40 = .{ .path = .{0} ** 16 };
+    slot_at_40 = .{ .path = null };
     var d = paddleDesc();
     d.update = changeToMenu;
     var cid: Cid = 0;
@@ -2376,7 +2365,7 @@ test "change_scene writes the path into the nearest ancestor's scene slot, and r
     rows.build();
     try runSystem(registered[0], &rows);
     try R.check(change_result);
-    try testing.expectEqualStrings("res://menu", std.mem.sliceTo(&slot_at_40.path, 0));
+    try testing.expectEqualStrings("res://menu", std.mem.span(slot_at_40.path.?));
 }
 
 test "initial answers the bytes a type's nodes are born with in a component it carries, and null otherwise" {
