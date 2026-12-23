@@ -29,6 +29,7 @@
 #include <karnix/ecs/ke_ecs_flecs.h>
 #include <karnix/file_system/std/file_system_std_create.h>
 #include <karnix/io/std/io_std_create.h>
+#include <karnix/diagnostics/none/profiler_none_create.h>
 #include <karnix/job/inline/job_system_inline_create.h>
 #include <karnix/async/inline/async_inline_create.h>
 #include <karnix/schedule/schedule_create.h>
@@ -193,8 +194,10 @@ int main(int argc, char **argv)
     if (made_ecs != KE_OK) die_result("ecs", made_ecs);
 
 
+    ke_profiler_handle profiler = { 0 };
+    check("profiler", ke_profiler_none_create(unset, &profiler));
     ke_job_system_handle jobs = { 0 };
-    check("job system", ke_job_system_inline_create(unset, &jobs));
+    check("job system", ke_job_system_inline_create(profiler.ref, unset, &jobs));
     ke_async_handle async = { 0 };
     check("async", ke_async_inline_create(unset, &async));
     ke_scheduler_handle scheduler = { 0 };
@@ -315,6 +318,7 @@ int main(int argc, char **argv)
     scheduler.destroy(scheduler.ref);
     async.destroy(async.ref);
     jobs.destroy(jobs.ref);
+    profiler.destroy(profiler.ref);
     file_io.destroy(file_io.ref);
     files.destroy(files.ref);
     ecs.destroy(ecs.ref);

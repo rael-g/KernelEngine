@@ -12,6 +12,7 @@ const abi_completion = @import("abi_completion");
 const abi_job = @import("abi_job");
 const abi_part = @import("abi_part");
 const part = @import("part");
+const abi_profiler = @import("abi_profiler");
 const abi_result = @import("abi_result");
 const completion_graph = @import("completion_graph");
 const heap = @import("heap");
@@ -24,6 +25,9 @@ const log = std.log.scoped(.job_system_enki);
 const j = abi_job.c;
 const Completion = abi_completion.c.ke_completion;
 const Result = abi_result.c.ke_result;
+const Profiler = abi_profiler.c.ke_profiler;
+
+const unlabeled = "job";
 
 /// What a node of this system runs: one body, or a body per range of `item_count` items, where
 /// `remaining` counts the items not yet done and `failure` keeps the first failure of a range.
@@ -37,7 +41,7 @@ const JobPayload = struct {
     remaining: std.atomic.Value(u32) = .init(0),
     failure: std.atomic.Value(Result) = .init(abi_result.c.KE_OK),
     set: std.atomic.Value(?*c.enkiTaskSet) = .init(null),
-    label: []u8 = &.{},
+    label: [:0]const u8 = "",
 };
 
 const Graph = completion_graph.Graph(State);
@@ -49,6 +53,7 @@ const State = struct {
     pub const Payload = JobPayload;
 
     api: j.ke_job_system,
+    profiler: *Profiler,
     ets: *c.enkiTaskScheduler,
     host: std.Thread.Id,
     zero_workers: bool,
@@ -108,6 +113,16 @@ fn stateOf(self: *j.ke_job_system) *State {
     return @ptrCast(@alignCast(self.handle));
 }
 
+/// Whether the profiler opened a zone of the work's label on the calling thread. It is closed before the node is
+/// finished, after which nothing holds the profiler alive for a worker.
+fn openZone(self: *State, payload: *const JobPayload) bool {
+    return self.profiler.zone_begin.?(self.profiler, payload.label.ptr) == R.ok;
+}
+
+fn closeZone(self: *State) void {
+    _ = self.profiler.zone_end.?(self.profiler);
+}
+
 /// The enkiTS entry of every task set: runs the node's body, or one range of it, as a job of the
 /// system, and finishes the node when its last item is done.
 fn execute(start: u32, end: u32, threadnum: u32, args: ?*anyopaque) callconv(.c) void {
@@ -119,10 +134,15 @@ fn execute(start: u32, end: u32, threadnum: u32, args: ?*anyopaque) callconv(.c)
     const p = &node.payload;
     if (p.body) |body| {
         const ctx: j.ke_job_ctx = .{ .dep_results = node.dep_results.ptr, .dep_count = @intCast(node.dep_results.len) };
-        self.graph.finish(node, body(p.data, &ctx));
+        const opened = openZone(self, p);
+        const result = body(p.data, &ctx);
+        if (opened) closeZone(self);
+        self.graph.finish(node, result);
         return;
     }
+    const opened = openZone(self, p);
     const r = p.range.?(p.data, start, end, threadnum);
+    if (opened) closeZone(self);
     if (r != abi_result.c.KE_OK) _ = p.failure.cmpxchgStrong(abi_result.c.KE_OK, r, .acq_rel, .acquire);
     const count = end - start;
     if (p.remaining.fetchSub(count, .acq_rel) == count) self.graph.finish(node, p.failure.load(.acquire));
@@ -140,7 +160,7 @@ fn admit(self: *State, deps: ?[*]const ?*Completion, dep_count: u32) R.Error![]c
 
 fn enqueue(self: *State, label: ?[*:0]const u8, deps: []const ?*Completion, payload: JobPayload, out: *?*Completion) R.Error!void {
     var p = payload;
-    p.label = heap.gpa.dupe(u8, if (label) |l| std.mem.span(l) else "") catch return error.OutOfMemory;
+    p.label = heap.gpa.dupeZ(u8, if (label) |l| std.mem.span(l) else unlabeled) catch return error.OutOfMemory;
     errdefer heap.gpa.free(p.label);
     const node = self.graph.alloc(deps, p) catch return error.OutOfMemory;
     out.* = &node.api;
@@ -199,17 +219,18 @@ const Settings = struct {
     worker_count: ?u32 = null,
 };
 
-export fn ke_job_system_enki_create(settings: ?*abi_settings.c.ke_settings, out_job_system: ?*j.ke_job_system_handle) callconv(.c) Result {
+export fn ke_job_system_enki_create(profiler: ?*Profiler, settings: ?*abi_settings.c.ke_settings, out_job_system: ?*j.ke_job_system_handle) callconv(.c) Result {
     const out = out_job_system orelse return R.code(error.InvalidArgument);
     out.* = std.mem.zeroes(j.ke_job_system_handle);
-    out.* = create(settings) catch |err| {
+    out.* = create(profiler, settings) catch |err| {
         log.warn("creating the job system failed: {t}", .{err});
         return R.code(err);
     };
     return R.ok;
 }
 
-fn create(settings: ?*abi_settings.c.ke_settings) R.Error!j.ke_job_system_handle {
+fn create(profiler_in: ?*Profiler, settings: ?*abi_settings.c.ke_settings) R.Error!j.ke_job_system_handle {
+    const profiler = profiler_in orelse return error.InvalidArgument;
     const config = try settings_schema.read(Settings, settings orelse return error.InvalidArgument);
     const self = heap.gpa.create(State) catch return error.OutOfMemory;
     errdefer heap.gpa.destroy(self);
@@ -218,6 +239,7 @@ fn create(settings: ?*abi_settings.c.ke_settings) R.Error!j.ke_job_system_handle
     c.enkiInitTaskSchedulerNumThreads(ets, workers + 1);
     self.* = .{
         .api = .{ .handle = self, .dispatch = dispatch, .parallel_for = parallelFor, .worker_slots = workerSlots, .drain = drain },
+        .profiler = profiler,
         .ets = ets,
         .host = std.Thread.getCurrentId(),
         .zero_workers = workers == 0,
@@ -228,7 +250,7 @@ fn create(settings: ?*abi_settings.c.ke_settings) R.Error!j.ke_job_system_handle
 }
 
 pub const parts = [_]abi_part.c.ke_part{
-    part.of(ke_job_system_enki_create, .{ .name = "job_system_enki", .slots = &.{}, .set_log = @ptrCast(&@import("log").Destination("ke_job_system_enki").setLogCallback) }),
+    part.of(ke_job_system_enki_create, .{ .name = "job_system_enki", .slots = &.{"profiler"}, .set_log = @ptrCast(&@import("log").Destination("ke_job_system_enki").setLogCallback) }),
 };
 
 /// The library's parts.
@@ -238,6 +260,16 @@ export fn ke_job_system_enki_parts(out_count: ?*usize) callconv(.c) ?*const abi_
 }
 
 const testing = std.testing;
+const ProfilerSub = @import("zsub").For(Profiler);
+
+var profiler_sub: ProfilerSub = undefined;
+
+/// Makes `profiler_sub` a profiler that takes every zone; the caller releases it.
+fn profiling() !void {
+    try profiler_sub.init();
+    _ = profiler_sub.when(.zone_begin).returns(R.ok);
+    _ = profiler_sub.when(.zone_end).returns(R.ok);
+}
 
 var no_settings = settings_schema.Fixed.init(&.{});
 
@@ -245,7 +277,7 @@ fn createdWith(workers: ?u32) !j.ke_job_system_handle {
     var pairs = [_]settings_schema.Pair{.{ .key = "worker_count", .value = .{ .int = workers orelse 0 } }};
     var settings = settings_schema.Fixed.init(if (workers == null) &.{} else &pairs);
     var h: j.ke_job_system_handle = undefined;
-    try R.check(ke_job_system_enki_create(&settings.api, &h));
+    try R.check(ke_job_system_enki_create(profiler_sub.api(), &settings.api, &h));
     return h;
 }
 
@@ -258,29 +290,102 @@ fn createdWithoutWorkers() anyerror!j.ke_job_system_handle {
 }
 
 test "a job system with workers keeps the job system contract" {
+    try profiling();
+    defer profiler_sub.deinit();
     try @import("job_suite").check(createdWithWorkers);
 }
 
 test "a job system without workers keeps the job system contract" {
+    try profiling();
+    defer profiler_sub.deinit();
     try @import("job_suite").check(createdWithoutWorkers);
 }
 
 test "settings that write no worker count give a slot per hardware thread" {
+    try profiling();
+    defer profiler_sub.deinit();
     const h = try createdWith(null);
     defer h.destroy.?(h.ref);
     try testing.expectEqual(@as(u32, @intCast(@max(std.Thread.getCpuCount() catch 1, 1))), h.ref.?.worker_slots.?(h.ref));
 }
 
 test "worker slots count the workers and the creating thread" {
+    try profiling();
+    defer profiler_sub.deinit();
     const h = try createdWith(3);
     defer h.destroy.?(h.ref);
     try testing.expectEqual(@as(u32, 4), h.ref.?.worker_slots.?(h.ref));
 }
 
-test "null settings or a null handle are refused as an invalid argument" {
+test "a null profiler, null settings or a null handle are refused as an invalid argument" {
+    try profiling();
+    defer profiler_sub.deinit();
     var h: j.ke_job_system_handle = undefined;
-    try testing.expectError(error.InvalidArgument, R.check(ke_job_system_enki_create(null, &h)));
-    try testing.expectError(error.InvalidArgument, R.check(ke_job_system_enki_create(&no_settings.api, null)));
+    try testing.expectError(error.InvalidArgument, R.check(ke_job_system_enki_create(null, &no_settings.api, &h)));
+    try testing.expectError(error.InvalidArgument, R.check(ke_job_system_enki_create(profiler_sub.api(), null, &h)));
+    try testing.expectError(error.InvalidArgument, R.check(ke_job_system_enki_create(profiler_sub.api(), &no_settings.api, null)));
+}
+
+var zone_names: [8][]const u8 = undefined;
+var zone_count: usize = 0;
+
+fn nameZone(args: ProfilerSub.Args(.zone_begin)) Result {
+    zone_names[zone_count] = testing.allocator.dupe(u8, std.mem.span(args[1].?)) catch return R.code(error.OutOfMemory);
+    zone_count += 1;
+    return R.ok;
+}
+
+fn countJob(data: ?*anyopaque, _: ?*const j.ke_job_ctx) callconv(.c) Result {
+    _ = @as(*std.atomic.Value(u32), @ptrCast(@alignCast(data.?))).fetchAdd(1, .acq_rel);
+    return R.ok;
+}
+
+fn countRange(data: ?*anyopaque, start: u32, end: u32, _: u32) callconv(.c) Result {
+    _ = @as(*std.atomic.Value(u32), @ptrCast(@alignCast(data.?))).fetchAdd(end - start, .acq_rel);
+    return R.ok;
+}
+
+/// Runs a labelled job, one with no label and a labelled range of four items; the items run are added to `ran`.
+fn runThree(h: j.ke_job_system_handle, ran: *std.atomic.Value(u32)) !void {
+    const jobs = h.ref.?;
+    var out: ?*Completion = null;
+    try R.check(jobs.dispatch.?(jobs, "physics", countJob, ran, null, 0, &out));
+    try R.check(out.?.wait.?(out.?));
+    out.?.release.?(out.?);
+    try R.check(jobs.dispatch.?(jobs, null, countJob, ran, null, 0, &out));
+    try R.check(out.?.wait.?(out.?));
+    out.?.release.?(out.?);
+    try R.check(jobs.parallel_for.?(jobs, "particles", countRange, ran, 4, 4, null, 0, &out));
+    try R.check(out.?.wait.?(out.?));
+    out.?.release.?(out.?);
+}
+
+test "every job and range runs inside a zone of its label" {
+    try profiling();
+    defer profiler_sub.deinit();
+    zone_count = 0;
+    defer for (zone_names[0..zone_count]) |name| testing.allocator.free(name);
+    _ = profiler_sub.when(.zone_begin).does(nameZone);
+    const h = try createdWith(0);
+    defer h.destroy.?(h.ref);
+    var ran: std.atomic.Value(u32) = .init(0);
+    try runThree(h, &ran);
+    try testing.expectEqual(@as(u32, 6), ran.load(.acquire));
+    try testing.expectEqual(@as(usize, 3), zone_count);
+    for ([_][]const u8{ "physics", unlabeled, "particles" }, zone_names[0..3]) |expected, name| try testing.expectEqualStrings(expected, name);
+    try profiler_sub.received(.zone_end).times(3);
+}
+
+test "a zone the profiler refuses is not closed, and its job runs" {
+    try profiling();
+    defer profiler_sub.deinit();
+    _ = profiler_sub.when(.zone_begin).returns(R.code(error.OutOfMemory));
+    const h = try createdWith(0);
+    defer h.destroy.?(h.ref);
+    var ran: std.atomic.Value(u32) = .init(0);
+    try runThree(h, &ran);
+    try testing.expectEqual(@as(u32, 6), ran.load(.acquire));
+    try profiler_sub.received(.zone_end).never();
 }
 
 test "the library's part is job_system_enki, built from its factory" {
@@ -289,10 +394,12 @@ test "the library's part is job_system_enki, built from its factory" {
     try std.testing.expectEqual(@as(usize, 1), count);
     try std.testing.expectEqualStrings("job_system_enki", std.mem.span(p.name.?));
     try std.testing.expectEqual(@as(usize, 1), p.provides_count);
-    try std.testing.expectEqual(@as(usize, 0), p.slot_count);
+    try std.testing.expectEqual(@as(usize, 1), p.slot_count);
 }
 
 test "creating and destroying job systems leaves no block allocated" {
+    try profiling();
+    defer profiler_sub.deinit();
     const h = try createdWith(2);
     h.destroy.?(h.ref);
     try heap.expectNoLeaks();

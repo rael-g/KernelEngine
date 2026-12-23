@@ -8,6 +8,7 @@
         .abi_async_enki_factory = .{ .path = "../../tasks/async_enki/abi" },
         .abi_audio_miniaudio_factory = .{ .path = "../../audio/miniaudio/abi" },
         .abi_audio_module_factory = .{ .path = "../../audio/module/abi" },
+        .abi_diagnostics_none_factory = .{ .path = "../../diagnostics/none/abi" },
         .abi_ecs_flecs_factory = .{ .path = "../../ecs/flecs/abi" },
         .abi_extraction_default_factory = .{ .path = "../../render/extraction_default/abi" },
         .abi_framework_factory = .{ .path = "../../framework/abi" },

@@ -20,6 +20,7 @@ fn library(comptime package: type, comptime name: []const u8) Library {
 }
 
 const libraries = [_]Library{
+    library(@import("abi_diagnostics_none_factory"), "ke_diagnostics_none"),
     library(@import("abi_job_system_enki_factory"), "ke_job_system_enki"),
     library(@import("abi_async_enki_factory"), "ke_async_enki"),
     library(@import("abi_io_std_factory"), "ke_io_std"),

@@ -2,6 +2,7 @@
 #include <karnix/assembly/templates/composition_template_runtime_create.h>
 #include <karnix/async/enki/async_enki_parts.h>
 #include <karnix/audio/module/audio_module_parts.h>
+#include <karnix/diagnostics/none/diagnostics_none_parts.h>
 #include <karnix/ecs/ecs_flecs_parts.h>
 #include <karnix/framework/framework_parts.h>
 #include <karnix/framework/nodes.h>
@@ -83,7 +84,7 @@ static void add_parts(ke_assembly *assembly, parts_fn parts)
 static void compose(ke_assembly *a, bool physics)
 {
     static const parts_fn libraries[] = {
-        ke_job_system_enki_parts, ke_async_enki_parts, ke_io_std_parts, ke_input_default_parts, ke_ecs_flecs_parts,
+        ke_diagnostics_none_parts, ke_job_system_enki_parts, ke_async_enki_parts, ke_io_std_parts, ke_input_default_parts, ke_ecs_flecs_parts,
         ke_schedule_parts, ke_scheduler_parts, ke_framework_parts, ke_physics_2d_box2d_parts,
         ke_physics_body2d_parts, ke_render_scene_parts, ke_render_ui_parts, ke_audio_module_parts, ke_runner_headless_parts,
     };

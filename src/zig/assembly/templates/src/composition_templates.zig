@@ -48,6 +48,7 @@ const runtime: Template = .{
         .{ .name = "job", .part = "job_system_enki", .section = "job" },
         .{ .name = "async", .part = "async_enki", .section = "async" },
         .{ .name = "io", .part = "io_std", .section = "io" },
+        .{ .name = "profiler", .part = "profiler_none", .section = "profiler" },
         .{ .name = "input", .part = "input_default" },
         .{ .name = "world", .part = "ecs_flecs", .section = "ecs" },
         .{ .name = "startup", .part = "schedule", .section = "schedule" },

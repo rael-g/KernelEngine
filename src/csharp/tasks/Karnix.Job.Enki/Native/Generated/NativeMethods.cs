@@ -14,7 +14,7 @@ public static unsafe partial class NativeMethods
 {
     [DllImport("ke_job_system_enki", CallingConvention = CallingConvention.Cdecl, EntryPoint = "ke_job_system_enki_create", ExactSpelling = true)]
     [return: NativeTypeName("ke_result")]
-    public static extern Karnix.Result.Native.Result job_system_enki_create([NativeTypeName("ke_settings *")] Karnix.Settings.Native.ke_settings* settings, [NativeTypeName("ke_job_system_handle *")] Karnix.Job.Native.ke_job_system_handle* out_job_system);
+    public static extern Karnix.Result.Native.Result job_system_enki_create(ke_profiler* profiler, [NativeTypeName("ke_settings *")] Karnix.Settings.Native.ke_settings* settings, [NativeTypeName("ke_job_system_handle *")] Karnix.Job.Native.ke_job_system_handle* out_job_system);
 
     [DllImport("ke_job_system_enki", CallingConvention = CallingConvention.Cdecl, EntryPoint = "ke_job_system_enki_parts", ExactSpelling = true)]
     [return: NativeTypeName("const ke_part *")]
