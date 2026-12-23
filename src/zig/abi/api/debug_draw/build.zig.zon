@@ -1,0 +1,11 @@
+.{
+    .name = .abi_debug_draw,
+    .version = "0.1.0",
+    .fingerprint = 0xec193ab6afe71d8b,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_math = .{ .path = "../../data/math" },
+        .abi_result = .{ .path = "../../data/result" },
+    },
+    .paths = .{"."},
+}

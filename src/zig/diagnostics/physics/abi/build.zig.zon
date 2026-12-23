@@ -1,0 +1,17 @@
+.{
+    .name = .abi_diagnostics_physics_factory,
+    .version = "0.1.0",
+    .fingerprint = 0xb7a66c1bee5c07ce,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_debug_draw = .{ .path = "../../../abi/api/debug_draw" },
+        .abi_ecs = .{ .path = "../../../abi/spi/ecs" },
+        .abi_logger = .{ .path = "../../../abi/data/logger" },
+        .abi_part = .{ .path = "../../../abi/data/part" },
+        .abi_physics = .{ .path = "../../../abi/spi/physics" },
+        .abi_result = .{ .path = "../../../abi/data/result" },
+        .abi_schedule = .{ .path = "../../../abi/spi/schedule" },
+        .abi_settings = .{ .path = "../../../abi/data/settings" },
+    },
+    .paths = .{"."},
+}
