@@ -205,7 +205,7 @@
   "vtables": [
     {
       "name": "ke_file_system",
-      "doc": "Read-only access to the files of one platform. Paths are UTF-8 with \u0027/\u0027 as the separator; a relative path is resolved against the root the implementation was created with. Every slot may be called from several threads at once, read_at on one open file included.",
+      "doc": "Access to the files of one platform. Paths are UTF-8 with \u0027/\u0027 as the separator; a relative path is resolved against the root the implementation was created with. Every slot may be called from several threads at once, read_at on one open file included.",
       "tags": [],
       "fields": [
         {
@@ -354,6 +354,38 @@
                 "out"
               ],
               "doc": "Receives what the path names."
+            }
+          ],
+          "receiver": "struct ke_file_system *"
+        },
+        {
+          "name": "write_file",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Writes a whole file, which replaces what the path held only once every byte is written, so a failed write leaves the earlier file as it was. The directory must exist.",
+          "return_doc": "KE_OK, KE_RESULT_NOT_FOUND for a directory that does not exist, KE_RESULT_INVALID_ARGUMENT for a null path or bytes, KE_RESULT_NOT_SUPPORTED where the files are read only, or KE_RESULT_IO.",
+          "params": [
+            {
+              "name": "path",
+              "type": "const char *",
+              "tags": [
+                "borrowed"
+              ],
+              "doc": "The file to write."
+            },
+            {
+              "name": "bytes",
+              "type": "const void *",
+              "tags": [
+                "borrowed"
+              ],
+              "doc": "What the file holds afterwards."
+            },
+            {
+              "name": "len",
+              "type": "size_t",
+              "tags": [],
+              "doc": "The number of bytes in bytes."
             }
           ],
           "receiver": "struct ke_file_system *"

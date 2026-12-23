@@ -11,6 +11,7 @@ const unsigned long long layout_values[] = {
     offsetof(ke_file_system, read_at),
     offsetof(ke_file_system, close),
     offsetof(ke_file_system, stat),
+    offsetof(ke_file_system, write_file),
     sizeof(ke_file_system_handle),
     offsetof(ke_file_system_handle, ref),
     offsetof(ke_file_system_handle, destroy),

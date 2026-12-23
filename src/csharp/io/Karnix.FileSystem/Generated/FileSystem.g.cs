@@ -21,7 +21,7 @@ public unsafe interface INativeFileSystem
     global::System.Runtime.InteropServices.SafeHandle? Owner { get; }
 }
 
-/// <summary>Read-only access to the files of one platform. Paths are UTF-8 with '/' as the separator; a relative path is resolved against the root the implementation was created with. Every slot may be called from several threads at once, read_at on one open file included.</summary>
+/// <summary>Access to the files of one platform. Paths are UTF-8 with '/' as the separator; a relative path is resolved against the root the implementation was created with. Every slot may be called from several threads at once, read_at on one open file included.</summary>
 public unsafe partial class FileSystem : IDisposable, INativeFileSystem, IFileSystem
 {
 
@@ -184,6 +184,23 @@ public unsafe partial class FileSystem : IDisposable, INativeFileSystem, IFileSy
             FileStat resultOut = default;
             NativeResult.ThrowIfFailed(Handle->stat(Handle, (sbyte*)pathPtr, &resultOut), "stat");
             return resultOut;
+        }
+    }
+
+    /// <summary>Writes a whole file, which replaces what the path held only once every byte is written, so a failed write leaves the earlier file as it was. The directory must exist.</summary>
+    /// <param name="path">The file to write.</param>
+    /// <param name="bytes">What the file holds afterwards.</param>
+    /// <param name="len">The number of bytes in bytes.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    public void WriteFile(string path, nint bytes, nuint len)
+    {
+        var pathText = path ?? "";
+        var pathSize = System.Text.Encoding.UTF8.GetMaxByteCount(pathText.Length) + 1;
+        Span<byte> pathBytes = pathSize <= 512 ? stackalloc byte[512] : new byte[pathSize];
+        pathBytes[System.Text.Encoding.UTF8.GetBytes(pathText, pathBytes)] = 0;
+        fixed (byte* pathPtr = pathBytes)
+        {
+            NativeResult.ThrowIfFailed(Handle->write_file(Handle, (sbyte*)pathPtr, (void*)bytes, len), "write_file");
         }
     }
 
