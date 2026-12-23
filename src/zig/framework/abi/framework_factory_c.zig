@@ -8,6 +8,7 @@ const abi_input = @import("input");
 const abi_input_action_states = @import("input_action_states");
 const abi_input_actions = @import("input_actions");
 const abi_io = @import("io");
+const abi_job = @import("job");
 const abi_logger = @import("logger");
 const abi_node_types = @import("node_types");
 const abi_nodes = @import("nodes");
@@ -91,8 +92,19 @@ pub const ke_node_ready_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyop
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
+/// One node of a `parallel_for`, on any worker, at the same time as others: it writes that node
+/// only.
+pub const ke_node_each_fn = ?*const fn (?*abi_node_types.c.ke_node_each_ctx, ?*anyopaque, ?*const anyopaque, f32) callconv(.c) void;
+
 /// One run of an executable: a schedule, a render, a script, a test.
 pub const ke_scheduler_run_fn = ?*const fn (?*anyopaque, f32, ?*?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result;
+
+/// The body of a job, run once on a worker after every dependency finished, whatever each
+/// finished with.
+pub const ke_job_fn = ?*const fn (?*anyopaque, ?*const abi_job.c.ke_job_ctx) callconv(.c) abi_result.c.ke_result;
+
+/// One range of a parallel_for, run on a worker; ranges cover [0, item_count) without overlap.
+pub const ke_job_range_fn = ?*const fn (?*anyopaque, u32, u32, u32) callconv(.c) abi_result.c.ke_result;
 
 /// Allocates a new resolver. Both loader pointers may be NULL — the corresponding resolve_* slot
 /// then returns KE_RESULT_INVALID_ARGUMENT. The resolver does NOT take ownership of either
@@ -138,8 +150,9 @@ pub extern fn ke_scene_tree_create(ecs: ?*abi_ecs.c.ke_ecs, out_tree: ?*abi_scen
 /// find an action in `input_actions` and read it in `input_action_states`. Their systems run
 /// once the node types systems module is created; a node's exit request goes to `scheduler`,
 /// which runs each schedule a hook of that module names as an executable whose user is the
-/// schedule. Every argument given but `out_types` must outlive the node types.
-pub extern fn ke_node_types_create(scheduler: ?*abi_scheduler.c.ke_scheduler, ecs: ?*abi_ecs.c.ke_ecs, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, input_actions: ?*abi_input_actions.c.ke_input_actions, input_action_states: ?*abi_input_action_states.c.ke_input_action_states, out_types: ?*abi_node_types.c.ke_node_types_handle) abi_result.c.ke_result;
+/// schedule. A `parallel_for` runs on `job_system`. Every argument given but `out_types` must
+/// outlive the node types.
+pub extern fn ke_node_types_create(scheduler: ?*abi_scheduler.c.ke_scheduler, ecs: ?*abi_ecs.c.ke_ecs, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, job_system: ?*abi_job.c.ke_job_system, input_actions: ?*abi_input_actions.c.ke_input_actions, input_action_states: ?*abi_input_action_states.c.ke_input_action_states, out_types: ?*abi_node_types.c.ke_node_types_handle) abi_result.c.ke_result;
 
 /// Creates the module of types: it registers the ready and exit behaviours and the systems that
 /// clear the last tick's events in pre_update_set of pre_update, fixed update behaviours in

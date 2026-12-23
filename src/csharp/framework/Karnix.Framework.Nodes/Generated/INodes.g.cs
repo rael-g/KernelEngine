@@ -29,7 +29,7 @@ public interface INodes : IDisposable
     /// <summary>Whether a node of type carries part: its fields or one its type names in `with`.</summary>
     /// <returns>false for a type never registered.</returns>
     bool Carries(NodeTypeId type, PartId part);
-    /// <summary>Whether the type of node has a handler for event.</summary>
+    /// <summary>Whether node handles event: its type does, or a behaviour registered over parts it carries.</summary>
     /// <returns>false for a node that is not of a registered type or an event never registered.</returns>
     bool Handles(Entity node, EventId @event);
     /// <summary>Records data as an event of type event into commands, for a system that is not a behaviour; delivered as `ke_node_ctx.raise_to` says.</summary>

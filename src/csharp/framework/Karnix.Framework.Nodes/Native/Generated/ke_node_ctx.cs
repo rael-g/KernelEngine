@@ -8,6 +8,7 @@ using Karnix.Asset.Native;
 using Karnix.Ecs.Native;
 using Karnix.Framework.Native;
 using Karnix.Io.Native;
+using Karnix.Job.Native;
 using Karnix.Part.Native;
 using Karnix.Result.Native;
 using Karnix.Schedule.Native;
@@ -70,4 +71,7 @@ public unsafe partial struct ke_node_ctx
 
     [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_event_id, ke_entity, const void *, size_t)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::Karnix.Framework.Nodes.EventId, global::Karnix.Ecs.Entity, void*, nuint, Karnix.Result.Native.Result> raise_to;
+
+    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_node_each_fn, const void *, uint32_t)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, delegate* unmanaged[Cdecl]<ke_node_each_ctx*, void*, void*, float, void>, void*, uint, Karnix.Result.Native.Result> parallel_for;
 }

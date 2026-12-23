@@ -32,6 +32,10 @@ pub const ke_node_ready_fn = ?*const fn (?*ke_node_ctx, ?*anyopaque) callconv(.c
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
+/// One node of a `parallel_for`, on any worker, at the same time as others: it writes that node
+/// only.
+pub const ke_node_each_fn = ?*const fn (?*ke_node_each_ctx, ?*anyopaque, ?*const anyopaque, f32) callconv(.c) void;
+
 /// A component every node of a type carries beside its fields, and how it is born. A table of
 /// them ends with an entry whose `component` is NULL.
 pub const ke_node_with = extern struct {
@@ -119,9 +123,36 @@ pub const ke_node_type_desc = extern struct {
     user_data: ?*anyopaque = std.mem.zeroes(?*anyopaque),
 };
 
+/// Behaviours over every node that carries a set of parts, whatever its type.
+pub const ke_node_behaviour_desc = extern struct {
+    /// Names the behaviour's systems.
+    name: ?[*:0]const u8 = std.mem.zeroes(?[*:0]const u8),
+    /// The names of the parts a node carries all of to be visited, ending with NULL; at least one,
+    /// none twice.
+    parts: ?*const ?[*:0]const u8 = std.mem.zeroes(?*const ?[*:0]const u8),
+    /// Runs every tick, in Update; the cursor's `fields` is NULL.
+    update: ke_node_update_fn = std.mem.zeroes(ke_node_update_fn),
+    /// Runs every fixed step, in FixedUpdate; the cursor's `fields` is NULL.
+    fixed_update: ke_node_update_fn = std.mem.zeroes(ke_node_update_fn),
+    /// The events handled and the function that handles each, ending with a zeroed entry.
+    handlers: ?*const ke_node_handler = std.mem.zeroes(?*const ke_node_handler),
+    /// Forwarded to every function.
+    user_data: ?*anyopaque = std.mem.zeroes(?*anyopaque),
+};
+
+/// What the function of a `parallel_for` is given: the one node it is called for, and nothing
+/// else.
+pub const ke_node_each_ctx = extern struct {
+    handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
+    /// A part of the node, among those the behaviour declares: its type's fields and the parts of
+    /// its `with`, or the parts of a behaviour registered by parts.
+    part: ?*const fn (?*ke_node_each_ctx, ke_part_id, usize) callconv(.c) ?*anyopaque = null,
+};
+
 /// What a behaviour is given. Behaviours run one at a time, never two at once, so a body may
 /// read any node; what it changes in the structure (a node, an event) is applied after the body
-/// returns.
+/// returns. The order between two behaviours of a phase is not promised: what depends on it is
+/// one behaviour, or an event.
 pub const ke_node_ctx = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     /// Moves to the next node, or the next pair of a node and an event.
@@ -169,6 +200,10 @@ pub const ke_node_ctx = extern struct {
     /// Records data as an event of type event addressed to node: only that node is paired with it by
     /// a handler. Delivered and gone as `raise` says.
     raise_to: ?*const fn (?*ke_node_ctx, ke_event_id, ke_entity, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
+    /// Calls fn once for each node `next` would move to, on the workers of the job system, and
+    /// returns once every call did. For work on a node that depends on no other; `next` walks the
+    /// nodes from the first afterwards.
+    parallel_for: ?*const fn (?*ke_node_ctx, ke_node_each_fn, ?*const anyopaque, u32) callconv(.c) abi_result.c.ke_result = null,
 };
 
 /// Node types and the events between them: each behaviour of a registered type runs as a system
@@ -180,6 +215,9 @@ pub const ke_node_types = extern struct {
     /// ecs's component_register does: one already registered with the same name and layout keeps its
     /// id.
     register_type: ?*const fn (?*ke_node_types, ?*const ke_node_type_desc, ?*ke_node_type_id) callconv(.c) abi_result.c.ke_result = null,
+    /// Registers behaviours over every node carrying the parts desc names, of any type, registered
+    /// before or after.
+    register_behaviour: ?*const fn (?*ke_node_types, ?*const ke_node_behaviour_desc) callconv(.c) abi_result.c.ke_result = null,
     /// Registers an event type, addressed or broadcast as the form of its desc says. An addressed
     /// event is raised to one node, and only that node reads it; a broadcast event is raised to no
     /// node, and every node whose type handles it reads it. `raise` refuses an addressed event,

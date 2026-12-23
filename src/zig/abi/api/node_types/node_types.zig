@@ -18,6 +18,29 @@ pub const EventForm = enum(c.ke_event_form) {
     _,
 };
 
+pub const NodeEachCtx = struct {
+    ptr: *c.ke_node_each_ctx,
+
+    /// The vtable whose slots call the methods of T, which embeds it as the named field.
+    pub fn implement(comptime T: type, comptime field: []const u8) c.ke_node_each_ctx {
+        return .{
+            .part = &struct {
+                fn call(self: ?*c.ke_node_each_ctx, a0: c.ke_part_id, a1: usize) callconv(.c) ?*anyopaque {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*anyopaque)));
+                    return T.part(state, a0, a1);
+                }
+            }.call,
+        };
+    }
+
+    /// A part of the node, among those the behaviour declares: its type's fields and the parts of
+    /// its `with`, or the parts of a behaviour registered by parts.
+    pub fn part(self: NodeEachCtx, part_: c.ke_part_id, size: usize) ?*anyopaque {
+        return self.ptr.part.?(self.ptr, part_, size);
+    }
+
+};
+
 pub const NodeCtx = struct {
     ptr: *c.ke_node_ctx,
 
@@ -135,6 +158,13 @@ pub const NodeCtx = struct {
                     return abi_result.c.KE_OK;
                 }
             }.call,
+            .parallel_for = &struct {
+                fn call(self: ?*c.ke_node_ctx, a0: c.ke_node_each_fn, a1: ?*const anyopaque, a2: u32) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.parallelFor(state, a0, a1, a2) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
         };
     }
 
@@ -238,6 +268,13 @@ pub const NodeCtx = struct {
         try checkResult(self.ptr.raise_to.?(self.ptr, event, node, data, size));
     }
 
+    /// Calls fn once for each node `next` would move to, on the workers of the job system, and
+    /// returns once every call did. For work on a node that depends on no other; `next` walks the
+    /// nodes from the first afterwards.
+    pub fn parallelFor(self: NodeCtx, @"fn": c.ke_node_each_fn, shared: ?*const anyopaque, min_range: u32) Error!void {
+        try checkResult(self.ptr.parallel_for.?(self.ptr, @"fn", shared, min_range));
+    }
+
 };
 
 pub const NodeTypes = struct {
@@ -256,6 +293,13 @@ pub const NodeTypes = struct {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.registerType(state, a0) catch |failure| return resultOf(failure);
                     (a1 orelse return resultOf(error.Failed)).* = value;
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+            .register_behaviour = &struct {
+                fn call(self: ?*c.ke_node_types, a0: ?*const c.ke_node_behaviour_desc) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.registerBehaviour(state, a0) catch |failure| return resultOf(failure);
                     return abi_result.c.KE_OK;
                 }
             }.call,
@@ -302,6 +346,12 @@ pub const NodeTypes = struct {
         return written;
     }
 
+    /// Registers behaviours over every node carrying the parts desc names, of any type, registered
+    /// before or after.
+    pub fn registerBehaviour(self: NodeTypes, desc: ?*const c.ke_node_behaviour_desc) Error!void {
+        try checkResult(self.ptr.register_behaviour.?(self.ptr, desc));
+    }
+
     /// Registers an event type, addressed or broadcast as the form of its desc says. An addressed
     /// event is raised to one node, and only that node reads it; a broadcast event is raised to no
     /// node, and every node whose type handles it reads it. `raise` refuses an addressed event,
@@ -341,4 +391,5 @@ pub const ActionRef = c.ke_action_ref;
 pub const NodeHandler = c.ke_node_handler;
 pub const NodeCursor = c.ke_node_cursor;
 pub const NodeTypeDesc = c.ke_node_type_desc;
+pub const NodeBehaviourDesc = c.ke_node_behaviour_desc;
 pub const NodeTypesHandle = c.ke_node_types_handle;

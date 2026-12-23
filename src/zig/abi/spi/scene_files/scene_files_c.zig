@@ -35,6 +35,10 @@ pub const ke_node_ready_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyop
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
+/// One node of a `parallel_for`, on any worker, at the same time as others: it writes that node
+/// only.
+pub const ke_node_each_fn = ?*const fn (?*abi_node_types.c.ke_node_each_ctx, ?*anyopaque, ?*const anyopaque, f32) callconv(.c) void;
+
 /// A node whose children are the scene file it names. Writing path replaces them: on the first
 /// update once its files are read, the slot's children are destroyed and the file at path is
 /// instantiated under the slot; an empty path, or NULL, only destroys them. What lies outside a

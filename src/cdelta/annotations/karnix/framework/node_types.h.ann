@@ -23,6 +23,10 @@ ke_node_type_desc.fields ann.default(value: null)
 ke_node_type_desc.initial ann.default(value: null)
 ke_node_type_desc.with ann.default(value: null)
 ke_node_type_desc.handlers ann.default(value: null)
+ke_node_behaviour_desc.name ann.text
+ke_node_behaviour_desc.handlers ann.default(value: null)
+ke_node_each_ctx ann.table(self: self)
+ke_node_each_ctx.handle ann.hidden
 ke_node_types ann.table(self: self)
 ke_node_types.handle ann.hidden
 ke_node_types.register_type.out_type ann.out

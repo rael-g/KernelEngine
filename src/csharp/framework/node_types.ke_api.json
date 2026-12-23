@@ -972,12 +972,113 @@
           "doc": "Forwarded to every behaviour."
         }
       ]
+    },
+    {
+      "name": "ke_node_behaviour_desc",
+      "doc": "Behaviours over every node that carries a set of parts, whatever its type.",
+      "tags": [
+        "bag"
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "type": "const char *",
+          "tags": [
+            "utf8"
+          ],
+          "doc": "Names the behaviour\u0027s systems."
+        },
+        {
+          "name": "parts",
+          "type": "const char *const *",
+          "tags": [
+            "borrowed"
+          ],
+          "doc": "The names of the parts a node carries all of to be visited, ending with NULL; at least one, none twice."
+        },
+        {
+          "name": "update",
+          "type": "ke_node_update_fn",
+          "tags": [
+            "closure:user_data",
+            "retained:return",
+            "default:none"
+          ],
+          "doc": "Runs every tick, in Update; the cursor\u0027s \u0060fields\u0060 is NULL."
+        },
+        {
+          "name": "fixed_update",
+          "type": "ke_node_update_fn",
+          "tags": [
+            "closure:user_data",
+            "retained:return",
+            "default:none"
+          ],
+          "doc": "Runs every fixed step, in FixedUpdate; the cursor\u0027s \u0060fields\u0060 is NULL."
+        },
+        {
+          "name": "handlers",
+          "type": "const ke_node_handler *",
+          "tags": [
+            "default:none"
+          ],
+          "doc": "The events handled and the function that handles each, ending with a zeroed entry."
+        },
+        {
+          "name": "user_data",
+          "type": "void *",
+          "tags": [
+            "context"
+          ],
+          "doc": "Forwarded to every function."
+        }
+      ]
     }
   ],
   "vtables": [
     {
+      "name": "ke_node_each_ctx",
+      "doc": "What the function of a \u0060parallel_for\u0060 is given: the one node it is called for, and nothing else.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "handle",
+          "type": "void *",
+          "tags": [],
+          "doc": null
+        }
+      ],
+      "slots": [
+        {
+          "name": "part",
+          "returns": "void *",
+          "tags": [],
+          "doc": "A part of the node, among those the behaviour declares: its type\u0027s fields and the parts of its \u0060with\u0060, or the parts of a behaviour registered by parts.",
+          "return_doc": "The part\u0027s memory; NULL for a part the behaviour does not declare, or a size that is not the part\u0027s (logged).",
+          "params": [
+            {
+              "name": "part",
+              "type": "ke_part_id",
+              "tags": [],
+              "doc": "The part\u0027s id, found once with the node types\u0027 find_part."
+            },
+            {
+              "name": "size",
+              "type": "size_t",
+              "tags": [],
+              "doc": "The size of the part\u0027s struct."
+            }
+          ],
+          "return_tags": [
+            "typed"
+          ],
+          "receiver": "struct ke_node_each_ctx *"
+        }
+      ]
+    },
+    {
       "name": "ke_node_ctx",
-      "doc": "What a behaviour is given. Behaviours run one at a time, never two at once, so a body may read any node; what it changes in the structure (a node, an event) is applied after the body returns.",
+      "doc": "What a behaviour is given. Behaviours run one at a time, never two at once, so a body may read any node; what it changes in the structure (a node, an event) is applied after the body returns. The order between two behaviours of a phase is not promised: what depends on it is one behaviour, or an event.",
       "tags": [],
       "fields": [
         {
@@ -1375,6 +1476,37 @@
             }
           ],
           "receiver": "ke_node_ctx *"
+        },
+        {
+          "name": "parallel_for",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Calls fn once for each node \u0060next\u0060 would move to, on the workers of the job system, and returns once every call did. For work on a node that depends on no other; \u0060next\u0060 walks the nodes from the first afterwards.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null fn, or once the body called \u0060next\u0060; KE_RESULT_NOT_SUPPORTED in a behaviour that is neither \u0060update\u0060 nor \u0060fixed_update\u0060; or the job system\u0027s code, with no node visited.",
+          "params": [
+            {
+              "name": "fn",
+              "type": "ke_node_each_fn",
+              "tags": [],
+              "doc": "The work on one node."
+            },
+            {
+              "name": "shared",
+              "type": "const void *",
+              "tags": [
+                "typed",
+                "nullable"
+              ],
+              "doc": "Forwarded to fn, which only reads it."
+            },
+            {
+              "name": "min_range",
+              "type": "uint32_t",
+              "tags": [],
+              "doc": "The fewest nodes worth handing to a worker; a hint."
+            }
+          ],
+          "receiver": "ke_node_ctx *"
         }
       ]
     },
@@ -1413,6 +1545,24 @@
                 "out"
               ],
               "doc": "Receives the id of the type\u0027s tag."
+            }
+          ],
+          "receiver": "struct ke_node_types *"
+        },
+        {
+          "name": "register_behaviour",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Registers behaviours over every node carrying the parts desc names, of any type, registered before or after.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null or nameless desc, no part, a part named twice, no function at all, a handler without a function, or one whose size is not its event\u0027s; KE_RESULT_NOT_FOUND for a part or an event never registered; the ecs\u0027s or the runtime\u0027s code when it refuses.",
+          "params": [
+            {
+              "name": "desc",
+              "type": "const ke_node_behaviour_desc *",
+              "tags": [
+                "borrowed"
+              ],
+              "doc": "Read during the call."
             }
           ],
           "receiver": "struct ke_node_types *"
@@ -1632,6 +1782,43 @@
           "doc": "The desc\u0027s user_data."
         }
       ]
+    },
+    {
+      "name": "ke_node_each_fn",
+      "returns": "void",
+      "doc": "One node of a \u0060parallel_for\u0060, on any worker, at the same time as others: it writes that node only.",
+      "lanes": [
+        {
+          "name": "node",
+          "type": "ke_node_each_ctx *",
+          "tags": [],
+          "doc": "The node, for the duration of the call."
+        },
+        {
+          "name": "fields",
+          "type": "void *",
+          "tags": [
+            "typed",
+            "nullable"
+          ],
+          "doc": "The node\u0027s own fields; NULL for a type without fields and in a behaviour registered by parts."
+        },
+        {
+          "name": "shared",
+          "type": "const void *",
+          "tags": [
+            "typed",
+            "nullable"
+          ],
+          "doc": "What the \u0060parallel_for\u0060 was given; read only."
+        },
+        {
+          "name": "dt",
+          "type": "float",
+          "tags": [],
+          "doc": "The behaviour\u0027s."
+        }
+      ]
     }
   ],
   "id_types": [
@@ -1654,6 +1841,7 @@
     "ke_node_type_id": "ke_component_id",
     "ke_node_update_fn": "ke_result (*)(ke_node_ctx *, void *, float)",
     "ke_node_ready_fn": "ke_result (*)(ke_node_ctx *, void *)",
-    "ke_node_on_fn": "ke_result (*)(ke_node_ctx *, void *)"
+    "ke_node_on_fn": "ke_result (*)(ke_node_ctx *, void *)",
+    "ke_node_each_fn": "void (*)(ke_node_each_ctx *, void *, const void *, float)"
   }
 }

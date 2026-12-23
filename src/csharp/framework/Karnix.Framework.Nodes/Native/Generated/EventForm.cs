@@ -8,6 +8,7 @@ using Karnix.Asset.Native;
 using Karnix.Ecs.Native;
 using Karnix.Framework.Native;
 using Karnix.Io.Native;
+using Karnix.Job.Native;
 using Karnix.Part.Native;
 using Karnix.Result.Native;
 using Karnix.Schedule.Native;

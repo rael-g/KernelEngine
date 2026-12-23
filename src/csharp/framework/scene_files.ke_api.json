@@ -1941,6 +1941,43 @@
           "doc": "The desc\u0027s user_data."
         }
       ]
+    },
+    {
+      "name": "ke_node_each_fn",
+      "returns": "void",
+      "doc": "One node of a \u0060parallel_for\u0060, on any worker, at the same time as others: it writes that node only.",
+      "lanes": [
+        {
+          "name": "node",
+          "type": "ke_node_each_ctx *",
+          "tags": [],
+          "doc": "The node, for the duration of the call."
+        },
+        {
+          "name": "fields",
+          "type": "void *",
+          "tags": [
+            "typed",
+            "nullable"
+          ],
+          "doc": "The node\u0027s own fields; NULL for a type without fields and in a behaviour registered by parts."
+        },
+        {
+          "name": "shared",
+          "type": "const void *",
+          "tags": [
+            "typed",
+            "nullable"
+          ],
+          "doc": "What the \u0060parallel_for\u0060 was given; read only."
+        },
+        {
+          "name": "dt",
+          "type": "float",
+          "tags": [],
+          "doc": "The behaviour\u0027s."
+        }
+      ]
     }
   ],
   "id_types": [],
@@ -1966,7 +2003,8 @@
     "ke_node_type_id": "ke_component_id",
     "ke_node_update_fn": "ke_result (*)(ke_node_ctx *, void *, float)",
     "ke_node_ready_fn": "ke_result (*)(ke_node_ctx *, void *)",
-    "ke_node_on_fn": "ke_result (*)(ke_node_ctx *, void *)"
+    "ke_node_on_fn": "ke_result (*)(ke_node_ctx *, void *)",
+    "ke_node_each_fn": "void (*)(ke_node_each_ctx *, void *, const void *, float)"
   },
   "constants": [
     {

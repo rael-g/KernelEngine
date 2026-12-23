@@ -13,6 +13,7 @@ pub fn build(b: *std.Build) void {
     abi.addImport("input_action_states", b.dependency("abi_input_action_states", .{}).module("abi"));
     abi.addImport("input_actions", b.dependency("abi_input_actions", .{}).module("abi"));
     abi.addImport("io", b.dependency("abi_io", .{}).module("abi"));
+    abi.addImport("job", b.dependency("abi_job", .{}).module("abi"));
     abi.addImport("logger", b.dependency("abi_logger", .{}).module("abi"));
     abi.addImport("node_types", b.dependency("abi_node_types", .{}).module("abi"));
     abi.addImport("nodes", b.dependency("abi_nodes", .{}).module("abi"));

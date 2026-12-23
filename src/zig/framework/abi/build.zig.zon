@@ -12,6 +12,7 @@
         .abi_input_action_states = .{ .path = "../../abi/spi/input_action_states" },
         .abi_input_actions = .{ .path = "../../abi/api/input_actions" },
         .abi_io = .{ .path = "../../abi/spi/io" },
+        .abi_job = .{ .path = "../../abi/spi/job" },
         .abi_logger = .{ .path = "../../abi/data/logger" },
         .abi_node_types = .{ .path = "../../abi/api/node_types" },
         .abi_nodes = .{ .path = "../../abi/spi/nodes" },

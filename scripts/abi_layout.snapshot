@@ -1062,7 +1062,17 @@ ke_node_type_desc size=96 align=8
   exit 72
   handlers 80
   user_data 88
-ke_node_ctx size=144 align=8
+ke_node_behaviour_desc size=48 align=8
+  name 0
+  parts 8
+  update 16
+  fixed_update 24
+  handlers 32
+  user_data 40
+ke_node_each_ctx size=16 align=8
+  handle 0
+  part 8
+ke_node_ctx size=152 align=8
   handle 0
   next 8
   part 16
@@ -1081,13 +1091,15 @@ ke_node_ctx size=144 align=8
   exit 120
   find_type 128
   raise_to 136
-ke_node_types size=48 align=8
+  parallel_for 144
+ke_node_types size=56 align=8
   handle 0
   register_type 8
-  register_event 16
-  find_type 24
-  find_part 32
-  add_root 40
+  register_behaviour 16
+  register_event 24
+  find_type 32
+  find_part 40
+  add_root 48
 ke_node_types_handle size=16 align=8
   ref 0
   destroy 8

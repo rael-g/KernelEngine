@@ -1822,7 +1822,7 @@
           "name": "handles",
           "returns": "_Bool",
           "tags": [],
-          "doc": "Whether the type of node has a handler for event.",
+          "doc": "Whether node handles event: its type does, or a behaviour registered over parts it carries.",
           "return_doc": "false for a node that is not of a registered type or an event never registered.",
           "params": [
             {

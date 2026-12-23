@@ -155,7 +155,7 @@ public unsafe partial class Nodes : IDisposable, INativeNodes, INodes
         return Handle->carries(Handle, type, part);
     }
 
-    /// <summary>Whether the type of node has a handler for event.</summary>
+    /// <summary>Whether node handles event: its type does, or a behaviour registered over parts it carries.</summary>
     /// <returns>false for a node that is not of a registered type or an event never registered.</returns>
     public bool Handles(Entity node, EventId @event)
     {

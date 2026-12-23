@@ -31,6 +31,14 @@ child node, not another component of its own.
 points `self` and `fields` at each one in turn. A handler walks every pair of a node and an event of
 its own name, and `event` points at the event's data.
 
+**A behaviour can be over parts instead of a type.** `register_behaviour` runs the same kinds of system over
+every node carrying all the parts its desc names; the cursor has no `fields`, and `ke_nodes.handles` counts
+its handlers.
+
+**`parallel_for` runs a function per node on the job system.** The function reaches that node alone, through
+the columns of the behaviour's query, so no worker asks the ECS; the system waits for every range before its
+body goes on.
+
 **A node leaves the tree through its exit.** `destroy` marks the node and its subtree as leaving;
 no behaviour but `exit` visits them again, `exit` runs in the next PreUpdate, and the
 "nodes.reap" system removes the subtree in the PostUpdate once every node of it has run its exit.

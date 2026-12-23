@@ -48,7 +48,7 @@ extern "C"
         /// @return false for a type never registered.
         bool (*carries)(struct ke_nodes *self, ke_node_type_id type, ke_part_id part);
 
-        /// Whether the type of @p node has a handler for @p event.
+        /// Whether @p node handles @p event: its type does, or a behaviour registered over parts it carries.
         /// @return false for a node that is not of a registered type or an event never registered.
         bool (*handles)(struct ke_nodes *self, ke_entity node, ke_event_id event);
 

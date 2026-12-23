@@ -97,7 +97,7 @@ pub const Nodes = struct {
         return self.ptr.carries.?(self.ptr, @"type", part);
     }
 
-    /// Whether the type of node has a handler for event.
+    /// Whether node handles event: its type does, or a behaviour registered over parts it carries.
     pub fn handles(self: Nodes, node: c.ke_entity, event: c.ke_event_id) bool {
         return self.ptr.handles.?(self.ptr, node, event);
     }

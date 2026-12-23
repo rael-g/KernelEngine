@@ -906,6 +906,25 @@ window and no GPU. The node and field macros stay in headers.
 headers designed first.
 *Test.* The games and their headless tests, in C, C# and CΔ, build with no `spi/` root.
 
+**D062. A behaviour over a set of parts, and a `parallel_for` restricted to one node (2026-12-23).** It shapes
+what D050 decided (*Nodes*).
+*By parts.* `ke_node_types.register_behaviour(desc)` registers `update`, `fixed_update` and handlers over every
+node carrying all the parts the desc names, whatever its type. The cursor's `fields` is `NULL`, the nodes being
+of several types: the body reads `ctx->part`. `ready` and `exit` stay with the type, which is what a node is born
+and leaves as. State such a behaviour keeps per node is a part of the game's, which the types name in `with` and
+the behaviour lists. A part never registered is refused. `ke_nodes.handles` counts these handlers, so a provider
+that asks before it raises (the physics its collisions) reaches them.
+*Order.* Between two behaviours of a phase none is promised, by type or by parts. What depends on one is a
+single behaviour, or an event.
+*Parallel.* `ke_node_ctx.parallel_for(fn, shared, min_range)`, in `update` and `fixed_update`, calls `fn` once per
+node on the job system and returns once every call did. The function gets the node's fields, `shared` read only,
+`dt`, and a `ke_node_each_ctx` whose one slot, `part`, answers the parts the behaviour declares (the type's own
+fields and its `with`, or the parts of the desc) of that node alone; any other answers `NULL` and is logged. A
+worker never asks the ECS. It is refused once the body called `next`; a body may call `next` after it, to do in
+order what a function restricted to one node cannot. `min_range` is the caller's, since the cost of a node is the
+behaviour's to know.
+*Dependency.* The node types take a `ke_job_system`.
+
 ## Platform services
 
 **D051. Platform services are small game surfaces, each a game composes alone; a provider maps the game's

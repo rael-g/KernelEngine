@@ -29,6 +29,8 @@ test "every record is laid out as the header lays it out" {
     try expectSameLayout(abi.c.ke_node_handler, translated("ke_node_handler"));
     try expectSameLayout(abi.c.ke_node_cursor, translated("ke_node_cursor"));
     try expectSameLayout(abi.c.ke_node_type_desc, translated("ke_node_type_desc"));
+    try expectSameLayout(abi.c.ke_node_behaviour_desc, translated("ke_node_behaviour_desc"));
+    try expectSameLayout(abi.c.ke_node_each_ctx, translated("ke_node_each_ctx"));
     try expectSameLayout(abi.c.ke_node_ctx, translated("ke_node_ctx"));
     try expectSameLayout(abi.c.ke_node_types, translated("ke_node_types"));
     try expectSameLayout(abi.c.ke_node_types_handle, translated("ke_node_types_handle"));
@@ -36,6 +38,7 @@ test "every record is laid out as the header lays it out" {
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
     if (@hasDecl(c, "ke_event_id")) try expectSameLayout(abi.c.ke_event_id, c.ke_event_id);
     if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
+    if (@hasDecl(c, "ke_node_each_fn")) try expectSameLayout(abi.c.ke_node_each_fn, c.ke_node_each_fn);
     if (@hasDecl(c, "ke_node_on_fn")) try expectSameLayout(abi.c.ke_node_on_fn, c.ke_node_on_fn);
     if (@hasDecl(c, "ke_node_ready_fn")) try expectSameLayout(abi.c.ke_node_ready_fn, c.ke_node_ready_fn);
     if (@hasDecl(c, "ke_node_ref")) try expectSameLayout(abi.c.ke_node_ref, c.ke_node_ref);
@@ -51,7 +54,7 @@ test "every enum value is the header's value" {
     try std.testing.expectEqual(@as(i64, c.KE_EVENT_BROADCAST), @as(i64, abi.c.KE_EVENT_BROADCAST));
 }
 
-extern const layout_values: [62]c_ulonglong;
+extern const layout_values: [74]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -88,6 +91,16 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node_type_desc, "exit"),
         @offsetOf(abi.c.ke_node_type_desc, "handlers"),
         @offsetOf(abi.c.ke_node_type_desc, "user_data"),
+        @sizeOf(abi.c.ke_node_behaviour_desc),
+        @offsetOf(abi.c.ke_node_behaviour_desc, "name"),
+        @offsetOf(abi.c.ke_node_behaviour_desc, "parts"),
+        @offsetOf(abi.c.ke_node_behaviour_desc, "update"),
+        @offsetOf(abi.c.ke_node_behaviour_desc, "fixed_update"),
+        @offsetOf(abi.c.ke_node_behaviour_desc, "handlers"),
+        @offsetOf(abi.c.ke_node_behaviour_desc, "user_data"),
+        @sizeOf(abi.c.ke_node_each_ctx),
+        @offsetOf(abi.c.ke_node_each_ctx, "handle"),
+        @offsetOf(abi.c.ke_node_each_ctx, "part"),
         @sizeOf(abi.c.ke_node_ctx),
         @offsetOf(abi.c.ke_node_ctx, "handle"),
         @offsetOf(abi.c.ke_node_ctx, "next"),
@@ -107,9 +120,11 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_node_ctx, "exit"),
         @offsetOf(abi.c.ke_node_ctx, "find_type"),
         @offsetOf(abi.c.ke_node_ctx, "raise_to"),
+        @offsetOf(abi.c.ke_node_ctx, "parallel_for"),
         @sizeOf(abi.c.ke_node_types),
         @offsetOf(abi.c.ke_node_types, "handle"),
         @offsetOf(abi.c.ke_node_types, "register_type"),
+        @offsetOf(abi.c.ke_node_types, "register_behaviour"),
         @offsetOf(abi.c.ke_node_types, "register_event"),
         @offsetOf(abi.c.ke_node_types, "find_type"),
         @offsetOf(abi.c.ke_node_types, "find_part"),

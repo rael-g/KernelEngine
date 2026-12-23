@@ -23,7 +23,7 @@ public unsafe interface INativeNodeCtx
     global::System.Runtime.InteropServices.SafeHandle? Owner { get; }
 }
 
-/// <summary>What a behaviour is given. Behaviours run one at a time, never two at once, so a body may read any node; what it changes in the structure (a node, an event) is applied after the body returns.</summary>
+/// <summary>What a behaviour is given. Behaviours run one at a time, never two at once, so a body may read any node; what it changes in the structure (a node, an event) is applied after the body returns. The order between two behaviours of a phase is not promised: what depends on it is one behaviour, or an event.</summary>
 public unsafe partial class NodeCtx : IDisposable, INativeNodeCtx, INodeCtx
 {
 

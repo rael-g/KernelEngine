@@ -31,6 +31,10 @@ pub const ke_node_ready_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyop
 /// for it; the cursor's `event` points at the event, NULL for an event without data.
 pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaque) callconv(.c) abi_result.c.ke_result;
 
+/// One node of a `parallel_for`, on any worker, at the same time as others: it writes that node
+/// only.
+pub const ke_node_each_fn = ?*const fn (?*abi_node_types.c.ke_node_each_ctx, ?*anyopaque, ?*const anyopaque, f32) callconv(.c) void;
+
 pub const ke_sound_node_initial: abi_audio_components.c.ke_sound = .{ .volume = 1.0, .pitch = 1.0 };
 
 pub const ke_sound_node_with: [3]abi_node_types.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_audio_components.c.ke_sound_desc), .initial = @ptrCast(&ke_sound_node_initial) }, .{ .component = @ptrCast(&abi_spatial.c.ke_node3d_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform_node_initial) }, .{  } };

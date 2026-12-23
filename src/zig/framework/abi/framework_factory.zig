@@ -8,6 +8,7 @@ const abi_input = @import("input");
 const abi_input_action_states = @import("input_action_states");
 const abi_input_actions = @import("input_actions");
 const abi_io = @import("io");
+const abi_job = @import("job");
 const abi_logger = @import("logger");
 const abi_node_types = @import("node_types");
 const abi_nodes = @import("nodes");
@@ -98,10 +99,11 @@ pub fn sceneTreeCreate(ecs: ?*abi_ecs.c.ke_ecs) Error!abi_scene_tree.c.ke_scene_
 /// find an action in `input_actions` and read it in `input_action_states`. Their systems run
 /// once the node types systems module is created; a node's exit request goes to `scheduler`,
 /// which runs each schedule a hook of that module names as an executable whose user is the
-/// schedule. Every argument given but `out_types` must outlive the node types.
-pub fn nodeTypesCreate(scheduler: ?*abi_scheduler.c.ke_scheduler, ecs: ?*abi_ecs.c.ke_ecs, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, input_actions: ?*abi_input_actions.c.ke_input_actions, input_action_states: ?*abi_input_action_states.c.ke_input_action_states) Error!abi_node_types.c.ke_node_types_handle {
+/// schedule. A `parallel_for` runs on `job_system`. Every argument given but `out_types` must
+/// outlive the node types.
+pub fn nodeTypesCreate(scheduler: ?*abi_scheduler.c.ke_scheduler, ecs: ?*abi_ecs.c.ke_ecs, scene_tree: ?*abi_scene_tree.c.ke_scene_tree, job_system: ?*abi_job.c.ke_job_system, input_actions: ?*abi_input_actions.c.ke_input_actions, input_action_states: ?*abi_input_action_states.c.ke_input_action_states) Error!abi_node_types.c.ke_node_types_handle {
     var written: abi_node_types.c.ke_node_types_handle = undefined;
-    try checkResult(c.ke_node_types_create(scheduler, ecs, scene_tree, input_actions, input_action_states, &written));
+    try checkResult(c.ke_node_types_create(scheduler, ecs, scene_tree, job_system, input_actions, input_action_states, &written));
     return written;
 }
 

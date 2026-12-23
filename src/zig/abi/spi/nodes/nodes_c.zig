@@ -36,7 +36,7 @@ pub const ke_nodes = extern struct {
     initial: ?*const fn (?*ke_nodes, ke_node_type_id, ke_part_id) callconv(.c) ?*const anyopaque = null,
     /// Whether a node of type carries part: its fields or one its type names in `with`.
     carries: ?*const fn (?*ke_nodes, ke_node_type_id, ke_part_id) callconv(.c) bool = null,
-    /// Whether the type of node has a handler for event.
+    /// Whether node handles event: its type does, or a behaviour registered over parts it carries.
     handles: ?*const fn (?*ke_nodes, ke_entity, ke_event_id) callconv(.c) bool = null,
     /// Records data as an event of type event into commands, for a system that is not a behaviour;
     /// delivered as `ke_node_ctx.raise_to` says.

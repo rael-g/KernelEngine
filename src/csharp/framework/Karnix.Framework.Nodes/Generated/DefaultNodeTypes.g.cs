@@ -5,7 +5,7 @@
 
 namespace Karnix.Framework.Nodes;
 
-/// <summary>Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed find an action in `input_actions` and read it in `input_action_states`. Their systems run once the node types systems module is created; a node's exit request goes to `scheduler`, which runs each schedule a hook of that module names as an executable whose user is the schedule. Every argument given but `out_types` must outlive the node types.</summary>
+/// <summary>Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed find an action in `input_actions` and read it in `input_action_states`. Their systems run once the node types systems module is created; a node's exit request goes to `scheduler`, which runs each schedule a hook of that module names as an executable whose user is the schedule. A `parallel_for` runs on `job_system`. Every argument given but `out_types` must outlive the node types.</summary>
 public sealed unsafe partial class DefaultNodeTypes : Karnix.Framework.Nodes.NodeTypes
 {
 
@@ -50,28 +50,31 @@ public sealed unsafe partial class DefaultNodeTypes : Karnix.Framework.Nodes.Nod
         }
     }
 
-    /// <summary>Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed find an action in `input_actions` and read it in `input_action_states`. Their systems run once the node types systems module is created; a node's exit request goes to `scheduler`, which runs each schedule a hook of that module names as an executable whose user is the schedule. Every argument given but `out_types` must outlive the node types.</summary>
+    /// <summary>Creates the node types of `ecs`, whose nodes live in `scene_tree` and whose axis and pressed find an action in `input_actions` and read it in `input_action_states`. Their systems run once the node types systems module is created; a node's exit request goes to `scheduler`, which runs each schedule a hook of that module names as an executable whose user is the schedule. A `parallel_for` runs on `job_system`. Every argument given but `out_types` must outlive the node types.</summary>
     /// <param name="scheduler"></param>
     /// <param name="ecs"></param>
     /// <param name="sceneTree"></param>
+    /// <param name="jobSystem"></param>
     /// <param name="inputActions">Without it, axis answers 0 and pressed false.</param>
     /// <param name="inputActionStates">The states of input_actions; without it, axis answers 0 and pressed false.</param>
-    public DefaultNodeTypes(Karnix.Scheduler.INativeScheduler scheduler, Karnix.Ecs.INativeEcs ecs, Karnix.Framework.INativeSceneTree sceneTree, Karnix.Framework.INativeInputActions? inputActions = default, Karnix.Framework.INativeInputActionStates? inputActionStates = default) : base(Create(scheduler, ecs, sceneTree, inputActions, inputActionStates))
+    public DefaultNodeTypes(Karnix.Scheduler.INativeScheduler scheduler, Karnix.Ecs.INativeEcs ecs, Karnix.Framework.INativeSceneTree sceneTree, Karnix.Job.INativeJobSystem jobSystem, Karnix.Framework.INativeInputActions? inputActions = default, Karnix.Framework.INativeInputActionStates? inputActionStates = default) : base(Create(scheduler, ecs, sceneTree, jobSystem, inputActions, inputActionStates))
     {
         Hold(scheduler.Owner);
         Hold(ecs.Owner);
         Hold(sceneTree.Owner);
+        Hold(jobSystem.Owner);
         Hold(inputActions?.Owner);
         Hold(inputActionStates?.Owner);
     }
 
-    private static Karnix.Framework.Nodes.Native.ke_node_types_handle Create(Karnix.Scheduler.INativeScheduler scheduler, Karnix.Ecs.INativeEcs ecs, Karnix.Framework.INativeSceneTree sceneTree, Karnix.Framework.INativeInputActions? inputActions, Karnix.Framework.INativeInputActionStates? inputActionStates)
+    private static Karnix.Framework.Nodes.Native.ke_node_types_handle Create(Karnix.Scheduler.INativeScheduler scheduler, Karnix.Ecs.INativeEcs ecs, Karnix.Framework.INativeSceneTree sceneTree, Karnix.Job.INativeJobSystem jobSystem, Karnix.Framework.INativeInputActions? inputActions, Karnix.Framework.INativeInputActionStates? inputActionStates)
     {
         ArgumentNullException.ThrowIfNull(scheduler);
         ArgumentNullException.ThrowIfNull(ecs);
         ArgumentNullException.ThrowIfNull(sceneTree);
+        ArgumentNullException.ThrowIfNull(jobSystem);
         Karnix.Framework.Nodes.Native.ke_node_types_handle handle;
-        NativeResult.ThrowIfFailed(Karnix.Framework.Nodes.Native.NativeMethods.node_types_create(scheduler.Native, ecs.Native, sceneTree.Native, (inputActions is null ? null : inputActions.Native), (inputActionStates is null ? null : inputActionStates.Native), &handle), "ke_node_types_create");
+        NativeResult.ThrowIfFailed(Karnix.Framework.Nodes.Native.NativeMethods.node_types_create(scheduler.Native, ecs.Native, sceneTree.Native, jobSystem.Native, (inputActions is null ? null : inputActions.Native), (inputActionStates is null ? null : inputActionStates.Native), &handle), "ke_node_types_create");
         return handle;
     }
 }
