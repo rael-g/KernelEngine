@@ -87,8 +87,6 @@ public interface IGpuDevice : IDisposable
     nint MapBufferWrite(ulong h, nuint offset, nuint size);
     void UnmapBuffer(ulong h);
     void GetCapabilities(nint @out);
-    /// <summary>Returns a typed extension vtable by name, or NULL if unsupported.</summary>
-    nint QueryExtension(string name);
     /// <summary>Shader source language this device accepts in create_shader_module.</summary>
     GpuShaderLanguage ShaderLanguage();
     /// <summary>Clip-space convention this backend expects projections built in.</summary>

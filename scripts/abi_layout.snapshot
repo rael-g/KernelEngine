@@ -292,7 +292,7 @@ ke_gpu_command_encoder_handle size=16 align=8
 ke_gpu_command_buffer_handle size=16 align=8
   ref 0
   destroy 8
-ke_gpu_device size=280 align=8
+ke_gpu_device size=272 align=8
   handle 0
   get_default_queue 8
   queue_submit 16
@@ -321,13 +321,12 @@ ke_gpu_device size=280 align=8
   map_buffer_write 200
   unmap_buffer 208
   get_capabilities 216
-  query_extension 224
-  shader_language 232
-  get_ndc_convention 240
-  create_render_pipeline_async 248
-  flush_pipeline_compiles 256
-  map_buffer_read 264
-  destroy_compute_pipeline 272
+  shader_language 224
+  get_ndc_convention 232
+  create_render_pipeline_async 240
+  flush_pipeline_compiles 248
+  map_buffer_read 256
+  destroy_compute_pipeline 264
 ke_gpu_device_handle size=16 align=8
   ref 0
   destroy 8

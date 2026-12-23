@@ -389,12 +389,6 @@ pub const GpuDevice = struct {
                     return T.getCapabilities(state, a0);
                 }
             }.call,
-            .query_extension = &struct {
-                fn call(self: ?*c.ke_gpu_device, a0: ?[*:0]const u8) callconv(.c) ?*const anyopaque {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*const anyopaque)));
-                    return T.queryExtension(state, std.mem.span(a0 orelse return std.mem.zeroes(?*const anyopaque)));
-                }
-            }.call,
             .shader_language = &struct {
                 fn call(self: ?*c.ke_gpu_device) callconv(.c) c.ke_gpu_shader_language {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(c.ke_gpu_shader_language)));
@@ -574,11 +568,6 @@ pub const GpuDevice = struct {
 
     pub fn getCapabilities(self: GpuDevice, out: ?*c.ke_gpu_capabilities) void {
         return self.ptr.get_capabilities.?(self.ptr, out);
-    }
-
-    /// Returns a typed extension vtable by name, or NULL if unsupported.
-    pub fn queryExtension(self: GpuDevice, name: [:0]const u8) ?*const anyopaque {
-        return self.ptr.query_extension.?(self.ptr, name.ptr);
     }
 
     /// Shader source language this device accepts in create_shader_module.

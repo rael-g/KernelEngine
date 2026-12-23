@@ -528,19 +528,6 @@ public unsafe partial class GpuDevice : IDisposable, INativeGpuDevice, IGpuDevic
         Handle->get_capabilities(Handle, (GpuCapabilities*)@out);
     }
 
-    /// <summary>Returns a typed extension vtable by name, or NULL if unsupported.</summary>
-    public nint QueryExtension(string name)
-    {
-        var nameText = name ?? "";
-        var nameSize = System.Text.Encoding.UTF8.GetMaxByteCount(nameText.Length) + 1;
-        Span<byte> nameBytes = nameSize <= 512 ? stackalloc byte[512] : new byte[nameSize];
-        nameBytes[System.Text.Encoding.UTF8.GetBytes(nameText, nameBytes)] = 0;
-        fixed (byte* namePtr = nameBytes)
-        {
-            return (nint)Handle->query_extension(Handle, (sbyte*)namePtr);
-        }
-    }
-
     /// <summary>Shader source language this device accepts in create_shader_module.</summary>
     public GpuShaderLanguage ShaderLanguage()
     {

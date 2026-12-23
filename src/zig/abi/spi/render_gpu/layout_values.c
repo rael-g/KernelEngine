@@ -228,7 +228,6 @@ const unsigned long long layout_values[] = {
     offsetof(ke_gpu_device, map_buffer_write),
     offsetof(ke_gpu_device, unmap_buffer),
     offsetof(ke_gpu_device, get_capabilities),
-    offsetof(ke_gpu_device, query_extension),
     offsetof(ke_gpu_device, shader_language),
     offsetof(ke_gpu_device, get_ndc_convention),
     offsetof(ke_gpu_device, create_render_pipeline_async),

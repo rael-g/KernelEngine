@@ -216,7 +216,7 @@ test "every constant is the header's value" {
     try std.testing.expectEqual(@as(i128, c.KE_RENDER_BINDING_INVALID), @as(i128, abi.c.KE_RENDER_BINDING_INVALID));
 }
 
-extern const layout_values: [296]c_ulonglong;
+extern const layout_values: [295]c_ulonglong;
 
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
@@ -443,7 +443,6 @@ test "every size and offset is the one C computes" {
         @offsetOf(abi.c.ke_gpu_device, "map_buffer_write"),
         @offsetOf(abi.c.ke_gpu_device, "unmap_buffer"),
         @offsetOf(abi.c.ke_gpu_device, "get_capabilities"),
-        @offsetOf(abi.c.ke_gpu_device, "query_extension"),
         @offsetOf(abi.c.ke_gpu_device, "shader_language"),
         @offsetOf(abi.c.ke_gpu_device, "get_ndc_convention"),
         @offsetOf(abi.c.ke_gpu_device, "create_render_pipeline_async"),

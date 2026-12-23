@@ -378,9 +378,6 @@ typedef struct ke_gpu_device
 
     void (*get_capabilities)(struct ke_gpu_device *self, ke_gpu_capabilities *out);
 
-    /// Returns a typed extension vtable by name, or NULL if unsupported.
-    const void *(*query_extension)(struct ke_gpu_device *self, const char *name);
-
     /// Shader source language this device accepts in create_shader_module.
     ke_gpu_shader_language (*shader_language)(struct ke_gpu_device *self);
 

@@ -93,9 +93,6 @@ public unsafe partial struct ke_gpu_device
     [NativeTypeName("void (*)(struct ke_gpu_device *, ke_gpu_capabilities *)")]
     public delegate* unmanaged[Cdecl]<ke_gpu_device*, global::Karnix.Render.GpuCapabilities*, void> get_capabilities;
 
-    [NativeTypeName("const void *(*)(struct ke_gpu_device *, const char *)")]
-    public delegate* unmanaged[Cdecl]<ke_gpu_device*, sbyte*, void*> query_extension;
-
     [NativeTypeName("ke_gpu_shader_language (*)(struct ke_gpu_device *)")]
     public delegate* unmanaged[Cdecl]<ke_gpu_device*, global::Karnix.Render.GpuShaderLanguage> shader_language;
 

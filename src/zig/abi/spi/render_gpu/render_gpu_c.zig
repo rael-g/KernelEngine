@@ -556,8 +556,6 @@ pub const ke_gpu_device = extern struct {
     map_buffer_write: ?*const fn (?*ke_gpu_device, ke_gpu_buffer, usize, usize) callconv(.c) ?*anyopaque = null,
     unmap_buffer: ?*const fn (?*ke_gpu_device, ke_gpu_buffer) callconv(.c) void = null,
     get_capabilities: ?*const fn (?*ke_gpu_device, ?*ke_gpu_capabilities) callconv(.c) void = null,
-    /// Returns a typed extension vtable by name, or NULL if unsupported.
-    query_extension: ?*const fn (?*ke_gpu_device, ?[*:0]const u8) callconv(.c) ?*const anyopaque = null,
     /// Shader source language this device accepts in create_shader_module.
     shader_language: ?*const fn (?*ke_gpu_device) callconv(.c) ke_gpu_shader_language = null,
     /// Clip-space convention this backend expects projections built in.
