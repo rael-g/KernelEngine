@@ -31,7 +31,8 @@ foreach (var plugin in plugins)
             : $"build.zig.zon declares no path for {plugin}");
         return 2;
     }
-    var declared = Declared(Path.Combine(rootDir, path.Groups[1].Value, "include"));
+    var ownHeaders = Path.Combine(rootDir, path.Groups[1].Value, "include");
+    var declared = Declared(Directory.Exists(ownHeaders) ? ownHeaders : Path.Combine(rootDir, "src/sdk/c"));
     var undeclared = Exported(library).Where(s => !declared.Contains(s)).Order().ToList();
     if (undeclared.Count == 0) continue;
     failures++;

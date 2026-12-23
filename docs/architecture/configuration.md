@@ -35,7 +35,7 @@ store calls no one when it is written.
 
 **The file is read once, before the engine is assembled.** The SDK makes a file system rooted at the project
 directory and loads the project file through it into one store (`ke_sdk_host_open`,
-`src/sdk/c/kernel_engine/sdk/defaults.h`; `DefaultProject`, `src/csharp/sdk/KernelEngine.Sdk.Defaults/`); the
+`src/zig/sdk/host/`; `DefaultProject`, `src/csharp/sdk/KernelEngine.Sdk.Defaults/`); the
 assembly then makes every part, each with the section its instance names. The job and async systems and the io
 are parts like the others, so their sections are in the file too.
 

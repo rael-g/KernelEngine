@@ -1,4 +1,0 @@
-ke_scheduler ann.table(self: self)
-ke_scheduler.handle ann.hidden
-ke_scheduler.add.user ann.context(callback: run, index: 0, scope: call)
-ke_scheduler_handle ann.owner(value: ref, release: destroy)

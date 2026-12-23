@@ -47,12 +47,14 @@ var headers = sources.Where(s => s.Key.StartsWith("src/", StringComparison.Ordin
 var native = sources.Where(s => s.Key.StartsWith("src/", StringComparison.Ordinal)
     && (s.Key.EndsWith(".h", StringComparison.Ordinal) || s.Key.EndsWith(".c", StringComparison.Ordinal))).ToList();
 var managed = sources.Where(s => s.Key.EndsWith(".cs", StringComparison.Ordinal)).ToList();
-var factoryHeaders = plugins
-    .Where(s => s.Key.EndsWith(".h", StringComparison.Ordinal) && s.Key.Contains("/include/", StringComparison.Ordinal))
-    .Where(s => !s.Key.StartsWith("src/zig/common/", StringComparison.Ordinal))
+Dictionary<string, List<string>> Declarations(IEnumerable<KeyValuePair<string, string[]>> files) => files
     .ToDictionary(s => s.Key, s => declared.Matches(Regex.Replace(string.Join('\n', s.Value), @"/\*.*?\*/", "", RegexOptions.Singleline))
         .Select(m => m.Groups[1].Value).ToList());
-var declaredNames = factoryHeaders.Values.SelectMany(v => v).ToHashSet(StringComparer.Ordinal);
+var factoryHeaders = Declarations(plugins
+    .Where(s => s.Key.EndsWith(".h", StringComparison.Ordinal) && s.Key.Contains("/include/", StringComparison.Ordinal))
+    .Where(s => !s.Key.StartsWith("src/zig/common/", StringComparison.Ordinal)));
+var sdkHeaders = Declarations(headers.Where(s => s.Key.StartsWith("src/sdk/", StringComparison.Ordinal)));
+var declaredNames = factoryHeaders.Values.Concat(sdkHeaders.Values).SelectMany(v => v).ToHashSet(StringComparer.Ordinal);
 var prototype = new Regex(@"KE_\w*API\s+ke_result\s+(\w+_create)\s*\(([^)]*)\)", RegexOptions.Singleline);
 var assemblyMadeOf = new HashSet<string>(StringComparer.Ordinal) { "ke_assembly_handle", "ke_configuration_handle", "ke_configuration_source_handle", "ke_composition_source_handle", "ke_composition_handle" };
 var partShaped = plugins
@@ -141,7 +143,7 @@ var rules = new List<Rule>
         Lines(contracts, l => exportMacro.IsMatch(l))),
     new("a contract header declares no plain function", 0,
         Lines(contracts, l => plainFunction.IsMatch(l))),
-    new("a plugin exports only what a factory header declares", 0,
+    new("a library exports only what a factory or SDK header declares", 0,
         zig.Where(s => !s.Key.StartsWith("src/zig/common/", StringComparison.Ordinal)
                 && !s.Key.StartsWith("src/zig/result/test/", StringComparison.Ordinal))
             .SelectMany(s => s.Value.Select((l, i) => (s.Key, Line: i + 1, Match: exportFn.Match(l))))

@@ -91,8 +91,8 @@ the `build.zig` that was invoked and offers no option to move it, so the root bu
 ## Which headers the libraries were built from
 
 After every plugin is built, the root build writes `<--prefix>/abi.stamp`: one line per contract header
-(`src/c/**/*.h`) and factory header (`src/zig/**/include/**/*.h`), each a SHA-256 of the file with its
-carriage returns removed (`scripts/abi_stamp.zig`). `tests/csharp/KernelEngine.Kernel.Tests/NativeFreshnessTests.cs`
+(`src/c/**/*.h`), SDK header (`src/sdk/c/**/*.h`) and factory header (`src/zig/**/include/**/*.h`), each a
+SHA-256 of the file with its carriage returns removed (`scripts/abi_stamp.zig`). `tests/csharp/KernelEngine.Kernel.Tests/NativeFreshnessTests.cs`
 re-hashes those headers under `build/native` and fails, naming the files, when one has changed since
 the libraries were built, or when there is no stamp. A library built from an older header still loads,
 and nothing else tells it apart from a current one.

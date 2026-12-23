@@ -73,13 +73,10 @@
 
   <ItemGroup>
     <NativeLibraryDir Include="../../../../build/native/lib" />
-    <NativeLibrary Include="ke_assembly_default" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_sdk" Linkage="Dynamic" />
     <NativeLibrary Include="ke_composition_templates" Linkage="Dynamic" />
     <NativeLibrary Include="ke_async_enki" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_configuration" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_configuration_toml" Linkage="Dynamic" />
     <NativeLibrary Include="ke_ecs_flecs" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_file_system_std" Linkage="Dynamic" />
     <NativeLibrary Include="ke_framework" Linkage="Dynamic" />
     <NativeLibrary Include="ke_input_default" Linkage="Dynamic" />
     <NativeLibrary Include="ke_io_std" Linkage="Dynamic" />

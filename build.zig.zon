@@ -12,6 +12,8 @@
         .ke_part = .{ .path = "src/zig/assembly/part" },
         .ke_node_catalogue = .{ .path = "src/zig/framework/node_catalogue" },
         .ke_assembly_default = .{ .path = "src/zig/assembly/default" },
+        .ke_sdk = .{ .path = "src/zig/sdk/host" },
+        .ke_sdk_defaults = .{ .path = "src/zig/sdk/defaults" },
         .ke_assembly_toml = .{ .path = "src/zig/assembly/toml" },
         .ke_composition_templates = .{ .path = "src/zig/assembly/templates" },
         .ke_runner_headless = .{ .path = "src/zig/scheduling/runner_headless" },

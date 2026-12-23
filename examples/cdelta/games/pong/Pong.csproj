@@ -71,41 +71,9 @@
 
   <ItemGroup>
     <NativeLibraryDir Include="../../../../build/native/lib" />
-    <NativeLibrary Include="ke_window_glfw" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_input_default" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_io_std" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_file_system_std" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_job_system_enki" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_async_enki" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_ecs_flecs" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_scheduler" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_schedule" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_framework" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_configuration" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_configuration_toml" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_audio_miniaudio" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_audio_module" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_text_stb_truetype" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_physics_2d_box2d" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_physics_body2d" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_extraction_default" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_render_graph_simple" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_gpu_device_webgpu" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_render_service" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_render_binder_grouped" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_view_space" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_render_camera" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_render_scene" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_render_frame" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_render_gbuffer" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_render_deferred_lighting" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_render_forward" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_render_tonemap" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_render_ui" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_assembly_default" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_assembly_toml" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_sdk" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_sdk_defaults" Linkage="Dynamic" />
     <NativeLibrary Include="ke_composition_templates" Linkage="Dynamic" />
-    <NativeLibrary Include="ke_runner_window" Linkage="Dynamic" />
   </ItemGroup>
 
 </Project>

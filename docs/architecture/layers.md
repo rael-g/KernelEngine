@@ -12,7 +12,10 @@ This is a map of the four layers and of the files that cross them. How the bound
 | 3, bindings | `src/csharp/<domain>/*/Native/Generated/` | P/Invoke surface generated from layers 1 and 2 |
 | 4, managed | `src/csharp/<domain>/KernelEngine.*/` | wrappers, the C# node SDK, game code |
 
-The C SDK (`src/sdk/c/`) is not a layer: it is plain C a C game includes, helpers over the contracts.
+The C SDK is not a layer. Its headers are `src/sdk/c/`: helpers over the contracts a C game includes, and the
+declarations of two libraries. `ke_sdk` (`src/zig/sdk/host/`) opens a project, giving its configuration and
+assembly, and runs it; `ke_sdk_defaults` (`src/zig/sdk/defaults/`) adds the parts of the default desktop engine, so a
+program that links only the first links no window and no GPU.
 
 A file's layer is decided by where it sits. The domains are `ls src/c`; the plugins are the
 `ctx.member("` calls of the root `build.zig`, and a plugin not declared there is not built.

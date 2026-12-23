@@ -1,16 +1,12 @@
 #include "breakout.h"
 
-#include <kernel_engine/assembly/default/assembly_default_create.h>
 #include <kernel_engine/assembly/templates/composition_template_audio_create.h>
 #include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
 #include <kernel_engine/assembly/templates/composition_template_runtime_create.h>
 #include <kernel_engine/async/enki/async_enki_parts.h>
 #include <kernel_engine/audio/miniaudio/audio_miniaudio_parts.h>
 #include <kernel_engine/audio/module/audio_module_parts.h>
-#include <kernel_engine/configuration/configuration_create.h>
-#include <kernel_engine/configuration/toml/configuration_toml.h>
 #include <kernel_engine/ecs/ecs_flecs_parts.h>
-#include <kernel_engine/file_system/std/file_system_std_create.h>
 #include <kernel_engine/framework/framework_parts.h>
 #include <kernel_engine/input/default/input_default_parts.h>
 #include <kernel_engine/io/std/io_std_parts.h>
@@ -24,12 +20,10 @@
 #include <kernel_engine/schedule/schedule_parts.h>
 #include <kernel_engine/scheduling/runner.h>
 #include <kernel_engine/sdk/node.h>
-#include <kernel_engine/sdk/paths.h>
+#include <kernel_engine/sdk/host.h>
 
 #include <stdio.h>
 #include <stdlib.h>
-
-enum { PATH_CAPACITY = 4096 };
 
 typedef const ke_part *(*parts_fn)(size_t *out_count);
 static breakout_game game;
@@ -49,12 +43,6 @@ static void print_log(void *ctx, ke_log_level level, const char *scope, const ch
 {
     (void)ctx;
     fprintf(stderr, "[%s] (%d): %s\n", scope, (int)level, message);
-}
-
-static void print_failure(void *ctx, ke_assembly_failure failure, const char *instance, const char *name, const char *detail)
-{
-    (void)ctx;
-    fprintf(stderr, "unresolved (%d): %s %s: %s\n", (int)failure, instance ? instance : "-", name ? name : "-", detail);
 }
 
 static void breakout_release(void *ref)
@@ -291,39 +279,19 @@ static int verify(int64_t frame_budget)
 
 int main(void)
 {
-    char project_dir[PATH_CAPACITY];
-    char project_file[PATH_CAPACITY + 16];
-    if (!ke_sdk_beside_executable(project_dir, sizeof project_dir, "breakout_headless")) die_result("finding the project", KE_RESULT_NOT_FOUND);
-    snprintf(project_file, sizeof project_file, "%s/Project", project_dir);
-
-    ke_file_system_handle files;
-    check("file system", ke_file_system_std_create(project_dir, &files));
-    ke_configuration_handle configuration;
-    check("configuration", ke_configuration_create(&configuration));
-    ke_configuration_source_handle source;
-    check("configuration source", ke_configuration_toml_create(files.ref, &source));
-    check("loading the project", source.ref->load(source.ref, configuration.ref, project_file));
-
-    ke_assembly_handle assembly;
-    check("assembly", ke_assembly_default_create(configuration.ref, &assembly));
-    ke_assembly *a = assembly.ref;
+    ke_sdk_host host;
+    check("opening the project", ke_sdk_host_open("breakout_headless", &host));
+    ke_assembly *a = host.assembly;
     check("route_log", a->route_log(a, print_log, NULL));
-    check("add_external", a->add_external(a, "file_system", "ke_file_system", files.ref));
     compose(a);
-    check("resolve", a->resolve(a, print_failure, NULL));
-    ke_result made = KE_RESULT_PENDING;
-    while (made == KE_RESULT_PENDING) made = a->advance(a);
-    check("advance", made);
+    check("start", ke_sdk_host_start(&host));
 
     spawn_probe(a);
-    int64_t frame_budget = configuration.ref->get_int(configuration.ref, "runner", "frames", 0);
+    int64_t frame_budget = host.configuration->get_int(host.configuration, "runner", "frames", 0);
     ke_runner *runner = instance_of(a, "runner", "ke_runner");
     ke_result ran = runner->run(runner);
 
-    assembly.destroy(assembly.ref);
-    source.destroy(source.ref);
-    configuration.destroy(configuration.ref);
-    files.destroy(files.ref);
+    ke_sdk_host_close(&host);
 
     check("run", ran);
     return verify(frame_budget);

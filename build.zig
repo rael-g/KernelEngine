@@ -509,6 +509,19 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     }, &.{}, .has_tests);
 
+    const engine_libraries = b.allocator.dupe(*std.Build.Step, ctx.libraries_step.dependencies.items) catch @panic("OOM");
+    const linked_by_sdk = std.mem.concat(b.allocator, *std.Build.Step, &.{ engine_libraries, &.{&wgpu_copy.step} }) catch @panic("OOM");
+    _ = ctx.member("ke_sdk", .{
+        .target = target,
+        .optimize = optimize,
+        .@"ke-lib-dir" = lib_dir,
+    }, linked_by_sdk, .has_tests);
+    _ = ctx.member("ke_sdk_defaults", .{
+        .target = target,
+        .optimize = optimize,
+        .@"ke-lib-dir" = lib_dir,
+    }, linked_by_sdk, .has_tests);
+
     ctx.plugins_step.dependOn(ctx.libraries_step);
     b.getInstallStep().dependOn(&wgpu_copy.step);
     b.getInstallStep().dependOn(ctx.plugins_step);
@@ -718,41 +731,9 @@ pub fn build(b: *std.Build) void {
         vcpkg_include,
     });
     const desktop_libs = joinPaths(b, &.{
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_window_glfw") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_input_default") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_std") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_file_system_std") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_job_system_enki") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_async_enki") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_ecs_flecs") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_scheduler") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_schedule") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_framework") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration_toml") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_miniaudio") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_module") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_text_stb_truetype") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_2d_box2d") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_body2d") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_extraction_default") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_graph_simple") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_gpu_device_webgpu") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_service") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_binder_grouped") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_view_space") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_camera") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_scene") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_frame") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_gbuffer") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_deferred_lighting") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_forward") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_tonemap") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_ui") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_default") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_toml") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_sdk") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_sdk_defaults") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_templates") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_window") }),
     });
     const pong = ctx.example("c_pong", .{
         .target = target,
@@ -830,13 +811,10 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ src_zig, "common/include" }),
     });
     const headless_libs = joinPaths(b, &.{
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_default") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_sdk") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_templates") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_async_enki") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration_toml") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_ecs_flecs") }),
-        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_file_system_std") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_framework") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_input_default") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_std") }),
@@ -1000,45 +978,12 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ src_zig, "assembly/templates/include" }),
         }),
         .libs = joinPaths(b, &.{
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_window_glfw") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_input_default") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_std") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_file_system_std") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_job_system_enki") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_async_enki") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_ecs_flecs") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_scheduler") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_schedule") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_framework") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_configuration_toml") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_miniaudio") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_module") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_text_stb_truetype") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_2d_box2d") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_physics_body2d") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_extraction_default") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_graph_simple") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_gpu_device_webgpu") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_service") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_binder_grouped") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_view_space") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_camera") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_scene") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_frame") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_gbuffer") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_deferred_lighting") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_forward") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_tonemap") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_ui") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_default") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_assembly_toml") }),
+            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_sdk") }),
+            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_sdk_defaults") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_composition_templates") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_window") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_headless") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_gpu_render_target_texture") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_shadow") }),
-            b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_skybox") }),
             b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_cluster") }),
         }),
     }, &.{ctx.plugins_step});
@@ -1357,7 +1302,8 @@ const Ctx = struct {
         const install = b.addInstallArtifact(artifact, .{ .dest_dir = .{ .override = .{ .custom = "lib" } } });
         ctx.libraries_step.dependOn(&install.step);
         ctx.libraries.append(b.allocator, artifact.name) catch @panic("OOM");
-        ctx.plugin_includes.append(b.allocator, dependency.builder.pathFromRoot("include")) catch @panic("OOM");
+        const include = dependency.builder.pathFromRoot("include");
+        if (dependency.builder.build_root.handle.access(b.graph.io, "include", .{})) |_| ctx.plugin_includes.append(b.allocator, include) catch @panic("OOM") else |_| {}
 
         switch (tests) {
             .no_tests => {},

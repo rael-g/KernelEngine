@@ -3,6 +3,7 @@
 #include <kernel_engine/assembly/templates/composition_template_desktop_create.h>
 #include <kernel_engine/assembly/templates/composition_template_physics2d_create.h>
 #include <kernel_engine/sdk/defaults.h>
+#include <kernel_engine/sdk/host.h>
 
 #include <stdio.h>
 
@@ -35,13 +36,14 @@ int main(void)
 {
     ke_sdk_host host;
     ke_result made = ke_sdk_host_open("pong", &host);
-    ke_assembly *a = host.assembly.ref;
+    ke_assembly *a = host.assembly;
     if (made == KE_OK) made = ke_sdk_default_parts(a);
     if (made == KE_OK) made = a->add_template(a, ke_composition_template_desktop_create);
     if (made == KE_OK) made = a->add_template(a, ke_composition_template_physics2d_create);
     if (made == KE_OK) made = a->add_part(a, &pong_part);
     if (made == KE_OK) made = a->add_instance(a, "pong_nodes", "pong_nodes", NULL);
     if (made == KE_OK) made = ke_sdk_project_compose(&host);
+    if (made == KE_OK) made = ke_sdk_host_start(&host);
     if (made == KE_OK) made = ke_sdk_host_run(&host);
     ke_sdk_host_close(&host);
     if (made != KE_OK)
