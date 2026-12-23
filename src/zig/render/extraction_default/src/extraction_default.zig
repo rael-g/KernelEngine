@@ -434,7 +434,7 @@ export fn ke_extraction_history_create(
         return R.code(error.InvalidArgument);
     }
     const s = stateOf(given) orelse return R.code(error.InvalidArgument);
-    if (s.history != null) return R.code(error.NotSupported);
+    if (s.history != null) return R.code(error.AlreadyExists);
     s.history = schedule;
     s.history_set = .{fixed_pre_update_set};
     for (s.interps.items) |i| registerHistory(s, i) catch |err| {

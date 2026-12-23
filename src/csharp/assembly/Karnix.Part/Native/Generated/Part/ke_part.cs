@@ -26,6 +26,8 @@ public unsafe partial struct ke_part
     [NativeTypeName("size_t")]
     public nuint slot_count;
 
+    public bool on_demand;
+
     public void* user_data;
 
     [NativeTypeName("ke_result (*)(void *, const ke_part_bound *, ke_settings *, ke_owner *)")]

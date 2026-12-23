@@ -606,7 +606,7 @@ export fn ke_render_ui_systems_create(
     const out = out_systems orelse return R.code(error.InvalidArgument);
     out.* = .{ .ref = null, .destroy = null };
     const ui = stateOf(ui_in orelse return R.code(error.InvalidArgument));
-    if (ui.systems.schedules[0] != null) return R.code(error.NotSupported);
+    if (ui.systems.schedules[0] != null) return R.code(error.AlreadyExists);
     const registered = ui.systems.register(.{
         .{ .name = "render.ui.labels", .execute = labelShapeSystem, .user = ui, .hook = 0, .queries = &ui.label_shape_queries },
         .{ .name = "render.ui", .execute = queueSystem, .user = ui, .hook = 1, .queries = &ui.queries, .access = &ui.access },

@@ -416,7 +416,7 @@ export fn ke_render_frame_systems_create(
     const out = out_systems orelse return R.code(error.InvalidArgument);
     out.* = .{ .ref = null, .destroy = null };
     const st = stateOf(frame) orelse return R.code(error.InvalidArgument);
-    if (st.systems.schedules[0] != null) return R.code(error.NotSupported);
+    if (st.systems.schedules[0] != null) return R.code(error.AlreadyExists);
     const registered = st.systems.register(.{
         .{ .name = "render.begin_frame", .execute = beginSystem, .user = st, .hook = 0, .queries = &st.queries, .access = &st.access },
         .{ .name = "render.end_frame", .execute = endSystem, .user = st, .hook = 1, .access = &st.access },

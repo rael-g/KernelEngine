@@ -1223,7 +1223,7 @@ const Hooks = struct {
 /// Registers the reaping system, then the systems of every event and type registered so far, and records the roots kept; a
 /// failure leaves none registered.
 fn attachTo(s: *State, hooks: Hooks) R.Error!void {
-    if (s.attached) return error.NotSupported;
+    if (s.attached) return error.AlreadyExists;
     s.first = hooks.first;
     s.fixed = hooks.fixed;
     s.main = hooks.main;

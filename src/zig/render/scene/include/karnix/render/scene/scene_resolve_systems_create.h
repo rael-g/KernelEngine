@@ -25,7 +25,7 @@ extern "C"
     /// @p post_update, after it. Every argument but @p out_systems must outlive the systems.
     /// @param scene Created by this library.
     /// @param out_systems [out] Receives the systems, whose destroy unregisters them; left zeroed on failure.
-    /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a NULL pointer; KE_RESULT_NOT_SUPPORTED when the systems of
+    /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a NULL pointer; KE_RESULT_ALREADY_EXISTS when the systems of
     ///         @p scene are registered; the code of the schedule that refused a system.
     KE_RENDER_SCENE_API ke_result ke_render_scene_resolve_systems_create(
         ke_render_scene_resolve *scene, ke_schedule *update, ke_schedule_set_id update_set, ke_schedule *post_update,

@@ -1289,18 +1289,19 @@ ke_part_bound size=24 align=8
 ke_owner size=16 align=8
   ref 0
   destroy 8
-ke_part size=88 align=8
+ke_part size=96 align=8
   name 0
   provides 8
   provides_count 16
   slots 24
   slot_count 32
-  user_data 40
-  create 48
-  provided 56
-  ready 64
-  pump 72
-  set_log 80
+  on_demand 40
+  user_data 48
+  create 56
+  provided 64
+  ready 72
+  pump 80
+  set_log 88
 
 [assembly]
 ke_assembly size=96 align=8

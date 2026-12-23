@@ -6,6 +6,7 @@
 #include <karnix/result/result.h>
 #include <karnix/configuration/settings.h>
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #ifdef __cplusplus
@@ -64,6 +65,10 @@ typedef struct ke_part {
     const ke_part_slot *slots;
     size_t slot_count;
 
+    /// An instance is made only when a slot of an instance that is made takes it; false makes every instance the
+    /// composition declares, but those that lost the slots they were candidates for.
+    bool on_demand;
+
     /// [context] Handed to @p create unchanged.
     void *user_data;
 
@@ -73,7 +78,8 @@ typedef struct ke_part {
     ///        instance's lifetime.
     /// @param settings [borrowed] The instance's section; read during the call.
     /// @param out_instance [out] Receives the owner of the instance; left zeroed on failure.
-    /// @return KE_OK, or the code the implementation's factory failed with.
+    /// @return KE_OK; KE_RESULT_NOT_SUPPORTED when this machine lacks what the implementation needs; or
+    ///         the code the implementation's factory failed with.
     ke_result (*create)(void *user_data, const ke_part_bound *slots, ke_settings *settings,
                         ke_owner *out_instance);
 

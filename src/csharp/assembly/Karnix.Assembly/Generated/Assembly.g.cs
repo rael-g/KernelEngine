@@ -298,7 +298,7 @@ public unsafe partial class Assembly : IDisposable, INativeAssembly, IAssembly
         }
     }
 
-    /// <summary>Resolves the whole composition, creating nothing. A slot that takes one instance, or none, takes the one bound to it last, else the default of its contract, else the instance that provides it and was added last; a slot that takes many takes exactly the instances bound to it, none when nothing is. An instance that was a candidate for slots, lost every one and is taken by no instance that stays is not created. Every reason it cannot be assembled is reported.</summary>
+    /// <summary>Resolves the whole composition, creating nothing. A slot that takes one instance, or none, takes the one bound to it last, else the default of its contract, else the instance that provides it and was added last; a slot that takes many takes exactly the instances bound to it, none when nothing is. An instance that was a candidate for slots, lost every one and is taken by no instance that stays is not created, and neither is one of a part on demand that no instance that stays takes; an empty slot of an instance not created is no mistake. Every reason it cannot be assembled is reported.</summary>
     /// <param name="report">Receives each reason; NULL reports none.</param>
     /// <exception cref="Exception">The native call failed.</exception>
     public void Resolve(AssemblyReport? report)
@@ -337,7 +337,7 @@ public unsafe partial class Assembly : IDisposable, INativeAssembly, IAssembly
         }
     }
 
-    /// <summary>Creates the instances whose slots are ready, each after every instance it is bound to became usable, pumping the instances already made while one is not.</summary>
+    /// <summary>Creates the instances whose slots are ready, each after every instance it is bound to became usable, pumping the instances already made while one is not. An instance whose creation answers KE_RESULT_NOT_SUPPORTED is left out with a warning, the slots that would have taken it going without; when a slot that takes exactly one had taken it, that is a failure.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     public void Advance()
     {

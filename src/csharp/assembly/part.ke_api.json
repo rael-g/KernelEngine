@@ -604,6 +604,12 @@
           "doc": null
         },
         {
+          "name": "on_demand",
+          "type": "_Bool",
+          "tags": [],
+          "doc": "An instance is made only when a slot of an instance that is made takes it; false makes every instance the composition declares, but those that lost the slots they were candidates for."
+        },
+        {
           "name": "user_data",
           "type": "void *",
           "tags": [
@@ -620,7 +626,7 @@
             "closure:user_data"
           ],
           "doc": "Creates an instance.",
-          "return_doc": "KE_OK, or the code the implementation\u0027s factory failed with.",
+          "return_doc": "KE_OK; KE_RESULT_NOT_SUPPORTED when this machine lacks what the implementation needs; or the code the implementation\u0027s factory failed with.",
           "params": [
             {
               "name": "slots",

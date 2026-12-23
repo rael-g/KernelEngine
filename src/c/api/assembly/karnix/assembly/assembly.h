@@ -130,8 +130,9 @@ typedef struct ke_assembly {
     /// Resolves the whole composition, creating nothing. A slot that takes one instance, or none, takes the one bound
     /// to it last, else the default of its contract, else the instance that provides it and was added last; a slot that
     /// takes many takes exactly the instances bound to it, none when nothing is. An instance that was a candidate
-    /// for slots, lost every one and is taken by no instance that stays is not created. Every reason it cannot be
-    /// assembled is reported.
+    /// for slots, lost every one and is taken by no instance that stays is not created, and neither is one of a part
+    /// on demand that no instance that stays takes; an empty slot of an instance not created is no mistake. Every
+    /// reason it cannot be assembled is reported.
     /// @param report [closure:ctx,optional] Receives each reason; NULL reports none.
     /// @param ctx [context] Handed to @p report unchanged.
     /// @return KE_OK; KE_RESULT_ASSEMBLY_UNRESOLVED when any reason was found; KE_RESULT_NOT_SUPPORTED when already
@@ -139,7 +140,9 @@ typedef struct ke_assembly {
     ke_result (*resolve)(struct ke_assembly *self, ke_assembly_report_fn report, void *ctx);
 
     /// Creates the instances whose slots are ready, each after every instance it is bound to became usable,
-    /// pumping the instances already made while one is not.
+    /// pumping the instances already made while one is not. An instance whose creation answers
+    /// KE_RESULT_NOT_SUPPORTED is left out with a warning, the slots that would have taken it going without; when a
+    /// slot that takes exactly one had taken it, that is a failure.
     /// @return KE_OK once every instance is made and usable; KE_RESULT_PENDING while one is becoming usable;
     ///         KE_RESULT_NOT_SUPPORTED before resolve; the code an instance failed to be created or to become usable
     ///         with, every instance made so far destroyed in reverse.

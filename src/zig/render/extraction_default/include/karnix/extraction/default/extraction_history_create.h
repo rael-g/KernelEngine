@@ -20,7 +20,7 @@ extern "C"
  * @param fixed_pre_update_set The set of @p fixed_pre_update the systems join.
  * @param out_module [out] Receives the module; left zeroed on failure.
  * @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument or an extraction this library did not create;
- *         KE_RESULT_NOT_SUPPORTED while another history module of @p extraction lives; the code the schedule
+ *         KE_RESULT_ALREADY_EXISTS while another history module of @p extraction lives; the code the schedule
  *         refused a system with, nothing left registered.
  */
 KE_EXTRACTION_DEFAULT_API ke_result ke_extraction_history_create(

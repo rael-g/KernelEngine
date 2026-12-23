@@ -12,14 +12,15 @@ const abi_settings = @import("abi_settings");
 const c = abi_part.c;
 
 /// What a factory cannot say about itself: the implementation's name, one name per dependency parameter and one
-/// per schedule and set pair, each in the factory's order, which dependencies take none or one instance, the
-/// contracts the instance provides besides its handle's, with `provided` giving the vtable of each, and the
+/// per schedule and set pair, each in the factory's order, which dependencies take none or one instance, whether
+/// an instance is made only when a slot takes it, the contracts the instance provides besides its handle's, with `provided` giving the vtable of each, and the
 /// part's optional functions.
 pub const Options = struct {
     name: [:0]const u8,
     slots: []const [:0]const u8,
     hooks: []const [:0]const u8 = &.{},
     optional: []const [:0]const u8 = &.{},
+    on_demand: bool = false,
     also: []const [:0]const u8 = &.{},
     provided: @FieldType(c.ke_part, "provided") = null,
     ready: @FieldType(c.ke_part, "ready") = null,
@@ -43,6 +44,7 @@ pub fn of(comptime factory: anytype, comptime options: Options) c.ke_part {
         .provides_count = Built.provides.len,
         .slots = if (Built.slots.len > 0) &Built.slots[0] else null,
         .slot_count = Built.slots.len,
+        .on_demand = options.on_demand,
         .create = Built.create,
         .provided = options.provided,
         .ready = options.ready,
@@ -261,6 +263,12 @@ fn gearCreate(out: ?*ke_gear_handle) callconv(.c) abi_result.c.ke_result {
 }
 
 const gear_part = of(gearCreate, .{ .name = "gear_default", .slots = &.{} });
+const spare_gear_part = of(gearCreate, .{ .name = "gear_spare", .slots = &.{}, .on_demand = true });
+
+test "a part is made whenever it is declared unless it says it is on demand" {
+    try testing.expect(!gear_part.on_demand);
+    try testing.expect(spare_gear_part.on_demand);
+}
 
 fn gearAsWheel(instance: ?*anyopaque, index: usize) callconv(.c) ?*anyopaque {
     return if (index == 0) instance else &made_wheel;

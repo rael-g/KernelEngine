@@ -26,7 +26,7 @@ extern "C"
     /// but @p out_systems must outlive the systems.
     /// @param ui Created by this library.
     /// @param out_systems [out] Receives the systems, whose destroy unregisters them; left zeroed on failure.
-    /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a NULL pointer; KE_RESULT_NOT_SUPPORTED when the systems of
+    /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a NULL pointer; KE_RESULT_ALREADY_EXISTS when the systems of
     ///         @p ui are registered; the code of the schedule that refused a system.
     KE_RENDER_UI_API ke_result ke_render_ui_systems_create(
         ke_render_ui *ui, ke_schedule *render_prepare, ke_schedule_set_id render_prepare_set, ke_schedule *render_queue,

@@ -67,6 +67,9 @@ pub const ke_part = extern struct {
     /// slot_count slots, in the order create receives them.
     slots: ?*const ke_part_slot = std.mem.zeroes(?*const ke_part_slot),
     slot_count: usize = std.mem.zeroes(usize),
+    /// An instance is made only when a slot of an instance that is made takes it; false makes every
+    /// instance the composition declares, but those that lost the slots they were candidates for.
+    on_demand: bool = std.mem.zeroes(bool),
     /// Handed to create unchanged.
     user_data: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     /// Creates an instance.

@@ -81,11 +81,14 @@ pub const ke_assembly = extern struct {
     /// takes the one bound to it last, else the default of its contract, else the instance that
     /// provides it and was added last; a slot that takes many takes exactly the instances bound to
     /// it, none when nothing is. An instance that was a candidate for slots, lost every one and is
-    /// taken by no instance that stays is not created. Every reason it cannot be assembled is
-    /// reported.
+    /// taken by no instance that stays is not created, and neither is one of a part on demand that
+    /// no instance that stays takes; an empty slot of an instance not created is no mistake. Every
+    /// reason it cannot be assembled is reported.
     resolve: ?*const fn (?*ke_assembly, ke_assembly_report_fn, ?*anyopaque) callconv(.c) abi_result.c.ke_result = null,
     /// Creates the instances whose slots are ready, each after every instance it is bound to became
-    /// usable, pumping the instances already made while one is not.
+    /// usable, pumping the instances already made while one is not. An instance whose creation
+    /// answers KE_RESULT_NOT_SUPPORTED is left out with a warning, the slots that would have taken
+    /// it going without; when a slot that takes exactly one had taken it, that is a failure.
     advance: ?*const fn (?*ke_assembly) callconv(.c) abi_result.c.ke_result = null,
     /// Gives the instance name as the vtable of contract.
     get: ?*const fn (?*ke_assembly, ?[*:0]const u8, ?[*:0]const u8, ?*?*anyopaque) callconv(.c) abi_result.c.ke_result = null,

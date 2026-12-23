@@ -36,7 +36,7 @@ extern "C"
     /// @param post_update_set The set of @p post_update the event behaviours and the reaping system join.
     /// @param out_module [out] Receives the module; left zeroed on failure.
     /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null argument or node types this library did
-    ///         not create; KE_RESULT_NOT_SUPPORTED while another module of @p types lives; the code a
+    ///         not create; KE_RESULT_ALREADY_EXISTS while another module of @p types lives; the code a
     ///         schedule refused a system with, nothing left registered.
     KE_FRAMEWORK_API ke_result ke_node_types_systems_create(
         ke_node_types      *types,
