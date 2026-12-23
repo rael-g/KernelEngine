@@ -60,15 +60,15 @@ public static class Spatial
         }
     }
 
-    /// <summary>The value of <c>ke_world_transform_component_desc</c>.</summary>
-    public static ComponentDesc WorldTransformComponentDesc
+    /// <summary>The value of <c>ke_world_transform_desc</c>.</summary>
+    public static ComponentDesc WorldTransformDesc
     {
         get
         {
             var value = new ComponentDesc();
             value.Name = "world_transform";
-            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<WorldTransformComponent>();
-            value.Alignment = (nuint)AlignOf<WorldTransformComponent>();
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<WorldTransform>();
+            value.Alignment = (nuint)AlignOf<WorldTransform>();
             return value;
         }
     }

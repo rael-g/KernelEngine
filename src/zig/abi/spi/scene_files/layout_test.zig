@@ -23,7 +23,7 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_scene_slot_component, translated("ke_scene_slot_component"));
+    try expectSameLayout(abi.c.ke_scene_slot, translated("ke_scene_slot"));
     try expectSameLayout(abi.c.ke_scene_files, translated("ke_scene_files"));
     try expectSameLayout(abi.c.ke_scene_files_handle, translated("ke_scene_files_handle"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
@@ -53,9 +53,9 @@ extern const layout_values: [11]c_ulonglong;
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_scene_slot_component),
-        @offsetOf(abi.c.ke_scene_slot_component, "path"),
-        @offsetOf(abi.c.ke_scene_slot_component, "loaded"),
+        @sizeOf(abi.c.ke_scene_slot),
+        @offsetOf(abi.c.ke_scene_slot, "path"),
+        @offsetOf(abi.c.ke_scene_slot, "loaded"),
         @sizeOf(abi.c.ke_scene_files),
         @offsetOf(abi.c.ke_scene_files, "handle"),
         @offsetOf(abi.c.ke_scene_files, "instantiate"),

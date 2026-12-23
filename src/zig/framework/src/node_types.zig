@@ -226,7 +226,7 @@ fn eventAt(w: *Walk) ?*const anyopaque {
 /// Whether the event the walk stands at is for the node it stands at: addressed to it, or to every node.
 fn addressedTo(w: *Walk) bool {
     const seg = w.events[w.ev_seg];
-    const targets: [*]const abi_framework_components.c.ke_event_target_component = @ptrCast(@alignCast(seg.columns.?[1] orelse return true));
+    const targets: [*]const abi_framework_components.c.ke_event_target = @ptrCast(@alignCast(seg.columns.?[1] orelse return true));
     const node = targets[w.ev_row].node;
     return node == invalid or node == w.segs[w.seg].entities.?[w.row];
 }
@@ -323,7 +323,7 @@ fn child(ctx: ?*abi_node_types.c.ke_node_ctx, node: Entity, name: ?[*:0]const u8
     const s = w.behaviour.owner.state;
     var c = s.tree.first_child.?(s.tree, node);
     while (c != invalid) : (c = s.tree.next_sibling.?(s.tree, c)) {
-        const n: *const abi_framework_components.c.ke_name_component = @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, c, s.name_cid) orelse continue));
+        const n: *const abi_framework_components.c.ke_node_name = @ptrCast(@alignCast(s.ecs.component_get.?(s.ecs, c, s.name_cid) orelse continue));
         if (std.mem.eql(u8, std.mem.sliceTo(&n.name, 0), wanted)) return c;
     }
     return invalid;
@@ -410,19 +410,19 @@ fn offsetsOf(kind: abi_ecs_variant.c.ke_variant_type, table: ?[*]const abi_ecs_c
     return offsets;
 }
 
-fn spawnNode(s: *State, commands: *abi_ecs.c.ke_ecs_commands, type_cid: Cid, name: ?[*:0]const u8, under: Entity, components_in: ?[*]const abi_node_ids.c.ke_node_component, count: u32, out: *Entity) abi_result.c.ke_result {
+fn spawnNode(s: *State, commands: *abi_ecs.c.ke_ecs_commands, type_cid: Cid, name: ?[*:0]const u8, under: Entity, components_in: ?[*]const abi_node_ids.c.ke_node_part, count: u32, out: *Entity) abi_result.c.ke_result {
     const t = findType(s, type_cid) orelse {
         log.warn("node types: spawning a type never registered ({d})", .{type_cid});
         return R.code(error.NotFound);
     };
-    const components: []const abi_node_ids.c.ke_node_component = if (count == 0) &.{} else (components_in orelse return R.code(error.InvalidArgument))[0..count];
+    const components: []const abi_node_ids.c.ke_node_part = if (count == 0) &.{} else (components_in orelse return R.code(error.InvalidArgument))[0..count];
     for (components) |given| {
-        const at = std.mem.indexOfScalar(Cid, t.columns, given.component) orelse {
-            log.warn("node types: a spawn gives component {d}, which its type does not carry", .{given.component});
+        const at = std.mem.indexOfScalar(Cid, t.columns, given.part) orelse {
+            log.warn("node types: a spawn gives part {d}, which its type does not carry", .{given.part});
             return R.code(error.InvalidArgument);
         };
         if (given.data == null or given.size != t.sizes[at]) {
-            log.warn("node types: a spawn gives component {d} {d} bytes, not its {d}", .{ given.component, given.size, t.sizes[at] });
+            log.warn("node types: a spawn gives part {d} {d} bytes, not its {d}", .{ given.part, given.size, t.sizes[at] });
             return R.code(error.InvalidArgument);
         }
     }
@@ -436,7 +436,7 @@ fn spawnNode(s: *State, commands: *abi_ecs.c.ke_ecs_commands, type_cid: Cid, nam
         var copy: ?[]align(16) u8 = null;
         defer if (copy) |bytes| heap.gpa.free(bytes);
         for (components) |given| {
-            if (given.component != c) continue;
+            if (given.part != c) continue;
             data = given.data;
             if (texts.len == 0 and names.len == 0) continue;
             const bytes = heap.gpa.alignedAlloc(u8, prototype_alignment, proto.len) catch return R.code(error.OutOfMemory);
@@ -510,7 +510,7 @@ fn slotPathCapacity(meta: abi_ecs_components.c.ke_component_meta) usize {
 }
 
 /// Slot `spawn` of the ctx: the node types' spawn with the behaviour's commands.
-fn spawn(ctx: ?*abi_node_types.c.ke_node_ctx, type_cid: Cid, name: ?[*:0]const u8, under: Entity, components: ?[*]const abi_node_ids.c.ke_node_component, count: u32, out_node: ?*Entity) callconv(.c) abi_result.c.ke_result {
+fn spawn(ctx: ?*abi_node_types.c.ke_node_ctx, type_cid: Cid, name: ?[*:0]const u8, under: Entity, components: ?[*]const abi_node_ids.c.ke_node_part, count: u32, out_node: ?*Entity) callconv(.c) abi_result.c.ke_result {
     const w = walkOf(ctx) orelse return R.code(error.InvalidArgument);
     const out = out_node orelse return R.code(error.InvalidArgument);
     const commands = commandsOf(ctx) orelse return R.code(error.InvalidArgument);
@@ -680,8 +680,8 @@ fn record(s: *State, commands: ?*abi_ecs.c.ke_ecs_commands, event_cid: Cid, targ
     if (rc != R.ok) return rc;
     rc = commands.?.attach.?(commands, entity, e.cid, data, size);
     if (rc != R.ok) return rc;
-    const addressee: abi_framework_components.c.ke_event_target_component = .{ .node = target };
-    rc = commands.?.attach.?(commands, entity, s.target_cid, &addressee, @sizeOf(abi_framework_components.c.ke_event_target_component));
+    const addressee: abi_framework_components.c.ke_event_target = .{ .node = target };
+    rc = commands.?.attach.?(commands, entity, s.target_cid, &addressee, @sizeOf(abi_framework_components.c.ke_event_target));
     if (rc != R.ok) return rc;
     const stamp: EventStamp = .{ .sequence = s.loop.sequence.?(s.loop) };
     return commands.?.attach.?(commands, entity, s.stamp_cid, &stamp, @sizeOf(EventStamp));
@@ -1041,7 +1041,7 @@ fn vtRegisterEvent(self: ?*abi_node_types.c.ke_node_types, params_in: ?*const ab
 /// `State`.
 /// Slot `spawn`. Records the node through the scene tree, then its type's components, each a copy
 /// of its prototype, and a status not yet readied.
-fn vtSpawn(self: ?*abi_nodes.c.ke_nodes, commands_in: ?*abi_ecs.c.ke_ecs_commands, type_cid: Cid, name: ?[*:0]const u8, under: Entity, components: ?[*]const abi_node_ids.c.ke_node_component, count: u32, out_node: ?*Entity) callconv(.c) abi_result.c.ke_result {
+fn vtSpawn(self: ?*abi_nodes.c.ke_nodes, commands_in: ?*abi_ecs.c.ke_ecs_commands, type_cid: Cid, name: ?[*:0]const u8, under: Entity, components: ?[*]const abi_node_ids.c.ke_node_part, count: u32, out_node: ?*Entity) callconv(.c) abi_result.c.ke_result {
     const s = stateOfNodes(self) orelse return R.code(error.InvalidArgument);
     const commands = commands_in orelse return R.code(error.InvalidArgument);
     const out = out_node orelse return R.code(error.InvalidArgument);
@@ -1164,7 +1164,7 @@ fn recordRoot(s: *State, type_cid: Cid, name: [*:0]const u8, fields: ?*const any
     var node: Entity = invalid;
     if (fields == null) return R.check(spawnNode(s, commands, type_cid, name, invalid, null, 0, &node));
     const t = findType(s, type_cid) orelse return error.NotFound;
-    const given = [_]abi_node_ids.c.ke_node_component{.{ .component = t.columns[0], .data = fields, .size = size }};
+    const given = [_]abi_node_ids.c.ke_node_part{.{ .part = t.columns[0], .data = fields, .size = size }};
     return R.check(spawnNode(s, commands, type_cid, name, invalid, &given, given.len, &node));
 }
 
@@ -1302,7 +1302,7 @@ export fn ke_node_types_systems_create(
 
 fn create(loop: *abi_scheduler.c.ke_scheduler, ecs: *abi_ecs.c.ke_ecs, tree: *abi_scene_tree.c.ke_scene_tree, actions: ?*abi_input_actions.c.ke_input_actions, action_states: ?*abi_input_action_states.c.ke_input_action_states) R.Error!abi_node_types.c.ke_node_types_handle {
     var name_component: Cid = 0;
-    try R.check(ecs.component_register.?(ecs, &abi_framework_components.c.ke_name_component_desc, &name_component));
+    try R.check(ecs.component_register.?(ecs, &abi_framework_components.c.ke_node_name_desc, &name_component));
     var status_cid: Cid = 0;
     var status_meta = std.mem.zeroes(abi_ecs_components.c.ke_component_meta);
     if (ecs.component_lookup.?(ecs, status_name, &status_meta)) {
@@ -1312,7 +1312,7 @@ fn create(loop: *abi_scheduler.c.ke_scheduler, ecs: *abi_ecs.c.ke_ecs, tree: *ab
         try R.check(ecs.component_register.?(ecs, &params, &status_cid));
     }
     var target_cid: Cid = 0;
-    try R.check(ecs.component_register.?(ecs, &abi_framework_components.c.ke_event_target_component_desc, &target_cid));
+    try R.check(ecs.component_register.?(ecs, &abi_framework_components.c.ke_event_target_desc, &target_cid));
     var stamp_cid: Cid = 0;
     var stamp_meta = std.mem.zeroes(abi_ecs_components.c.ke_component_meta);
     if (ecs.component_lookup.?(ecs, stamp_name, &stamp_meta)) {
@@ -1529,7 +1529,7 @@ const Rows = struct {
     goals: [2]Goal = .{ .{ .left = 1 }, .{ .left = 0 } },
     goal_entities: [2]Entity = .{ 20, 21 },
     columns: [4]?*anyopaque = undefined,
-    goal_targets: [2]abi_framework_components.c.ke_event_target_component = .{ .{ .node = invalid }, .{ .node = invalid } },
+    goal_targets: [2]abi_framework_components.c.ke_event_target = .{ .{ .node = invalid }, .{ .node = invalid } },
     goal_stamps: [2]EventStamp = .{ .{ .sequence = 4 }, .{ .sequence = 4 } },
     goal_columns: [3]?*anyopaque = undefined,
     segs: [2]abi_ecs.c.ke_ecs_segment = undefined,
@@ -2294,13 +2294,13 @@ test "a component given to the spawn replaces its type's initial value, and one 
     defer commands.deinit();
     _ = commands.when(.attach).does(capturePaddle);
     const given: Paddle = .{ .speed = 3, .visits = 9 };
-    const components = [_]abi_node_ids.c.ke_node_component{.{ .component = paddle_column, .data = &given, .size = @sizeOf(Paddle) }};
+    const components = [_]abi_node_ids.c.ke_node_part{.{ .part = paddle_column, .data = &given, .size = @sizeOf(Paddle) }};
     var node: Entity = invalid;
     try R.check(f.nodes().spawn.?(f.nodes(), commands.api(), cid, "Paddle", invalid, &components, 1, &node));
     try testing.expectEqual(given, attached_paddle);
-    const foreign = [_]abi_node_ids.c.ke_node_component{.{ .component = 999, .data = &given, .size = @sizeOf(Paddle) }};
+    const foreign = [_]abi_node_ids.c.ke_node_part{.{ .part = 999, .data = &given, .size = @sizeOf(Paddle) }};
     try testing.expectEqual(R.code(error.InvalidArgument), f.nodes().spawn.?(f.nodes(), commands.api(), cid, "Paddle", invalid, &foreign, 1, &node));
-    const short = [_]abi_node_ids.c.ke_node_component{.{ .component = paddle_column, .data = &given, .size = @sizeOf(Paddle) - 1 }};
+    const short = [_]abi_node_ids.c.ke_node_part{.{ .part = paddle_column, .data = &given, .size = @sizeOf(Paddle) - 1 }};
     try testing.expectEqual(R.code(error.InvalidArgument), f.nodes().spawn.?(f.nodes(), commands.api(), cid, "Paddle", invalid, &short, 1, &node));
 }
 

@@ -285,7 +285,7 @@ static void spawn_body(ke_node_types *types, ke_nodes *nodes, ke_ecs_commands *c
 
     ke_node2d pose = ke_transform2d_node_initial;
     pose.position = position;
-    const ke_node_component components[] = { { transform_id, &pose, sizeof pose }, { body_id, body, body_size } };
+    const ke_node_part components[] = { { transform_id, &pose, sizeof pose }, { body_id, body, body_size } };
     ke_entity node = KE_ENTITY_INVALID;
     check(name, nodes->spawn(nodes, commands, type, name, stage, components, 2, &node));
 }

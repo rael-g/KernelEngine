@@ -28,9 +28,9 @@ const unsigned long long layout_values[] = {
     offsetof(ke_collision2d, other),
     offsetof(ke_collision2d, normal),
     offsetof(ke_collision2d, relative_velocity),
-    sizeof(ke_body2d_runtime_component),
-    offsetof(ke_body2d_runtime_component, body),
-    offsetof(ke_body2d_runtime_component, set),
-    offsetof(ke_body2d_runtime_component, attached),
+    sizeof(ke_body2d_runtime),
+    offsetof(ke_body2d_runtime, body),
+    offsetof(ke_body2d_runtime, set),
+    offsetof(ke_body2d_runtime, attached),
     0,
 };

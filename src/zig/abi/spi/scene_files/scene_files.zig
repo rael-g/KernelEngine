@@ -61,5 +61,5 @@ pub const SceneFiles = struct {
 
 };
 
-pub const SceneSlotComponent = c.ke_scene_slot_component;
+pub const SceneSlot = c.ke_scene_slot;
 pub const SceneFilesHandle = c.ke_scene_files_handle;

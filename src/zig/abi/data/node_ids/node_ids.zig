@@ -10,4 +10,4 @@ pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
-pub const NodeComponent = c.ke_node_component;
+pub const NodePart = c.ke_node_part;

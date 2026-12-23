@@ -16,10 +16,10 @@ using Karnix.Settings.Native;
 
 namespace Karnix.Framework.Nodes.Native;
 
-public unsafe partial struct ke_node_component
+public unsafe partial struct ke_node_part
 {
-    [NativeTypeName("ke_component_id")]
-    public global::Karnix.Ecs.ComponentId component;
+    [NativeTypeName("ke_part_id")]
+    public global::Karnix.Framework.Nodes.PartId part;
 
     [NativeTypeName("const void *")]
     public void* data;

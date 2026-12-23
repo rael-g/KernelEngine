@@ -211,7 +211,7 @@ fn queueSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
     var s: usize = 0;
     while (s < segc) : (s += 1) {
         const meshes: [*c]const abi_render_components.c.ke_mesh = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
-        const wts: [*c]const abi_spatial.c.ke_world_transform_component = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
+        const wts: [*c]const abi_spatial.c.ke_world_transform = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
         var i: usize = 0;
         while (i < segs.?[s].count) : (i += 1) {
             var vbo: abi_render.c.ke_gpu_buffer = 0;

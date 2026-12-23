@@ -42,12 +42,12 @@ public interface INodeCtx : IDisposable
     float Axis(ActionRef action);
     /// <summary>Whether a button action was pressed this tick, false without input actions or for a name no map holds.</summary>
     bool Pressed(ActionRef action);
-    /// <summary>Records a node of type named name under parent, its fields and the components its type names in `with` holding their initial values.</summary>
+    /// <summary>Records a node of type named name under parent, its fields and the parts its type names in `with` holding their initial values.</summary>
     /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>
-    /// <param name="components">Components the node starts with in place of its type's initial values.</param>
+    /// <param name="parts">Parts the node starts with in place of its type's initial values.</param>
     /// <returns>Usable as a reference at once; the node exists once the body returned.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    Entity Spawn(NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodeComponent> components = default);
+    Entity Spawn(NodeTypeId type, string name, Entity parent, ReadOnlySpan<NodePart> parts = default);
     /// <summary>Marks node and its descendants as leaving the tree: no behaviour but `exit` visits them again, and they are removed once each has run its exit.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     void Destroy(Entity node);

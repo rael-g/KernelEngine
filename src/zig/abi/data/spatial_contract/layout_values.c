@@ -11,7 +11,7 @@ const unsigned long long layout_values[] = {
     offsetof(ke_node2d, rotation),
     offsetof(ke_node2d, scale),
     offsetof(ke_node2d, depth),
-    sizeof(ke_world_transform_component),
-    offsetof(ke_world_transform_component, matrix),
+    sizeof(ke_world_transform),
+    offsetof(ke_world_transform, matrix),
     0,
 };

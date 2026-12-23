@@ -383,7 +383,7 @@
       "external": true
     },
     {
-      "name": "ke_world_transform_component",
+      "name": "ke_world_transform",
       "doc": "An entity\u0027s place in world space, composed down the hierarchy. Written by the hierarchy alone.",
       "tags": [
         "value"

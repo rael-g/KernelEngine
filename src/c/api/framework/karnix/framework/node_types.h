@@ -160,18 +160,18 @@ extern "C"
         bool (*pressed)(ke_node_ctx *self, const ke_action_ref *action);
 
         /// Records a node of @p type named @p name under @p parent, its fields and the
-        /// components its type names in `with` holding their initial values.
+        /// parts its type names in `with` holding their initial values.
         /// @param name   [utf8]
         /// @param parent KE_ENTITY_INVALID places it at the root.
-        /// @param components [array_of:component_count, default:empty] Components the node starts
+        /// @param parts [array_of:part_count, default:empty] Parts the node starts
         ///                   with in place of its type's initial values.
         /// @param out_node [out] Usable as a reference at once; the node exists once the body
         ///                 returned.
-        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a component the type does not carry or
+        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a part the type does not carry or
         ///         one whose size is not its registered size;
         ///         KE_RESULT_NOT_FOUND for a type never registered, or the queue's code.
         ke_result (*spawn)(ke_node_ctx *self, ke_node_type_id type, const char *name, ke_entity parent,
-                           const ke_node_component *components, uint32_t component_count, ke_entity *out_node);
+                           const ke_node_part *parts, uint32_t part_count, ke_entity *out_node);
 
         /// Marks @p node and its descendants as leaving the tree: no behaviour but `exit`
         /// visits them again, and they are removed once each has run its exit.

@@ -23,8 +23,8 @@ public unsafe partial struct ke_nodes
     [NativeTypeName("ke_ecs_commands *(*)(struct ke_nodes *)")]
     public delegate* unmanaged[Cdecl]<ke_nodes*, Karnix.Ecs.Native.ke_ecs_commands*> commands;
 
-    [NativeTypeName("ke_result (*)(struct ke_nodes *, ke_ecs_commands *, ke_node_type_id, const char *, ke_entity, const ke_node_component *, uint32_t, ke_entity *)")]
-    public delegate* unmanaged[Cdecl]<ke_nodes*, Karnix.Ecs.Native.ke_ecs_commands*, global::Karnix.Framework.Nodes.NodeTypeId, sbyte*, global::Karnix.Ecs.Entity, ke_node_component*, uint, global::Karnix.Ecs.Entity*, Karnix.Result.Native.Result> spawn;
+    [NativeTypeName("ke_result (*)(struct ke_nodes *, ke_ecs_commands *, ke_node_type_id, const char *, ke_entity, const ke_node_part *, uint32_t, ke_entity *)")]
+    public delegate* unmanaged[Cdecl]<ke_nodes*, Karnix.Ecs.Native.ke_ecs_commands*, global::Karnix.Framework.Nodes.NodeTypeId, sbyte*, global::Karnix.Ecs.Entity, ke_node_part*, uint, global::Karnix.Ecs.Entity*, Karnix.Result.Native.Result> spawn;
 
     [NativeTypeName("const void *(*)(struct ke_nodes *, ke_node_type_id, ke_part_id)")]
     public delegate* unmanaged[Cdecl]<ke_nodes*, global::Karnix.Framework.Nodes.NodeTypeId, global::Karnix.Framework.Nodes.PartId, void*> initial;

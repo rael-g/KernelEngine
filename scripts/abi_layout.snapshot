@@ -680,7 +680,7 @@ ke_collision2d size=24 align=8
   other 0
   normal 8
   relative_velocity 16
-ke_body2d_runtime_component size=12 align=4
+ke_body2d_runtime size=12 align=4
   body 0
   set 4
   attached 8
@@ -916,7 +916,7 @@ ke_node2d size=24 align=4
   rotation 8
   scale 12
   depth 20
-ke_world_transform_component size=64 align=4
+ke_world_transform size=64 align=4
   matrix 0
 
 [scene_tree]
@@ -1026,8 +1026,8 @@ ke_label size=8256 align=8
   glyphs 60
 
 [node_types]
-ke_node_component size=24 align=8
-  component 0
+ke_node_part size=24 align=8
+  part 0
   data 8
   size 16
 ke_node_with size=16 align=8
@@ -1105,7 +1105,7 @@ ke_nodes size=72 align=8
   name 64
 
 [scene_files]
-ke_scene_slot_component size=512 align=1
+ke_scene_slot size=512 align=1
   path 0
   loaded 256
 ke_scene_files size=24 align=8

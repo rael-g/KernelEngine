@@ -746,7 +746,7 @@
       "external": true
     },
     {
-      "name": "ke_hierarchy_component",
+      "name": "ke_hierarchy",
       "doc": null,
       "tags": [],
       "fields": [
@@ -784,7 +784,7 @@
       "external": true
     },
     {
-      "name": "ke_name_component",
+      "name": "ke_node_name",
       "doc": null,
       "tags": [],
       "fields": [
@@ -798,7 +798,7 @@
       "external": true
     },
     {
-      "name": "ke_event_target_component",
+      "name": "ke_event_target",
       "doc": "The node an event is addressed to, beside the event\u0027s own component on the event\u0027s entity. An event with no node here is delivered to every node of the types that handle it.",
       "tags": [],
       "fields": [

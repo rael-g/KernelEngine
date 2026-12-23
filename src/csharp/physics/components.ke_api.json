@@ -747,7 +747,7 @@
       "external": true
     },
     {
-      "name": "ke_world_transform_component",
+      "name": "ke_world_transform",
       "doc": "An entity\u0027s place in world space, composed down the hierarchy. Written by the hierarchy alone.",
       "tags": [
         "value"
@@ -957,7 +957,7 @@
       ]
     },
     {
-      "name": "ke_body2d_runtime_component",
+      "name": "ke_body2d_runtime",
       "doc": "What the three kinds of body share at run time, born zeroed and written by the simulation alone. Callers do not write it.",
       "tags": [],
       "fields": [
@@ -2175,7 +2175,7 @@
       }
     },
     {
-      "name": "ke_body2d_runtime_component_desc",
+      "name": "ke_body2d_runtime_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -2188,11 +2188,11 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_body2d_runtime_component"
+            "text": "ke_body2d_runtime"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_body2d_runtime_component"
+            "text": "ke_body2d_runtime"
           },
           {
             "kind": "Number",

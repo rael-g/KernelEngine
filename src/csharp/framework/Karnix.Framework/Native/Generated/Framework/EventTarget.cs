@@ -17,20 +17,8 @@ using Karnix.Text.Native;
 
 namespace Karnix.Framework.Native;
 
-public partial struct HierarchyComponent
+public partial struct EventTarget
 {
     [NativeTypeName("ke_entity")]
-    public global::Karnix.Ecs.Entity Parent;
-
-    [NativeTypeName("ke_entity")]
-    public global::Karnix.Ecs.Entity FirstChild;
-
-    [NativeTypeName("ke_entity")]
-    public global::Karnix.Ecs.Entity LastChild;
-
-    [NativeTypeName("ke_entity")]
-    public global::Karnix.Ecs.Entity NextSibling;
-
-    [NativeTypeName("ke_entity")]
-    public global::Karnix.Ecs.Entity PrevSibling;
+    public global::Karnix.Ecs.Entity Node;
 }

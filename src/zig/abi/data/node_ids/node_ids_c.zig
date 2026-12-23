@@ -12,12 +12,12 @@ pub const ke_node_type_id = ke_component_id;
 pub const ke_part_id = ke_component_id;
 pub const ke_text = ?[*:0]const u8;
 
-/// A component a spawned node starts with in place of its type's initial value.
-pub const ke_node_component = extern struct {
-    /// One of the components the type carries.
-    component: ke_component_id = std.mem.zeroes(ke_component_id),
-    /// The component's bytes, copied by the spawn.
+/// A part a spawned node starts with in place of its type's initial value.
+pub const ke_node_part = extern struct {
+    /// One of the parts the type carries.
+    part: ke_part_id = std.mem.zeroes(ke_part_id),
+    /// The part's bytes, copied by the spawn.
     data: ?*const anyopaque = std.mem.zeroes(?*const anyopaque),
-    /// The component's registered size.
+    /// The part's registered size.
     size: usize = std.mem.zeroes(usize),
 };

@@ -113,13 +113,13 @@ fn prepare(comptime kind: BodyKind, m: *Module, ctx: ?*abi_schedule.c.ke_schedul
     var s: usize = 0;
     while (s < segc) : (s += 1) {
         const authored: [*c]Authored(kind) = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
-        const runtimes: [*c]abi_physics_components.c.ke_body2d_runtime_component = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
+        const runtimes: [*c]abi_physics_components.c.ke_body2d_runtime = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
         const poses: [*c]abi_spatial.c.ke_node2d = @ptrCast(@alignCast(segs.?[s].columns.?[2]));
         var i: usize = 0;
         while (i < segs.?[s].count) : (i += 1) {
             const entity = segs.?[s].entities.?[i];
             const body: *Authored(kind) = @ptrCast(&authored[i]);
-            const runtime: *abi_physics_components.c.ke_body2d_runtime_component = @ptrCast(&runtimes[i]);
+            const runtime: *abi_physics_components.c.ke_body2d_runtime = @ptrCast(&runtimes[i]);
             const pose = poses[i];
             if (runtime.body.bits == 0) {
                 if (!spawnBody(kind, m, entity, body, runtime, pose)) continue;
@@ -143,7 +143,7 @@ fn prepare(comptime kind: BodyKind, m: *Module, ctx: ?*abi_schedule.c.ke_schedul
 
 /// Creates the world's body for one node and records it; false, leaving the node without a body to be
 /// retried on the next update, when the world refuses it or the module cannot record it.
-fn spawnBody(comptime kind: BodyKind, m: *Module, entity: abi_ecs.c.ke_entity, body: *Authored(kind), runtime: *abi_physics_components.c.ke_body2d_runtime_component, pose: abi_spatial.c.ke_node2d) bool {
+fn spawnBody(comptime kind: BodyKind, m: *Module, entity: abi_ecs.c.ke_entity, body: *Authored(kind), runtime: *abi_physics_components.c.ke_body2d_runtime, pose: abi_spatial.c.ke_node2d) bool {
     const p = m.physics;
     const world_type = switch (kind) {
         .static => abi_physics_shapes.c.KE_BODY_TYPE_2D_STATIC,
@@ -242,7 +242,7 @@ fn tell(m: *Module, commands: ?*abi_ecs.c.ke_ecs_commands, event: abi_node_types
 
 /// Gives the body the shape set its node names. A node naming none has nothing to attach; a name no
 /// set holds yet is logged once and tried again on the next update.
-fn attachShapes(m: *Module, entity: abi_ecs.c.ke_entity, body: anytype, runtime: *abi_physics_components.c.ke_body2d_runtime_component) void {
+fn attachShapes(m: *Module, entity: abi_ecs.c.ke_entity, body: anytype, runtime: *abi_physics_components.c.ke_body2d_runtime) void {
     const p = m.physics;
     const name: [*:0]const u8 = body.shapes orelse "";
     if (name[0] == 0) {
@@ -276,7 +276,7 @@ fn publish(comptime kind: BodyKind, m: *Module, ctx: ?*abi_schedule.c.ke_schedul
     var s: usize = 0;
     while (s < segc) : (s += 1) {
         const authored: [*c]Authored(kind) = @ptrCast(@alignCast(segs.?[s].columns.?[0]));
-        const runtimes: [*c]abi_physics_components.c.ke_body2d_runtime_component = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
+        const runtimes: [*c]abi_physics_components.c.ke_body2d_runtime = @ptrCast(@alignCast(segs.?[s].columns.?[1]));
         const poses: [*c]abi_spatial.c.ke_node2d = @ptrCast(@alignCast(segs.?[s].columns.?[2]));
         var i: usize = 0;
         while (i < segs.?[s].count) : (i += 1) {
@@ -383,7 +383,7 @@ fn create(ecs_in: ?*abi_ecs.c.ke_ecs, physics_in: ?*abi_physics.c.ke_physics_2d,
     var kinematic_cid: abi_ecs.c.ke_component_id = abi_ecs_components.c.KE_COMPONENT_INVALID;
     try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_kinematic_body2d_desc, &kinematic_cid));
     var runtime_cid: abi_ecs.c.ke_component_id = abi_ecs_components.c.KE_COMPONENT_INVALID;
-    try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_body2d_runtime_component_desc, &runtime_cid));
+    try R.check(ecs.*.component_register.?(ecs, &abi_physics_contract.c.ke_body2d_runtime_desc, &runtime_cid));
 
     const wr = abi_ecs.c.KE_ECS_ACCESS_WRITE;
     m.body_queries_terms = .{
@@ -682,7 +682,7 @@ const NodeView = struct {
     var statics: [1]abi_physics_components.c.ke_static_body2d = undefined;
     var rigids: [1]abi_physics_components.c.ke_rigidbody2d = undefined;
     var kinematics: [1]abi_physics_components.c.ke_kinematic_body2d = undefined;
-    var runtimes: [3]abi_physics_components.c.ke_body2d_runtime_component = undefined;
+    var runtimes: [3]abi_physics_components.c.ke_body2d_runtime = undefined;
     var transforms: [3]abi_spatial.c.ke_node2d = undefined;
     var entities: [1]abi_ecs.c.ke_entity = .{11};
     var columns: [3][3]?*anyopaque = undefined;
@@ -693,7 +693,7 @@ const NodeView = struct {
         statics[0] = std.mem.zeroes(abi_physics_components.c.ke_static_body2d);
         rigids[0] = std.mem.zeroes(abi_physics_components.c.ke_rigidbody2d);
         kinematics[0] = std.mem.zeroes(abi_physics_components.c.ke_kinematic_body2d);
-        runtimes = .{ std.mem.zeroes(abi_physics_components.c.ke_body2d_runtime_component), std.mem.zeroes(abi_physics_components.c.ke_body2d_runtime_component), std.mem.zeroes(abi_physics_components.c.ke_body2d_runtime_component) };
+        runtimes = .{ std.mem.zeroes(abi_physics_components.c.ke_body2d_runtime), std.mem.zeroes(abi_physics_components.c.ke_body2d_runtime), std.mem.zeroes(abi_physics_components.c.ke_body2d_runtime) };
         transforms = .{ std.mem.zeroes(abi_spatial.c.ke_node2d), std.mem.zeroes(abi_spatial.c.ke_node2d), std.mem.zeroes(abi_spatial.c.ke_node2d) };
         live = .{ 0, 0, 0 };
     }

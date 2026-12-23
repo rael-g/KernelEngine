@@ -32,10 +32,10 @@ extern "C"
     /// [value]
     /// An entity's place in world space, composed down the hierarchy. Written by
     /// the hierarchy alone.
-    typedef struct ke_world_transform_component
+    typedef struct ke_world_transform
     {
         ke_mat4 matrix; ///< [output]
-    } ke_world_transform_component;
+    } ke_world_transform;
 
 #ifdef __cplusplus
 }

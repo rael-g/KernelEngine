@@ -692,17 +692,17 @@
       "external": true
     },
     {
-      "name": "ke_node_component",
-      "doc": "A component a spawned node starts with in place of its type\u0027s initial value.",
+      "name": "ke_node_part",
+      "doc": "A part a spawned node starts with in place of its type\u0027s initial value.",
       "tags": [
         "borrowed"
       ],
       "fields": [
         {
-          "name": "component",
-          "type": "ke_component_id",
+          "name": "part",
+          "type": "ke_part_id",
           "tags": [],
-          "doc": "One of the components the type carries."
+          "doc": "One of the parts the type carries."
         },
         {
           "name": "data",
@@ -710,13 +710,13 @@
           "tags": [
             "array_of:size"
           ],
-          "doc": "The component\u0027s bytes, copied by the spawn."
+          "doc": "The part\u0027s bytes, copied by the spawn."
         },
         {
           "name": "size",
           "type": "size_t",
           "tags": [],
-          "doc": "The component\u0027s registered size."
+          "doc": "The part\u0027s registered size."
         }
       ]
     },
@@ -1192,8 +1192,8 @@
           "name": "spawn",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Records a node of type named name under parent, its fields and the components its type names in \u0060with\u0060 holding their initial values.",
-          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a component the type does not carry or one whose size is not its registered size; KE_RESULT_NOT_FOUND for a type never registered, or the queue\u0027s code.",
+          "doc": "Records a node of type named name under parent, its fields and the parts its type names in \u0060with\u0060 holding their initial values.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a part the type does not carry or one whose size is not its registered size; KE_RESULT_NOT_FOUND for a type never registered, or the queue\u0027s code.",
           "params": [
             {
               "name": "type",
@@ -1216,16 +1216,16 @@
               "doc": "KE_ENTITY_INVALID places it at the root."
             },
             {
-              "name": "components",
-              "type": "const ke_node_component *",
+              "name": "parts",
+              "type": "const ke_node_part *",
               "tags": [
-                "array_of:component_count",
+                "array_of:part_count",
                 "default:empty"
               ],
-              "doc": "Components the node starts with in place of its type\u0027s initial values."
+              "doc": "Parts the node starts with in place of its type\u0027s initial values."
             },
             {
-              "name": "component_count",
+              "name": "part_count",
               "type": "uint32_t",
               "tags": [],
               "doc": null

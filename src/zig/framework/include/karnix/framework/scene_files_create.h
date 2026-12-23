@@ -27,7 +27,7 @@ extern "C"
     /// Creates scene files that spawn through @p nodes, look components up and write their
     /// fields through `ecs`, resolve a `res://` path through `assets` and read every file through
     /// `io`; each must outlive the scene files. It registers through `node_types` the node type
-    /// `scene_slot`, carrying a ke_scene_slot_component, whose update replaces a slot's children
+    /// `scene_slot`, carrying a ke_scene_slot, whose update replaces a slot's children
     /// when its path changes; the scene files must outlive every tick that runs it. With the
     /// setting `first_scene`, a `res://` path, it also registers in @p first_scene_set of
     /// @p first_scene an exclusive system that, on its first run, does what `open` does with that

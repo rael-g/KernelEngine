@@ -86,7 +86,7 @@ pub const NodeCtx = struct {
                 }
             }.call,
             .spawn = &struct {
-                fn call(self: ?*c.ke_node_ctx, a0: c.ke_node_type_id, a1: ?[*:0]const u8, a2: c.ke_entity, a3: ?[*]const abi_node_ids.c.ke_node_component, a4: u32, a5: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_node_ctx, a0: c.ke_node_type_id, a1: ?[*:0]const u8, a2: c.ke_entity, a3: ?[*]const abi_node_ids.c.ke_node_part, a4: u32, a5: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.spawn(state, a0, std.mem.span(a1 orelse return resultOf(error.Failed)), a2, if (a3) |items| items[0..a4] else &.{}) catch |failure| return resultOf(failure);
                     (a5 orelse return resultOf(error.Failed)).* = value;
@@ -192,11 +192,11 @@ pub const NodeCtx = struct {
         return self.ptr.pressed.?(self.ptr, action);
     }
 
-    /// Records a node of type named name under parent, its fields and the components its type names
-    /// in `with` holding their initial values.
-    pub fn spawn(self: NodeCtx, @"type": c.ke_node_type_id, name_: [:0]const u8, parent_: c.ke_entity, components: []const abi_node_ids.c.ke_node_component) Error!c.ke_entity {
+    /// Records a node of type named name under parent, its fields and the parts its type names in
+    /// `with` holding their initial values.
+    pub fn spawn(self: NodeCtx, @"type": c.ke_node_type_id, name_: [:0]const u8, parent_: c.ke_entity, parts: []const abi_node_ids.c.ke_node_part) Error!c.ke_entity {
         var written: c.ke_entity = undefined;
-        try checkResult(self.ptr.spawn.?(self.ptr, @"type", name_.ptr, parent_, components.ptr, @intCast(components.len), &written));
+        try checkResult(self.ptr.spawn.?(self.ptr, @"type", name_.ptr, parent_, parts.ptr, @intCast(parts.len), &written));
         return written;
     }
 

@@ -41,7 +41,7 @@ pub fn publish(ctx: ?*abi_schedule.c.ke_schedule_ctx, st: *State, dt: f32) void 
     const cam_segs = ctx.?.view.?(ctx, camera_query, &cam_segc);
     if (cam_segc != 0 and cam_segs.?[0].count != 0) {
         const cam: *const abi_render_components.c.ke_camera = @ptrCast(@alignCast(cam_segs.?[0].columns.?[0]));
-        const cam_wt: *const abi_spatial.c.ke_world_transform_component = @ptrCast(@alignCast(cam_segs.?[0].columns.?[1]));
+        const cam_wt: *const abi_spatial.c.ke_world_transform = @ptrCast(@alignCast(cam_segs.?[0].columns.?[1]));
         const aspect = if (bh != 0) @as(f32, @floatFromInt(bw)) / @as(f32, @floatFromInt(bh)) else 1.0;
         var view_m: abi_math.c.ke_mat4 = undefined;
         st.camera.view.?(st.camera, &cam_wt.matrix, &view_m);

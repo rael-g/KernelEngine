@@ -9,10 +9,10 @@ using Karnix.Framework.Nodes.Native;
 
 namespace Karnix.Framework.Nodes;
 
-/// <summary>The text of <c>ke_scene_slot_component</c>'s fixed character arrays.</summary>
-public static class SceneSlotComponentText
+/// <summary>The text of <c>ke_scene_slot</c>'s fixed character arrays.</summary>
+public static class SceneSlotText
 {
-    extension(ref SceneSlotComponent self)
+    extension(ref SceneSlot self)
     {
         /// <summary><c>path</c> as text.</summary>
         public string Path

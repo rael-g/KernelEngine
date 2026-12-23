@@ -23,7 +23,7 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_node_component, translated("ke_node_component"));
+    try expectSameLayout(abi.c.ke_node_part, translated("ke_node_part"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
     if (@hasDecl(c, "ke_event_id")) try expectSameLayout(abi.c.ke_event_id, c.ke_event_id);
@@ -39,10 +39,10 @@ extern const layout_values: [5]c_ulonglong;
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_node_component),
-        @offsetOf(abi.c.ke_node_component, "component"),
-        @offsetOf(abi.c.ke_node_component, "data"),
-        @offsetOf(abi.c.ke_node_component, "size"),
+        @sizeOf(abi.c.ke_node_part),
+        @offsetOf(abi.c.ke_node_part, "part"),
+        @offsetOf(abi.c.ke_node_part, "data"),
+        @offsetOf(abi.c.ke_node_part, "size"),
     };
     for (expected, 0..) |value, at| try std.testing.expectEqual(layout_values[at], value);
 }

@@ -23,9 +23,9 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    try expectSameLayout(abi.c.ke_hierarchy_component, translated("ke_hierarchy_component"));
-    try expectSameLayout(abi.c.ke_name_component, translated("ke_name_component"));
-    try expectSameLayout(abi.c.ke_event_target_component, translated("ke_event_target_component"));
+    try expectSameLayout(abi.c.ke_hierarchy, translated("ke_hierarchy"));
+    try expectSameLayout(abi.c.ke_node_name, translated("ke_node_name"));
+    try expectSameLayout(abi.c.ke_event_target, translated("ke_event_target"));
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
     if (@hasDecl(c, "ke_name")) try expectSameLayout(abi.c.ke_name, c.ke_name);
@@ -45,16 +45,16 @@ extern const layout_values: [11]c_ulonglong;
 test "every size and offset is the one C computes" {
     @setEvalBranchQuota(100_000_000);
     const expected = [_]usize{
-        @sizeOf(abi.c.ke_hierarchy_component),
-        @offsetOf(abi.c.ke_hierarchy_component, "parent"),
-        @offsetOf(abi.c.ke_hierarchy_component, "first_child"),
-        @offsetOf(abi.c.ke_hierarchy_component, "last_child"),
-        @offsetOf(abi.c.ke_hierarchy_component, "next_sibling"),
-        @offsetOf(abi.c.ke_hierarchy_component, "prev_sibling"),
-        @sizeOf(abi.c.ke_name_component),
-        @offsetOf(abi.c.ke_name_component, "name"),
-        @sizeOf(abi.c.ke_event_target_component),
-        @offsetOf(abi.c.ke_event_target_component, "node"),
+        @sizeOf(abi.c.ke_hierarchy),
+        @offsetOf(abi.c.ke_hierarchy, "parent"),
+        @offsetOf(abi.c.ke_hierarchy, "first_child"),
+        @offsetOf(abi.c.ke_hierarchy, "last_child"),
+        @offsetOf(abi.c.ke_hierarchy, "next_sibling"),
+        @offsetOf(abi.c.ke_hierarchy, "prev_sibling"),
+        @sizeOf(abi.c.ke_node_name),
+        @offsetOf(abi.c.ke_node_name, "name"),
+        @sizeOf(abi.c.ke_event_target),
+        @offsetOf(abi.c.ke_event_target, "node"),
     };
     for (expected, 0..) |value, at| try std.testing.expectEqual(layout_values[at], value);
 }

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 using global::Karnix.Ecs;
 using global::Karnix.Input;
@@ -17,8 +18,14 @@ using Karnix.Text.Native;
 
 namespace Karnix.Framework.Native;
 
-public partial struct EventTargetComponent
+public partial struct NodeName
 {
-    [NativeTypeName("ke_entity")]
-    public global::Karnix.Ecs.Entity Node;
+    [NativeTypeName("char[64]")]
+    public _NameBytes_e__FixedBuffer NameBytes;
+
+    [InlineArray(64)]
+    public partial struct _NameBytes_e__FixedBuffer
+    {
+        public sbyte e0;
+    }
 }

@@ -17,7 +17,7 @@ using Karnix.Settings.Native;
 
 namespace Karnix.Framework.Nodes.Native;
 
-public partial struct SceneSlotComponent
+public partial struct SceneSlot
 {
     [NativeTypeName("char[256]")]
     public _PathBytes_e__FixedBuffer PathBytes;

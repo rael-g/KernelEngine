@@ -14,7 +14,7 @@ pub const KE_PART_NAME_HIERARCHY = "hierarchy";
 pub const KE_PART_NAME_NAME = "name";
 pub const KE_PART_NAME_EVENT_TARGET = "event_target";
 
-pub const ke_hierarchy_component = extern struct {
+pub const ke_hierarchy = extern struct {
     parent: ke_entity = std.mem.zeroes(ke_entity),
     first_child: ke_entity = std.mem.zeroes(ke_entity),
     last_child: ke_entity = std.mem.zeroes(ke_entity),
@@ -22,19 +22,19 @@ pub const ke_hierarchy_component = extern struct {
     prev_sibling: ke_entity = std.mem.zeroes(ke_entity),
 };
 
-pub const ke_name_component = extern struct {
+pub const ke_node_name = extern struct {
     name: [64]u8 = std.mem.zeroes([64]u8),
 };
 
 /// The node an event is addressed to, beside the event's own component on the event's entity. An
 /// event with no node here is delivered to every node of the types that handle it.
-pub const ke_event_target_component = extern struct {
+pub const ke_event_target = extern struct {
     /// KE_ENTITY_INVALID addresses every node.
     node: ke_entity = std.mem.zeroes(ke_entity),
 };
 
-pub const ke_hierarchy_component_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "hierarchy", .size = @sizeOf(ke_hierarchy_component), .alignment = @alignOf(ke_hierarchy_component) };
+pub const ke_hierarchy_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "hierarchy", .size = @sizeOf(ke_hierarchy), .alignment = @alignOf(ke_hierarchy) };
 
-pub const ke_name_component_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "name", .size = @sizeOf(ke_name_component), .alignment = @alignOf(ke_name_component) };
+pub const ke_node_name_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "name", .size = @sizeOf(ke_node_name), .alignment = @alignOf(ke_node_name) };
 
-pub const ke_event_target_component_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "event_target", .size = @sizeOf(ke_event_target_component), .alignment = @alignOf(ke_event_target_component) };
+pub const ke_event_target_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "event_target", .size = @sizeOf(ke_event_target), .alignment = @alignOf(ke_event_target) };

@@ -25,7 +25,7 @@ pub const Nodes = struct {
                 }
             }.call,
             .spawn = &struct {
-                fn call(self: ?*c.ke_nodes, a0: ?*abi_ecs.c.ke_ecs_commands, a1: c.ke_node_type_id, a2: ?[*:0]const u8, a3: c.ke_entity, a4: ?[*]const abi_node_ids.c.ke_node_component, a5: u32, a6: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_nodes, a0: ?*abi_ecs.c.ke_ecs_commands, a1: c.ke_node_type_id, a2: ?[*:0]const u8, a3: c.ke_entity, a4: ?[*]const abi_node_ids.c.ke_node_part, a5: u32, a6: ?*c.ke_entity) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.spawn(state, a0, a1, std.mem.span(a2 orelse return resultOf(error.Failed)), a3, if (a4) |items| items[0..a5] else &.{}) catch |failure| return resultOf(failure);
                     (a6 orelse return resultOf(error.Failed)).* = value;
@@ -78,12 +78,12 @@ pub const Nodes = struct {
         return self.ptr.commands.?(self.ptr);
     }
 
-    /// Records a node of type named name under parent into commands, its fields and the components
-    /// its type names in `with` holding their initial values. The one way a node is created: a
+    /// Records a node of type named name under parent into commands, its fields and the parts its
+    /// type names in `with` holding their initial values. The one way a node is created: a
     /// behaviour's ctx->spawn is this call with its own commands.
-    pub fn spawn(self: Nodes, commands_: ?*abi_ecs.c.ke_ecs_commands, @"type": c.ke_node_type_id, name_: [:0]const u8, parent: c.ke_entity, components: []const abi_node_ids.c.ke_node_component) Error!c.ke_entity {
+    pub fn spawn(self: Nodes, commands_: ?*abi_ecs.c.ke_ecs_commands, @"type": c.ke_node_type_id, name_: [:0]const u8, parent: c.ke_entity, parts: []const abi_node_ids.c.ke_node_part) Error!c.ke_entity {
         var written: c.ke_entity = undefined;
-        try checkResult(self.ptr.spawn.?(self.ptr, commands_, @"type", name_.ptr, parent, components.ptr, @intCast(components.len), &written));
+        try checkResult(self.ptr.spawn.?(self.ptr, commands_, @"type", name_.ptr, parent, parts.ptr, @intCast(parts.len), &written));
         return written;
     }
 

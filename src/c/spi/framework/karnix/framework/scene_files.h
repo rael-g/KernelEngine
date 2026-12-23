@@ -20,13 +20,13 @@ extern "C"
     /// first update once its files are read, the slot's children are destroyed and the file at @ref path is instantiated
     /// under the slot; an empty path only destroys them. What lies outside a slot outlives the
     /// change, and several slots hold several scenes at once.
-    typedef struct ke_scene_slot_component
+    typedef struct ke_scene_slot
     {
         /// [utf8] The scene file the slot holds, as `instantiate` reads a path.
         char path[KE_SCENE_SLOT_MAX_PATH];
         /// [internal] The path the slot last instantiated. Callers do not write it.
         char loaded[KE_SCENE_SLOT_MAX_PATH];
-    } ke_scene_slot_component;
+    } ke_scene_slot;
 
     /// Scene files: a text that spawns nodes of registered types and writes their components, as
     /// a program calling the node types and the ecs would.

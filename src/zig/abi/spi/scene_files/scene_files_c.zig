@@ -41,7 +41,7 @@ pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaqu
 /// update once its files are read, the slot's children are destroyed and the file at path is
 /// instantiated under the slot; an empty path only destroys them. What lies outside a slot
 /// outlives the change, and several slots hold several scenes at once.
-pub const ke_scene_slot_component = extern struct {
+pub const ke_scene_slot = extern struct {
     /// The scene file the slot holds, as `instantiate` reads a path.
     path: [256]u8 = std.mem.zeroes([256]u8),
     /// The path the slot last instantiated. Callers do not write it.

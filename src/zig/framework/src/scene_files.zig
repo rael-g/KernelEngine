@@ -53,7 +53,7 @@ const State = struct {
     reads: pending_reads.Reads,
     first_schedule: *abi_schedule.c.ke_schedule,
     first_set: [1]abi_schedule.c.ke_schedule_set_id,
-    first_scene: @FieldType(abi_scene_files.c.ke_scene_slot_component, "path") = std.mem.zeroes(@FieldType(abi_scene_files.c.ke_scene_slot_component, "path")),
+    first_scene: @FieldType(abi_scene_files.c.ke_scene_slot, "path") = std.mem.zeroes(@FieldType(abi_scene_files.c.ke_scene_slot, "path")),
     opener: ?abi_schedule.c.ke_schedule_system_id = null,
     opened: bool = false,
 };
@@ -407,7 +407,7 @@ fn open(self: ?*abi_scene_files.c.ke_scene_files, commands_in: ?*abi_ecs.c.ke_ec
     const s = stateOf(self) orelse return R.code(error.InvalidArgument);
     const commands = commands_in orelse return R.code(error.InvalidArgument);
     const path = std.mem.span(path_in orelse return R.code(error.InvalidArgument));
-    var slot = std.mem.zeroes(abi_scene_files.c.ke_scene_slot_component);
+    var slot = std.mem.zeroes(abi_scene_files.c.ke_scene_slot);
     if (path.len >= slot.path.len) {
         log.warn("scene files: scene path {s} is longer than a slot holds", .{path});
         return R.code(error.InvalidArgument);
@@ -418,7 +418,7 @@ fn open(self: ?*abi_scene_files.c.ke_scene_files, commands_in: ?*abi_ecs.c.ke_ec
     var rc = s.types.find_type.?(s.types, abi_scene_files.c.KE_PART_NAME_SCENE_SLOT, &type_cid);
     if (rc == R.ok) rc = s.types.find_part.?(s.types, abi_scene_files.c.KE_PART_NAME_SCENE_SLOT, &slot_cid);
     if (rc != R.ok) return rc;
-    const given = [_]abi_node_ids.c.ke_node_component{.{ .component = slot_cid, .data = &slot, .size = @sizeOf(abi_scene_files.c.ke_scene_slot_component) }};
+    const given = [_]abi_node_ids.c.ke_node_part{.{ .part = slot_cid, .data = &slot, .size = @sizeOf(abi_scene_files.c.ke_scene_slot) }};
     var node: Entity = invalid;
     rc = s.nodes.spawn.?(s.nodes, commands, type_cid, "Scene", invalid, &given, given.len, &node);
     if (out_slot) |out| out.* = node;
@@ -471,7 +471,7 @@ fn vtDestroy(self: ?*abi_scene_files.c.ke_scene_files) callconv(.c) void {
     heap.gpa.destroy(s);
 }
 
-const Slot = abi_scene_files.c.ke_scene_slot_component;
+const Slot = abi_scene_files.c.ke_scene_slot;
 
 const slot_fields = [_]abi_ecs_components.c.ke_component_field{
     .{ .name = "path", .type = abi_ecs_variant.c.KE_VARIANT_STRING, .offset = @offsetOf(Slot, "path"), .size = @sizeOf(@FieldType(Slot, "path")) },
@@ -950,10 +950,10 @@ fn findSlotPart(args: zsub.For(abi_node_types.c.ke_node_types).Args(.find_part))
 
 fn recordOpen(args: zsub.For(abi_nodes.c.ke_nodes).Args(.spawn)) abi_result.c.ke_result {
     const given = args[5].?[0];
-    const slot: *const abi_scene_files.c.ke_scene_slot_component = @ptrCast(@alignCast(given.data.?));
+    const slot: *const abi_scene_files.c.ke_scene_slot = @ptrCast(@alignCast(given.data.?));
     @memcpy(&opened_path, slot.path[0..opened_path.len]);
     args[7].?.* = 5;
-    return if (args[2] == 70 and args[4] == invalid and given.component == 71 and args[6] == 1) R.ok else R.code(error.InvalidArgument);
+    return if (args[2] == 70 and args[4] == invalid and given.part == 71 and args[6] == 1) R.ok else R.code(error.InvalidArgument);
 }
 
 test "open spawns a scene slot at the root holding the path, and refuses one longer than a slot holds" {

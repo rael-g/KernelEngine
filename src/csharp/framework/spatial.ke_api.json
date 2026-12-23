@@ -311,7 +311,7 @@
       ]
     },
     {
-      "name": "ke_world_transform_component",
+      "name": "ke_world_transform",
       "doc": "An entity\u0027s place in world space, composed down the hierarchy. Written by the hierarchy alone.",
       "tags": [
         "value"
@@ -1156,7 +1156,7 @@
       }
     },
     {
-      "name": "ke_world_transform_component_desc",
+      "name": "ke_world_transform_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -1169,11 +1169,11 @@
           },
           {
             "kind": "SizeOf",
-            "text": "ke_world_transform_component"
+            "text": "ke_world_transform"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_world_transform_component"
+            "text": "ke_world_transform"
           },
           {
             "kind": "Number",

@@ -148,9 +148,9 @@ pub const ke_node_ctx = extern struct {
     /// Whether a button action was pressed this tick, false without input actions or for a name no
     /// map holds.
     pressed: ?*const fn (?*ke_node_ctx, ?*const ke_action_ref) callconv(.c) bool = null,
-    /// Records a node of type named name under parent, its fields and the components its type names
-    /// in `with` holding their initial values.
-    spawn: ?*const fn (?*ke_node_ctx, ke_node_type_id, ?[*:0]const u8, ke_entity, ?[*]const abi_node_ids.c.ke_node_component, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
+    /// Records a node of type named name under parent, its fields and the parts its type names in
+    /// `with` holding their initial values.
+    spawn: ?*const fn (?*ke_node_ctx, ke_node_type_id, ?[*:0]const u8, ke_entity, ?[*]const abi_node_ids.c.ke_node_part, u32, ?*ke_entity) callconv(.c) abi_result.c.ke_result = null,
     /// Marks node and its descendants as leaving the tree: no behaviour but `exit` visits them
     /// again, and they are removed once each has run its exit.
     destroy: ?*const fn (?*ke_node_ctx, ke_entity) callconv(.c) abi_result.c.ke_result = null,

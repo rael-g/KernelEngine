@@ -50,8 +50,8 @@ public unsafe partial struct ke_node_ctx
     [NativeTypeName("bool (*)(ke_node_ctx *, const ke_action_ref *)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, ActionRef*, bool> pressed;
 
-    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_node_type_id, const char *, ke_entity, const ke_node_component *, uint32_t, ke_entity *)")]
-    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::Karnix.Framework.Nodes.NodeTypeId, sbyte*, global::Karnix.Ecs.Entity, ke_node_component*, uint, global::Karnix.Ecs.Entity*, Karnix.Result.Native.Result> spawn;
+    [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_node_type_id, const char *, ke_entity, const ke_node_part *, uint32_t, ke_entity *)")]
+    public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::Karnix.Framework.Nodes.NodeTypeId, sbyte*, global::Karnix.Ecs.Entity, ke_node_part*, uint, global::Karnix.Ecs.Entity*, Karnix.Result.Native.Result> spawn;
 
     [NativeTypeName("ke_result (*)(ke_node_ctx *, ke_entity)")]
     public delegate* unmanaged[Cdecl]<ke_node_ctx*, global::Karnix.Ecs.Entity, Karnix.Result.Native.Result> destroy;

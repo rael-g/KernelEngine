@@ -100,7 +100,7 @@ pub const ke_collision2d = extern struct {
 
 /// What the three kinds of body share at run time, born zeroed and written by the simulation
 /// alone. Callers do not write it.
-pub const ke_body2d_runtime_component = extern struct {
+pub const ke_body2d_runtime = extern struct {
     /// The body of the node, assigned when the node is first seen.
     body: abi_physics_shapes.c.ke_body_2d = std.mem.zeroes(abi_physics_shapes.c.ke_body_2d),
     /// The shape set the body took, assigned once the name resolved.
@@ -121,4 +121,4 @@ pub const ke_rigidbody2d_desc: abi_ecs_components.c.ke_component_desc = .{ .name
 
 pub const ke_kinematic_body2d_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "kinematic_body2d", .size = @sizeOf(ke_kinematic_body2d), .alignment = @alignOf(ke_kinematic_body2d), .fields = @ptrCast(&ke_kinematic_body2d_fields) };
 
-pub const ke_body2d_runtime_component_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "body2d_runtime", .size = @sizeOf(ke_body2d_runtime_component), .alignment = @alignOf(ke_body2d_runtime_component) };
+pub const ke_body2d_runtime_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "body2d_runtime", .size = @sizeOf(ke_body2d_runtime), .alignment = @alignOf(ke_body2d_runtime) };

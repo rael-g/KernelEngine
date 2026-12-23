@@ -16,13 +16,13 @@ public interface INodes : IDisposable
     /// <summary>The queue of the behaviour running now, which its own structural changes are recorded into.</summary>
     /// <returns>The queue, valid until the behaviour returns; NULL while none runs.</returns>
     IEcsCommands Commands();
-    /// <summary>Records a node of type named name under parent into commands, its fields and the components its type names in `with` holding their initial values. The one way a node is created: a behaviour's ctx-&gt;spawn is this call with its own commands.</summary>
+    /// <summary>Records a node of type named name under parent into commands, its fields and the parts its type names in `with` holding their initial values. The one way a node is created: a behaviour's ctx-&gt;spawn is this call with its own commands.</summary>
     /// <param name="commands">The queue the node is recorded into.</param>
     /// <param name="parent">KE_ENTITY_INVALID places it at the root.</param>
-    /// <param name="components">Components the node starts with in place of its type's initial values.</param>
+    /// <param name="parts">Parts the node starts with in place of its type's initial values.</param>
     /// <returns>Usable as a reference at once; the node exists once the commands are applied.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    Entity Spawn(IEcsCommands commands, NodeTypeId type, string name, Entity parent, ReadOnlySpan<ke_node_component> components = default);
+    Entity Spawn(IEcsCommands commands, NodeTypeId type, string name, Entity parent, ReadOnlySpan<ke_node_part> parts = default);
     /// <summary>The bytes a node of type is born with in part.</summary>
     /// <returns>The part's registered size of bytes, valid while the node types live; NULL when the type was never registered or does not carry the part.</returns>
     nint Initial(NodeTypeId type, PartId part);

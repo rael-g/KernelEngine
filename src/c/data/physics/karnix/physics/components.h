@@ -99,7 +99,7 @@ extern "C"
 
     /// What the three kinds of body share at run time, born zeroed and written by the simulation
     /// alone. Callers do not write it.
-    typedef struct ke_body2d_runtime_component
+    typedef struct ke_body2d_runtime
     {
         /// The body of the node, assigned when the node is first seen.
         ke_body_2d      body;
@@ -107,7 +107,7 @@ extern "C"
         ke_shape_set_2d set;
         /// Whether the shapes have been attached to the body.
         bool            attached;
-    } ke_body2d_runtime_component;
+    } ke_body2d_runtime;
 
 #ifdef __cplusplus
 }

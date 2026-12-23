@@ -25,19 +25,19 @@ extern "C"
         ke_ecs_commands *(*commands)(struct ke_nodes *self);
 
         /// Records a node of @p type named @p name under @p parent into @p commands, its fields
-        /// and the components its type names in `with` holding their initial values. The one
+        /// and the parts its type names in `with` holding their initial values. The one
         /// way a node is created: a behaviour's ctx->spawn is this call with its own commands.
         /// @param commands The queue the node is recorded into.
         /// @param name     [utf8]
         /// @param parent   KE_ENTITY_INVALID places it at the root.
-        /// @param components [array_of:component_count, default:empty] Components the node starts
+        /// @param parts [array_of:part_count, default:empty] Parts the node starts
         ///                   with in place of its type's initial values.
         /// @param out_node [out] Usable as a reference at once; the node exists once the commands
         ///                 are applied.
-        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for null commands, a component the type
+        /// @return KE_OK; KE_RESULT_INVALID_ARGUMENT for null commands, a part the type
         ///         does not carry or one whose size is not its registered size; KE_RESULT_NOT_FOUND for a type never registered, or the queue's code.
         ke_result (*spawn)(struct ke_nodes *self, ke_ecs_commands *commands, ke_node_type_id type, const char *name,
-                           ke_entity parent, const ke_node_component *components, uint32_t component_count, ke_entity *out_node);
+                           ke_entity parent, const ke_node_part *parts, uint32_t part_count, ke_entity *out_node);
 
         /// The bytes a node of @p type is born with in @p part.
         /// @return [borrowed] The part's registered size of bytes, valid while the node types

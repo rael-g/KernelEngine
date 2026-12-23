@@ -76,7 +76,7 @@ static ke_result play(ke_node_ctx *ctx, const pong_game *game, ke_entity parent,
     sound.volume = volume;
     sound.playing = true;
     sound.release = KE_SOUND_RELEASE_WHEN_DONE;
-    const ke_node_component given[] = { { game->sound, &sound, sizeof sound } };
+    const ke_node_part given[] = { { game->sound, &sound, sizeof sound } };
     ke_entity node = KE_ENTITY_INVALID;
     return ctx->spawn(ctx, game->sound_type, "Sound", parent, given, KE_COUNT(given), &node);
 }
