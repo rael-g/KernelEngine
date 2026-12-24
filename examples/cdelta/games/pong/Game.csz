@@ -55,42 +55,6 @@ internal unsafe struct Ball
     public int Serves;
 }
 
-[InlineArray(4)]
-internal struct ComponentFields4
-{
-    public Ke.ke_component_field Element;
-}
-
-[InlineArray(3)]
-internal struct PartSlots3
-{
-    public Ke.ke_part_slot Element;
-}
-
-[InlineArray(3)]
-internal struct ComponentFields3
-{
-    public Ke.ke_component_field Element;
-}
-
-[InlineArray(2)]
-internal struct ComponentFields2
-{
-    public Ke.ke_component_field Element;
-}
-
-[InlineArray(2)]
-internal struct Handlers2
-{
-    public Ke.ke_node_handler Element;
-}
-
-[InlineArray(3)]
-internal struct Handlers3
-{
-    public Ke.ke_node_handler Element;
-}
-
 internal unsafe struct Game
 {
     public Ke.ke_node_types* Types;
@@ -122,30 +86,19 @@ internal static unsafe class Pong
     public static Menu s_menuInitial = new Menu();
     public static Paddle s_paddleInitial = new Paddle { Speed = 7.0f, HalfHeight = 0.9f };
     public static Ball s_ballInitial = new Ball { HitVolume = 1.0f, InitialSpeed = 6.0f };
-    public static ComponentFields4 s_matchFields;
-    public static ComponentFields2 s_controllerFields;
-    public static ComponentFields3 s_menuFields;
-    public static Handlers2 s_matchHandlers;
-    public static Handlers2 s_ballHandlers;
-    public static Handlers3 s_boardHandlers;
-    public static ComponentFields4 s_paddleFields;
-    public static ComponentFields4 s_ballFields;
+    public static readonly Ke.ke_component_field[] s_matchFields = new Ke.ke_component_field[4];
+    public static readonly Ke.ke_component_field[] s_controllerFields = new Ke.ke_component_field[2];
+    public static readonly Ke.ke_component_field[] s_menuFields = new Ke.ke_component_field[3];
+    public static readonly Ke.ke_node_handler[] s_matchHandlers = new Ke.ke_node_handler[2];
+    public static readonly Ke.ke_node_handler[] s_ballHandlers = new Ke.ke_node_handler[2];
+    public static readonly Ke.ke_node_handler[] s_boardHandlers = new Ke.ke_node_handler[3];
+    public static readonly Ke.ke_component_field[] s_paddleFields = new Ke.ke_component_field[4];
+    public static readonly Ke.ke_component_field[] s_ballFields = new Ke.ke_component_field[4];
 
     public static Game* State() => (Game*)Unsafe.AsPointer(ref s_game);
 
     static Ke.ke_component_field Field(byte* name, Ke.ke_variant_type type, nuint offset, nuint size) =>
         new Ke.ke_component_field { name = name, type = type, offset = (uint)offset, size = (uint)size };
-
-    static void CopyText(byte* destination, int capacity, byte* source)
-    {
-        int length = 0;
-        while (length < capacity - 1 && source[length] != 0)
-        {
-            destination[length] = source[length];
-            length++;
-        }
-        destination[length] = 0;
-    }
 
     static void WriteDigits(byte* buffer, int capacity, int value)
     {
@@ -417,39 +370,39 @@ internal static unsafe class Pong
         descs[0] = new Ke.ke_node_type_desc
         {
             name = "pong.match", fields_size = (nuint)sizeof(Match), fields_alignment = Ke.AlignOf<Match>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_matchFields),
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_matchFields[0]),
             initial = Unsafe.AsPointer(ref s_matchInitial),
-            update = &MatchUpdate, handlers = (Ke.ke_node_handler*)Unsafe.AsPointer(ref s_matchHandlers), user_data = user,
+            update = &MatchUpdate, handlers = (Ke.ke_node_handler*)Unsafe.AsPointer(ref s_matchHandlers[0]), user_data = user,
         };
         descs[1] = new Ke.ke_node_type_desc
         {
             name = "pong.paddle", fields_size = (nuint)sizeof(Paddle), fields_alignment = Ke.AlignOf<Paddle>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_paddleFields),
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_paddleFields[0]),
             initial = Unsafe.AsPointer(ref s_paddleInitial),
             with = Ke.KinematicBody2dNodeWith(), fixed_update = &PaddleFixedUpdate, user_data = user,
         };
         descs[2] = new Ke.ke_node_type_desc
         {
             name = "pong.ball", fields_size = (nuint)sizeof(Ball), fields_alignment = Ke.AlignOf<Ball>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_ballFields),
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_ballFields[0]),
             initial = Unsafe.AsPointer(ref s_ballInitial),
             with = Ke.Rigidbody2dNodeWith(), fixed_update = &BallFixedUpdate,
-            handlers = (Ke.ke_node_handler*)Unsafe.AsPointer(ref s_ballHandlers), user_data = user,
+            handlers = (Ke.ke_node_handler*)Unsafe.AsPointer(ref s_ballHandlers[0]), user_data = user,
         };
         s_boardHandlers[0] = new Ke.ke_node_handler { @event = "pong.score_changed", on = &ScoreboardOnScore, size = (nuint)sizeof(ScoreChanged) };
         s_boardHandlers[1] = new Ke.ke_node_handler { @event = "pong.serve_requested", on = &ScoreboardOnServe, size = (nuint)sizeof(ServeRequested) };
-        descs[3] = new Ke.ke_node_type_desc { name = "pong.scoreboard", handlers = (Ke.ke_node_handler*)Unsafe.AsPointer(ref s_boardHandlers), user_data = user };
+        descs[3] = new Ke.ke_node_type_desc { name = "pong.scoreboard", handlers = (Ke.ke_node_handler*)Unsafe.AsPointer(ref s_boardHandlers[0]), user_data = user };
         descs[4] = new Ke.ke_node_type_desc
         {
             name = "pong.controller", fields_size = (nuint)sizeof(Controller), fields_alignment = Ke.AlignOf<Controller>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_controllerFields),
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_controllerFields[0]),
             initial = Unsafe.AsPointer(ref s_controllerInitial),
             update = &ControllerUpdate, user_data = user,
         };
         descs[5] = new Ke.ke_node_type_desc
         {
             name = "pong.menu_controller", fields_size = (nuint)sizeof(Menu), fields_alignment = Ke.AlignOf<Menu>(),
-            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_menuFields),
+            fields = (Ke.ke_component_field*)Unsafe.AsPointer(ref s_menuFields[0]),
             initial = Unsafe.AsPointer(ref s_menuInitial),
             update = &MenuUpdate, user_data = user,
         };

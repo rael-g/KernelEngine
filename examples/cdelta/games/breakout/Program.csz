@@ -16,7 +16,7 @@ internal static unsafe class Program
     {
     }
 
-    public static PartSlots2 s_slots;
+    public static readonly Ke.ke_part_slot[] s_slots = new Ke.ke_part_slot[2];
     public static Ke.ke_part s_part;
 
     static uint Compose(IAssembly assembly)
@@ -26,7 +26,7 @@ internal static unsafe class Program
         if (made == 0) made = (uint)raw->add_template(raw, &Ke.ke_composition_template_physics2d_create);
         s_slots[0] = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_slots[1] = new Ke.ke_part_slot { name = "shape_sets", contract = "ke_shape_sets_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
-        s_part = new Ke.ke_part { name = "breakout_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots), slot_count = 2, create = &BreakoutCreate };
+        s_part = new Ke.ke_part { name = "breakout_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots[0]), slot_count = 2, create = &BreakoutCreate };
         if (made == 0 && assembly.AddPart(in s_part).TryGet(out _, out ResultError added) is false) made = (uint)added;
         if (made == 0 && assembly.AddInstance("breakout_nodes", "breakout_nodes", null).TryGet(out _, out ResultError error) is false) made = (uint)error;
         return made;

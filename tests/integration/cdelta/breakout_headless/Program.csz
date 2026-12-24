@@ -14,12 +14,6 @@ internal struct FrameSample
     public int State;
 }
 
-[InlineArray(4096)]
-internal struct FrameSamples
-{
-    public FrameSample Element;
-}
-
 internal static unsafe class Program
 {
     const int FrameCapacity = 4096;
@@ -46,13 +40,13 @@ internal static unsafe class Program
     const int PointsPerBrick = 10;
     const int LivesAtStart = 3;
 
-    public static FrameSamples s_samples;
+    public static readonly FrameSample[] s_samples = new FrameSample[4096];
     public static uint s_framesSeen;
     public static ScoreChanged s_latest;
     public static int s_bricksAtStart;
     public static uint s_brickComponent;
     public static int s_failures;
-    public static PartSlots2 s_slots;
+    public static readonly Ke.ke_part_slot[] s_slots = new Ke.ke_part_slot[2];
     public static Ke.ke_part s_part;
 
     static void Die(byte* what, Ke.ke_result result)
@@ -183,7 +177,7 @@ internal static unsafe class Program
         AddParts(a, Ke.ke_runner_headless_parts(&count), count);
         s_slots[0] = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_slots[1] = new Ke.ke_part_slot { name = "shape_sets", contract = "ke_shape_sets_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
-        s_part = new Ke.ke_part { name = "breakout_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots), slot_count = 2, create = &BreakoutCreate };
+        s_part = new Ke.ke_part { name = "breakout_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots[0]), slot_count = 2, create = &BreakoutCreate };
         Check("add_part", a.AddPart(in s_part));
 
         Ke.ke_assembly* raw = AssemblyBridge.RawTable(a);

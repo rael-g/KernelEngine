@@ -46,7 +46,7 @@ var contracts = sources.Where(s => s.Key.StartsWith("src/c/", StringComparison.O
 var headers = sources.Where(s => s.Key.StartsWith("src/", StringComparison.Ordinal) && s.Key.EndsWith(".h", StringComparison.Ordinal)).ToList();
 var native = sources.Where(s => s.Key.StartsWith("src/", StringComparison.Ordinal)
     && (s.Key.EndsWith(".h", StringComparison.Ordinal) || s.Key.EndsWith(".c", StringComparison.Ordinal))).ToList();
-var managed = sources.Where(s => s.Key.EndsWith(".cs", StringComparison.Ordinal)).ToList();
+var managed = sources.Where(s => s.Key.EndsWith(".cs", StringComparison.Ordinal) || s.Key.EndsWith(".csz", StringComparison.Ordinal)).ToList();
 Dictionary<string, List<string>> Declarations(IEnumerable<KeyValuePair<string, string[]>> files) => files
     .ToDictionary(s => s.Key, s => declared.Matches(Regex.Replace(string.Join('\n', s.Value), @"/\*.*?\*/", "", RegexOptions.Singleline))
         .Select(m => m.Groups[1].Value).ToList());
