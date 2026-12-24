@@ -17,26 +17,26 @@ extern "C" {
 #endif
 
 /**
- * @brief Creates a file system over the files a game ships with, read only, through SDL's title storage. A file is
- *        read whole into memory when it is opened. A path is relative and has no "." or ".." in it.
+ * @brief Creates a file system over the files a game ships with, read only, through SDL's title storage, which it
+ *        waits for. A file is read whole into memory when it is opened. A path is relative and has no "." or ".." in it.
  * @param root [borrowed,utf8,optional] The directory paths are resolved against; NULL for where the platform puts a
  *        game's files, which is beside the executable on a desktop and the package on Android.
  * @param out_file_system [out] Receives the file system; left zeroed on failure.
  * @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p out_file_system; KE_RESULT_NOT_FOUND for a root that names
- *         no directory; KE_RESULT_NOT_SUPPORTED for a storage that is not ready when it opens;
- *         KE_RESULT_OUT_OF_MEMORY; KE_RESULT_IO.
+ *         no directory; KE_RESULT_OUT_OF_MEMORY; KE_RESULT_IO.
  */
 KE_PLATFORM_SDL_API ke_result ke_file_system_sdl_title_create(const char *root, ke_file_system_handle *out_file_system);
 
 /**
  * @brief Creates a file system over the files a game keeps for its player, through SDL's user storage, in the
- *        directory the platform gives the application. Files and paths are as ke_file_system_sdl_title_create's.
+ *        directory the platform gives the application. Each call opens the storage, waits until it is ready and
+ *        closes it, which is when the platform keeps a write; one that opens none fails with KE_RESULT_IO. Files and
+ *        paths are as ke_file_system_sdl_title_create's.
  * @param organization [borrowed,utf8,optional] Who makes the game.
  * @param application [borrowed,utf8] The game's name, which never changes once players have files under it.
  * @param out_file_system [out] Receives the file system; left zeroed on failure.
  * @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p out_file_system or a null or empty @p application;
- *         KE_RESULT_NOT_SUPPORTED for a storage that is not ready when it opens; KE_RESULT_OUT_OF_MEMORY;
- *         KE_RESULT_IO.
+ *         KE_RESULT_OUT_OF_MEMORY.
  */
 KE_PLATFORM_SDL_API ke_result ke_file_system_sdl_user_create(const char *organization, const char *application,
                                                              ke_file_system_handle *out_file_system);
