@@ -1,4 +1,4 @@
-<Project Sdk="CDelta.Sdk/0.1.0-rc.4">
+<Project Sdk="CDelta.Sdk/0.1.0-rc.6">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="../../../../examples/cdelta/games/breakout/Contracts.cs;../../../../examples/cdelta/games/breakout/Game.cs" />
+    <Compile Include="../../../../examples/cdelta/games/breakout/Contracts.csz;../../../../examples/cdelta/games/breakout/Game.csz" />
     <ProjectReference Include="../../../../src/cdelta/sdk/Karnix.Sdk/Karnix.Sdk.csproj" />
   </ItemGroup>
 

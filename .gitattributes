@@ -42,6 +42,7 @@
 # the cloning machine's core.autocrlf, so regenerated bindings never show up
 # as line-ending-only diffs.
 *.cs text=auto eol=lf
+*.csz text=auto eol=lf
 
 # Native/build sources — same reasoning as .cs above: force LF so a file
 # touched from a different-OS toolchain never shows up as a whole-file diff.

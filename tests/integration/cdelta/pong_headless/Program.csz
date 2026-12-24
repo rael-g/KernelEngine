@@ -12,12 +12,6 @@ internal struct FrameSample
     public int Right;
 }
 
-[InlineArray(4096)]
-internal struct FrameSamples
-{
-    public FrameSample Element;
-}
-
 internal static unsafe class Program
 {
     const int MenuShownFirst = 25;
@@ -36,14 +30,14 @@ internal static unsafe class Program
     const int ExitFirst = 341;
     const int ExitLast = 345;
 
-    public static FrameSamples s_samples;
+    public static readonly FrameSample[] s_samples = new FrameSample[4096];
     public static uint s_framesSeen;
     public static int s_leftNow;
     public static int s_rightNow;
     public static int s_scoresSeen;
     public static uint s_matchComponent;
     public static int s_failures;
-    public static PartSlots3 s_slots;
+    public static readonly Ke.ke_part_slot[] s_slots = new Ke.ke_part_slot[3];
     public static Ke.ke_part s_part;
 
     static void Die(byte* what, Ke.ke_result result)
@@ -176,7 +170,7 @@ internal static unsafe class Program
         s_slots[0] = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_slots[1] = new Ke.ke_part_slot { name = "shape_sets", contract = "ke_shape_sets_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_slots[2] = new Ke.ke_part_slot { name = "audio_clips", contract = "ke_audio_clips", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
-        s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots), slot_count = 3, create = &PongCreate };
+        s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots[0]), slot_count = 3, create = &PongCreate };
         Ke.ke_assembly* raw = AssemblyBridge.RawTable(a);
         Check("add_part", raw->add_part(raw, (Ke.ke_part*)Unsafe.AsPointer(ref s_part)));
 

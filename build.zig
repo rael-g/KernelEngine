@@ -1342,7 +1342,7 @@ const Ctx = struct {
         while (walker.next(io) catch null) |entry| {
             if (entry.kind != .file) continue;
             if (std.mem.startsWith(u8, entry.path, "obj/") or std.mem.startsWith(u8, entry.path, "bin/")) continue;
-            if (!std.mem.endsWith(u8, entry.basename, ".cs") and !std.mem.endsWith(u8, entry.basename, ".csproj")) continue;
+            if (!std.mem.endsWith(u8, entry.basename, ".csz") and !std.mem.endsWith(u8, entry.basename, ".csproj")) continue;
             run.addFileInput(.{ .cwd_relative = b.pathJoin(&.{ dir_path, entry.path }) });
         }
     }
@@ -1365,8 +1365,7 @@ const Ctx = struct {
         });
         run.setCwd(.{ .cwd_relative = b.pathJoin(&.{ ctx.root, "src/cdelta" }) });
         run.setEnvironmentVariable("CDELTA_ZIG", b.graph.zig_exe);
-        run.setEnvironmentVariable("ZIG_LOCAL_CACHE_DIR", b.pathJoin(&.{ ctx.root, "build", "zig-cache" }));
-        run.setEnvironmentVariable("ZIG_GLOBAL_CACHE_DIR", b.pathJoin(&.{ ctx.root, "build", "zig-global" }));
+        run.setEnvironmentVariable("CDELTA_CACHE_DIR", b.pathJoin(&.{ ctx.root, "build", "cdelta-cache" }));
         run.setEnvironmentVariable("NUGET_HTTP_CACHE_PATH", b.pathJoin(&.{ ctx.root, "build", "nuget", "http-cache" }));
         run.setEnvironmentVariable("MSBUILDDISABLENODEREUSE", "1");
         run.expectExitCode(0);
@@ -1443,10 +1442,10 @@ fn portsCurrent(b: *std.Build, stamp_path: []const u8, digest: [64]u8, lib_dir: 
     return true;
 }
 
-const cdelta_release = "v0.1.0-rc.4";
+const cdelta_release = "v0.1.0-rc.6";
 const cdelta_packages = [_]struct { name: []const u8, sha256: []const u8 }{
-    .{ .name = "CDelta.Cli.0.1.0-rc.4.nupkg", .sha256 = "49ef162e33eaa4ad97c17dfa60a261f2a3965ee2228e35ca46f00197cd6a2a02" },
-    .{ .name = "CDelta.Sdk.0.1.0-rc.4.nupkg", .sha256 = "6308ad23d6171aff944304d25f61ff3163aef1c0d353d980e0c0d46f6486342f" },
+    .{ .name = "CDelta.Cli.0.1.0-rc.6.nupkg", .sha256 = "d86da5531d811997b76f3e67a701db18940db873bd5dd2accb8029d2f4dcb80f" },
+    .{ .name = "CDelta.Sdk.0.1.0-rc.6.nupkg", .sha256 = "45821909d75265d0ece91741c2a0a1dd01aa1a3f377a444b61390d01c720a05e" },
 };
 
 /// Fetches the pinned packages of the CΔ release into the local feed `build/cdelta-feed`, which the

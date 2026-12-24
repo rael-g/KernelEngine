@@ -3,16 +3,10 @@ using Std;
 
 namespace Karnix.Sdk;
 
-[InlineArray(16)]
-public unsafe struct Compositions
-{
-    public nint Element;
-}
-
 public unsafe struct KarnixHost : IHost, IServiceProvider
 {
     public Ke.ke_sdk_host Project;
-    public Compositions Compose;
+    public nint[] Compose = new nint[16];
     public int ComposeCount;
     public ILogger Logger;
     public bool HasLogger;
