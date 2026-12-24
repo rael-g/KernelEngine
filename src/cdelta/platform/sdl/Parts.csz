@@ -19,11 +19,12 @@ public static unsafe class Parts
     public static Table s_table;
     public static byte* s_audioDeviceContract;
     public static byte* s_windowContract;
+    public static Ke.ke_part_slot s_allocator;
 
     static Ke.ke_result CreateAudioDevice(void* user, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
     {
         Ke.ke_audio_device_handle handle = default;
-        var made = (Ke.ke_result)AudioDevice.Create(settings, &handle);
+        var made = (Ke.ke_result)AudioDevice.Create(slots[0].instances[0], settings, &handle);
         *output = new Ke.ke_owner { @ref = handle.@ref, destroy = (delegate*<void*, void>)(void*)handle.destroy };
         return made;
     }
@@ -31,7 +32,7 @@ public static unsafe class Parts
     static Ke.ke_result CreateWindow(void* user, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
     {
         Ke.ke_window_handle handle = default;
-        var made = (Ke.ke_result)Window.Create(settings, &handle);
+        var made = (Ke.ke_result)Window.Create(slots[0].instances[0], settings, &handle);
         *output = new Ke.ke_owner { @ref = handle.@ref, destroy = (delegate*<void*, void>)(void*)handle.destroy };
         return made;
     }
@@ -40,12 +41,14 @@ public static unsafe class Parts
     static void PumpWindow(void* instance) => Window.PollEvents((Ke.ke_window*)instance);
 
     /// <summary>What every part of the library says alike.</summary>
-    static void Describe(Ke.ke_part* part, CString name, byte** contract)
+    static void Describe(Ke.ke_part* part, CString name, byte** contract, Ke.ke_part_slot* allocator)
     {
         delegate*<delegate*<void*, int, byte*, byte*, void>, void*, void> setLog = &Log.SetLogCallback;
         part->name = name.Pointer;
         part->provides = contract;
         part->provides_count = 1;
+        part->slots = allocator;
+        part->slot_count = 1;
         part->set_log = (delegate*<delegate*<void*, Ke.ke_log_level, byte*, byte*, void>, void*, void>)(void*)setLog;
     }
 
@@ -57,14 +60,18 @@ public static unsafe class Parts
         CString window = "ke_window";
         s_audioDeviceContract = audioDevice.Pointer;
         s_windowContract = window.Pointer;
+        CString slot = "allocator";
+        CString allocatorContract = "ke_allocator";
+        s_allocator = new Ke.ke_part_slot { name = slot.Pointer, contract = allocatorContract.Pointer, cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         if (out_count != null) *out_count = Count;
         fixed (Table* table = &s_table)
         fixed (byte** audioDeviceContract = &s_audioDeviceContract)
         fixed (byte** windowContract = &s_windowContract)
+        fixed (Ke.ke_part_slot* allocator = &s_allocator)
         {
-            Describe(&table->AudioDevice, "audio_device_sdl", audioDeviceContract);
+            Describe(&table->AudioDevice, "audio_device_sdl", audioDeviceContract, allocator);
             table->AudioDevice.create = &CreateAudioDevice;
-            Describe(&table->Window, "window_sdl", windowContract);
+            Describe(&table->Window, "window_sdl", windowContract, allocator);
             table->Window.create = &CreateWindow;
             table->Window.pump = &PumpWindow;
             return table;
@@ -85,7 +92,13 @@ internal static unsafe class PartsTests
         Assert.True(Mem.Eql(new CString { Pointer = parts[0].provides[0] }.AsSpan(), "ke_audio_device"u8)).Try();
         Assert.True(Mem.Eql(new CString { Pointer = parts[1].name }.AsSpan(), "window_sdl"u8)).Try();
         Assert.True(Mem.Eql(new CString { Pointer = parts[1].provides[0] }.AsSpan(), "ke_window"u8)).Try();
-        return Assert.True(parts[0].slot_count == 0 && parts[1].slot_count == 0 && parts[1].pump != null);
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Equal((nuint)1, parts[i].slot_count).Try();
+            Assert.True(Mem.Eql(new CString { Pointer = parts[i].slots[0].contract }.AsSpan(), "ke_allocator"u8)).Try();
+        }
+
+        return Assert.True(parts[1].pump != null);
     }
 }
 #endif

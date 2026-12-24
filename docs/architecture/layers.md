@@ -46,7 +46,11 @@ provider names in the `common` list of its build description and imports by that
 
 | file | module | gives |
 |---|---|---|
-| `src/zig/common/heap.zig` | `heap` | `gpa`, the allocator of every provider, with `leaks` and `expectNoLeaks` |
+| `src/zig/common/heap.zig` | `heap` | `gpa`, the allocator of every provider in Zig, with `leaks` and `expectNoLeaks` |
+
+A provider in CΔ references a project of `src/cdelta/memory/` instead: `provided/` wraps the `ke_allocator` its
+factory was given as the allocator CΔ's library takes, and `testing/` is a `ke_allocator` that counts what was not given back and
+runs out when a test says.
 
 ## What decides which directory a file goes in
 

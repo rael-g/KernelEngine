@@ -5,6 +5,8 @@ namespace Karnix.FileSystem.Mounts;
 /// <summary>Where the lines of the library go: the callback the host set, or stderr while none is.</summary>
 public static unsafe class Log
 {
+    const int LineRoom = 1024;
+
     public static delegate*<void*, Ke.ke_log_level, byte*, byte*, void> s_callback;
     public static void* s_context;
 
@@ -16,7 +18,7 @@ public static unsafe class Log
         s_callback = (delegate*<void*, Ke.ke_log_level, byte*, byte*, void>)(void*)callback;
     }
 
-    /// <summary>Logs a warning: <paramref name="what"/> failed, and why.</summary>
+    /// <summary>Logs a warning: <paramref name="what"/> failed, and why. It takes no memory, and a line longer than <c>LineRoom</c> is cut.</summary>
     public static void Warn(CString scope, ReadOnlySpan<byte> what, ReadOnlySpan<byte> why)
     {
         if (s_callback == null)
@@ -25,16 +27,21 @@ public static unsafe class Log
             return;
         }
 
-        var heap = new CAllocator();
-        IAllocator allocator = Interface<IAllocator>.Of(ref heap);
-        ReadOnlySpan<byte> between = ": "u8;
-        if (!Mem.TryAllocSpan<byte>(allocator, what.Length + between.Length + why.Length + 1).TryGet(out Span<byte> line, out _)) return;
-        Defer(() => Mem.FreeSpan<byte>(allocator, line));
-        Mem.Copy(what, line);
-        Mem.Copy(between, line.Slice(what.Length));
-        Mem.Copy(why, line.Slice(what.Length + between.Length));
-        line[line.Length - 1] = 0;
-        fixed (byte* text = line) s_callback(s_context, Ke.ke_log_level.KE_LOG_LEVEL_WARNING, scope.Pointer, text);
+        byte* text = stackalloc byte[LineRoom];
+        var line = new Span<byte>(text, LineRoom - 1);
+        int length = Append(line, 0, what);
+        length = Append(line, length, ": "u8);
+        length = Append(line, length, why);
+        text[length] = 0;
+        s_callback(s_context, Ke.ke_log_level.KE_LOG_LEVEL_WARNING, scope.Pointer, text);
+    }
+
+    /// <summary>Writes as much of a text as fits after what a line holds, and gives how much it holds then.</summary>
+    static int Append(Span<byte> line, int length, ReadOnlySpan<byte> text)
+    {
+        int count = Math.Min(text.Length, line.Length - length);
+        Mem.Copy(text.Slice(0, count), line.Slice(length));
+        return length + count;
     }
 }
 

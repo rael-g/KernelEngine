@@ -1,3 +1,7 @@
+using Karnix.Memory;
+#if TEST
+using Karnix.Memory.Testing;
+#endif
 using Std;
 
 namespace Karnix.FileSystem.Mounts;
@@ -11,6 +15,7 @@ public static unsafe class Mounts
     public struct State
     {
         public Ke.ke_file_system Api;
+        public ProvidedAllocator Memory;
         public Ke.ke_file_system_mount* Table;
         public int Count;
         public int Room;
@@ -105,8 +110,8 @@ public static unsafe class Mounts
     {
         State* s = StateOf(self);
         if (s == null) return;
-        var heap = new CAllocator();
-        IAllocator allocator = Interface<IAllocator>.Of(ref heap);
+        ProvidedAllocator memory = s->Memory;
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
         for (int i = 0; i < s->Count; i++)
         {
             byte* prefix = s->Table[i].prefix;
@@ -139,24 +144,24 @@ public static unsafe class Mounts
 
     /// <summary>The factory `file_system_mounts_create.h` declares.</summary>
     [Export("ke_file_system_mounts_create")]
-    public static int Create(void* mounts, nuint count, void* out_file_system)
+    public static int Create(void* allocator, void* mounts, nuint count, void* out_file_system)
     {
         if (out_file_system == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         var output = (Ke.ke_file_system_handle*)out_file_system;
         *output = default;
         var given = (Ke.ke_file_system_mount*)mounts;
-        if (given == null || count == 0 || count > int.MaxValue) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        if (allocator == null || given == null || count == 0 || count > int.MaxValue) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         for (nuint i = 0; i < count; i++)
         {
             if (given[i].prefix == null || given[i].file_system == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         }
 
-        var heap = new CAllocator();
-        IAllocator allocator = Interface<IAllocator>.Of(ref heap);
-        if (Mem.TryCreate(allocator, out State* s).IsError) return (int)Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
-        *s = default;
+        var memory = new ProvidedAllocator(allocator);
+        IAllocator heap = Interface<IAllocator>.Of(ref memory);
+        if (Mem.TryCreate(heap, out State* s).IsError) return (int)Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        *s = new State { Memory = memory };
         s->Api.handle = s;
-        if (!Copy(allocator, s, given, (int)count))
+        if (!Copy(heap, s, given, (int)count))
         {
             Destroy(&s->Api);
             return (int)Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
@@ -224,11 +229,24 @@ internal unsafe struct FakeFiles
 
 internal static unsafe class MountsTests
 {
+    public static TestMemory s_memory;
+
+    /// <summary>The memory of a test, which gives so many blocks before it runs out.</summary>
+    static void* Memory(int left)
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.Api(memory, left);
+    }
+
+    static bool IsWhole()
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.IsWhole(memory);
+    }
+
     const Ke.ke_result Ok = Ke.ke_result.KE_OK;
     const Ke.ke_result Missing = Ke.ke_result.KE_RESULT_NOT_FOUND;
 
     /// <summary>Mounts the base and a patch at "res://" and the player's files at "user://".</summary>
-    static Ke.ke_result Create(FakeFiles* first, FakeFiles* patch, FakeFiles* player, Ke.ke_file_system_handle* handle)
+    static Ke.ke_result Create(FakeFiles* first, FakeFiles* patch, FakeFiles* player, Ke.ke_file_system_handle* handle, int left = TestMemory.Endless)
     {
         CString game = "res://";
         CString user = "user://";
@@ -236,7 +254,7 @@ internal static unsafe class MountsTests
         mounts[0] = new Ke.ke_file_system_mount { prefix = game.Pointer, file_system = FakeFiles.Api(first) };
         mounts[1] = new Ke.ke_file_system_mount { prefix = game.Pointer, file_system = FakeFiles.Api(patch) };
         mounts[2] = new Ke.ke_file_system_mount { prefix = user.Pointer, file_system = FakeFiles.Api(player) };
-        return (Ke.ke_result)Mounts.Create(mounts, 3, handle);
+        return (Ke.ke_result)Mounts.Create(Memory(left), mounts, 3, handle);
     }
 
     [Test]
@@ -338,13 +356,36 @@ internal static unsafe class MountsTests
         CString empty = "";
         var mount = new Ke.ke_file_system_mount { prefix = empty.Pointer, file_system = FakeFiles.Api(&all) };
         Ke.ke_file_system_handle handle = default;
-        Assert.Equal((int)Ok, Mounts.Create(&mount, 1, &handle)).Try();
+        Assert.Equal((int)Ok, Mounts.Create(Memory(TestMemory.Endless), &mount, 1, &handle)).Try();
         CString path = "any/path";
         Ke.ke_file_stat stat = default;
         Assert.Equal(Ok, handle.@ref->stat(handle.@ref, path.Pointer, &stat)).Try();
         Assert.True(FakeFiles.Asked(&all, "any/path"u8)).Try();
         handle.destroy(handle.@ref);
         return default;
+    }
+
+    [Test]
+    static Result MemoryThatRunsOutFailsTheFactoryAndLeavesNothing()
+    {
+        const Ke.ke_result Exhausted = Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        Ke.ke_file_system_handle handle = default;
+        FakeFiles first = default;
+        FakeFiles patch = default;
+        FakeFiles player = default;
+        int left = 0;
+        Ke.ke_result made = Create(&first, &patch, &player, &handle, left);
+        while (made == Exhausted)
+        {
+            Assert.True(IsWhole() && handle.@ref == null && handle.destroy == null).Try();
+            left++;
+            made = Create(&first, &patch, &player, &handle, left);
+        }
+
+        Assert.Equal(Ke.ke_result.KE_OK, made).Try();
+        Assert.Equal(5, left).Try();
+        handle.destroy(handle.@ref);
+        return Assert.True(IsWhole());
     }
 
     [Test]
@@ -356,10 +397,10 @@ internal static unsafe class MountsTests
         FakeFiles player = default;
         Ke.ke_file_system_handle handle = default;
         Ke.ke_file_system_mount empty = default;
-        Assert.Equal((int)Refused, Mounts.Create(null, 1, &handle)).Try();
-        Assert.Equal((int)Refused, Mounts.Create(&empty, 0, &handle)).Try();
-        Assert.Equal((int)Refused, Mounts.Create(&empty, 1, &handle)).Try();
-        Assert.Equal((int)Refused, Mounts.Create(&empty, 1, null)).Try();
+        Assert.Equal((int)Refused, Mounts.Create(Memory(TestMemory.Endless), null, 1, &handle)).Try();
+        Assert.Equal((int)Refused, Mounts.Create(Memory(TestMemory.Endless), &empty, 0, &handle)).Try();
+        Assert.Equal((int)Refused, Mounts.Create(Memory(TestMemory.Endless), &empty, 1, &handle)).Try();
+        Assert.Equal((int)Refused, Mounts.Create(Memory(TestMemory.Endless), &empty, 1, null)).Try();
         Assert.True(handle.@ref == null && handle.destroy == null).Try();
         Assert.Equal(Ok, Create(&first, &patch, &player, &handle)).Try();
         Ke.ke_file_system* files = handle.@ref;

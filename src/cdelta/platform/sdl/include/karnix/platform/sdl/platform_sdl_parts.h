@@ -21,7 +21,7 @@ extern "C"
 
 /**
  * Gives the parts ke_platform_sdl contains: `audio_device_sdl`, providing ke_audio_device, and
- * `window_sdl`, providing ke_window.
+ * `window_sdl`, providing ke_window. Both take one ke_allocator.
  * @param out_count [out] Receives how many parts the returned array holds.
  * @return [borrowed] The parts, valid while the library is loaded.
  */

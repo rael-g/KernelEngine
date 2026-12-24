@@ -16,6 +16,7 @@
     <CIncludeDir Include="../../../c/data/assembly" />
     <CIncludeDir Include="../../../c/data/configuration" />
     <CIncludeDir Include="../../../c/data/logger" />
+    <CIncludeDir Include="../../../c/data/memory" />
     <CIncludeDir Include="../../../c/data/result" />
     <CIncludeDir Include="../../../c/data/tasks" />
     <CIncludeDir Include="../../../c/spi/audio" />
@@ -40,6 +41,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../memory/provided/Karnix.Memory.csproj" />
+    <ProjectReference Include="../../memory/testing/Karnix.Memory.Testing.csproj" Test="true" />
     <ProjectReference Include="../../../../build/tools/cdelta/packages/CDelta.Testing.Substitutes/CDelta.Testing.Substitutes.csproj" Test="true" />
   </ItemGroup>
 

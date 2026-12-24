@@ -1,6 +1,10 @@
 #if TEST
 using CDelta.Testing.Substitutes;
 #endif
+using Karnix.Memory;
+#if TEST
+using Karnix.Memory.Testing;
+#endif
 using Std;
 
 namespace Karnix.Platform.Sdl;
@@ -20,6 +24,7 @@ public static unsafe class Window
     {
         public Ke.ke_window Api;
         public Sdl3.Window Window;
+        public ProvidedAllocator Memory;
         public Queue<Ke.ke_window_event> Events;
         public int Width;
         public int Height;
@@ -75,7 +80,7 @@ public static unsafe class Window
 
     static void Tell(State* s, Ke.ke_window_event what)
     {
-        if (!s->Events.Push(what)) Log.Warn(Scope(), "a window event was lost"u8, "out of memory"u8);
+        if (!s->Events.Push(Interface<IAllocator>.Of(ref s->Memory), what)) Log.Warn(Scope(), "a window event was lost"u8, "out of memory"u8);
     }
 
     /// <summary>Slot `get_size`.</summary>
@@ -177,21 +182,22 @@ public static unsafe class Window
     /// <summary>Gives back whatever a state holds, made whole or in part.</summary>
     static void Release(State* s)
     {
-        var heap = new CAllocator();
+        ProvidedAllocator memory = s->Memory;
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
         s->Window.Dispose();
-        s->Events.Free();
+        s->Events.Free(allocator);
         Sdl3.Api.QuitSubSystem(Sdl3.Api.InitVideo);
-        Mem.Destroy(Interface<IAllocator>.Of(ref heap), s);
+        Mem.Destroy(allocator, s);
     }
 
     /// <summary>The factory `window_sdl_create.h` declares.</summary>
     [Export("ke_window_sdl_create")]
-    public static int Create(void* settings, void* out_window)
+    public static int Create(void* allocator, void* settings, void* out_window)
     {
         if (out_window == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         var output = (Ke.ke_window_handle*)out_window;
         *output = default;
-        if (settings == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        if (allocator == null || settings == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         ISettings given = SettingsBridge.FromRaw(settings);
         int width = DefaultWidth;
         int height = DefaultHeight;
@@ -210,25 +216,25 @@ public static unsafe class Window
             return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         }
 
-        return (int)Open(title, width, height, (Ke.ke_window_screen_mode)mode, output);
+        return (int)Open(new ProvidedAllocator(allocator), title, width, height, (Ke.ke_window_screen_mode)mode, output);
     }
 
-    static Ke.ke_result Open(CString title, int width, int height, Ke.ke_window_screen_mode mode, Ke.ke_window_handle* output)
+    static Ke.ke_result Open(ProvidedAllocator memory, CString title, int width, int height, Ke.ke_window_screen_mode mode, Ke.ke_window_handle* output)
     {
-        var heap = new CAllocator();
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
         if (!Sdl3.Api.InitSubSystem(Sdl3.Api.InitVideo))
         {
             Log.WarnSdl(Scope(), "SDL's video did not start"u8);
             return Ke.ke_result.KE_RESULT_GENERAL;
         }
 
-        if (Mem.TryCreate(Interface<IAllocator>.Of(ref heap), out State* s).IsError)
+        if (Mem.TryCreate(allocator, out State* s).IsError)
         {
             Sdl3.Api.QuitSubSystem(Sdl3.Api.InitVideo);
             return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
         }
 
-        *s = default;
+        *s = new State { Memory = memory };
         s->Width = width;
         s->Height = height;
         if (Make(title, width, height) is { } made) s->Window = made;
@@ -281,10 +287,23 @@ public static unsafe class Window
 #if TEST
 internal static unsafe class WindowTests
 {
-    public static Ke.ke_result Create(ref FakeSettings settings, Ke.ke_window_handle* handle)
+    public static TestMemory s_memory;
+
+    /// <summary>The memory of a test, which gives so many blocks before it runs out.</summary>
+    static void* Memory(int left)
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.Api(memory, left);
+    }
+
+    static bool IsWhole()
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.IsWhole(memory);
+    }
+
+    public static Ke.ke_result Create(ref FakeSettings settings, Ke.ke_window_handle* handle, int left = TestMemory.Endless)
     {
         _ = Sdl3.Api.SetHint("SDL_VIDEO_DRIVER", "dummy");
-        return (Ke.ke_result)Window.Create(settings.Api(), handle);
+        return (Ke.ke_result)Window.Create(Memory(left), settings.Api(), handle);
     }
 
     public static FakeSettings Absent()
@@ -385,12 +404,34 @@ internal static unsafe class WindowTests
     }
 
     [Test]
+    static Result MemoryThatRunsOutFailsTheFactoryAndLeavesNothing()
+    {
+        const Ke.ke_result Exhausted = Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        Ke.ke_window_handle handle = default;
+        FakeSettings settings = Absent();
+        int left = 0;
+        Ke.ke_result made = Create(ref settings, &handle, left);
+        while (made == Exhausted)
+        {
+            Assert.True(IsWhole() && handle.@ref == null && handle.destroy == null).Try();
+            left++;
+            made = Create(ref settings, &handle, left);
+        }
+
+        Assert.Equal(Ke.ke_result.KE_OK, made).Try();
+        Assert.Equal(1, left).Try();
+        handle.destroy(handle.@ref);
+        return Assert.True(IsWhole());
+    }
+
+    [Test]
     static Result NullArgumentsAreRefused()
     {
         FakeSettings settings = Absent();
         Ke.ke_window_handle handle = default;
-        Assert.Equal((int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Window.Create(null, &handle)).Try();
-        Assert.Equal((int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Window.Create(settings.Api(), null)).Try();
+        Assert.Equal((int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Window.Create(null, settings.Api(), &handle)).Try();
+        Assert.Equal((int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Window.Create(Memory(TestMemory.Endless), null, &handle)).Try();
+        Assert.Equal((int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Window.Create(Memory(TestMemory.Endless), settings.Api(), null)).Try();
         Assert.Equal(Ke.ke_result.KE_OK, Create(ref settings, &handle)).Try();
         Ke.ke_window* window = handle.@ref;
         window->poll_events(null);

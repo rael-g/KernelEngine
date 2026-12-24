@@ -143,10 +143,12 @@ The full rules are in [`docs/conventions/docs.md`](docs/conventions/docs.md).
   plain functions.
 - A call that can fail returns `ke_result`, writes its value through a last `out_` parameter, and logs the
   reason with `log.warn`. Callers check it.
-- Each plugin owns its allocation; factories take no allocator. Raw pointers are non-owning unless stated.
+- A plugin takes its memory from the `ke_allocator` its factory is given first (`src/c/data/memory/`), and makes no
+  heap of its own; memory that lives for one call comes from an arena over it. The Zig plugins still allocate from
+  the `heap` package. Raw pointers are non-owning unless stated.
 - A struct as an argument is justified by reuse or by describing an object; a descriptor of something to
   create or register is suffixed `_desc`. Everything else is positional.
-- A factory takes its dependencies, then what the host computes, then a `ke_settings *` with what a person
+- A factory takes its dependencies, the allocator first, then what the host computes, then a `ke_settings *` with what a person
   writes in the project file, read once. A value that changes afterwards is a slot, never a setting. A key
   every implementation reads is a `KE_<DOMAIN>_SETTING_*` macro in the contract; the implementation
   publishes defaults and ranges through `settings_schema` (`src/zig/configuration/settings_schema/`) and refuses an

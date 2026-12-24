@@ -1,3 +1,7 @@
+using Karnix.Memory;
+#if TEST
+using Karnix.Memory.Testing;
+#endif
 using Std;
 
 namespace Karnix.Platform.Sdl;
@@ -14,6 +18,7 @@ public static unsafe class GameFiles
     public struct State
     {
         public Ke.ke_file_system Api;
+        public ProvidedAllocator Memory;
         public Sdl3.Storage Storage;
         public delegate*<CString, Sdl3.IoStream> Stream;
         public CString Root;
@@ -57,8 +62,8 @@ public static unsafe class GameFiles
             return Ke.ke_result.KE_RESULT_IO;
         }
 
-        var heap = new CAllocator();
-        IAllocator allocator = Interface<IAllocator>.Of(ref heap);
+        ProvidedAllocator memory = s->Memory;
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
         if (Mem.TryCreate(allocator, out OpenFile* file).IsError) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
         *file = new OpenFile { Api = Api(file), Owner = s };
         Ke.ke_result opened = Fill(s, allocator, name, file);
@@ -157,8 +162,8 @@ public static unsafe class GameFiles
     {
         OpenFile* open = FileOf(self);
         if (open == null) return;
-        var heap = new CAllocator();
-        IAllocator allocator = Interface<IAllocator>.Of(ref heap);
+        ProvidedAllocator memory = open->Owner->Memory;
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
         open->Idle.Dispose();
         Storage.Forget(allocator, open->Path);
         Mem.Destroy(allocator, open);
@@ -185,8 +190,8 @@ public static unsafe class GameFiles
     {
         State* s = StateOf(self);
         if (s == null) return;
-        var heap = new CAllocator();
-        IAllocator allocator = Interface<IAllocator>.Of(ref heap);
+        ProvidedAllocator memory = s->Memory;
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
         s->Storage.Dispose();
         Storage.Forget(allocator, s->Root);
         Mem.Destroy(allocator, s);
@@ -194,17 +199,16 @@ public static unsafe class GameFiles
 
     /// <summary>Makes a file system over a storage, which it takes and closes also when it fails, and the streams
     /// <paramref name="stream"/> opens of the paths under a root, which ends with a separator or is empty.</summary>
-    public static Ke.ke_result Over(Sdl3.Storage storage, delegate*<CString, Sdl3.IoStream> stream, CString root, Ke.ke_file_system_handle* output)
+    public static Ke.ke_result Over(ProvidedAllocator memory, Sdl3.Storage storage, delegate*<CString, Sdl3.IoStream> stream, CString root, Ke.ke_file_system_handle* output)
     {
-        var heap = new CAllocator();
-        IAllocator allocator = Interface<IAllocator>.Of(ref heap);
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
         if (Mem.TryCreate(allocator, out State* s).IsError)
         {
             storage.Dispose();
             return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
         }
 
-        *s = default;
+        *s = new State { Memory = memory };
         s->Storage = storage;
         s->Stream = stream;
         s->Api.handle = s;
@@ -226,11 +230,12 @@ public static unsafe class GameFiles
 
     /// <summary>The factory `file_system_sdl_create.h` declares.</summary>
     [Export("ke_file_system_sdl_title_create")]
-    public static int Create(byte* root, void* out_file_system)
+    public static int Create(void* allocator, byte* root, void* out_file_system)
     {
         if (out_file_system == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         var output = (Ke.ke_file_system_handle*)out_file_system;
         *output = default;
+        if (allocator == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         CString? asked = root == null ? null : new CString { Pointer = root };
         ReadOnlySpan<byte> name = default;
         if (asked is { } text) name = text.AsSpan();
@@ -241,19 +246,19 @@ public static unsafe class GameFiles
             return (int)Ke.ke_result.KE_RESULT_IO;
         }
 
-        var heap = new CAllocator();
-        IAllocator allocator = Interface<IAllocator>.Of(ref heap);
-        if (!Mem.TryAllocSpan<byte>(allocator, name.Length + 2).TryGet(out Span<byte> ended, out _)) return (int)Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        var memory = new ProvidedAllocator(allocator);
+        IAllocator heap = Interface<IAllocator>.Of(ref memory);
+        if (!Mem.TryAllocSpan<byte>(heap, name.Length + 2).TryGet(out Span<byte> ended, out _)) return (int)Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
         Mem.Copy(name, ended);
         bool open = name.Length != 0 && name[name.Length - 1] != (byte)'/' && name[name.Length - 1] != (byte)'\\';
         ended[name.Length] = open ? (byte)'/' : (byte)0;
         ended[name.Length + 1] = 0;
-        Ke.ke_result made = Mount(asked, Storage.Text(ended), output);
-        Mem.FreeSpan<byte>(allocator, ended);
+        Ke.ke_result made = Mount(memory, asked, Storage.Text(ended), output);
+        Mem.FreeSpan<byte>(heap, ended);
         return (int)made;
     }
 
-    static Ke.ke_result Mount(CString? root, CString ended, Ke.ke_file_system_handle* output)
+    static Ke.ke_result Mount(ProvidedAllocator memory, CString? root, CString ended, Ke.ke_file_system_handle* output)
     {
         if (Sdl3.Api.OpenTitleStorage(root, 0) is not { } storage)
         {
@@ -269,18 +274,31 @@ public static unsafe class GameFiles
             return Ke.ke_result.KE_RESULT_NOT_FOUND;
         }
 
-        return Over(storage, &OpenStream, ended, output);
+        return Over(memory, storage, &OpenStream, ended, output);
     }
 }
 
 #if TEST
 internal static unsafe class GameFilesTests
 {
-    static Ke.ke_result Create(Ke.ke_file_system_handle* handle)
+    public static TestMemory s_memory;
+
+    /// <summary>The memory of a test, which gives so many blocks before it runs out.</summary>
+    static void* Memory(int left)
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.Api(memory, left);
+    }
+
+    static bool IsWhole()
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.IsWhole(memory);
+    }
+
+    static Ke.ke_result Create(Ke.ke_file_system_handle* handle, int left = TestMemory.Endless)
     {
         MemoryStorage.Empty();
         _ = MemoryStorage.Put("fox", "quick brown"u8);
-        return GameFiles.Over(MemoryStorage.Open("", ""), &MemoryStorage.Stream, "", handle);
+        return GameFiles.Over(new ProvidedAllocator(Memory(left)), MemoryStorage.Open("", ""), &MemoryStorage.Stream, "", handle);
     }
 
     static bool Reads(Ke.ke_file* file, ulong offset, ReadOnlySpan<byte> bytes)
@@ -356,11 +374,54 @@ internal static unsafe class GameFilesTests
     }
 
     [Test]
+    static Result MemoryThatRunsOutFailsTheFactoryAndLeavesNothing()
+    {
+        const Ke.ke_result Exhausted = Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        Ke.ke_file_system_handle handle = default;
+        int left = 0;
+        Ke.ke_result made = Create(&handle, left);
+        while (made == Exhausted)
+        {
+            Assert.True(IsWhole() && handle.@ref == null && handle.destroy == null).Try();
+            left++;
+            made = Create(&handle, left);
+        }
+
+        Assert.Equal(Ke.ke_result.KE_OK, made).Try();
+        Assert.Equal(2, left).Try();
+        handle.destroy(handle.@ref);
+        return Assert.True(IsWhole());
+    }
+
+    [Test]
+    static Result MemoryThatRunsOutFailsAnOpenAndLeavesNothing()
+    {
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, Create(&handle)).Try();
+        CString path = "fox";
+        Ke.ke_file_handle opened = default;
+        int held = s_memory.Blocks;
+        for (int left = 0; left < 2; left++)
+        {
+            s_memory.Left = left;
+            Assert.Equal(Ke.ke_result.KE_RESULT_OUT_OF_MEMORY, handle.@ref->open(handle.@ref, path.Pointer, &opened)).Try();
+            Assert.True(s_memory.Blocks == held && opened.@ref == null).Try();
+        }
+
+        s_memory.Left = TestMemory.Endless;
+        Assert.Equal(Ke.ke_result.KE_OK, handle.@ref->open(handle.@ref, path.Pointer, &opened)).Try();
+        opened.destroy(opened.@ref);
+        handle.destroy(handle.@ref);
+        return Assert.True(IsWhole());
+    }
+
+    [Test]
     static Result NullArgumentsAreRefused()
     {
         const Ke.ke_result Refused = Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         Ke.ke_file_system_handle handle = default;
-        Assert.Equal((int)Refused, GameFiles.Create(null, null)).Try();
+        Assert.Equal((int)Refused, GameFiles.Create(null, null, &handle)).Try();
+        Assert.Equal((int)Refused, GameFiles.Create(Memory(TestMemory.Endless), null, null)).Try();
         Assert.Equal(Ke.ke_result.KE_OK, Create(&handle)).Try();
         Ke.ke_file_system* files = handle.@ref;
         CString path = "fox";
