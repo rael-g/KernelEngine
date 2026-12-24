@@ -19,7 +19,7 @@ written once and a path or binary name never differs by runner. The Windows leg 
 | step | command | platforms |
 |---|---|---|
 | checkout | `actions/checkout@v4` with `lfs: true`, so LFS-tracked fixtures are files and not pointers, and `submodules: true`, which brings kabic into `external/kabic` | both |
-| windowing headers | `apt-get install xorg-dev libgl1-mesa-dev libglu1-mesa-dev pkg-config`; vcpkg builds glfw3 from source and needs the system's development headers, which Windows takes from the SDK the runner has | Linux |
+| windowing headers | `apt-get install` of the X11, Wayland, OpenGL and ALSA development packages and `pkg-config`; vcpkg builds glfw3 and SDL3 from source and needs them, which Windows takes from the SDK the runner has | Linux |
 | Zig | `mlugg/setup-zig@v2`, version `0.16.0` | both |
 | .NET | `actions/setup-dotnet@v4`, `10.0.x` | both |
 | vcpkg cache | restores `build/tools` and `build/vcpkg-installed`, keyed on `vcpkg.json`, `vcpkg-configuration.json` and `vcpkg-triplets/**` | both |
