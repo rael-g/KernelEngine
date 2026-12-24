@@ -1,0 +1,519 @@
+using Std;
+
+namespace Karnix.Platform.Sdl;
+
+/// <summary>The files of a game over an SDL storage, which reads and writes a file whole: an open file is its bytes in
+/// memory.</summary>
+public static unsafe class FileSystem
+{
+    const int MaxDigits = 10;
+
+    /// <summary>The state behind a file system handle. <c>Written</c> numbers the temporary files, so that two writes
+    /// never share one.</summary>
+    public struct State
+    {
+        public Ke.ke_file_system Api;
+        public Sdl.SDL_Storage* Storage;
+        public Sdl.SDL_AtomicInt Written;
+        public bool ReadOnly;
+    }
+
+    /// <summary>What a <c>ke_open_file</c> points at. <c>Bytes</c> is null for an empty file.</summary>
+    public struct OpenFile
+    {
+        public byte* Bytes;
+        public int Size;
+    }
+
+    static CString Scope() => "file_system_sdl";
+
+    static State* StateOf(Ke.ke_file_system* self) => self == null ? null : (State*)self->handle;
+
+    /// <summary>Slot `open`.</summary>
+    static Ke.ke_result Open(Ke.ke_file_system* self, byte* path, Ke.ke_open_file** output)
+    {
+        if (output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        *output = null;
+        State* s = StateOf(self);
+        if (s == null || path == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        ReadOnlySpan<byte> name = new CString { Pointer = path }.AsSpan();
+        Sdl.SDL_PathInfo info = default;
+        if (!Sdl.SDL_GetStoragePathInfo(s->Storage, path, &info))
+        {
+            Log.Warn(Scope(), "no file"u8, name);
+            return Ke.ke_result.KE_RESULT_NOT_FOUND;
+        }
+
+        if (info.type != Sdl.SDL_PathType.SDL_PATHTYPE_FILE || info.size > int.MaxValue)
+        {
+            Log.Warn(Scope(), "not a file that opens"u8, name);
+            return Ke.ke_result.KE_RESULT_IO;
+        }
+
+        var heap = new CAllocator();
+        if (Mem.TryCreate(Interface<IAllocator>.Of(ref heap), out OpenFile* file).IsError) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        *file = default;
+        Ke.ke_result read = Fill(s, path, (int)info.size, file);
+        if (read != Ke.ke_result.KE_OK)
+        {
+            Log.Warn(Scope(), "a file was not read"u8, name);
+            Close(self, (Ke.ke_open_file*)file);
+            return read;
+        }
+
+        *output = (Ke.ke_open_file*)file;
+        return Ke.ke_result.KE_OK;
+    }
+
+    static Ke.ke_result Fill(State* s, byte* path, int size, OpenFile* file)
+    {
+        if (size == 0) return Ke.ke_result.KE_OK;
+        var heap = new CAllocator();
+        if (!Mem.TryAllocSpan<byte>(Interface<IAllocator>.Of(ref heap), size).TryGet(out Span<byte> bytes, out _)) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        fixed (byte* first = bytes) file->Bytes = first;
+        file->Size = size;
+        return Sdl.SDL_ReadStorageFile(s->Storage, path, file->Bytes, (ulong)size) ? Ke.ke_result.KE_OK : Ke.ke_result.KE_RESULT_IO;
+    }
+
+    /// <summary>Slot `size`.</summary>
+    static Ke.ke_result Size(Ke.ke_file_system* self, Ke.ke_open_file* file, ulong* output)
+    {
+        if (self == null || file == null || output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        *output = (ulong)((OpenFile*)file)->Size;
+        return Ke.ke_result.KE_OK;
+    }
+
+    /// <summary>Slot `read_at`.</summary>
+    static Ke.ke_result ReadAt(Ke.ke_file_system* self, Ke.ke_open_file* file, ulong offset, void* destination, nuint length, nuint* output)
+    {
+        if (output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        *output = 0;
+        if (self == null || file == null || (destination == null && length != 0)) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        var open = (OpenFile*)file;
+        if (offset >= (ulong)open->Size) return Ke.ke_result.KE_OK;
+        ulong left = (ulong)open->Size - offset;
+        int count = (int)(left < (ulong)length ? left : (ulong)length);
+        Mem.Copy(new ReadOnlySpan<byte>(open->Bytes + offset, count), new Span<byte>(destination, count));
+        *output = (nuint)count;
+        return Ke.ke_result.KE_OK;
+    }
+
+    /// <summary>Slot `close`.</summary>
+    static void Close(Ke.ke_file_system* self, Ke.ke_open_file* file)
+    {
+        if (self == null || file == null) return;
+        var open = (OpenFile*)file;
+        var heap = new CAllocator();
+        IAllocator allocator = Interface<IAllocator>.Of(ref heap);
+        if (open->Bytes != null) Mem.FreeSpan(allocator, new ReadOnlySpan<byte>(open->Bytes, open->Size));
+        Mem.Destroy(allocator, open);
+    }
+
+    /// <summary>Slot `stat`.</summary>
+    static Ke.ke_result Stat(Ke.ke_file_system* self, byte* path, Ke.ke_file_stat* output)
+    {
+        State* s = StateOf(self);
+        if (s == null || path == null || output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        Sdl.SDL_PathInfo info = default;
+        if (!Sdl.SDL_GetStoragePathInfo(s->Storage, path, &info)) return Ke.ke_result.KE_RESULT_NOT_FOUND;
+        output->size = info.size;
+        output->kind = info.type switch
+        {
+            Sdl.SDL_PathType.SDL_PATHTYPE_FILE => Ke.ke_file_kind.KE_FILE_KIND_FILE,
+            Sdl.SDL_PathType.SDL_PATHTYPE_DIRECTORY => Ke.ke_file_kind.KE_FILE_KIND_DIRECTORY,
+            _ => Ke.ke_file_kind.KE_FILE_KIND_OTHER,
+        };
+        return Ke.ke_result.KE_OK;
+    }
+
+    /// <summary>Slot `write_file`. The bytes go to a temporary file beside the path, renamed over it at the end.</summary>
+    static Ke.ke_result WriteFile(Ke.ke_file_system* self, byte* path, void* bytes, nuint length)
+    {
+        State* s = StateOf(self);
+        if (s == null || path == null || bytes == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        ReadOnlySpan<byte> name = new CString { Pointer = path }.AsSpan();
+        if (s->ReadOnly)
+        {
+            Log.Warn(Scope(), "a file of the game is read only"u8, name);
+            return Ke.ke_result.KE_RESULT_NOT_SUPPORTED;
+        }
+
+        var heap = new CAllocator();
+        IAllocator allocator = Interface<IAllocator>.Of(ref heap);
+        ReadOnlySpan<byte> ending = ".tmp"u8;
+        if (!Mem.TryAllocSpan<byte>(allocator, name.Length + ending.Length + MaxDigits + 1).TryGet(out Span<byte> beside, out _)) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        Mem.Copy(name, beside);
+        Mem.Copy(ending, beside.Slice(name.Length));
+        Number(beside.Slice(name.Length + ending.Length), (uint)Sdl.SDL_AddAtomicInt(&s->Written, 1));
+        Ke.ke_result written;
+        fixed (byte* temporary = beside) written = Replace(s, path, temporary, bytes, length);
+        if (written != Ke.ke_result.KE_OK) Log.Warn(Scope(), "a file was not written"u8, name);
+        Mem.FreeSpan<byte>(allocator, beside);
+        return written;
+    }
+
+    /// <summary>Writes a number in decimal and the zero that ends a text.</summary>
+    static void Number(Span<byte> output, uint value)
+    {
+        int digits = 1;
+        for (uint rest = value / 10; rest > 0; rest /= 10) digits++;
+        output[digits] = 0;
+        for (int i = digits - 1; i >= 0; i--)
+        {
+            output[i] = (byte)('0' + value % 10);
+            value /= 10;
+        }
+    }
+
+    static Ke.ke_result Replace(State* s, byte* path, byte* temporary, void* bytes, nuint length)
+    {
+        if (Sdl.SDL_WriteStorageFile(s->Storage, temporary, bytes, (ulong)length)
+            && Sdl.SDL_RenameStoragePath(s->Storage, temporary, path)) return Ke.ke_result.KE_OK;
+        Log.WarnSdl(Scope(), "SDL wrote no file"u8);
+        _ = Sdl.SDL_RemoveStoragePath(s->Storage, temporary);
+        return HasDirectory(s, temporary) ? Ke.ke_result.KE_RESULT_IO : Ke.ke_result.KE_RESULT_NOT_FOUND;
+    }
+
+    /// <summary>Whether the directory of a path exists; cuts the path at it.</summary>
+    static bool HasDirectory(State* s, byte* path)
+    {
+        int end = new CString { Pointer = path }.AsSpan().Length - 1;
+        while (end >= 0 && path[end] != (byte)'/') end--;
+        if (end <= 0) return true;
+        path[end] = 0;
+        Sdl.SDL_PathInfo info = default;
+        return Sdl.SDL_GetStoragePathInfo(s->Storage, path, &info) && info.type == Sdl.SDL_PathType.SDL_PATHTYPE_DIRECTORY;
+    }
+
+    /// <summary>The handle's `destroy`.</summary>
+    static void Destroy(Ke.ke_file_system* self)
+    {
+        State* s = StateOf(self);
+        if (s == null) return;
+        var heap = new CAllocator();
+        _ = Sdl.SDL_CloseStorage(s->Storage);
+        Mem.Destroy(Interface<IAllocator>.Of(ref heap), s);
+    }
+
+    /// <summary>Makes a file system over a storage, which it takes and closes also when it fails.</summary>
+    public static Ke.ke_result Over(Sdl.SDL_Storage* storage, bool readOnly, Ke.ke_file_system_handle* output)
+    {
+        if (storage == null)
+        {
+            Log.WarnSdl(Scope(), "no storage opened"u8);
+            return Ke.ke_result.KE_RESULT_IO;
+        }
+
+        if (!Sdl.SDL_StorageReady(storage))
+        {
+            Log.Warn(Scope(), "no file system"u8, "the storage is not ready when it opens"u8);
+            _ = Sdl.SDL_CloseStorage(storage);
+            return Ke.ke_result.KE_RESULT_NOT_SUPPORTED;
+        }
+
+        var heap = new CAllocator();
+        if (Mem.TryCreate(Interface<IAllocator>.Of(ref heap), out State* s).IsError)
+        {
+            _ = Sdl.SDL_CloseStorage(storage);
+            return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        }
+
+        *s = default;
+        s->Storage = storage;
+        s->ReadOnly = readOnly;
+        s->Api.handle = s;
+        s->Api.open = &Open;
+        s->Api.size = &Size;
+        s->Api.read_at = &ReadAt;
+        s->Api.close = &Close;
+        s->Api.stat = &Stat;
+        s->Api.write_file = &WriteFile;
+        output->@ref = &s->Api;
+        output->destroy = &Destroy;
+        return Ke.ke_result.KE_OK;
+    }
+
+    /// <summary>The factory of the files a game ships with, which `file_system_sdl_create.h` declares.</summary>
+    [Export("ke_file_system_sdl_title_create")]
+    public static int CreateTitle(byte* root, void* out_file_system)
+    {
+        if (out_file_system == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        var output = (Ke.ke_file_system_handle*)out_file_system;
+        *output = default;
+        Sdl.SDL_Storage* storage = Sdl.SDL_OpenTitleStorage(root, 0);
+        CString top = "";
+        Sdl.SDL_PathInfo info = default;
+        if (storage != null && root != null
+            && !(Sdl.SDL_GetStoragePathInfo(storage, top.Pointer, &info) && info.type == Sdl.SDL_PathType.SDL_PATHTYPE_DIRECTORY))
+        {
+            Log.Warn(Scope(), "the root is no directory"u8, new CString { Pointer = root }.AsSpan());
+            _ = Sdl.SDL_CloseStorage(storage);
+            return (int)Ke.ke_result.KE_RESULT_NOT_FOUND;
+        }
+
+        return (int)Over(storage, true, output);
+    }
+
+    /// <summary>The factory of the files a player's machine keeps, which `file_system_sdl_create.h` declares.</summary>
+    [Export("ke_file_system_sdl_user_create")]
+    public static int CreateUser(byte* organization, byte* application, void* out_file_system)
+    {
+        if (out_file_system == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        var output = (Ke.ke_file_system_handle*)out_file_system;
+        *output = default;
+        if (application == null || *application == 0) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        return (int)Over(Sdl.SDL_OpenUserStorage(organization, application, 0), false, output);
+    }
+}
+
+#if TEST
+/// <summary>A storage of a few small files in memory, with the one directory "saves".</summary>
+internal static unsafe class MemoryStorage
+{
+    public const int Files = 4;
+    public const int Room = 64;
+
+    public static readonly byte[] s_names = new byte[Files * Room];
+    public static readonly byte[] s_bytes = new byte[Files * Room];
+    public static readonly ulong[] s_sizes = new ulong[Files];
+    public static bool s_full;
+
+    static int Find(ReadOnlySpan<byte> name)
+    {
+        for (int i = 0; i < Files; i++)
+        {
+            if (Mem.Eql(NameAt(i), name)) return i;
+        }
+
+        return -1;
+    }
+
+    static ReadOnlySpan<byte> NameAt(int file)
+    {
+        fixed (byte* first = s_names) return new CString { Pointer = first + file * Room }.AsSpan();
+    }
+
+    static void Rename(int file, ReadOnlySpan<byte> name)
+    {
+        fixed (byte* first = s_names)
+        {
+            for (int i = 0; i < name.Length; i++) first[file * Room + i] = name[i];
+            first[file * Room + name.Length] = 0;
+        }
+    }
+
+    public static int Count()
+    {
+        int count = 0;
+        for (int i = 0; i < Files; i++)
+        {
+            if (NameAt(i).Length != 0) count++;
+        }
+
+        return count;
+    }
+
+    static bool Info(void* user, byte* path, Sdl.SDL_PathInfo* output)
+    {
+        ReadOnlySpan<byte> name = new CString { Pointer = path }.AsSpan();
+        *output = default;
+        if (Mem.Eql(name, "saves"u8))
+        {
+            output->type = Sdl.SDL_PathType.SDL_PATHTYPE_DIRECTORY;
+            return true;
+        }
+
+        int file = Find(name);
+        if (file < 0) return false;
+        output->type = Sdl.SDL_PathType.SDL_PATHTYPE_FILE;
+        output->size = s_sizes[file];
+        return true;
+    }
+
+    static bool Read(void* user, byte* path, void* destination, ulong length)
+    {
+        int file = Find(new CString { Pointer = path }.AsSpan());
+        if (file < 0 || s_sizes[file] != length) return false;
+        for (int i = 0; i < (int)length; i++) ((byte*)destination)[i] = s_bytes[file * Room + i];
+        return true;
+    }
+
+    static bool Write(void* user, byte* path, void* source, ulong length)
+    {
+        ReadOnlySpan<byte> name = new CString { Pointer = path }.AsSpan();
+        bool elsewhere = Mem.StartsWith(name, "nowhere/"u8);
+        int file = Find(""u8);
+        if (elsewhere || file < 0) return false;
+        Rename(file, name);
+        s_sizes[file] = length;
+        fixed (byte* first = s_bytes)
+        {
+            for (int i = 0; i < (int)length; i++) first[file * Room + i] = ((byte*)source)[i];
+        }
+
+        return !s_full;
+    }
+
+    static bool Remove(void* user, byte* path)
+    {
+        int file = Find(new CString { Pointer = path }.AsSpan());
+        if (file < 0) return false;
+        Rename(file, ""u8);
+        return true;
+    }
+
+    static bool Move(void* user, byte* from, byte* to)
+    {
+        int file = Find(new CString { Pointer = from }.AsSpan());
+        if (file < 0) return false;
+        _ = Remove(user, to);
+        Rename(file, new CString { Pointer = to }.AsSpan());
+        return true;
+    }
+
+    public static Sdl.SDL_Storage* Open()
+    {
+        for (int i = 0; i < Files; i++) Rename(i, ""u8);
+        s_full = false;
+        Sdl.SDL_StorageInterface calls = default;
+        calls.version = (uint)sizeof(Sdl.SDL_StorageInterface);
+        calls.info = &Info;
+        calls.read_file = &Read;
+        calls.write_file = &Write;
+        calls.remove = &Remove;
+        calls.rename = &Move;
+        return Sdl.SDL_OpenStorage(&calls, null);
+    }
+}
+
+internal static unsafe class FileSystemTests
+{
+    static Ke.ke_result Write(Ke.ke_file_system* files, CString path, ReadOnlySpan<byte> bytes)
+    {
+        fixed (byte* first = bytes) return files->write_file(files, path.Pointer, first, (nuint)bytes.Length);
+    }
+
+    static bool Holds(Ke.ke_file_system* files, CString path, ReadOnlySpan<byte> bytes)
+    {
+        Ke.ke_open_file* file = null;
+        if (files->open(files, path.Pointer, &file) != Ke.ke_result.KE_OK) return false;
+        byte* read = stackalloc byte[MemoryStorage.Room];
+        nuint count = 0;
+        _ = files->read_at(files, file, 0, read, MemoryStorage.Room, &count);
+        files->close(files, file);
+        return Mem.Eql(new ReadOnlySpan<byte>(read, (int)count), bytes);
+    }
+
+    [Test]
+    static Result AFileIsReadFromAnyOffsetUpToItsEnd()
+    {
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, FileSystem.Over(MemoryStorage.Open(), false, &handle)).Try();
+        Ke.ke_file_system* files = handle.@ref;
+        Assert.Equal(Ke.ke_result.KE_OK, Write(files, "fox", "quick brown"u8)).Try();
+        CString path = "fox";
+        Ke.ke_open_file* file = null;
+        Assert.Equal(Ke.ke_result.KE_OK, files->open(files, path.Pointer, &file)).Try();
+        ulong size = 0;
+        Assert.Equal(Ke.ke_result.KE_OK, files->size(files, file, &size)).Try();
+        Assert.Equal(11ul, size).Try();
+        byte* read = stackalloc byte[8];
+        nuint count = 0;
+        Assert.Equal(Ke.ke_result.KE_OK, files->read_at(files, file, 6, read, 8, &count)).Try();
+        Assert.True(Mem.Eql(new ReadOnlySpan<byte>(read, (int)count), "brown"u8)).Try();
+        Assert.Equal(Ke.ke_result.KE_OK, files->read_at(files, file, 11, read, 8, &count)).Try();
+        Assert.Equal((nuint)0, count).Try();
+        files->close(files, file);
+        handle.destroy(files);
+        return default;
+    }
+
+    [Test]
+    static Result AWriteReplacesTheFileAndLeavesNoOther()
+    {
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, FileSystem.Over(MemoryStorage.Open(), false, &handle)).Try();
+        Ke.ke_file_system* files = handle.@ref;
+        Assert.Equal(Ke.ke_result.KE_OK, Write(files, "saves/one", "old"u8)).Try();
+        Assert.Equal(Ke.ke_result.KE_OK, Write(files, "saves/one", "newer"u8)).Try();
+        Assert.True(Holds(files, "saves/one", "newer"u8)).Try();
+        Assert.Equal(1, MemoryStorage.Count()).Try();
+        handle.destroy(files);
+        return default;
+    }
+
+    [Test]
+    static Result AFailedWriteLeavesTheEarlierFile()
+    {
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, FileSystem.Over(MemoryStorage.Open(), false, &handle)).Try();
+        Ke.ke_file_system* files = handle.@ref;
+        Assert.Equal(Ke.ke_result.KE_OK, Write(files, "saves/one", "old"u8)).Try();
+        MemoryStorage.s_full = true;
+        Assert.Equal(Ke.ke_result.KE_RESULT_IO, Write(files, "saves/one", "newer"u8)).Try();
+        Assert.True(Holds(files, "saves/one", "old"u8)).Try();
+        Assert.Equal(1, MemoryStorage.Count()).Try();
+        Assert.Equal(Ke.ke_result.KE_RESULT_NOT_FOUND, Write(files, "nowhere/one", "new"u8)).Try();
+        handle.destroy(files);
+        return default;
+    }
+
+    [Test]
+    static Result APathSaysWhatItNames()
+    {
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, FileSystem.Over(MemoryStorage.Open(), false, &handle)).Try();
+        Ke.ke_file_system* files = handle.@ref;
+        Assert.Equal(Ke.ke_result.KE_OK, Write(files, "empty", ""u8)).Try();
+        CString empty = "empty";
+        CString saves = "saves";
+        CString missing = "missing";
+        Ke.ke_file_stat stat = default;
+        Assert.Equal(Ke.ke_result.KE_OK, files->stat(files, empty.Pointer, &stat)).Try();
+        Assert.True(stat.kind == Ke.ke_file_kind.KE_FILE_KIND_FILE && stat.size == 0).Try();
+        Assert.True(Holds(files, "empty", ""u8)).Try();
+        Assert.Equal(Ke.ke_result.KE_OK, files->stat(files, saves.Pointer, &stat)).Try();
+        Assert.Equal(Ke.ke_file_kind.KE_FILE_KIND_DIRECTORY, stat.kind).Try();
+        Assert.Equal(Ke.ke_result.KE_RESULT_NOT_FOUND, files->stat(files, missing.Pointer, &stat)).Try();
+        Ke.ke_open_file* file = null;
+        Assert.Equal(Ke.ke_result.KE_RESULT_NOT_FOUND, files->open(files, missing.Pointer, &file)).Try();
+        Assert.True(file == null).Try();
+        handle.destroy(files);
+        return default;
+    }
+
+    [Test]
+    static Result TheFilesOfAGameAreNotWritten()
+    {
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, FileSystem.Over(MemoryStorage.Open(), true, &handle)).Try();
+        Assert.Equal(Ke.ke_result.KE_RESULT_NOT_SUPPORTED, Write(handle.@ref, "fox", "quick"u8)).Try();
+        Assert.Equal(0, MemoryStorage.Count()).Try();
+        handle.destroy(handle.@ref);
+        return default;
+    }
+
+    [Test]
+    static Result NullArgumentsAreRefused()
+    {
+        const Ke.ke_result Refused = Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal((int)Refused, FileSystem.CreateTitle(null, null)).Try();
+        Assert.Equal((int)Refused, FileSystem.CreateUser(null, null, &handle)).Try();
+        Assert.True(handle.@ref == null && handle.destroy == null).Try();
+        Assert.Equal(Ke.ke_result.KE_OK, FileSystem.Over(MemoryStorage.Open(), false, &handle)).Try();
+        Ke.ke_file_system* files = handle.@ref;
+        CString path = "fox";
+        nuint count = 0;
+        Assert.Equal(Refused, files->open(files, null, null)).Try();
+        Assert.Equal(Refused, files->size(files, null, null)).Try();
+        Assert.Equal(Refused, files->read_at(files, null, 0, null, 0, &count)).Try();
+        Assert.Equal(Refused, files->stat(files, path.Pointer, null)).Try();
+        Assert.Equal(Refused, files->write_file(null, path.Pointer, path.Pointer, 1)).Try();
+        files->close(files, null);
+        handle.destroy(null);
+        handle.destroy(files);
+        return default;
+    }
+}
+#endif

@@ -19,6 +19,7 @@
     <CIncludeDir Include="../../../c/data/result" />
     <CIncludeDir Include="../../../c/data/tasks" />
     <CIncludeDir Include="../../../c/spi/audio" />
+    <CIncludeDir Include="../../../c/spi/io" />
     <CIncludeDir Include="../../../c/spi/window" />
     <CIncludeDir Include="$(KarnixPorts)/include" />
     <NativeLibraryDir Include="$(KarnixPorts)/lib" />
