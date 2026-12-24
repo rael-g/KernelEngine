@@ -1,0 +1,2 @@
+ke_io_inline_parts ann.borrowed(scope: owner, param: out_count)
+ke_io_inline_parts.out_count ann.out

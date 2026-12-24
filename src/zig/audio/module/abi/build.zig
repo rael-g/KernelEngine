@@ -5,7 +5,7 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
 
     const abi = b.addModule("abi", .{ .root_source_file = b.path("audio_module_factory.zig") });
-    abi.addImport("audio", b.dependency("abi_audio", .{}).module("abi"));
+    abi.addImport("audio_mixer", b.dependency("abi_audio_mixer", .{}).module("abi"));
     abi.addImport("ecs", b.dependency("abi_ecs", .{}).module("abi"));
     abi.addImport("ecs_components", b.dependency("abi_ecs_components", .{}).module("abi"));
     abi.addImport("logger", b.dependency("abi_logger", .{}).module("abi"));
@@ -21,6 +21,7 @@ pub fn build(b: *std.Build) void {
         \\#include <karnix/audio/module/audio_nodes_create.h>
     );
     const translated = b.addTranslateC(.{ .root_source_file = headers, .target = target, .optimize = optimize });
+    translated.addIncludePath(b.path("../../../../c/data/audio"));
     translated.addIncludePath(b.path("../../../../c/spi/audio"));
     translated.addIncludePath(b.path("../include"));
     translated.addIncludePath(b.path("../../../common/include"));
@@ -37,7 +38,6 @@ pub fn build(b: *std.Build) void {
     translated.addIncludePath(b.path("../../../../c/spi/scheduling"));
     translated.addIncludePath(b.path("../../../scheduling/schedule/include"));
     translated.addIncludePath(b.path("../../../../c/data/configuration"));
-    translated.addIncludePath(b.path("../../../../c/data/audio"));
     const tests = b.addTest(.{ .root_module = b.createModule(.{
         .root_source_file = b.path("layout_test.zig"),
         .link_libc = true,
@@ -49,6 +49,7 @@ pub fn build(b: *std.Build) void {
         },
     }) });
     tests.root_module.addCSourceFile(.{ .file = b.path("layout_values.c") });
+    tests.root_module.addIncludePath(b.path("../../../../c/data/audio"));
     tests.root_module.addIncludePath(b.path("../../../../c/spi/audio"));
     tests.root_module.addIncludePath(b.path("../include"));
     tests.root_module.addIncludePath(b.path("../../../common/include"));
@@ -65,6 +66,5 @@ pub fn build(b: *std.Build) void {
     tests.root_module.addIncludePath(b.path("../../../../c/spi/scheduling"));
     tests.root_module.addIncludePath(b.path("../../../scheduling/schedule/include"));
     tests.root_module.addIncludePath(b.path("../../../../c/data/configuration"));
-    tests.root_module.addIncludePath(b.path("../../../../c/data/audio"));
     b.step("test", "Check the audio_module_factory ABI against its headers").dependOn(&b.addRunArtifact(tests).step);
 }

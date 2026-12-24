@@ -4,10 +4,10 @@
     .fingerprint = 0xcb743c5f14148935,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
+        .abi_audio_ids = .{ .path = "../audio_ids" },
         .abi_ecs_components = .{ .path = "../ecs_components" },
         .abi_ecs_variant = .{ .path = "../ecs_variant" },
         .abi_result = .{ .path = "../result" },
-        .abi_sound_ids = .{ .path = "../sound_ids" },
         .abi_spatial = .{ .path = "../spatial" },
     },
     .paths = .{"."},

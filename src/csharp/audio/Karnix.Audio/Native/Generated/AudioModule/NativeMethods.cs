@@ -20,7 +20,7 @@ public static unsafe partial class NativeMethods
 
     [DllImport("ke_audio_module", CallingConvention = CallingConvention.Cdecl, EntryPoint = "ke_sound_create", ExactSpelling = true)]
     [return: NativeTypeName("ke_result")]
-    public static extern Karnix.Result.Native.Result sound_create([NativeTypeName("ke_ecs *")] Karnix.Ecs.Native.ke_ecs* ecs, ke_audio* audio, [NativeTypeName("ke_schedule *")] Karnix.Schedule.Native.ke_schedule* post_update, [NativeTypeName("ke_schedule_set_id")] uint post_update_set, [NativeTypeName("ke_owner *")] Karnix.Part.Native.ke_owner* out_module);
+    public static extern Karnix.Result.Native.Result sound_create([NativeTypeName("ke_ecs *")] Karnix.Ecs.Native.ke_ecs* ecs, ke_audio_mixer* mixer, [NativeTypeName("ke_schedule *")] Karnix.Schedule.Native.ke_schedule* post_update, [NativeTypeName("ke_schedule_set_id")] uint post_update_set, [NativeTypeName("ke_owner *")] Karnix.Part.Native.ke_owner* out_module);
 
     [DllImport("ke_audio_module", CallingConvention = CallingConvention.Cdecl, EntryPoint = "ke_audio_module_parts", ExactSpelling = true)]
     [return: NativeTypeName("const ke_part *")]

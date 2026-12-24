@@ -160,11 +160,69 @@
       "external": true
     }
   ],
-  "structs": [],
+  "structs": [
+    {
+      "name": "ke_audio_voice_desc",
+      "doc": "How a voice starts.",
+      "tags": [
+        "value"
+      ],
+      "fields": [
+        {
+          "name": "clip",
+          "type": "ke_audio_clip",
+          "tags": [],
+          "doc": "The clip played."
+        },
+        {
+          "name": "group",
+          "type": "ke_audio_group",
+          "tags": [],
+          "doc": "The group the voice is heard through."
+        },
+        {
+          "name": "volume",
+          "type": "float",
+          "tags": [],
+          "doc": "Linear gain, finite and not negative; 1 is the recorded volume."
+        },
+        {
+          "name": "pitch",
+          "type": "float",
+          "tags": [],
+          "doc": "Playback rate, finite and positive; 1 is the recorded pitch."
+        },
+        {
+          "name": "pan",
+          "type": "float",
+          "tags": [],
+          "doc": "Balance from -1, left, to 1, right; 0 is the centre."
+        },
+        {
+          "name": "delay",
+          "type": "float",
+          "tags": [],
+          "doc": "Seconds, finite and not negative, between the start and the first sample heard."
+        },
+        {
+          "name": "fade_in",
+          "type": "float",
+          "tags": [],
+          "doc": "Seconds, finite and not negative, over which the voice rises from silence to its volume."
+        },
+        {
+          "name": "loop",
+          "type": "bool",
+          "tags": [],
+          "doc": "Plays the clip again from its beginning each time it ends, until the voice is stopped."
+        }
+      ]
+    }
+  ],
   "vtables": [
     {
-      "name": "ke_audio",
-      "doc": "Audio playback. Every slot is safe to call from a system body.",
+      "name": "ke_audio_mixer",
+      "doc": "Loads clips and mixes their voices into the device it was created with. A voice is heard through a group, and a group through its parent up to the master. Every slot is called by one thread at a time, from a system body or the host; the samples are mixed on the device\u0027s thread, which none of them waits for.",
       "tags": [
         "interface"
       ],
@@ -178,11 +236,11 @@
       ],
       "slots": [
         {
-          "name": "load_sound",
+          "name": "load_clip",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Loads a sound for repeated playback; the backend autodetects the format.",
-          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null path or out_sound; KE_RESULT_PENDING while the file is read on a thread that may not wait for it, a later call with the same path collecting it; KE_RESULT_NOT_FOUND when the file cannot be opened; KE_RESULT_OUT_OF_MEMORY.",
+          "doc": "Loads a clip whole for repeated playback; the format is detected from the file. A path loaded before gives the same clip with one more reference.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null path or out_clip; KE_RESULT_PENDING while the file is read on a thread that may not wait for it, a later call with the same path collecting it; KE_RESULT_NOT_FOUND when the file cannot be opened or is not audio; KE_RESULT_OUT_OF_MEMORY.",
           "params": [
             {
               "name": "path",
@@ -191,65 +249,49 @@
                 "borrowed",
                 "utf8"
               ],
-              "doc": "The audio file, read through the io the backend was created with."
+              "doc": "The audio file, read through the io the mixer was created with."
             },
             {
-              "name": "out_sound",
-              "type": "ke_audio_sound *",
+              "name": "out_clip",
+              "type": "ke_audio_clip *",
               "tags": [
                 "out"
               ],
-              "doc": "Receives the sound; KE_AUDIO_SOUND_INVALID on failure."
+              "doc": "Receives the clip; KE_AUDIO_CLIP_INVALID on failure."
             }
           ],
-          "receiver": "struct ke_audio *"
+          "receiver": "struct ke_audio_mixer *"
         },
         {
-          "name": "unload_sound",
+          "name": "unload_clip",
           "returns": "void",
           "tags": [],
-          "doc": "Releases a previously loaded sound; safe on KE_AUDIO_SOUND_INVALID.",
+          "doc": "Gives back one reference on a clip, unloaded with its last voice; safe on KE_AUDIO_CLIP_INVALID.",
           "return_doc": null,
           "params": [
             {
-              "name": "sound",
-              "type": "ke_audio_sound",
+              "name": "clip",
+              "type": "ke_audio_clip",
               "tags": [],
               "doc": null
             }
           ],
-          "receiver": "struct ke_audio *"
+          "receiver": "struct ke_audio_mixer *"
         },
         {
           "name": "voice_start",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Starts a new playback of a loaded sound, independent of every other playback of it. The voice holds a reference on the sound until it is stopped.",
-          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for KE_AUDIO_SOUND_INVALID or a null out_voice; KE_RESULT_NOT_FOUND for a sound that is not loaded; KE_RESULT_OUT_OF_MEMORY; KE_RESULT_GENERAL when the backend cannot start it.",
+          "doc": "Starts a new playback of a clip, independent of every other playback of it. The voice holds a reference on the clip until it is stopped.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null desc or out_voice, KE_AUDIO_CLIP_INVALID or a value out of its range; KE_RESULT_NOT_FOUND for a clip or a group the mixer does not hold; KE_RESULT_OUT_OF_MEMORY; KE_RESULT_GENERAL when the mixer cannot start it.",
           "params": [
             {
-              "name": "sound",
-              "type": "ke_audio_sound",
-              "tags": [],
-              "doc": null
-            },
-            {
-              "name": "volume",
-              "type": "float",
-              "tags": [],
-              "doc": "Playback volume in 0..1."
-            },
-            {
-              "name": "pitch",
-              "type": "float",
-              "tags": [],
-              "doc": "Playback rate, 1 for the recorded pitch."
-            },
-            {
-              "name": "loop",
-              "type": "bool",
-              "tags": [],
-              "doc": "Restarts the voice when it ends, so it plays until stopped."
+              "name": "desc",
+              "type": "const ke_audio_voice_desc *",
+              "tags": [
+                "borrowed"
+              ],
+              "doc": "How the voice starts."
             },
             {
               "name": "out_voice",
@@ -260,29 +302,35 @@
               "doc": "Receives the voice; KE_AUDIO_VOICE_INVALID on failure."
             }
           ],
-          "receiver": "struct ke_audio *"
-        },
-        {
-          "name": "voice_playing",
-          "returns": "bool",
-          "tags": [],
-          "doc": "True while the voice is playing; false once it reached its end, and for a stopped or unknown voice.",
-          "return_doc": null,
-          "params": [
-            {
-              "name": "voice",
-              "type": "ke_audio_voice",
-              "tags": [],
-              "doc": null
-            }
-          ],
-          "receiver": "struct ke_audio *"
+          "receiver": "struct ke_audio_mixer *"
         },
         {
           "name": "voice_stop",
           "returns": "void",
           "tags": [],
-          "doc": "Stops the voice and releases it, along with its reference on the sound; safe on KE_AUDIO_VOICE_INVALID.",
+          "doc": "Stops a voice and releases it, along with its reference on the clip: the voice is unknown once this returns, though it is heard until its fade ends. Safe on KE_AUDIO_VOICE_INVALID.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "voice",
+              "type": "ke_audio_voice",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "fade_out",
+              "type": "float",
+              "tags": [],
+              "doc": "Seconds over which it falls to silence; zero, or a value that is not finite and positive, stops it at once."
+            }
+          ],
+          "receiver": "struct ke_audio_mixer *"
+        },
+        {
+          "name": "voice_playing",
+          "returns": "bool",
+          "tags": [],
+          "doc": "True from the start of the voice, its delay included, until it reaches its end; false for an unknown voice.",
           "return_doc": null,
           "params": [
             {
@@ -292,28 +340,230 @@
               "doc": null
             }
           ],
-          "receiver": "struct ke_audio *"
+          "receiver": "struct ke_audio_mixer *"
         },
         {
-          "name": "set_master_volume",
-          "returns": "void",
+          "name": "voice_position",
+          "returns": "ke_result",
           "tags": [],
-          "doc": "Sets a global multiplier applied on top of per-sound volumes (0..1).",
-          "return_doc": null,
+          "doc": "Where in the clip the voice is.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null out_seconds; KE_RESULT_NOT_FOUND.",
           "params": [
+            {
+              "name": "voice",
+              "type": "ke_audio_voice",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "out_seconds",
+              "type": "float *",
+              "tags": [
+                "out"
+              ],
+              "doc": "Receives the seconds from the beginning of the clip at its recorded pitch."
+            }
+          ],
+          "receiver": "struct ke_audio_mixer *"
+        },
+        {
+          "name": "voice_set_volume",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Changes the volume of a voice being heard.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a value out of its range; KE_RESULT_NOT_FOUND.",
+          "params": [
+            {
+              "name": "voice",
+              "type": "ke_audio_voice",
+              "tags": [],
+              "doc": null
+            },
             {
               "name": "volume",
               "type": "float",
               "tags": [],
+              "doc": "As in ke_audio_voice_desc."
+            }
+          ],
+          "receiver": "struct ke_audio_mixer *"
+        },
+        {
+          "name": "voice_set_pitch",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Changes the pitch of a voice being heard.",
+          "return_doc": "As \u0060voice_set_volume\u0060.",
+          "params": [
+            {
+              "name": "voice",
+              "type": "ke_audio_voice",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "pitch",
+              "type": "float",
+              "tags": [],
+              "doc": "As in ke_audio_voice_desc."
+            }
+          ],
+          "receiver": "struct ke_audio_mixer *"
+        },
+        {
+          "name": "voice_set_pan",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Changes the balance of a voice being heard.",
+          "return_doc": "As \u0060voice_set_volume\u0060.",
+          "params": [
+            {
+              "name": "voice",
+              "type": "ke_audio_voice",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "pan",
+              "type": "float",
+              "tags": [],
+              "doc": "As in ke_audio_voice_desc."
+            }
+          ],
+          "receiver": "struct ke_audio_mixer *"
+        },
+        {
+          "name": "voice_set_group",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Moves a voice being heard to another group.",
+          "return_doc": "KE_OK; KE_RESULT_NOT_FOUND for a voice or a group the mixer does not hold.",
+          "params": [
+            {
+              "name": "voice",
+              "type": "ke_audio_voice",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "group",
+              "type": "ke_audio_group",
+              "tags": [],
               "doc": null
             }
           ],
-          "receiver": "struct ke_audio *"
+          "receiver": "struct ke_audio_mixer *"
+        },
+        {
+          "name": "group_create",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Creates a group at volume 1, not muted.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null out_group; KE_RESULT_NOT_FOUND for a parent the mixer does not hold; KE_RESULT_OUT_OF_MEMORY; KE_RESULT_GENERAL when the mixer cannot create it.",
+          "params": [
+            {
+              "name": "parent",
+              "type": "ke_audio_group",
+              "tags": [],
+              "doc": "The group it is heard through."
+            },
+            {
+              "name": "out_group",
+              "type": "ke_audio_group *",
+              "tags": [
+                "out"
+              ],
+              "doc": "Receives the group; KE_AUDIO_GROUP_MASTER on failure."
+            }
+          ],
+          "receiver": "struct ke_audio_mixer *"
+        },
+        {
+          "name": "group_destroy",
+          "returns": "void",
+          "tags": [],
+          "doc": "Destroys a group; its voices and its child groups pass to its parent. Ignores the master and an unknown group.",
+          "return_doc": null,
+          "params": [
+            {
+              "name": "group",
+              "type": "ke_audio_group",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_audio_mixer *"
+        },
+        {
+          "name": "group_set_parent",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Moves a group under another.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for the master, or a parent that is the group or descends from it; KE_RESULT_NOT_FOUND for a group the mixer does not hold.",
+          "params": [
+            {
+              "name": "group",
+              "type": "ke_audio_group",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "parent",
+              "type": "ke_audio_group",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_audio_mixer *"
+        },
+        {
+          "name": "group_set_volume",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Sets the gain applied to everything heard through a group, the master included.",
+          "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a value out of its range; KE_RESULT_NOT_FOUND.",
+          "params": [
+            {
+              "name": "group",
+              "type": "ke_audio_group",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "volume",
+              "type": "float",
+              "tags": [],
+              "doc": "Linear gain, finite and not negative."
+            }
+          ],
+          "receiver": "struct ke_audio_mixer *"
+        },
+        {
+          "name": "group_set_muted",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Silences a group, the master included, or gives it back the volume it had; its voices go on meanwhile.",
+          "return_doc": "KE_OK; KE_RESULT_NOT_FOUND.",
+          "params": [
+            {
+              "name": "group",
+              "type": "ke_audio_group",
+              "tags": [],
+              "doc": null
+            },
+            {
+              "name": "muted",
+              "type": "bool",
+              "tags": [],
+              "doc": null
+            }
+          ],
+          "receiver": "struct ke_audio_mixer *"
         }
       ]
     },
     {
-      "name": "ke_audio_handle",
+      "name": "ke_audio_mixer_handle",
       "doc": null,
       "tags": [
         "owner"
@@ -321,7 +571,7 @@
       "fields": [
         {
           "name": "ref",
-          "type": "ke_audio *",
+          "type": "ke_audio_mixer *",
           "tags": [],
           "doc": null
         }
@@ -334,7 +584,7 @@
           "doc": null,
           "return_doc": null,
           "params": [],
-          "receiver": "ke_audio *"
+          "receiver": "ke_audio_mixer *"
         }
       ]
     }
@@ -344,18 +594,24 @@
   "id_types": [],
   "foreign_id_types": [],
   "type_aliases": {
-    "ke_audio_sound": "uint32_t",
-    "ke_audio_voice": "uint32_t"
+    "ke_audio_clip": "uint32_t",
+    "ke_audio_voice": "uint32_t",
+    "ke_audio_group": "uint32_t"
   },
   "constants": [
     {
-      "name": "KE_AUDIO_SOUND_INVALID",
-      "type": "ke_audio_sound",
+      "name": "KE_AUDIO_CLIP_INVALID",
+      "type": "ke_audio_clip",
       "value": "0"
     },
     {
       "name": "KE_AUDIO_VOICE_INVALID",
       "type": "ke_audio_voice",
+      "value": "0"
+    },
+    {
+      "name": "KE_AUDIO_GROUP_MASTER",
+      "type": "ke_audio_group",
       "value": "0"
     }
   ]

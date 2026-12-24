@@ -3,8 +3,8 @@
 
 const std = @import("std");
 
-const abi_audio = @import("abi_audio");
-const abi_sound_ids = @import("abi_sound_ids");
+const abi_audio_ids = @import("abi_audio_ids");
+const abi_audio_mixer = @import("abi_audio_mixer");
 const abi_audio_components = @import("abi_audio_components");
 const abi_audio_contract = @import("abi_audio_contract");
 const abi_audio_module_factory = @import("abi_audio_module_factory");
@@ -25,8 +25,8 @@ const Sound = abi_audio_components.c.ke_sound;
 /// A clip the module loaded, the voice playing it, if any, and the update in which its entity was
 /// last seen holding it.
 const Tracked = struct {
-    clip: abi_audio.c.ke_audio_sound,
-    voice: abi_audio.c.ke_audio_voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID,
+    clip: abi_audio_ids.c.ke_audio_clip,
+    voice: abi_audio_ids.c.ke_audio_voice = abi_audio_ids.c.KE_AUDIO_VOICE_INVALID,
     seen: u64,
 };
 
@@ -36,7 +36,7 @@ const Tracked = struct {
 /// by entity, and `update` counts the system's runs, so a sound whose entity no longer holds it is
 /// found.
 const Module = struct {
-    audio: *abi_audio.c.ke_audio,
+    mixer: *abi_audio_mixer.c.ke_audio_mixer,
     scheduler: *abi_schedule.c.ke_schedule,
     system: abi_schedule.c.ke_schedule_system_id = 0,
     set: [1]abi_schedule.c.ke_schedule_set_id = .{0},
@@ -51,9 +51,9 @@ fn moduleOf(user: ?*anyopaque) *Module {
 }
 
 /// The post-update-phase system. A component whose clip is not loaded and whose path is not empty
-/// has it loaded, from its path as written. A voice that reached its end ends the sound; a
-/// cleared `playing` stops the voice; a set `playing` without a voice starts one at the component's
-/// volume, pitch and looping. A sound ends by clearing `playing`, and its entity is despawned
+/// has it loaded, from its path as written, and waits while the file is read. A voice that reached its
+/// end ends the sound; a cleared `playing` stops the voice; a set `playing` without a voice starts one
+/// at the component's volume, pitch and looping. A sound ends by clearing `playing`, and its entity is despawned
 /// through the context's command queue when its release is when-done; a clip that cannot be loaded
 /// or a voice that cannot start ends the sound the same way, and is logged. A tracked sound whose
 /// entity no longer holds the component is then stopped and its clip released.
@@ -74,27 +74,28 @@ fn soundSystem(ctx: ?*abi_schedule.c.ke_schedule_ctx, user: ?*anyopaque, _: f32)
 }
 
 fn reconcile(m: *Module, ctx: *abi_schedule.c.ke_schedule_ctx, entity: abi_ecs.c.ke_entity, p: *Sound) void {
-    if (p.clip == abi_sound_ids.c.KE_AUDIO_SOUND_INVALID) load(m, entity, p);
+    if (p.clip == abi_audio_ids.c.KE_AUDIO_CLIP_INVALID) load(m, entity, p) catch |err| if (err == error.Pending) return;
     const t = m.tracked.getPtr(entity) orelse {
         if (p.playing) end(ctx, entity, p);
         return;
     };
     t.seen = m.update;
 
-    if (t.voice != abi_sound_ids.c.KE_AUDIO_VOICE_INVALID) {
-        const finished = !m.audio.voice_playing.?(m.audio, t.voice);
+    if (t.voice != abi_audio_ids.c.KE_AUDIO_VOICE_INVALID) {
+        const finished = !m.mixer.voice_playing.?(m.mixer, t.voice);
         if (finished or !p.playing) stopVoice(m, t, p);
         if (finished and p.playing) end(ctx, entity, p);
     }
-    if (!p.playing or t.voice != abi_sound_ids.c.KE_AUDIO_VOICE_INVALID) return;
+    if (!p.playing or t.voice != abi_audio_ids.c.KE_AUDIO_VOICE_INVALID) return;
     if (!(p.pitch > 0)) {
         log.warn("the sound of entity {d} has pitch {d}, which plays nothing; it is ended", .{ entity, p.pitch });
         end(ctx, entity, p);
         return;
     }
 
-    var voice: abi_audio.c.ke_audio_voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID;
-    R.check(m.audio.voice_start.?(m.audio, t.clip, p.volume, p.pitch, p.loop, &voice)) catch |err| {
+    const desc: abi_audio_mixer.c.ke_audio_voice_desc = .{ .clip = t.clip, .group = abi_audio_ids.c.KE_AUDIO_GROUP_MASTER, .volume = p.volume, .pitch = p.pitch, .pan = 0, .delay = 0, .fade_in = 0, .loop = p.loop };
+    var voice: abi_audio_ids.c.ke_audio_voice = abi_audio_ids.c.KE_AUDIO_VOICE_INVALID;
+    R.check(m.mixer.voice_start.?(m.mixer, &desc, &voice)) catch |err| {
         log.warn("starting the sound of entity {d} failed: {t}", .{ entity, err });
         end(ctx, entity, p);
         return;
@@ -104,9 +105,9 @@ fn reconcile(m: *Module, ctx: *abi_schedule.c.ke_schedule_ctx, entity: abi_ecs.c
 }
 
 fn stopVoice(m: *Module, t: *Tracked, p: *Sound) void {
-    m.audio.voice_stop.?(m.audio, t.voice);
-    t.voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID;
-    p.voice = abi_sound_ids.c.KE_AUDIO_VOICE_INVALID;
+    m.mixer.voice_stop.?(m.mixer, t.voice, 0);
+    t.voice = abi_audio_ids.c.KE_AUDIO_VOICE_INVALID;
+    p.voice = abi_audio_ids.c.KE_AUDIO_VOICE_INVALID;
 }
 
 fn commandsFromHandle(ctx: ?*abi_schedule.c.ke_schedule_ctx) callconv(.c) ?*abi_ecs.c.ke_ecs_commands {
@@ -121,26 +122,26 @@ fn end(ctx: *abi_schedule.c.ke_schedule_ctx, entity: abi_ecs.c.ke_entity, p: *So
         log.warn("despawning the finished sound of entity {d} failed: {t}", .{ entity, err });
 }
 
-fn load(m: *Module, entity: abi_ecs.c.ke_entity, p: *Sound) void {
+fn load(m: *Module, entity: abi_ecs.c.ke_entity, p: *Sound) R.Error!void {
     const path = std.mem.span(p.path orelse return);
     if (path.len == 0) return;
-    const full = gpa.dupeZ(u8, path) catch return;
+    const full = try gpa.dupeZ(u8, path);
     defer gpa.free(full);
-    var clip: abi_audio.c.ke_audio_sound = abi_sound_ids.c.KE_AUDIO_SOUND_INVALID;
-    R.check(m.audio.load_sound.?(m.audio, full.ptr, &clip)) catch |err| {
+    var clip: abi_audio_ids.c.ke_audio_clip = abi_audio_ids.c.KE_AUDIO_CLIP_INVALID;
+    R.check(m.mixer.load_clip.?(m.mixer, full.ptr, &clip)) catch |err| {
         if (err != error.Pending) log.warn("loading {s} failed: {t}", .{ full, err });
-        return;
+        return err;
     };
-    m.tracked.put(gpa, entity, .{ .clip = clip, .seen = m.update }) catch {
-        m.audio.unload_sound.?(m.audio, clip);
-        return;
+    m.tracked.put(gpa, entity, .{ .clip = clip, .seen = m.update }) catch |err| {
+        m.mixer.unload_clip.?(m.mixer, clip);
+        return err;
     };
     p.clip = clip;
 }
 
 fn release(m: *Module, t: Tracked) void {
-    if (t.voice != abi_sound_ids.c.KE_AUDIO_VOICE_INVALID) m.audio.voice_stop.?(m.audio, t.voice);
-    m.audio.unload_sound.?(m.audio, t.clip);
+    if (t.voice != abi_audio_ids.c.KE_AUDIO_VOICE_INVALID) m.mixer.voice_stop.?(m.mixer, t.voice, 0);
+    m.mixer.unload_clip.?(m.mixer, t.clip);
 }
 
 fn releaseUnseen(m: *Module) void {
@@ -168,27 +169,27 @@ fn destroyHandle(ref: ?*anyopaque) callconv(.c) void {
     destroyModule(m);
 }
 
-/// Builds the module and registers its system in `post_update_set` of `post_update`. A missing ecs, audio or
+/// Builds the module and registers its system in `post_update_set` of `post_update`. A missing ecs, mixer or
 /// schedule fails as an invalid argument; the objects made so far are released on any failure.
 pub export fn ke_sound_create(
     ecs: ?*abi_ecs.c.ke_ecs,
-    audio: ?*abi_audio.c.ke_audio,
+    mixer: ?*abi_audio_mixer.c.ke_audio_mixer,
     post_update: ?*abi_schedule.c.ke_schedule,
     post_update_set: abi_schedule.c.ke_schedule_set_id,
     out_module: ?*abi_part.c.ke_owner,
 ) callconv(.c) abi_result.c.ke_result {
     const out = out_module orelse return R.code(error.InvalidArgument);
     out.* = .{ .ref = null, .destroy = null };
-    out.* = create(ecs orelse return R.code(error.InvalidArgument), audio orelse return R.code(error.InvalidArgument), post_update orelse return R.code(error.InvalidArgument), post_update_set) catch |err| {
+    out.* = create(ecs orelse return R.code(error.InvalidArgument), mixer orelse return R.code(error.InvalidArgument), post_update orelse return R.code(error.InvalidArgument), post_update_set) catch |err| {
         log.warn("creating the sound module failed: {t}", .{err});
         return R.code(err);
     };
     return R.ok;
 }
 
-fn create(ecs: *abi_ecs.c.ke_ecs, audio: *abi_audio.c.ke_audio, sched: *abi_schedule.c.ke_schedule, set: abi_schedule.c.ke_schedule_set_id) R.Error!abi_part.c.ke_owner {
+fn create(ecs: *abi_ecs.c.ke_ecs, mixer: *abi_audio_mixer.c.ke_audio_mixer, sched: *abi_schedule.c.ke_schedule, set: abi_schedule.c.ke_schedule_set_id) R.Error!abi_part.c.ke_owner {
     const m = try gpa.create(Module);
-    m.* = .{ .audio = audio, .scheduler = sched, .set = .{set} };
+    m.* = .{ .mixer = mixer, .scheduler = sched, .set = .{set} };
     errdefer destroyModule(m);
 
     var cid: abi_ecs.c.ke_component_id = abi_ecs_components.c.KE_COMPONENT_INVALID;
@@ -216,7 +217,7 @@ const EcsSub = zsub.For(abi_ecs.c.ke_ecs);
 const RuntimeSub = zsub.For(abi_schedule.c.ke_schedule);
 const CommandsSub = zsub.For(abi_ecs.c.ke_ecs_commands);
 
-const FakeAudio = struct {
+const FakeMixer = struct {
     var loaded: [4][256]u8 = undefined;
     var load_count: usize = 0;
     var unloaded: usize = 0;
@@ -224,6 +225,7 @@ const FakeAudio = struct {
     var stopped: usize = 0;
     var playing: bool = true;
     var refuses: bool = false;
+    var reading: bool = false;
     var last_pitch: f32 = 0;
 
     fn reset() void {
@@ -233,21 +235,23 @@ const FakeAudio = struct {
         stopped = 0;
         playing = true;
         refuses = false;
+        reading = false;
         last_pitch = 0;
     }
 
-    fn api() abi_audio.c.ke_audio {
-        var a = std.mem.zeroes(abi_audio.c.ke_audio);
-        a.load_sound = loadSound;
-        a.unload_sound = unloadSound;
+    fn api() abi_audio_mixer.c.ke_audio_mixer {
+        var a = std.mem.zeroes(abi_audio_mixer.c.ke_audio_mixer);
+        a.load_clip = loadClip;
+        a.unload_clip = unloadClip;
         a.voice_start = voiceStart;
         a.voice_playing = voicePlaying;
         a.voice_stop = voiceStop;
         return a;
     }
 
-    fn loadSound(_: [*c]abi_audio.c.ke_audio, path: [*c]const u8, out: [*c]abi_audio.c.ke_audio_sound) callconv(.c) abi_result.c.ke_result {
+    fn loadClip(_: [*c]abi_audio_mixer.c.ke_audio_mixer, path: [*c]const u8, out: [*c]abi_audio_ids.c.ke_audio_clip) callconv(.c) abi_result.c.ke_result {
         if (refuses) return R.code(error.NotFound);
+        if (reading) return R.code(error.Pending);
         const span = std.mem.span(path);
         @memcpy(loaded[load_count][0..span.len], span);
         loaded[load_count][span.len] = 0;
@@ -256,22 +260,22 @@ const FakeAudio = struct {
         return R.ok;
     }
 
-    fn unloadSound(_: [*c]abi_audio.c.ke_audio, _: abi_audio.c.ke_audio_sound) callconv(.c) void {
+    fn unloadClip(_: [*c]abi_audio_mixer.c.ke_audio_mixer, _: abi_audio_ids.c.ke_audio_clip) callconv(.c) void {
         unloaded += 1;
     }
 
-    fn voiceStart(_: [*c]abi_audio.c.ke_audio, _: abi_audio.c.ke_audio_sound, _: f32, pitch: f32, _: bool, out: [*c]abi_audio.c.ke_audio_voice) callconv(.c) abi_result.c.ke_result {
+    fn voiceStart(_: [*c]abi_audio_mixer.c.ke_audio_mixer, desc: ?*const abi_audio_mixer.c.ke_audio_voice_desc, out: [*c]abi_audio_ids.c.ke_audio_voice) callconv(.c) abi_result.c.ke_result {
         started += 1;
-        last_pitch = pitch;
+        last_pitch = desc.?.pitch;
         out.* = @intCast(started);
         return R.ok;
     }
 
-    fn voicePlaying(_: [*c]abi_audio.c.ke_audio, _: abi_audio.c.ke_audio_voice) callconv(.c) bool {
+    fn voicePlaying(_: [*c]abi_audio_mixer.c.ke_audio_mixer, _: abi_audio_ids.c.ke_audio_voice) callconv(.c) bool {
         return playing;
     }
 
-    fn voiceStop(_: [*c]abi_audio.c.ke_audio, _: abi_audio.c.ke_audio_voice) callconv(.c) void {
+    fn voiceStop(_: [*c]abi_audio_mixer.c.ke_audio_mixer, _: abi_audio_ids.c.ke_audio_voice, _: f32) callconv(.c) void {
         stopped += 1;
     }
 };
@@ -303,15 +307,15 @@ const SoundView = struct {
 };
 
 const Harness = struct {
-    audio: abi_audio.c.ke_audio,
+    mixer: abi_audio_mixer.c.ke_audio_mixer,
     rt: RuntimeSub,
     cmds: CommandsSub,
     ctx: abi_schedule.c.ke_schedule_ctx,
     m: *Module,
 
     fn init(h: *Harness) !void {
-        FakeAudio.reset();
-        h.audio = FakeAudio.api();
+        FakeMixer.reset();
+        h.mixer = FakeMixer.api();
         try h.rt.init();
         try h.cmds.init();
         h.ctx = std.mem.zeroes(abi_schedule.c.ke_schedule_ctx);
@@ -319,7 +323,7 @@ const Harness = struct {
         h.ctx.handle = h.cmds.api();
         h.ctx.commands = commandsFromHandle;
         h.m = try gpa.create(Module);
-        h.m.* = .{ .audio = &h.audio, .scheduler = h.rt.api() };
+        h.m.* = .{ .mixer = &h.mixer, .scheduler = h.rt.api() };
     }
 
     fn tick(h: *Harness) !void {
@@ -339,11 +343,11 @@ test "a clip is loaded from its path, as written, on the first update" {
     SoundView.author("hit.wav");
     try h.tick();
     try h.tick();
-    try testing.expectEqual(@as(usize, 1), FakeAudio.load_count);
-    try testing.expectEqualStrings("hit.wav", std.mem.sliceTo(&FakeAudio.loaded[0], 0));
-    try testing.expect(SoundView.sounds[0].clip != abi_sound_ids.c.KE_AUDIO_SOUND_INVALID);
+    try testing.expectEqual(@as(usize, 1), FakeMixer.load_count);
+    try testing.expectEqualStrings("hit.wav", std.mem.sliceTo(&FakeMixer.loaded[0], 0));
+    try testing.expect(SoundView.sounds[0].clip != abi_audio_ids.c.KE_AUDIO_CLIP_INVALID);
     h.deinit();
-    try testing.expectEqual(@as(usize, 1), FakeAudio.unloaded);
+    try testing.expectEqual(@as(usize, 1), FakeMixer.unloaded);
 }
 
 test "a playing sound starts one voice at its pitch and keeps it while the voice plays" {
@@ -355,10 +359,10 @@ test "a playing sound starts one voice at its pitch and keeps it while the voice
     SoundView.sounds[0].pitch = 1.5;
     try h.tick();
     try h.tick();
-    try testing.expectEqual(@as(usize, 1), FakeAudio.started);
-    try testing.expectEqual(@as(f32, 1.5), FakeAudio.last_pitch);
+    try testing.expectEqual(@as(usize, 1), FakeMixer.started);
+    try testing.expectEqual(@as(f32, 1.5), FakeMixer.last_pitch);
     try testing.expect(SoundView.sounds[0].playing);
-    try testing.expect(SoundView.sounds[0].voice != abi_sound_ids.c.KE_AUDIO_VOICE_INVALID);
+    try testing.expect(SoundView.sounds[0].voice != abi_audio_ids.c.KE_AUDIO_VOICE_INVALID);
 }
 
 test "a sound whose pitch is not positive starts no voice and ends" {
@@ -370,7 +374,7 @@ test "a sound whose pitch is not positive starts no voice and ends" {
     SoundView.sounds[0].pitch = 0;
     try h.tick();
     try h.tick();
-    try testing.expectEqual(@as(usize, 0), FakeAudio.started);
+    try testing.expectEqual(@as(usize, 0), FakeMixer.started);
     try testing.expect(!SoundView.sounds[0].playing);
 }
 
@@ -383,11 +387,11 @@ test "clearing playing stops the voice, and setting it again starts a new one" {
     try h.tick();
     SoundView.sounds[0].playing = false;
     try h.tick();
-    try testing.expectEqual(@as(usize, 1), FakeAudio.stopped);
-    try testing.expect(SoundView.sounds[0].voice == abi_sound_ids.c.KE_AUDIO_VOICE_INVALID);
+    try testing.expectEqual(@as(usize, 1), FakeMixer.stopped);
+    try testing.expect(SoundView.sounds[0].voice == abi_audio_ids.c.KE_AUDIO_VOICE_INVALID);
     SoundView.sounds[0].playing = true;
     try h.tick();
-    try testing.expectEqual(@as(usize, 2), FakeAudio.started);
+    try testing.expectEqual(@as(usize, 2), FakeMixer.started);
 }
 
 test "a voice that reached its end clears playing and keeps the entity of a kept sound" {
@@ -397,11 +401,11 @@ test "a voice that reached its end clears playing and keeps the entity of a kept
     SoundView.author("hit.wav");
     SoundView.sounds[0].playing = true;
     try h.tick();
-    FakeAudio.playing = false;
+    FakeMixer.playing = false;
     try h.tick();
     try testing.expect(!SoundView.sounds[0].playing);
-    try testing.expectEqual(@as(usize, 1), FakeAudio.stopped);
-    try testing.expectEqual(@as(usize, 1), FakeAudio.started);
+    try testing.expectEqual(@as(usize, 1), FakeMixer.stopped);
+    try testing.expectEqual(@as(usize, 1), FakeMixer.started);
     try h.cmds.received(.despawn).never();
 }
 
@@ -413,27 +417,44 @@ test "a voice that reached its end despawns the entity of a sound released when 
     SoundView.sounds[0].playing = true;
     SoundView.sounds[0].release = abi_audio_components.c.KE_SOUND_RELEASE_WHEN_DONE;
     try h.tick();
-    FakeAudio.playing = false;
+    FakeMixer.playing = false;
     try h.tick();
     try h.cmds.received(.despawn).times(1);
     try testing.expectEqual(@as(abi_ecs.c.ke_entity, 5), h.cmds.received(.despawn).lastArgs().?[1]);
 }
 
-test "a clip the audio cannot load ends the sound without a voice and is retried" {
+test "a clip the mixer cannot load ends the sound without a voice and is retried" {
     var h: Harness = undefined;
     try h.init();
     defer h.deinit();
-    FakeAudio.refuses = true;
+    FakeMixer.refuses = true;
     SoundView.author("missing.wav");
     SoundView.sounds[0].playing = true;
     SoundView.sounds[0].release = abi_audio_components.c.KE_SOUND_RELEASE_WHEN_DONE;
     try h.tick();
-    try testing.expectEqual(@as(usize, 0), FakeAudio.started);
+    try testing.expectEqual(@as(usize, 0), FakeMixer.started);
     try testing.expect(!SoundView.sounds[0].playing);
     try h.cmds.received(.despawn).times(1);
-    FakeAudio.refuses = false;
+    FakeMixer.refuses = false;
     try h.tick();
-    try testing.expectEqual(@as(usize, 1), FakeAudio.load_count);
+    try testing.expectEqual(@as(usize, 1), FakeMixer.load_count);
+}
+
+test "a sound whose clip is still being read waits for it and then plays" {
+    var h: Harness = undefined;
+    try h.init();
+    defer h.deinit();
+    FakeMixer.reading = true;
+    SoundView.author("hit.wav");
+    SoundView.sounds[0].playing = true;
+    SoundView.sounds[0].release = abi_audio_components.c.KE_SOUND_RELEASE_WHEN_DONE;
+    try h.tick();
+    try h.tick();
+    try testing.expect(SoundView.sounds[0].playing);
+    try h.cmds.received(.despawn).never();
+    FakeMixer.reading = false;
+    try h.tick();
+    try testing.expectEqual(@as(usize, 1), FakeMixer.started);
 }
 
 test "a sound whose entity no longer holds it is stopped and its clip released on the next update" {
@@ -444,15 +465,15 @@ test "a sound whose entity no longer holds it is stopped and its clip released o
     try h.tick();
     SoundView.live = 0;
     try h.tick();
-    try testing.expectEqual(@as(usize, 1), FakeAudio.stopped);
-    try testing.expectEqual(@as(usize, 1), FakeAudio.unloaded);
+    try testing.expectEqual(@as(usize, 1), FakeMixer.stopped);
+    try testing.expectEqual(@as(usize, 1), FakeMixer.unloaded);
     h.deinit();
-    try testing.expectEqual(@as(usize, 1), FakeAudio.unloaded);
+    try testing.expectEqual(@as(usize, 1), FakeMixer.unloaded);
 }
 
-test "a sound module missing its ecs, audio or schedule is refused, and a whole one registers one system" {
-    FakeAudio.reset();
-    var audio = FakeAudio.api();
+test "a sound module missing its ecs, mixer or schedule is refused, and a whole one registers one system" {
+    FakeMixer.reset();
+    var mixer = FakeMixer.api();
     var ecs: EcsSub = undefined;
     try ecs.init();
     defer ecs.deinit();
@@ -463,11 +484,11 @@ test "a sound module missing its ecs, audio or schedule is refused, and a whole 
     _ = rt.when(.register_system).writesFresh(2);
 
     var h: abi_part.c.ke_owner = undefined;
-    try testing.expectError(error.InvalidArgument, R.check(ke_sound_create(null, &audio, rt.api(), 7, &h)));
+    try testing.expectError(error.InvalidArgument, R.check(ke_sound_create(null, &mixer, rt.api(), 7, &h)));
     try testing.expectError(error.InvalidArgument, R.check(ke_sound_create(ecs.api(), null, rt.api(), 7, &h)));
-    try testing.expectError(error.InvalidArgument, R.check(ke_sound_create(ecs.api(), &audio, null, 7, &h)));
+    try testing.expectError(error.InvalidArgument, R.check(ke_sound_create(ecs.api(), &mixer, null, 7, &h)));
     try testing.expect(h.ref == null);
-    try R.check(ke_sound_create(ecs.api(), &audio, rt.api(), 7, &h));
+    try R.check(ke_sound_create(ecs.api(), &mixer, rt.api(), 7, &h));
     try rt.received(.register_system).times(1);
     h.destroy.?(h.ref);
     try rt.received(.unregister_system).sameAs(rt.received(.register_system));

@@ -585,15 +585,33 @@ ke_ecs_commands size=48 align=8
   defer 40
 
 [audio]
-ke_audio size=56 align=8
+ke_audio_voice_desc size=32 align=4
+  clip 0
+  group 4
+  volume 8
+  pitch 12
+  pan 16
+  delay 20
+  fade_in 24
+  loop 28
+ke_audio_mixer size=128 align=8
   handle 0
-  load_sound 8
-  unload_sound 16
+  load_clip 8
+  unload_clip 16
   voice_start 24
-  voice_playing 32
-  voice_stop 40
-  set_master_volume 48
-ke_audio_handle size=16 align=8
+  voice_stop 32
+  voice_playing 40
+  voice_position 48
+  voice_set_volume 56
+  voice_set_pitch 64
+  voice_set_pan 72
+  voice_set_group 80
+  group_create 88
+  group_destroy 96
+  group_set_parent 104
+  group_set_volume 112
+  group_set_muted 120
+ke_audio_mixer_handle size=16 align=8
   ref 0
   destroy 8
 

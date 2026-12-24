@@ -4,7 +4,7 @@
     .fingerprint = 0x11a6f119f5397e67,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
-        .abi_audio = .{ .path = "../../../abi/spi/audio" },
+        .abi_audio_mixer = .{ .path = "../../../abi/spi/audio_mixer" },
         .abi_ecs = .{ .path = "../../../abi/spi/ecs" },
         .abi_ecs_components = .{ .path = "../../../abi/data/ecs_components" },
         .abi_logger = .{ .path = "../../../abi/data/logger" },

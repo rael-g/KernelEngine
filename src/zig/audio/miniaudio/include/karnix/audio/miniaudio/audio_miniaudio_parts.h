@@ -20,7 +20,8 @@ extern "C"
 #endif
 
 /**
- * Gives the parts ke_audio_miniaudio contains: `audio_miniaudio`, providing ke_audio, with the slot `io`.
+ * Gives the parts ke_audio_miniaudio contains: `audio_mixer_miniaudio`, providing ke_audio_mixer, with the slots `io`
+ * and `device`, and `audio_device_miniaudio`, providing ke_audio_device.
  * @param out_count [out] Receives how many parts the returned array holds.
  * @return [borrowed] The parts, valid while the library is loaded.
  */

@@ -20,7 +20,7 @@ public unsafe partial struct Sound
     [NativeTypeName("ke_sound_release")]
     public SoundRelease Release;
 
-    [NativeTypeName("ke_audio_sound")]
+    [NativeTypeName("ke_audio_clip")]
     public uint Clip;
 
     [NativeTypeName("ke_audio_voice")]

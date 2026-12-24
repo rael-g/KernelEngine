@@ -1,0 +1,16 @@
+.{
+    .name = .abi_audio_none_factory,
+    .version = "0.1.0",
+    .fingerprint = 0x34954a01108c514f,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_audio_device = .{ .path = "../../../abi/spi/audio_device" },
+        .abi_ecs = .{ .path = "../../../abi/spi/ecs" },
+        .abi_logger = .{ .path = "../../../abi/data/logger" },
+        .abi_part = .{ .path = "../../../abi/data/part" },
+        .abi_result = .{ .path = "../../../abi/data/result" },
+        .abi_schedule = .{ .path = "../../../abi/spi/schedule" },
+        .abi_settings = .{ .path = "../../../abi/data/settings" },
+    },
+    .paths = .{"."},
+}

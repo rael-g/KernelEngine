@@ -113,7 +113,8 @@ const render: Template = .{
 
 const audio: Template = .{
     .instances = &.{
-        .{ .name = "audio", .part = "audio_miniaudio", .section = "audio" },
+        .{ .name = "audio_device", .part = "audio_device_miniaudio", .section = "audio_device" },
+        .{ .name = "audio_mixer", .part = "audio_mixer_miniaudio" },
         .{ .name = "sound", .part = "sound", .bind = &.{.{ .slot = "post_update", .targets = &.{"post_update"} }} },
     },
     .defaults = &.{},
@@ -312,14 +313,16 @@ test "the render template extends the layout of the runtime template without dec
     try std.testing.expectEqual(@as(usize, 0), countStarting("instance window "));
     try std.testing.expectEqual(@as(usize, 0), countStarting("instance target "));
     try std.testing.expectEqual(@as(usize, 0), countStarting("instance runner "));
-    try std.testing.expectEqual(@as(usize, 0), countStarting("instance audio "));
+    try std.testing.expectEqual(@as(usize, 0), countStarting("instance audio_"));
     try std.testing.expectEqual(@as(usize, 0), countStarting("default "));
 }
 
-test "the audio template adds the audio device and the sound" {
+test "the audio template adds the audio device, the mixer and the sound" {
     defer clearCalls();
     try std.testing.expectEqual(R.ok, try testCompose(ke_composition_template_audio_create));
-    try std.testing.expectEqual(@as(usize, 2), countStarting("instance "));
+    try std.testing.expectEqual(@as(usize, 3), countStarting("instance "));
+    try std.testing.expect(indexOf("instance audio_device audio_device_miniaudio audio_device") != null);
+    try std.testing.expect(indexOf("instance audio_mixer audio_mixer_miniaudio -") != null);
     try std.testing.expect(indexOf("bind sound post_update post_update") != null);
 }
 

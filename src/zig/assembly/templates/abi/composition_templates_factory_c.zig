@@ -40,8 +40,8 @@ pub extern fn ke_composition_template_desktop_create(out_composition: ?*abi_asse
 /// window, no render target and no runner: the game adds the instance that provides each.
 pub extern fn ke_composition_template_render_create(out_composition: ?*abi_assembly.c.ke_composition_handle) abi_result.c.ke_result;
 
-/// Creates the template `audio`, meant to be added after `runtime`: the audio device and the
-/// sound instance.
+/// Creates the template `audio`, meant to be added after `runtime`: the audio device, the mixer
+/// that plays into it and the sound system.
 pub extern fn ke_composition_template_audio_create(out_composition: ?*abi_assembly.c.ke_composition_handle) abi_result.c.ke_result;
 
 /// Creates the template `physics2d`, meant to be added after `runtime`: the Box2D world and the

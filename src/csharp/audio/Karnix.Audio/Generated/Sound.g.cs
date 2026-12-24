@@ -52,13 +52,13 @@ public sealed unsafe partial class Sound : IDisposable
 
     /// <summary>Creates the module that loads, plays and releases the clip of every ke_sound, its system registered in post_update_set of post_update. Destroying the module unregisters the system, stops every voice and releases every clip it holds.</summary>
     /// <param name="ecs">Resolves the component id.</param>
-    /// <param name="audio">Loads the clips and plays their voices; must outlive the module.</param>
+    /// <param name="mixer">Loads the clips and plays their voices; must outlive the module.</param>
     /// <param name="postUpdate">Runs the system; must outlive the module.</param>
     /// <param name="postUpdateSet"></param>
-    public Sound(Karnix.Ecs.INativeEcs ecs, Karnix.Audio.INativeAudio audio, Karnix.Schedule.INativeSchedule postUpdate, uint postUpdateSet) : this(Create(ecs, audio, postUpdate, postUpdateSet))
+    public Sound(Karnix.Ecs.INativeEcs ecs, Karnix.Audio.INativeAudioMixer mixer, Karnix.Schedule.INativeSchedule postUpdate, uint postUpdateSet) : this(Create(ecs, mixer, postUpdate, postUpdateSet))
     {
         Hold(ecs.Owner);
-        Hold(audio.Owner);
+        Hold(mixer.Owner);
         Hold(postUpdate.Owner);
     }
 
@@ -86,13 +86,13 @@ public sealed unsafe partial class Sound : IDisposable
         _held.Clear();
     }
 
-    private static Karnix.Part.Native.ke_owner Create(Karnix.Ecs.INativeEcs ecs, Karnix.Audio.INativeAudio audio, Karnix.Schedule.INativeSchedule postUpdate, uint postUpdateSet)
+    private static Karnix.Part.Native.ke_owner Create(Karnix.Ecs.INativeEcs ecs, Karnix.Audio.INativeAudioMixer mixer, Karnix.Schedule.INativeSchedule postUpdate, uint postUpdateSet)
     {
         ArgumentNullException.ThrowIfNull(ecs);
-        ArgumentNullException.ThrowIfNull(audio);
+        ArgumentNullException.ThrowIfNull(mixer);
         ArgumentNullException.ThrowIfNull(postUpdate);
         Karnix.Part.Native.ke_owner handle;
-        NativeResult.ThrowIfFailed(Karnix.Audio.Native.NativeMethods.sound_create(ecs.Native, audio.Native, postUpdate.Native, postUpdateSet, &handle), "ke_sound_create");
+        NativeResult.ThrowIfFailed(Karnix.Audio.Native.NativeMethods.sound_create(ecs.Native, mixer.Native, postUpdate.Native, postUpdateSet, &handle), "ke_sound_create");
         return handle;
     }
 }

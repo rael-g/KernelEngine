@@ -5,7 +5,8 @@ const abi_ecs_components = @import("ecs_components");
 const abi_ecs_variant = @import("ecs_variant");
 const abi_result = @import("result");
 
-pub const ke_audio_sound = u32;
+pub const ke_audio_clip = u32;
+pub const ke_audio_group = u32;
 pub const ke_audio_voice = u32;
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
@@ -41,7 +42,7 @@ pub const ke_sound = extern struct {
     /// What happens to the entity when the clip ends.
     release: ke_sound_release = std.mem.zeroes(ke_sound_release),
     /// The loaded clip, assigned when the component is reconciled. Callers do not write it.
-    clip: ke_audio_sound = std.mem.zeroes(ke_audio_sound),
+    clip: ke_audio_clip = std.mem.zeroes(ke_audio_clip),
     /// The playback in progress, assigned while the clip plays. Callers do not write it.
     voice: ke_audio_voice = std.mem.zeroes(ke_audio_voice),
 };

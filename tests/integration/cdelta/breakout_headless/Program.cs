@@ -178,6 +178,8 @@ internal static unsafe class Program
         count = 0;
         AddParts(a, Ke.ke_audio_miniaudio_parts(&count), count);
         count = 0;
+        AddParts(a, Ke.ke_audio_none_parts(&count), count);
+        count = 0;
         AddParts(a, Ke.ke_runner_headless_parts(&count), count);
         s_slots[0] = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_slots[1] = new Ke.ke_part_slot { name = "shape_sets", contract = "ke_shape_sets_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
@@ -288,6 +290,7 @@ internal static unsafe class Program
         IAssembly a = AssemblyBridge.FromRaw(host.assembly);
         Check("route_log", host.assembly->route_log(host.assembly, &PrintLog, null));
         Compose(a);
+        Check("project", Ke.ke_sdk_project_compose(&host));
         Check("start", Ke.ke_sdk_host_start(&host));
 
         SpawnProbe(a);

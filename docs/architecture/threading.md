@@ -41,6 +41,11 @@ by the schedule after the bodies that could see them.
 systems is a component they both access. State that is not a component is named by a component no
 entity carries, such as the tag the render frame answers from `frame_cid`.
 
+**The audio is mixed on the device's thread.** A platform's audio output calls for its samples on a thread
+of its own, and `ke_audio_device` hands that call to the mixer's fill callback, which never waits. Every
+slot of `ke_audio_mixer` is called by the game. The `none` device has no thread: a system pulls the
+samples of each frame's `dt`.
+
 **The window is not on a worker.** The host polls the window's events on the thread that created
 it, before each tick of the scheduler.
 

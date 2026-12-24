@@ -6,10 +6,12 @@
 #include <karnix/async/enki/async_enki_parts.h>
 #include <karnix/audio/miniaudio/audio_miniaudio_parts.h>
 #include <karnix/audio/module/audio_module_parts.h>
+#include <karnix/audio/none/audio_none_parts.h>
 #include <karnix/diagnostics/none/diagnostics_none_parts.h>
 #include <karnix/ecs/ecs_flecs_parts.h>
 #include <karnix/framework/framework_parts.h>
 #include <karnix/input/default/input_default_parts.h>
+#include <karnix/io/inline/io_inline_parts.h>
 #include <karnix/io/std/io_std_parts.h>
 #include <karnix/job/enki/job_system_enki_parts.h>
 #include <karnix/physics/body2d/physics_body2d_parts.h>
@@ -142,9 +144,9 @@ static void add_parts(ke_assembly *assembly, parts_fn parts)
 static void compose(ke_assembly *a)
 {
     static const parts_fn libraries[] = {
-        ke_diagnostics_none_parts, ke_job_system_enki_parts, ke_async_enki_parts, ke_io_std_parts, ke_input_default_parts, ke_ecs_flecs_parts,
+        ke_diagnostics_none_parts, ke_job_system_enki_parts, ke_async_enki_parts, ke_io_std_parts, ke_io_inline_parts, ke_input_default_parts, ke_ecs_flecs_parts,
         ke_schedule_parts, ke_scheduler_parts, ke_framework_parts, ke_physics_2d_box2d_parts,
-        ke_physics_body2d_parts, ke_render_scene_parts, ke_render_ui_parts, ke_audio_module_parts, ke_audio_miniaudio_parts, ke_runner_headless_parts,
+        ke_physics_body2d_parts, ke_render_scene_parts, ke_render_ui_parts, ke_audio_module_parts, ke_audio_miniaudio_parts, ke_audio_none_parts, ke_runner_headless_parts,
     };
     for (size_t i = 0; i < sizeof libraries / sizeof libraries[0]; ++i) add_parts(a, libraries[i]);
     check("add_part", a->add_part(a, &pong_part));
@@ -183,7 +185,8 @@ enum
     GOAL_FIRST = 92,
     GOAL_LAST = 250,
     SOUND_SPAWN_SLACK = 3,
-    SOUND_GONE_FIRST = 12,
+    SOUND_FRAMES = 12,
+    SOUND_GONE_FIRST = SOUND_FRAMES + 6,
     SOUND_GONE_LAST = 30,
     MENU_RETURN_FIRST = 265,
     MENU_RETURN_LAST = 280,
@@ -230,6 +233,9 @@ static int verify(int64_t frame_budget)
     bool sound = false;
     for (uint32_t f = goal; f < frames_seen && f <= goal + SOUND_SPAWN_SLACK; ++f) sound = sound || samples[f].sounds > 0;
     expect(sound, "the goal's sound node spawns", goal, goal + SOUND_SPAWN_SLACK);
+    bool heard = goal + SOUND_FRAMES < frames_seen;
+    for (uint32_t f = goal + SOUND_SPAWN_SLACK; heard && f < goal + SOUND_FRAMES; ++f) heard = samples[f].sounds > 0;
+    expect(heard, "the goal's sound node stays for as long as its sound lasts", goal + SOUND_SPAWN_SLACK, goal + SOUND_FRAMES);
     bool gone = goal + SOUND_GONE_LAST < frames_seen;
     for (uint32_t f = goal + SOUND_GONE_FIRST; gone && f <= goal + SOUND_GONE_LAST; ++f) gone = samples[f].sounds == 0;
     expect(gone, "the goal's sound node is gone once its sound ends", goal + SOUND_GONE_FIRST, goal + SOUND_GONE_LAST);
@@ -250,6 +256,7 @@ int main(void)
     ke_assembly *a = host.assembly;
     check("route_log", a->route_log(a, print_log, NULL));
     compose(a);
+    check("project", ke_sdk_project_compose(&host));
     check("start", ke_sdk_host_start(&host));
 
     spawn_probe(a);

@@ -18,7 +18,8 @@ extern "C"
 #endif
 
 /**
- * Creates the template `audio`, meant to be added after `runtime`: the audio device and the sound instance.
+ * Creates the template `audio`, meant to be added after `runtime`: the audio device, the mixer that plays into it and
+ * the sound system.
  * @param out_composition [out] Receives the composition; left zeroed on failure.
  * @return KE_OK; KE_RESULT_INVALID_ARGUMENT for a null @p out_composition; KE_RESULT_OUT_OF_MEMORY.
  */

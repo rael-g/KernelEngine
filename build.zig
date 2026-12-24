@@ -427,6 +427,11 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     }, &.{}, .has_tests);
 
+    _ = ctx.member("ke_audio_none", .{
+        .target = target,
+        .optimize = optimize,
+    }, &.{}, .has_tests);
+
     _ = ctx.member("ke_audio_module", .{
         .target = target,
         .optimize = optimize,
@@ -677,6 +682,7 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ src_zig, "configuration/include" }),
         b.pathJoin(&.{ src_zig, "configuration/toml/include" }),
         b.pathJoin(&.{ src_zig, "audio/miniaudio/include" }),
+        b.pathJoin(&.{ src_zig, "audio/none/include" }),
         b.pathJoin(&.{ src_zig, "audio/module/include" }),
         b.pathJoin(&.{ src_zig, "asset/text_stb_truetype/include" }),
         b.pathJoin(&.{ src_zig, "physics/box2d/include" }),
@@ -738,6 +744,7 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ src_zig, "framework/include" }),
         b.pathJoin(&.{ src_zig, "input/default/include" }),
         b.pathJoin(&.{ src_zig, "io/std/include" }),
+        b.pathJoin(&.{ src_zig, "io/inline/include" }),
         b.pathJoin(&.{ src_zig, "diagnostics/none/include" }),
         b.pathJoin(&.{ src_zig, "diagnostics/trace/include" }),
         b.pathJoin(&.{ src_zig, "tasks/job_enki/include" }),
@@ -746,6 +753,7 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ src_zig, "render/ui/include" }),
         b.pathJoin(&.{ src_zig, "audio/module/include" }),
         b.pathJoin(&.{ src_zig, "audio/miniaudio/include" }),
+        b.pathJoin(&.{ src_zig, "audio/none/include" }),
         b.pathJoin(&.{ src_zig, "physics/box2d/include" }),
         b.pathJoin(&.{ src_zig, "scheduling/runner_headless/include" }),
         b.pathJoin(&.{ src_zig, "scheduling/schedule/include" }),
@@ -760,6 +768,7 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_framework") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_input_default") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_std") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_io_inline") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_diagnostics_none") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_diagnostics_trace") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_job_system_enki") }),
@@ -769,6 +778,7 @@ pub fn build(b: *std.Build) void {
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_render_ui") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_module") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_miniaudio") }),
+        b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_audio_none") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_runner_headless") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_schedule") }),
         b.pathJoin(&.{ lib_dir, libFileName(b, target, "ke_scheduler") }),
@@ -868,6 +878,7 @@ pub fn build(b: *std.Build) void {
             b.pathJoin(&.{ src_zig, "configuration/include" }),
             b.pathJoin(&.{ src_zig, "configuration/toml/include" }),
             b.pathJoin(&.{ src_zig, "audio/miniaudio/include" }),
+            b.pathJoin(&.{ src_zig, "audio/none/include" }),
             b.pathJoin(&.{ src_zig, "audio/module/include" }),
             b.pathJoin(&.{ src_zig, "asset/text_stb_truetype/include" }),
             b.pathJoin(&.{ src_zig, "physics/box2d/include" }),

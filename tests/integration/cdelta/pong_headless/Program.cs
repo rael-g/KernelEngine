@@ -28,7 +28,8 @@ internal static unsafe class Program
     const int GoalFirst = 92;
     const int GoalLast = 250;
     const int SoundSpawnSlack = 3;
-    const int SoundGoneFirst = 12;
+    const int SoundFrames = 12;
+    const int SoundGoneFirst = SoundFrames + 6;
     const int SoundGoneLast = 30;
     const int MenuReturnFirst = 265;
     const int MenuReturnLast = 280;
@@ -145,6 +146,8 @@ internal static unsafe class Program
         count = 0;
         AddParts(a, Ke.ke_io_std_parts(&count), count);
         count = 0;
+        AddParts(a, Ke.ke_io_inline_parts(&count), count);
+        count = 0;
         AddParts(a, Ke.ke_input_default_parts(&count), count);
         count = 0;
         AddParts(a, Ke.ke_ecs_flecs_parts(&count), count);
@@ -166,6 +169,8 @@ internal static unsafe class Program
         AddParts(a, Ke.ke_audio_module_parts(&count), count);
         count = 0;
         AddParts(a, Ke.ke_audio_miniaudio_parts(&count), count);
+        count = 0;
+        AddParts(a, Ke.ke_audio_none_parts(&count), count);
         count = 0;
         AddParts(a, Ke.ke_runner_headless_parts(&count), count);
         s_slots[0] = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
@@ -243,6 +248,9 @@ internal static unsafe class Program
         bool sound = false;
         for (uint f = goal; f < s_framesSeen && f <= goal + SoundSpawnSlack; ++f) sound = sound || s_samples[(int)f].Sounds > 0;
         Expect(sound, "the goal's sound node spawns", goal, goal + SoundSpawnSlack);
+        bool heard = goal + SoundFrames < s_framesSeen;
+        for (uint f = goal + SoundSpawnSlack; heard && f < goal + SoundFrames; ++f) heard = s_samples[(int)f].Sounds > 0;
+        Expect(heard, "the goal's sound node stays for as long as its sound lasts", goal + SoundSpawnSlack, goal + SoundFrames);
         bool gone = goal + SoundGoneLast < s_framesSeen;
         for (uint f = goal + SoundGoneFirst; gone && f <= goal + SoundGoneLast; ++f) gone = s_samples[(int)f].Sounds == 0;
         Expect(gone, "the goal's sound node is gone once its sound ends", goal + SoundGoneFirst, goal + SoundGoneLast);
@@ -267,6 +275,7 @@ internal static unsafe class Program
         IAssembly a = AssemblyBridge.FromRaw(host.assembly);
         Check("route_log", host.assembly->route_log(host.assembly, &PrintLog, null));
         Compose(a);
+        Check("project", Ke.ke_sdk_project_compose(&host));
         Check("start", Ke.ke_sdk_host_start(&host));
 
         SpawnProbe(a);

@@ -1,7 +1,7 @@
 #ifndef KARNIX_AUDIO_COMPONENTS_H_
 #define KARNIX_AUDIO_COMPONENTS_H_
 
-#include <karnix/audio/sound_ids.h>
+#include <karnix/audio/audio_ids.h>
 #include <karnix/ecs/transform.h>
 #include <karnix/ecs/variant.h>
 #include <stdbool.h>
@@ -41,7 +41,7 @@ extern "C"
 
         /// [internal] The loaded clip, assigned when the component is reconciled. Callers do not
         /// write it.
-        ke_audio_sound   clip;
+        ke_audio_clip    clip;
         /// [internal] The playback in progress, assigned while the clip plays. Callers do not
         /// write it.
         ke_audio_voice   voice;

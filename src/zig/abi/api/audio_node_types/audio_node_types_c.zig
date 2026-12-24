@@ -6,7 +6,8 @@ const abi_result = @import("result");
 const abi_spatial = @import("spatial");
 const abi_spatial_node_types = @import("spatial_node_types");
 
-pub const ke_audio_sound = u32;
+pub const ke_audio_clip = u32;
+pub const ke_audio_group = u32;
 pub const ke_audio_voice = u32;
 pub const ke_component_id = u32;
 pub const ke_entity = u64;

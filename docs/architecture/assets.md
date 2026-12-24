@@ -33,8 +33,8 @@ under the key. A material retains its two textures and releases them when it is 
 **The cache counts references.** `register_resource` starts a handle at one, `retain` and
 `release` move the count, and the release that reaches zero removes the handle and every path
 that named it before it calls the destroy callback. `try_get_cached` retains for its caller, so
-every hit owes one `release`; `cache_insert` takes no reference. The audio backend (`ke_audio`,
-miniaudio) keeps its own cache the same way, keyed by sound id and path.
+every hit owes one `release`; `cache_insert` takes no reference. The audio mixer (`ke_audio_mixer`,
+over miniaudio) keeps its own cache the same way, keyed by clip id and path.
 
 **Loaders own what they return.** The data a loader returns is freed through the same loader
 (`free_image`, `free_font`, `free_model`). The model loader has one slot, `load_model`,
