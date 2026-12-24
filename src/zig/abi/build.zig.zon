@@ -4,6 +4,7 @@
     .fingerprint = 0xd5f1a8dc1bdf6b97,
     .minimum_zig_version = "0.16.0",
     .dependencies = .{
+        .abi_allocator = .{ .path = "data/allocator" },
         .abi_assembly = .{ .path = "api/assembly" },
         .abi_asset_loader = .{ .path = "spi/asset_loader" },
         .abi_asset_resolver = .{ .path = "spi/asset_resolver" },

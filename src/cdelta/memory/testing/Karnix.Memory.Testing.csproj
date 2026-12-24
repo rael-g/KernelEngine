@@ -1,0 +1,18 @@
+<Project Sdk="CDelta.Sdk/0.1.0-rc.6">
+
+  <PropertyGroup>
+    <OutputType>None</OutputType>
+    <CToolchain>zig</CToolchain>
+    <AllocationPanics>Deny</AllocationPanics>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CIncludeDir Include="../../../c/data/memory" />
+    <CIncludeDir Include="../../../c/data/result" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../provided/Karnix.Memory.csproj" />
+  </ItemGroup>
+
+</Project>

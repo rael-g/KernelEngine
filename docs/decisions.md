@@ -38,6 +38,29 @@ a function pointer in it is a value (a callback, a `destroy`), never a slot. A c
 receives them as two arguments: the data struct and the interface. `ke_node_ctx`, `ke_schedule_ctx`,
 `ke_async_ctx` and `ke_part` are split accordingly.
 
+**D065. Memory is a dependency a factory is given (2026-12-24).** *Contract.* `ke_allocator`, in `data/memory`,
+has `alloc`, `resize` and `free`, each told the size of the block, and is called from any thread: a file opened on a
+thread of the I/O is closed on another. It is the first dependency of a factory, and a slot of its part, which the
+assembly binds as any other; a host that adds one allocator writes nothing more.
+*Rule.* An implementation makes no heap of its own. Logging is the exception that needs none: it runs before any
+instance exists, and writes its line in a buffer of fixed size.
+*Arena.* Memory with one lifetime, such as the texts of one call, comes from an arena the implementation makes over
+its allocator. An arena is not a contract: nobody outside sees it.
+*Frame.* `ke_schedule_ctx` gives a system body an arena, as a `ke_allocator` whose `free` does nothing. What is taken
+from it lives until the run of the schedule ends, so a system reads what one ordered before it left there. The schedule
+owns the arenas, one for each call it hands out at once, over the allocator it was given, and empties them before its
+next run. Two calls that run together never have the same one, so an arena needs no lock and a job never learns which
+worker it is on. A body that divides its work with `parallel_for` keeps an arena for each worker index a range is told.
+Work that outlives the run takes none of it.
+*Implementation.* The first, `allocator_c`, is over `malloc`. One over CΔ's `Heap.General()` replaces it as the
+default with the CΔ release that gives it a heap per thread; until then sharing it between threads is illegal, and no
+provider changes when it does. Concurrency in an allocator is CΔ's to solve, never a provider's.
+*Outside it.* What a library a provider wraps allocates by itself stays with the library: SDL takes one allocator for
+the whole process, which is no choice of a provider's.
+*Order.* The providers in CΔ take it now; those in Zig when One ABI opens them.
+*Test.* Each provider is made, and called, with memory that runs out at its first block, its second, and so on: every
+failure is `KE_RESULT_OUT_OF_MEMORY` and gives back all that was taken.
+
 ## Projections and languages
 
 **D006. kabic's generic output first (2026-10-30, reaffirmed 2026-11-11/13).** Before an extension, ask why

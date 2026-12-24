@@ -184,8 +184,9 @@ mature. Every contract follows the same rules, so a reader learns the shape once
 with no special case. One pass over every contract, never some of them.
 
 - `struct_size` as the first field of every vtable, descriptor and settings struct (decided, SDL3 style).
-- The allocator is a dependency of the factory, as two contracts the host chooses; one leak check covers the
-  whole app.
+- Every factory takes the `ke_allocator` (D065), the ones in Zig too; one leak check covers the whole app.
+- `ke_schedule_ctx` gives a system body an arena that lives until the run ends (D065); the schedule keeps one for each
+  call it hands out at once. The render's extraction is its first user.
 - One "no handle" sentinel for every handle.
 - A callback has a form of its own in the ABI.
 - A factory's `export` and its header prototype cannot diverge: a gate compares them.

@@ -1,0 +1,57 @@
+using Std;
+
+namespace Karnix.Memory;
+
+/// <summary>The contract the memory comes through.</summary>
+[Import("karnix/memory/allocator.h", "karnix/result/result.h", Only = ["ke_", "KE_"])]
+public static unsafe partial class Ke
+{
+}
+
+/// <summary>The allocator a factory was given, as the one CΔ's library takes. It is a pointer, so a copy of it is the same
+/// allocator, and a state keeps one.</summary>
+public unsafe struct ProvidedAllocator : IAllocator
+{
+    public Ke.ke_allocator* Table;
+
+    /// <summary>Wraps a <c>ke_allocator</c>, which outlives every copy.</summary>
+    public ProvidedAllocator(void* table)
+    {
+        Table = (Ke.ke_allocator*)table;
+    }
+
+    /// <summary>Takes a block, or returns <c>OutOfMemory</c>; nothing for a size of zero.</summary>
+    public Result<Span<byte>> Alloc(nuint size, nuint alignment)
+    {
+        if (size == 0) return default(Span<byte>);
+        void* block = null;
+        if (size > int.MaxValue || Table->alloc(Table, size, alignment, &block) != Ke.ke_result.KE_OK) return Fail(AllocError.OutOfMemory);
+        return new Span<byte>(block, (int)size);
+    }
+
+    /// <summary>Changes the size of a block, or returns <c>OutOfMemory</c> and leaves it as it was.</summary>
+    public Result<Span<byte>> Resize(Span<byte> memory, nuint size, nuint alignment)
+    {
+        if (memory.Length == 0) return Alloc(size, alignment);
+        if (size == 0)
+        {
+            Free(memory);
+            return default(Span<byte>);
+        }
+
+        void* block = null;
+        fixed (byte* first = memory)
+        {
+            if (size > int.MaxValue || Table->resize(Table, first, (nuint)memory.Length, size, alignment, &block) != Ke.ke_result.KE_OK) return Fail(AllocError.OutOfMemory);
+        }
+
+        return new Span<byte>(block, (int)size);
+    }
+
+    /// <summary>Gives back a block <c>Alloc</c> or <c>Resize</c> gave.</summary>
+    public void Free(ReadOnlySpan<byte> memory)
+    {
+        if (memory.Length == 0) return;
+        fixed (byte* first = memory) Table->free(Table, first, (nuint)memory.Length);
+    }
+}

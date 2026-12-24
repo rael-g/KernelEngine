@@ -1,0 +1,72 @@
+using Std;
+
+namespace Karnix.Memory.Testing;
+
+/// <summary>A <c>ke_allocator</c> for a test, which counts the blocks and the bytes not given back and runs out when the
+/// test says.</summary>
+public unsafe struct TestMemory
+{
+    /// <summary>What <c>Left</c> is when the memory never runs out.</summary>
+    public const int Endless = -1;
+
+    public Ke.ke_allocator Table;
+    public int Blocks;
+    public nuint Bytes;
+    public int Left;
+
+    static TestMemory* Of(Ke.ke_allocator* self) => (TestMemory*)self->handle;
+
+    /// <summary>Whether another block may be taken, which counts it.</summary>
+    static bool Takes(TestMemory* memory)
+    {
+        if (memory->Left == 0) return false;
+        if (memory->Left > 0) memory->Left--;
+        return true;
+    }
+
+    static Ke.ke_result Alloc(Ke.ke_allocator* self, nuint size, nuint alignment, void** output)
+    {
+        *output = null;
+        var heap = new CAllocator();
+        if (!Takes(Of(self)) || !heap.Alloc(size, alignment).TryGet(out Span<byte> taken, out _)) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        Of(self)->Blocks++;
+        Of(self)->Bytes += size;
+        fixed (byte* first = taken) *output = first;
+        return Ke.ke_result.KE_OK;
+    }
+
+    static Ke.ke_result Resize(Ke.ke_allocator* self, void* block, nuint oldSize, nuint newSize, nuint alignment, void** output)
+    {
+        *output = null;
+        var heap = new CAllocator();
+        if (!Takes(Of(self)) || !heap.Resize(new Span<byte>(block, (int)oldSize), newSize, alignment).TryGet(out Span<byte> moved, out _)) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        Of(self)->Bytes = Of(self)->Bytes - oldSize + newSize;
+        fixed (byte* first = moved) *output = first;
+        return Ke.ke_result.KE_OK;
+    }
+
+    static void Free(Ke.ke_allocator* self, void* block, nuint size)
+    {
+        if (block == null) return;
+        var heap = new CAllocator();
+        Of(self)->Blocks--;
+        Of(self)->Bytes -= size;
+        heap.Free(new ReadOnlySpan<byte>(block, (int)size));
+    }
+
+    /// <summary>The contract over a memory, which stays where it is while anything holds the contract, and gives
+    /// <paramref name="left"/> blocks before it runs out.</summary>
+    public static void* Api(TestMemory* memory, int left)
+    {
+        *memory = default;
+        memory->Left = left;
+        memory->Table.handle = memory;
+        memory->Table.alloc = &Alloc;
+        memory->Table.resize = &Resize;
+        memory->Table.free = &Free;
+        return &memory->Table;
+    }
+
+    /// <summary>Whether everything taken was given back, each block with the size it had.</summary>
+    public static bool IsWhole(TestMemory* memory) => memory->Blocks == 0 && memory->Bytes == 0;
+}

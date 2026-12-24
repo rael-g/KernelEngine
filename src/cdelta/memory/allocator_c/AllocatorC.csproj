@@ -1,0 +1,23 @@
+<Project Sdk="CDelta.Sdk/0.1.0-rc.6">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <LibraryKind>Shared</LibraryKind>
+    <PackageName>ke_allocator_c</PackageName>
+    <CToolchain>zig</CToolchain>
+    <CDeltaTarget>native</CDeltaTarget>
+    <AllocationPanics>Deny</AllocationPanics>
+    <OnWindows Condition="$(CDeltaTarget.Contains('windows')) Or ('$(CDeltaTarget)' == 'native' And $([MSBuild]::IsOSPlatform('Windows')))">true</OnWindows>
+    <LinkerArgs Condition="'$(OnWindows)' != 'true'">--version-script=$(MSBuildProjectDirectory)/exports.map -rpath $ORIGIN</LinkerArgs>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CIncludeDir Include="../../../c/data/assembly" />
+    <CIncludeDir Include="../../../c/data/configuration" />
+    <CIncludeDir Include="../../../c/data/logger" />
+    <CIncludeDir Include="../../../c/data/memory" />
+    <CIncludeDir Include="../../../c/data/result" />
+    <CIncludeDir Include="../../../c/data/tasks" />
+  </ItemGroup>
+
+</Project>

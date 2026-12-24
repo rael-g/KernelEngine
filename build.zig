@@ -281,6 +281,7 @@ pub fn build(b: *std.Build) void {
         .@"ke-resource-cache-lib-dir" = b.pathJoin(&.{ ctx.prefix, "lib" }),
     }, &.{&resource_cache_default.step}, .has_tests);
 
+    ctx.cdeltaMember("ke_allocator_c", "src/cdelta/memory/allocator_c/AllocatorC.csproj");
     ctx.cdeltaMember("ke_file_system_mounts", "src/cdelta/io/file_system_mounts/FileSystemMounts.csproj");
     ctx.cdeltaMember("ke_platform_sdl", "src/cdelta/platform/sdl/PlatformSdl.csproj");
 
@@ -1419,6 +1420,7 @@ const Ctx = struct {
         run.expectExitCode(0);
         ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, std.fs.path.dirname(project) orelse "." }));
         ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, "src/cdelta/annotations" }));
+        ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, "src/cdelta/memory" }));
         run.step.dependOn(ctx.cdelta_tool);
         run.step.dependOn(ctx.vcpkg_step);
         return run;

@@ -1,0 +1,7 @@
+namespace Karnix.Memory.C;
+
+/// <summary>The contracts of the engine this library implements and is given.</summary>
+[Import("karnix/assembly/part.h", "karnix/configuration/settings.h", "karnix/logger/log_callback.h", "karnix/memory/allocator.h", "karnix/result/result.h", Only = ["ke_", "KE_"])]
+public static unsafe partial class Ke
+{
+}
