@@ -110,8 +110,9 @@ pub const FileSystem = struct {
         return written;
     }
 
-    /// Writes a whole file, which replaces what the path held only once every byte is written, so a
-    /// failed write leaves the earlier file as it was. The directory must exist.
+    /// Writes a whole file in place of what the path held. A failed write leaves the earlier file as
+    /// it was where the platform replaces a file in one step, and may lose it elsewhere, so a caller
+    /// that cannot lose a file keeps another copy. The directory must exist.
     pub fn writeFile(self: FileSystem, path: [:0]const u8, bytes: ?*const anyopaque, len: usize) Error!void {
         try checkResult(self.ptr.write_file.?(self.ptr, path.ptr, bytes, len));
     }

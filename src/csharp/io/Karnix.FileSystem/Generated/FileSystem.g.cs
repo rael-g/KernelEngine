@@ -187,7 +187,7 @@ public unsafe partial class FileSystem : IDisposable, INativeFileSystem, IFileSy
         }
     }
 
-    /// <summary>Writes a whole file, which replaces what the path held only once every byte is written, so a failed write leaves the earlier file as it was. The directory must exist.</summary>
+    /// <summary>Writes a whole file in place of what the path held. A failed write leaves the earlier file as it was where the platform replaces a file in one step, and may lose it elsewhere, so a caller that cannot lose a file keeps another copy. The directory must exist.</summary>
     /// <param name="path">The file to write.</param>
     /// <param name="bytes">What the file holds afterwards.</param>
     /// <param name="len">The number of bytes in bytes.</param>

@@ -88,8 +88,9 @@ extern "C"
         ke_result (*stat)(struct ke_file_system *self, const char *path, ke_file_stat *out_stat);
 
         /**
-         * Writes a whole file, which replaces what the path held only once every byte is written, so
-         * a failed write leaves the earlier file as it was. The directory must exist.
+         * Writes a whole file in place of what the path held. A failed write leaves the earlier file
+         * as it was where the platform replaces a file in one step, and may lose it elsewhere, so a
+         * caller that cannot lose a file keeps another copy. The directory must exist.
          * @param path [borrowed] The file to write.
          * @param bytes [borrowed] What the file holds afterwards.
          * @param len The number of bytes in @p bytes.

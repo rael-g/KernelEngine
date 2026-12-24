@@ -362,7 +362,7 @@
           "name": "write_file",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Writes a whole file, which replaces what the path held only once every byte is written, so a failed write leaves the earlier file as it was. The directory must exist.",
+          "doc": "Writes a whole file in place of what the path held. A failed write leaves the earlier file as it was where the platform replaces a file in one step, and may lose it elsewhere, so a caller that cannot lose a file keeps another copy. The directory must exist.",
           "return_doc": "KE_OK, KE_RESULT_NOT_FOUND for a directory that does not exist, KE_RESULT_INVALID_ARGUMENT for a null path or bytes, KE_RESULT_NOT_SUPPORTED where the files are read only, or KE_RESULT_IO.",
           "params": [
             {

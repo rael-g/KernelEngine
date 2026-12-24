@@ -35,8 +35,9 @@ pub const ke_file_system = extern struct {
     close: ?*const fn (?*ke_file_system, ?*ke_open_file) callconv(.c) void = null,
     /// Reports what a path names without opening it.
     stat: ?*const fn (?*ke_file_system, ?[*:0]const u8, ?*ke_file_stat) callconv(.c) abi_result.c.ke_result = null,
-    /// Writes a whole file, which replaces what the path held only once every byte is written, so a
-    /// failed write leaves the earlier file as it was. The directory must exist.
+    /// Writes a whole file in place of what the path held. A failed write leaves the earlier file as
+    /// it was where the platform replaces a file in one step, and may lose it elsewhere, so a caller
+    /// that cannot lose a file keeps another copy. The directory must exist.
     write_file: ?*const fn (?*ke_file_system, ?[*:0]const u8, ?*const anyopaque, usize) callconv(.c) abi_result.c.ke_result = null,
 };
 
