@@ -8,13 +8,14 @@ public static unsafe partial class Ke
 }
 
 /// <summary>The part of SDL3 this library calls.</summary>
-[Import("SDL3/SDL_atomic.h", "SDL3/SDL_audio.h", "SDL3/SDL_error.h", "SDL3/SDL_events.h", "SDL3/SDL_filesystem.h", "SDL3/SDL_hints.h", "SDL3/SDL_init.h", "SDL3/SDL_iostream.h", "SDL3/SDL_properties.h", "SDL3/SDL_storage.h", "SDL3/SDL_timer.h", "SDL3/SDL_video.h", Only = ["SDL_AUDIO_", "SDL_Audio", "SDL_AddAtomicInt", "SDL_ClearAudioStream", "SDL_CloseStorage", "SDL_CreateProperties",
+[Import("SDL3/SDL_atomic.h", "SDL3/SDL_audio.h", "SDL3/SDL_error.h", "SDL3/SDL_events.h", "SDL3/SDL_filesystem.h", "SDL3/SDL_hints.h", "SDL3/SDL_init.h", "SDL3/SDL_iostream.h", "SDL3/SDL_properties.h", "SDL3/SDL_storage.h", "SDL3/SDL_timer.h", "SDL3/SDL_video.h", Only = ["SDL_AUDIO_", "SDL_Audio", "SDL_AddAtomicInt", "SDL_ClearAudioStream", "SDL_CloseIO", "SDL_CloseStorage", "SDL_CompareAndSwapAtomicPointer", "SDL_CreateProperties",
+    "SDL_CreateStorageDirectory",
     "SDL_CreateWindowWithProperties", "SDL_Delay",
-    "SDL_DestroyAudioStream", "SDL_DestroyProperties", "SDL_DestroyWindow", "SDL_EVENT_", "SDL_GetAudio", "SDL_GetClosestFullscreenDisplayMode",
+    "SDL_DestroyAudioStream", "SDL_DestroyProperties", "SDL_DestroyWindow", "SDL_EVENT_", "SDL_GetAudio", "SDL_GetBasePath", "SDL_GetIOSize", "SDL_IOFrom", "SDL_IO_SEEK_", "SDL_GetClosestFullscreenDisplayMode",
     "SDL_GetDisplayForWindow", "SDL_GetError", "SDL_GetNumberProperty", "SDL_GetPointerProperty", "SDL_GetStoragePathInfo", "SDL_GetWindowDisplayScale",
     "SDL_GetWindowProperties", "SDL_GetWindowSizeInPixels", "SDL_INIT_AUDIO", "SDL_INIT_VIDEO",  "SDL_InitSubSystem", "SDL_OpenAudioDeviceStream",
     "SDL_PauseAudioStreamDevice", "SDL_OpenStorage", "SDL_OpenTitleStorage", "SDL_OpenUserStorage", "SDL_PATHTYPE_", "SDL_PollEvent", "SDL_PushEvent", "SDL_PutAudioStreamData", "SDL_QuitSubSystem", "SDL_ResumeAudioStreamDevice",
-    "SDL_SetAudioStreamGetCallback", "SDL_ReadStorageFile", "SDL_RemoveStoragePath", "SDL_RenameStoragePath", "SDL_SetBooleanProperty", "SDL_SetHint", "SDL_SetNumberProperty", "SDL_SetStringProperty",
+    "SDL_SetAudioStreamGetCallback", "SDL_ReadIO", "SDL_ReadStorageFile", "SDL_RemoveStoragePath", "SDL_RenameStoragePath", "SDL_SeekIO", "SDL_SetAtomicPointer", "SDL_SetBooleanProperty", "SDL_SetHint", "SDL_SetNumberProperty", "SDL_SetStringProperty",
     "SDL_SetWindowFullscreen", "SDL_StorageReady", "SDL_WriteStorageFile"])]
 public static unsafe partial class Sdl
 {
