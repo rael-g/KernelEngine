@@ -1,5 +1,7 @@
 using System.Numerics;
 
+using Karnix.Result.Native;
+
 namespace Karnix.Window.Native;
 
 public unsafe partial struct ke_window_handle

@@ -4,6 +4,7 @@
 const std = @import("std");
 const builtin = @import("builtin");
 
+const abi_window = @import("abi_window");
 const c = @import("c");
 const heap = @import("heap");
 const device = @import("device.zig");
@@ -34,7 +35,7 @@ pub const GlfwDevice = struct {
         .should_close = shouldClose,
         .set_title = setTitle,
         .get_size = getSize,
-        .get_native_handle = getNativeHandle,
+        .get_native_window = getNativeWindow,
         .destroy = destroy,
     };
 
@@ -110,15 +111,18 @@ pub const GlfwDevice = struct {
         height.* = @intCast(@max(ih, 0));
     }
 
-    /// On Linux the X11 window id is returned as an address-sized value, not as a pointer to a
-    /// window object.
-    fn getNativeHandle(ptr: *anyopaque) ?*anyopaque {
+    /// Null when no window exists, or on a system whose native window GLFW is not asked for here.
+    fn getNativeWindow(ptr: *anyopaque) ?abi_window.c.ke_native_window {
         const self = from(ptr);
         const w = self.window orelse return null;
         return switch (builtin.os.tag) {
-            .windows => @ptrCast(c.glfwGetWin32Window(w)),
-            .linux => @ptrFromInt(@as(usize, @intCast(c.glfwGetX11Window(w)))),
-            else => @ptrCast(w),
+            .windows => .{ .kind = abi_window.c.KE_NATIVE_WINDOW_KIND_WIN32, .display = null, .window = @ptrCast(c.glfwGetWin32Window(w)) },
+            .linux => .{
+                .kind = abi_window.c.KE_NATIVE_WINDOW_KIND_XLIB,
+                .display = @ptrCast(c.glfwGetX11Display()),
+                .window = @ptrFromInt(@as(usize, @intCast(c.glfwGetX11Window(w)))),
+            },
+            else => null,
         };
     }
 

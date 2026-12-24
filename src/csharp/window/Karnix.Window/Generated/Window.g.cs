@@ -140,10 +140,14 @@ public unsafe partial class Window : IDisposable, INativeWindow, IWindow
         return (width, height);
     }
 
-    /// <summary>Returns the platform-specific native window handle.</summary>
-    public nint GetNativeHandle()
+    /// <summary>Tells what the window is to its windowing system. The window keeps ownership of what it gives, valid until the window is destroyed.</summary>
+    /// <returns>Receives the native window; zeroed on failure.</returns>
+    /// <exception cref="Exception">The native call failed.</exception>
+    public NativeWindow GetNativeWindow()
     {
-        return (nint)Handle->get_native_handle(Handle);
+        NativeWindow resultOut = default;
+        NativeResult.ThrowIfFailed(Handle->get_native_window(Handle, &resultOut), "get_native_window");
+        return resultOut;
     }
 
     /// <summary>Releases the native window.</summary>

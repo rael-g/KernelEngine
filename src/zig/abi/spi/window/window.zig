@@ -10,6 +10,16 @@ pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
+pub const NativeWindowKind = enum(c.ke_native_window_kind) {
+    none = 0,
+    win32 = 1,
+    xlib = 2,
+    wayland = 3,
+    metal_layer = 4,
+    android = 5,
+    _,
+};
+
 pub const Window = struct {
     ptr: *c.ke_window,
     owner: ?c.ke_window_handle = null,
@@ -39,10 +49,12 @@ pub const Window = struct {
                     return T.getSize(state, a0, a1);
                 }
             }.call,
-            .get_native_handle = &struct {
-                fn call(self: ?*c.ke_window) callconv(.c) ?*anyopaque {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(?*anyopaque)));
-                    return T.getNativeHandle(state);
+            .get_native_window = &struct {
+                fn call(self: ?*c.ke_window, a0: ?*c.ke_native_window) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    const value = T.getNativeWindow(state) catch |failure| return resultOf(failure);
+                    (a0 orelse return resultOf(error.Failed)).* = value;
+                    return abi_result.c.KE_OK;
                 }
             }.call,
         };
@@ -63,11 +75,15 @@ pub const Window = struct {
         return self.ptr.get_size.?(self.ptr, width, height);
     }
 
-    /// Returns the platform-specific native window handle.
-    pub fn getNativeHandle(self: Window) ?*anyopaque {
-        return self.ptr.get_native_handle.?(self.ptr);
+    /// Tells what the window is to its windowing system. The window keeps ownership of what it
+    /// gives, valid until the window is destroyed.
+    pub fn getNativeWindow(self: Window) Error!c.ke_native_window {
+        var written: c.ke_native_window = undefined;
+        try checkResult(self.ptr.get_native_window.?(self.ptr, &written));
+        return written;
     }
 
 };
 
+pub const NativeWindow = c.ke_native_window;
 pub const WindowHandle = c.ke_window_handle;

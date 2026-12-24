@@ -2,6 +2,8 @@
 //! pairs it with the backend pointer, and the core calls only through that pair. Events leave the
 //! backend as `Event` values handed to an `EventSink` while it polls.
 
+const abi_window = @import("abi_window");
+
 /// The window parameters a backend receives when it is started.
 pub const Config = struct {
     title: [*:0]const u8,
@@ -55,7 +57,7 @@ pub const VTable = struct {
     should_close: *const fn (self: *anyopaque) bool,
     set_title: *const fn (self: *anyopaque, title: [*:0]const u8) void,
     get_size: *const fn (self: *anyopaque, width: *u32, height: *u32) void,
-    get_native_handle: *const fn (self: *anyopaque) ?*anyopaque,
+    get_native_window: *const fn (self: *anyopaque) ?abi_window.c.ke_native_window,
     destroy: *const fn (self: *anyopaque) void,
 };
 
@@ -83,8 +85,8 @@ pub const Device = struct {
     pub fn getSize(d: Device, width: *u32, height: *u32) void {
         d.vtable.get_size(d.ptr, width, height);
     }
-    pub fn getNativeHandle(d: Device) ?*anyopaque {
-        return d.vtable.get_native_handle(d.ptr);
+    pub fn getNativeWindow(d: Device) ?abi_window.c.ke_native_window {
+        return d.vtable.get_native_window(d.ptr);
     }
     pub fn destroy(d: Device) void {
         d.vtable.destroy(d.ptr);

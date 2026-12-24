@@ -10,6 +10,7 @@ const device = @import("device.zig");
 const heap = @import("heap");
 
 const R = @import("result").Result(.{});
+const log = std.log.scoped(.window_glfw);
 
 /// The backend object behind `ke_window`. Created by `create` and freed by `destroyApi`, which
 /// also destroys the owned `dev`. `input` is borrowed and may be null; `initialized` is set by
@@ -34,7 +35,7 @@ pub const Core = struct {
         self.api.should_close = shouldClose;
         self.api.poll_events = pollEvents;
         self.api.get_size = getSize;
-        self.api.get_native_handle = getNativeHandle;
+        self.api.get_native_window = getNativeWindow;
         return self;
     }
 
@@ -102,11 +103,19 @@ pub const Core = struct {
         if (height != null) height.* = @intCast(h);
     }
 
-    /// The `get_native_handle` slot. Null when the table or the device is missing.
-    fn getNativeHandle(self_in: ?*abi_window.c.ke_window) callconv(.c) ?*anyopaque {
-        const self = from(self_in) orelse return null;
-        const dev = self.dev orelse return null;
-        return dev.getNativeHandle();
+    /// The `get_native_window` slot. Not supported when the device has no window of the system.
+    fn getNativeWindow(self_in: ?*abi_window.c.ke_window, out_native: ?*abi_window.c.ke_native_window) callconv(.c) abi_result.c.ke_result {
+        const out = out_native orelse return refused(error.InvalidArgument);
+        out.* = std.mem.zeroes(abi_window.c.ke_native_window);
+        const self = from(self_in) orelse return refused(error.InvalidArgument);
+        const dev = self.dev orelse return refused(error.NotSupported);
+        out.* = dev.getNativeWindow() orelse return refused(error.NotSupported);
+        return R.ok;
+    }
+
+    fn refused(err: R.Error) abi_result.c.ke_result {
+        log.warn("get_native_window failed: {t}", .{err});
+        return R.code(err);
     }
 
     /// Runs inside the device's poll, once per drained event. Each input callback is optional and
@@ -140,7 +149,7 @@ const FakeDevice = struct {
     initialize_result: bool = true,
     should_close_result: bool = false,
     size: struct { w: u32, h: u32 } = .{ .w = 640, .h = 480 },
-    native_handle: ?*anyopaque = @ptrFromInt(0xBEEF),
+    native: ?abi_window.c.ke_native_window = .{ .kind = abi_window.c.KE_NATIVE_WINDOW_KIND_XLIB, .display = @ptrFromInt(0xD150), .window = @ptrFromInt(0xBEEF) },
 
     initialize_calls: u32 = 0,
     shutdown_calls: u32 = 0,
@@ -195,9 +204,9 @@ const FakeDevice = struct {
                 h.* = s.size.h;
             }
         }.f,
-        .get_native_handle = struct {
-            fn f(ptr: *anyopaque) ?*anyopaque {
-                return from(ptr).native_handle;
+        .get_native_window = struct {
+            fn f(ptr: *anyopaque) ?abi_window.c.ke_native_window {
+                return from(ptr).native;
             }
         }.f,
         .destroy = struct {
@@ -295,7 +304,7 @@ test "should_close reflects the device" {
     try testing.expectEqual(true, api.should_close.?(api));
 }
 
-test "get_size and get_native_handle delegate to the device" {
+test "get_size and get_native_window delegate to the device" {
     var dev = FakeDevice{ .size = .{ .w = 1280, .h = 720 } };
     const core = makeCore(&dev, null);
     defer destroyCore(core);
@@ -306,7 +315,20 @@ test "get_size and get_native_handle delegate to the device" {
     api.get_size.?(api, &w, &h);
     try testing.expectEqual(@as(i32, 1280), w);
     try testing.expectEqual(@as(i32, 720), h);
-    try testing.expectEqual(dev.native_handle, api.get_native_handle.?(api));
+    var native: abi_window.c.ke_native_window = undefined;
+    try R.check(api.get_native_window.?(api, &native));
+    try testing.expectEqual(dev.native.?, native);
+}
+
+test "a device without a window of the system leaves the native window zeroed and answers not supported" {
+    var dev = FakeDevice{ .native = null };
+    const core = makeCore(&dev, null);
+    defer destroyCore(core);
+
+    const api = core.toApi();
+    var native: abi_window.c.ke_native_window = undefined;
+    try testing.expectError(error.NotSupported, R.check(api.get_native_window.?(api, &native)));
+    try testing.expectEqual(std.mem.zeroes(abi_window.c.ke_native_window), native);
 }
 
 test "poll_events drives the device" {
@@ -334,7 +356,9 @@ test "the C ABI slots tolerate a null self" {
     const api = core.toApi();
     api.poll_events.?(null);
     try testing.expectEqual(true, api.should_close.?(null));
-    try testing.expectEqual(@as(?*anyopaque, null), api.get_native_handle.?(null));
+    var native: abi_window.c.ke_native_window = undefined;
+    try testing.expectError(error.InvalidArgument, R.check(api.get_native_window.?(null, &native)));
+    try testing.expectError(error.InvalidArgument, R.check(api.get_native_window.?(api, null)));
     api.get_size.?(null, null, null);
     Core.destroyApi(null);
 }

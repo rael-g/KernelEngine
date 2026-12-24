@@ -158,9 +158,71 @@
         }
       ],
       "external": true
+    },
+    {
+      "name": "ke_native_window_kind",
+      "doc": "The windowing system a window belongs to, which says what the fields of ke_native_window hold.",
+      "values": [
+        {
+          "name": "KE_NATIVE_WINDOW_KIND_NONE",
+          "value": 0,
+          "doc": "No window of a system."
+        },
+        {
+          "name": "KE_NATIVE_WINDOW_KIND_WIN32",
+          "value": 1,
+          "doc": "Windows: \u0060window\u0060 is the HWND."
+        },
+        {
+          "name": "KE_NATIVE_WINDOW_KIND_XLIB",
+          "value": 2,
+          "doc": "X11: \u0060display\u0060 is the Xlib Display and \u0060window\u0060 the window\u0027s id, as an address-sized value."
+        },
+        {
+          "name": "KE_NATIVE_WINDOW_KIND_WAYLAND",
+          "value": 3,
+          "doc": "Wayland: \u0060display\u0060 is the wl_display and \u0060window\u0060 the wl_surface."
+        },
+        {
+          "name": "KE_NATIVE_WINDOW_KIND_METAL_LAYER",
+          "value": 4,
+          "doc": "macOS and iOS: \u0060window\u0060 is the CAMetalLayer."
+        },
+        {
+          "name": "KE_NATIVE_WINDOW_KIND_ANDROID",
+          "value": 5,
+          "doc": "Android: \u0060window\u0060 is the ANativeWindow."
+        }
+      ]
     }
   ],
-  "structs": [],
+  "structs": [
+    {
+      "name": "ke_native_window",
+      "doc": "What a window is to its windowing system, for a renderer to draw on.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "kind",
+          "type": "ke_native_window_kind",
+          "tags": [],
+          "doc": "The windowing system the window belongs to."
+        },
+        {
+          "name": "display",
+          "type": "void *",
+          "tags": [],
+          "doc": "The connection to the display server, or NULL where the system has none."
+        },
+        {
+          "name": "window",
+          "type": "void *",
+          "tags": [],
+          "doc": "The window, as \u0060kind\u0060 says."
+        }
+      ]
+    }
+  ],
   "vtables": [
     {
       "name": "ke_window",
@@ -222,12 +284,21 @@
           "receiver": "struct ke_window *"
         },
         {
-          "name": "get_native_handle",
-          "returns": "void *",
+          "name": "get_native_window",
+          "returns": "ke_result",
           "tags": [],
-          "doc": "Returns the platform-specific native window handle.",
-          "return_doc": null,
-          "params": [],
+          "doc": "Tells what the window is to its windowing system. The window keeps ownership of what it gives, valid until the window is destroyed.",
+          "return_doc": "KE_RESULT_NOT_SUPPORTED when the window belongs to no windowing system.",
+          "params": [
+            {
+              "name": "out_native",
+              "type": "ke_native_window *",
+              "tags": [
+                "out"
+              ],
+              "doc": "Receives the native window; zeroed on failure."
+            }
+          ],
           "receiver": "struct ke_window *"
         }
       ]
