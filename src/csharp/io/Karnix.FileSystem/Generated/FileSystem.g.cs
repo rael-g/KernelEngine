@@ -21,7 +21,7 @@ public unsafe interface INativeFileSystem
     global::System.Runtime.InteropServices.SafeHandle? Owner { get; }
 }
 
-/// <summary>Access to the files of one platform. Paths are UTF-8 with '/' as the separator; a relative path is resolved against the root the implementation was created with. Every slot may be called from several threads at once, read_at on one open file included.</summary>
+/// <summary>Access to the files of one platform. Paths are UTF-8 with '/' as the separator; a relative path is resolved against the root the implementation was created with. Every slot may be called from several threads at once.</summary>
 public unsafe partial class FileSystem : IDisposable, INativeFileSystem, IFileSystem
 {
 
@@ -121,9 +121,9 @@ public unsafe partial class FileSystem : IDisposable, INativeFileSystem, IFileSy
 
     /// <summary>Opens a file for reading.</summary>
     /// <param name="path">The file to open.</param>
-    /// <returns>Receives the open file, released by close; left null on failure.</returns>
+    /// <returns>Receives the open file; left zeroed on failure.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public OpenFile Open(string path)
+    public IFile Open(string path)
     {
         var pathText = path ?? "";
         var pathSize = System.Text.Encoding.UTF8.GetMaxByteCount(pathText.Length) + 1;
@@ -131,42 +131,10 @@ public unsafe partial class FileSystem : IDisposable, INativeFileSystem, IFileSy
         pathBytes[System.Text.Encoding.UTF8.GetBytes(pathText, pathBytes)] = 0;
         fixed (byte* pathPtr = pathBytes)
         {
-            nint resultOut = default;
-            NativeResult.ThrowIfFailed(Handle->open(Handle, (sbyte*)pathPtr, (ke_open_file**)&resultOut), "open");
-            return new OpenFile(resultOut);
+            ke_file_handle resultOut = default;
+            NativeResult.ThrowIfFailed(Handle->open(Handle, (sbyte*)pathPtr, &resultOut), "open");
+            return new File(resultOut);
         }
-    }
-
-    /// <summary>Reports the size of an open file.</summary>
-    /// <param name="file">A file open was given.</param>
-    /// <returns>Receives the size in bytes.</returns>
-    /// <exception cref="Exception">The native call failed.</exception>
-    public ulong Size(OpenFile file)
-    {
-        ulong resultOut = default;
-        NativeResult.ThrowIfFailed(Handle->size(Handle, (ke_open_file*)file.Address, &resultOut), "size");
-        return resultOut;
-    }
-
-    /// <summary>Reads from an open file at an offset, leaving no position behind, so reads of one file from several threads do not interfere.</summary>
-    /// <param name="file">A file open was given.</param>
-    /// <param name="offset">Where the read starts, in bytes from the start of the file.</param>
-    /// <param name="dst">Receives the bytes.</param>
-    /// <param name="len">The number of bytes dst holds.</param>
-    /// <returns>Receives the number of bytes read, fewer than len only at the end of the file.</returns>
-    /// <exception cref="Exception">The native call failed.</exception>
-    public nuint ReadAt(OpenFile file, ulong offset, nint dst, nuint len)
-    {
-        nuint resultOut = default;
-        NativeResult.ThrowIfFailed(Handle->read_at(Handle, (ke_open_file*)file.Address, offset, (void*)dst, len, &resultOut), "read_at");
-        return resultOut;
-    }
-
-    /// <summary>Releases an open file; it is invalid afterwards. A null file is ignored.</summary>
-    /// <param name="file">A file open was given.</param>
-    public void Close(OpenFile file)
-    {
-        Handle->close(Handle, (ke_open_file*)file.Address);
     }
 
     /// <summary>Reports what a path names without opening it.</summary>

@@ -22,9 +22,10 @@ public static unsafe class PlayerFiles
         public Sdl.SDL_AtomicInt Written;
     }
 
-    /// <summary>What a <c>ke_open_file</c> points at.</summary>
+    /// <summary>An open file: its bytes.</summary>
     public struct OpenFile
     {
+        public Ke.ke_file Api;
         public Span<byte> Bytes;
     }
 
@@ -35,6 +36,8 @@ public static unsafe class PlayerFiles
     static ReadOnlySpan<byte> Directory() => "player/"u8;
 
     static State* StateOf(Ke.ke_file_system* self) => self == null ? null : (State*)self->handle;
+
+    static OpenFile* FileOf(Ke.ke_file* self) => self == null ? null : (OpenFile*)self->handle;
 
     /// <summary>The storage a call works on, ready, or null when none opens; the call closes it.</summary>
     static Sdl3.Storage? Enter(State* s)
@@ -63,10 +66,10 @@ public static unsafe class PlayerFiles
     }
 
     /// <summary>Slot `open`.</summary>
-    static Ke.ke_result Open(Ke.ke_file_system* self, byte* path, Ke.ke_open_file** output)
+    static Ke.ke_result Open(Ke.ke_file_system* self, byte* path, Ke.ke_file_handle* output)
     {
         if (output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
-        *output = null;
+        *output = default;
         State* s = StateOf(self);
         if (s == null || path == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         var heap = new CAllocator();
@@ -75,7 +78,7 @@ public static unsafe class PlayerFiles
         Ke.ke_result opened = Ke.ke_result.KE_RESULT_IO;
         if (Enter(s) is { } storage)
         {
-            opened = Load(self, storage, Storage.Text(placed), output);
+            opened = Load(storage, Storage.Text(placed), output);
             storage.Dispose();
         }
 
@@ -83,7 +86,7 @@ public static unsafe class PlayerFiles
         return opened;
     }
 
-    static Ke.ke_result Load(Ke.ke_file_system* self, Sdl3.Storage storage, CString path, Ke.ke_open_file** output)
+    static Ke.ke_result Load(Sdl3.Storage storage, CString path, Ke.ke_file_handle* output)
     {
         ReadOnlySpan<byte> name = path.AsSpan();
         if (!storage.GetPathInfo(path, out Sdl3.PathInfo info))
@@ -100,16 +103,16 @@ public static unsafe class PlayerFiles
 
         var heap = new CAllocator();
         if (Mem.TryCreate(Interface<IAllocator>.Of(ref heap), out OpenFile* file).IsError) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
-        *file = default;
+        *file = new OpenFile { Api = Api(file) };
         Ke.ke_result read = Fill(storage, path, (int)info.Size, file);
         if (read != Ke.ke_result.KE_OK)
         {
             Log.Warn(Scope(), "a file was not read"u8, name);
-            Close(self, (Ke.ke_open_file*)file);
+            Close(&file->Api);
             return read;
         }
 
-        *output = (Ke.ke_open_file*)file;
+        *output = new Ke.ke_file_handle { @ref = &file->Api, destroy = &Close };
         return Ke.ke_result.KE_OK;
     }
 
@@ -122,21 +125,25 @@ public static unsafe class PlayerFiles
         return storage.ReadFile(path, bytes) ? Ke.ke_result.KE_OK : Ke.ke_result.KE_RESULT_IO;
     }
 
-    /// <summary>Slot `size`.</summary>
-    static Ke.ke_result Size(Ke.ke_file_system* self, Ke.ke_open_file* file, ulong* output)
+    static Ke.ke_file Api(OpenFile* file) => new Ke.ke_file { handle = file, size = &Size, read_at = &ReadAt };
+
+    /// <summary>Slot `size` of a file.</summary>
+    static Ke.ke_result Size(Ke.ke_file* self, ulong* output)
     {
-        if (self == null || file == null || output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
-        *output = (ulong)((OpenFile*)file)->Bytes.Length;
+        OpenFile* file = FileOf(self);
+        if (file == null || output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        *output = (ulong)file->Bytes.Length;
         return Ke.ke_result.KE_OK;
     }
 
-    /// <summary>Slot `read_at`.</summary>
-    static Ke.ke_result ReadAt(Ke.ke_file_system* self, Ke.ke_open_file* file, ulong offset, void* destination, nuint length, nuint* output)
+    /// <summary>Slot `read_at` of a file.</summary>
+    static Ke.ke_result ReadAt(Ke.ke_file* self, ulong offset, void* destination, nuint length, nuint* output)
     {
         if (output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         *output = 0;
-        if (self == null || file == null || (destination == null && length != 0)) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
-        Span<byte> bytes = ((OpenFile*)file)->Bytes;
+        OpenFile* file = FileOf(self);
+        if (file == null || (destination == null && length != 0)) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        Span<byte> bytes = file->Bytes;
         if (offset >= (ulong)bytes.Length) return Ke.ke_result.KE_OK;
         int count = (int)Math.Min((ulong)bytes.Length - offset, (ulong)length);
         Mem.Copy(bytes.Slice((int)offset, count), new Span<byte>(destination, count));
@@ -144,11 +151,11 @@ public static unsafe class PlayerFiles
         return Ke.ke_result.KE_OK;
     }
 
-    /// <summary>Slot `close`.</summary>
-    static void Close(Ke.ke_file_system* self, Ke.ke_open_file* file)
+    /// <summary>The `destroy` of a file's handle.</summary>
+    static void Close(Ke.ke_file* self)
     {
-        if (self == null || file == null) return;
-        var open = (OpenFile*)file;
+        OpenFile* open = FileOf(self);
+        if (open == null) return;
         var heap = new CAllocator();
         IAllocator allocator = Interface<IAllocator>.Of(ref heap);
         Mem.FreeSpan<byte>(allocator, open->Bytes);
@@ -289,9 +296,6 @@ public static unsafe class PlayerFiles
     {
         s->Api.handle = s;
         s->Api.open = &Open;
-        s->Api.size = &Size;
-        s->Api.read_at = &ReadAt;
-        s->Api.close = &Close;
         s->Api.stat = &Stat;
         s->Api.write_file = &WriteFile;
         output->@ref = &s->Api;
@@ -330,12 +334,13 @@ internal static unsafe class PlayerFilesTests
 
     static bool Holds(Ke.ke_file_system* files, CString path, ReadOnlySpan<byte> bytes)
     {
-        Ke.ke_open_file* file = null;
-        if (files->open(files, path.Pointer, &file) != Ke.ke_result.KE_OK) return false;
+        Ke.ke_file_handle opened = default;
+        if (files->open(files, path.Pointer, &opened) != Ke.ke_result.KE_OK) return false;
+        Ke.ke_file* file = opened.@ref;
         byte* read = stackalloc byte[MemoryStorage.Room];
         nuint count = 0;
-        _ = files->read_at(files, file, 0, read, MemoryStorage.Room, &count);
-        files->close(files, file);
+        _ = file->read_at(file, 0, read, MemoryStorage.Room, &count);
+        opened.destroy(file);
         return Mem.Eql(new ReadOnlySpan<byte>(read, (int)count), bytes);
     }
 
@@ -347,18 +352,19 @@ internal static unsafe class PlayerFilesTests
         Ke.ke_file_system* files = handle.@ref;
         Assert.Equal(Ke.ke_result.KE_OK, Write(files, "fox", "quick brown"u8)).Try();
         CString path = "fox";
-        Ke.ke_open_file* file = null;
-        Assert.Equal(Ke.ke_result.KE_OK, files->open(files, path.Pointer, &file)).Try();
+        Ke.ke_file_handle opened = default;
+        Assert.Equal(Ke.ke_result.KE_OK, files->open(files, path.Pointer, &opened)).Try();
+        Ke.ke_file* file = opened.@ref;
         ulong size = 0;
-        Assert.Equal(Ke.ke_result.KE_OK, files->size(files, file, &size)).Try();
+        Assert.Equal(Ke.ke_result.KE_OK, file->size(file, &size)).Try();
         Assert.Equal(11ul, size).Try();
         byte* read = stackalloc byte[8];
         nuint count = 0;
-        Assert.Equal(Ke.ke_result.KE_OK, files->read_at(files, file, 6, read, 8, &count)).Try();
+        Assert.Equal(Ke.ke_result.KE_OK, file->read_at(file, 6, read, 8, &count)).Try();
         Assert.True(Mem.Eql(new ReadOnlySpan<byte>(read, (int)count), "brown"u8)).Try();
-        Assert.Equal(Ke.ke_result.KE_OK, files->read_at(files, file, 11, read, 8, &count)).Try();
+        Assert.Equal(Ke.ke_result.KE_OK, file->read_at(file, 11, read, 8, &count)).Try();
         Assert.Equal((nuint)0, count).Try();
-        files->close(files, file);
+        opened.destroy(file);
         handle.destroy(files);
         return default;
     }
@@ -410,9 +416,9 @@ internal static unsafe class PlayerFilesTests
         Assert.Equal(Ke.ke_result.KE_OK, files->stat(files, saves.Pointer, &stat)).Try();
         Assert.Equal(Ke.ke_file_kind.KE_FILE_KIND_DIRECTORY, stat.kind).Try();
         Assert.Equal(Ke.ke_result.KE_RESULT_NOT_FOUND, files->stat(files, missing.Pointer, &stat)).Try();
-        Ke.ke_open_file* file = null;
-        Assert.Equal(Ke.ke_result.KE_RESULT_NOT_FOUND, files->open(files, missing.Pointer, &file)).Try();
-        Assert.True(file == null).Try();
+        Ke.ke_file_handle opened = default;
+        Assert.Equal(Ke.ke_result.KE_RESULT_NOT_FOUND, files->open(files, missing.Pointer, &opened)).Try();
+        Assert.True(opened.@ref == null && opened.destroy == null).Try();
         handle.destroy(files);
         return default;
     }
@@ -456,13 +462,21 @@ internal static unsafe class PlayerFilesTests
         Assert.Equal(Ke.ke_result.KE_OK, Create(&handle)).Try();
         Ke.ke_file_system* files = handle.@ref;
         CString path = "fox";
+        ulong size = 0;
         nuint count = 0;
+        Ke.ke_file_handle opened = default;
+        Assert.Equal(Ke.ke_result.KE_OK, Write(files, path, "quick"u8)).Try();
+        Assert.Equal(Ke.ke_result.KE_OK, files->open(files, path.Pointer, &opened)).Try();
+        Ke.ke_file* file = opened.@ref;
         Assert.Equal(Refused, files->open(files, null, null)).Try();
-        Assert.Equal(Refused, files->size(files, null, null)).Try();
-        Assert.Equal(Refused, files->read_at(files, null, 0, null, 0, &count)).Try();
+        Assert.Equal(Refused, file->size(file, null)).Try();
+        Assert.Equal(Refused, file->read_at(file, 0, null, 1, &count)).Try();
+        Assert.Equal(Refused, file->read_at(file, 0, null, 0, null)).Try();
+        Assert.Equal(Refused, file->size(null, &size)).Try();
+        opened.destroy(null);
+        opened.destroy(file);
         Assert.Equal(Refused, files->stat(files, path.Pointer, null)).Try();
         Assert.Equal(Refused, files->write_file(null, path.Pointer, path.Pointer, 1)).Try();
-        files->close(files, null);
         handle.destroy(null);
         handle.destroy(files);
         return default;

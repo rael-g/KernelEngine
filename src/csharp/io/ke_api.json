@@ -187,9 +187,9 @@
       "fields": [
         {
           "name": "file",
-          "type": "ke_open_file *",
+          "type": "ke_file_handle",
           "tags": [],
-          "doc": "open: the file, released with ke_io.close."
+          "doc": "open: the file, owned by the caller."
         },
         {
           "name": "bytes",
@@ -305,7 +305,7 @@
           "params": [
             {
               "name": "file",
-              "type": "ke_open_file *",
+              "type": "ke_file *",
               "tags": [
                 "borrowed"
               ],
@@ -631,24 +631,6 @@
                 "optional"
               ],
               "doc": "Receives what the request read; left zeroed when it failed."
-            }
-          ],
-          "receiver": "struct ke_io *"
-        },
-        {
-          "name": "close",
-          "returns": "void",
-          "tags": [],
-          "doc": "Releases a file an open request reported; it is invalid afterwards. A null file is ignored.",
-          "return_doc": null,
-          "params": [
-            {
-              "name": "file",
-              "type": "ke_open_file *",
-              "tags": [
-                "borrowed"
-              ],
-              "doc": "The file to release."
             }
           ],
           "receiver": "struct ke_io *"

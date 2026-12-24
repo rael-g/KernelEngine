@@ -30,8 +30,11 @@ const State = struct {
     }
 };
 
-/// One file `open` handed out, freed by `close`; the `ke_open_file` pointer is its address.
+/// One file `open` handed out, freed by its handle. `api` is the vtable the caller holds, and `state` the file
+/// system it came from.
 const OpenFile = struct {
+    api: abi_file_system.c.ke_file,
+    state: *State,
     file: std.Io.File,
 };
 
@@ -39,16 +42,16 @@ fn stateOf(self: *abi_file_system.c.ke_file_system) *State {
     return @ptrCast(@alignCast(self.handle));
 }
 
-fn openFileOf(file: *abi_file_system.c.ke_open_file) *OpenFile {
-    return @ptrCast(@alignCast(file));
+fn openFileOf(self: *abi_file_system.c.ke_file) *OpenFile {
+    return @ptrCast(@alignCast(self.handle));
 }
 
 /// Slot `open`. Allocates the `OpenFile` only once the file is open, so a failure leaves nothing
-/// allocated and `out_file` null.
-fn open(self_in: ?*abi_file_system.c.ke_file_system, path_in: ?[*:0]const u8, out_file: ?*?*abi_file_system.c.ke_open_file) callconv(.c) abi_result.c.ke_result {
+/// allocated and `out_file` zeroed.
+fn open(self_in: ?*abi_file_system.c.ke_file_system, path_in: ?[*:0]const u8, out_file: ?*abi_file_system.c.ke_file_handle) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
     const out = out_file orelse return R.code(error.InvalidArgument);
-    out.* = null;
+    out.* = std.mem.zeroes(abi_file_system.c.ke_file_handle);
     const path = path_in orelse return R.code(error.InvalidArgument);
     const s = stateOf(self);
 
@@ -61,49 +64,49 @@ fn open(self_in: ?*abi_file_system.c.ke_file_system, path_in: ?[*:0]const u8, ou
         log.warn("opening {s} failed: out of memory", .{path});
         return R.code(error.OutOfMemory);
     };
-    open_file.* = .{ .file = file };
-    out.* = @ptrCast(open_file);
+    open_file.* = .{
+        .api = .{ .handle = open_file, .size = size, .read_at = readAt },
+        .state = s,
+        .file = file,
+    };
+    out.* = .{ .ref = &open_file.api, .destroy = close };
     return R.ok;
 }
 
-/// Slot `size`.
-fn size(self_in: ?*abi_file_system.c.ke_file_system, file_in: ?*abi_file_system.c.ke_open_file, out_size: ?*u64) callconv(.c) abi_result.c.ke_result {
+/// Slot `size` of a file.
+fn size(self_in: ?*abi_file_system.c.ke_file, out_size: ?*u64) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
-    const file = file_in orelse return R.code(error.InvalidArgument);
     const out = out_size orelse return R.code(error.InvalidArgument);
-    const s = stateOf(self);
+    const open_file = openFileOf(self);
 
-    out.* = openFileOf(file).file.length(s.io()) catch |err| {
+    out.* = open_file.file.length(open_file.state.io()) catch |err| {
         log.warn("reading the size of a file failed: {t}", .{err});
         return R.code(error.Io);
     };
     return R.ok;
 }
 
-/// Slot `read_at`. Reads until `len` bytes or the end of the file, through positional reads that
+/// Slot `read_at` of a file. Reads until `len` bytes or the end of the file, through positional reads that
 /// move no shared cursor.
-fn readAt(self_in: ?*abi_file_system.c.ke_file_system, file_in: ?*abi_file_system.c.ke_open_file, offset: u64, dst: ?*anyopaque, len: usize, out_read: ?*usize) callconv(.c) abi_result.c.ke_result {
+fn readAt(self_in: ?*abi_file_system.c.ke_file, offset: u64, dst: ?*anyopaque, len: usize, out_read: ?*usize) callconv(.c) abi_result.c.ke_result {
     const self = self_in orelse return R.code(error.InvalidArgument);
-    const file = file_in orelse return R.code(error.InvalidArgument);
     const out = out_read orelse return R.code(error.InvalidArgument);
     out.* = 0;
     if (len == 0) return R.ok;
     const bytes: [*]u8 = @ptrCast(dst orelse return R.code(error.InvalidArgument));
-    const s = stateOf(self);
+    const open_file = openFileOf(self);
 
-    out.* = openFileOf(file).file.readPositionalAll(s.io(), bytes[0..len], offset) catch |err| {
+    out.* = open_file.file.readPositionalAll(open_file.state.io(), bytes[0..len], offset) catch |err| {
         log.warn("reading a file at {d} failed: {t}", .{ offset, err });
         return R.code(error.Io);
     };
     return R.ok;
 }
 
-/// Slot `close`.
-fn close(self_in: ?*abi_file_system.c.ke_file_system, file_in: ?*abi_file_system.c.ke_open_file) callconv(.c) void {
-    const self = self_in orelse return;
-    const file = file_in orelse return;
-    const open_file = openFileOf(file);
-    open_file.file.close(stateOf(self).io());
+/// The `destroy` of a file's handle.
+fn close(self_in: ?*abi_file_system.c.ke_file) callconv(.c) void {
+    const open_file = openFileOf(self_in orelse return);
+    open_file.file.close(open_file.state.io());
     heap.gpa.destroy(open_file);
 }
 
@@ -194,9 +197,6 @@ fn create(root_in: ?[*:0]const u8) R.Error!abi_file_system.c.ke_file_system_hand
 
     s.api.handle = s;
     s.api.open = open;
-    s.api.size = size;
-    s.api.read_at = readAt;
-    s.api.close = close;
     s.api.stat = stat;
     s.api.write_file = writeFile;
 
@@ -226,10 +226,10 @@ const Rig = struct {
         return self.handle.ref.?;
     }
 
-    fn opened(self: *Rig, path: [*:0]const u8) !*abi_file_system.c.ke_open_file {
-        var file: ?*abi_file_system.c.ke_open_file = null;
+    fn opened(self: *Rig, path: [*:0]const u8) !abi_file_system.c.ke_file_handle {
+        var file: abi_file_system.c.ke_file_handle = undefined;
         try R.check(self.fs().open.?(self.fs(), path, &file));
-        return file.?;
+        return file;
     }
 
     fn deinit(self: *Rig) void {
@@ -244,15 +244,15 @@ test "a file under the root opens, reports its size and reads back its bytes" {
     defer rig.deinit();
 
     const file = try rig.opened("fox.txt");
-    defer rig.fs().close.?(rig.fs(), file);
+    defer file.destroy.?(file.ref);
 
     var len: u64 = 0;
-    try R.check(rig.fs().size.?(rig.fs(), file, &len));
+    try R.check(file.ref.?.size.?(file.ref, &len));
     try testing.expectEqual(@as(u64, contents.len), len);
 
     var buf: [contents.len]u8 = undefined;
     var read: usize = 0;
-    try R.check(rig.fs().read_at.?(rig.fs(), file, 0, &buf, buf.len, &read));
+    try R.check(file.ref.?.read_at.?(file.ref, 0, &buf, buf.len, &read));
     try testing.expectEqualStrings(contents, buf[0..read]);
 }
 
@@ -262,20 +262,19 @@ test "a read that crosses the end of the file returns the bytes up to it" {
     defer rig.deinit();
 
     const file = try rig.opened("fox.txt");
-    defer rig.fs().close.?(rig.fs(), file);
+    defer file.destroy.?(file.ref);
 
     var buf: [16]u8 = undefined;
     var read: usize = 0;
-    try R.check(rig.fs().read_at.?(rig.fs(), file, contents.len - 3, &buf, buf.len, &read));
+    try R.check(file.ref.?.read_at.?(file.ref, contents.len - 3, &buf, buf.len, &read));
     try testing.expectEqualStrings("dog", buf[0..read]);
 
-    try R.check(rig.fs().read_at.?(rig.fs(), file, contents.len + 10, &buf, buf.len, &read));
+    try R.check(file.ref.?.read_at.?(file.ref, contents.len + 10, &buf, buf.len, &read));
     try testing.expectEqual(@as(usize, 0), read);
 }
 
 const Reader = struct {
-    fs: *abi_file_system.c.ke_file_system,
-    file: *abi_file_system.c.ke_open_file,
+    file: *abi_file_system.c.ke_file,
     offset: usize,
     ok: bool = false,
 
@@ -283,7 +282,7 @@ const Reader = struct {
         var buf: [4]u8 = undefined;
         for (0..200) |_| {
             var read: usize = 0;
-            if (self.fs.read_at.?(self.fs, self.file, self.offset, &buf, buf.len, &read) != R.ok) return;
+            if (self.file.read_at.?(self.file, self.offset, &buf, buf.len, &read) != R.ok) return;
             if (!std.mem.eql(u8, buf[0..read], contents[self.offset..][0..buf.len])) return;
         }
         self.ok = true;
@@ -296,12 +295,12 @@ test "reads of one open file from several threads each get the bytes at their ow
     defer rig.deinit();
 
     const file = try rig.opened("fox.txt");
-    defer rig.fs().close.?(rig.fs(), file);
+    defer file.destroy.?(file.ref);
 
     var readers: [4]Reader = undefined;
     var threads: [4]std.Thread = undefined;
     for (&readers, &threads, 0..) |*r, *t, i| {
-        r.* = .{ .fs = rig.fs(), .file = file, .offset = i * 10 };
+        r.* = .{ .file = file.ref.?, .offset = i * 10 };
         t.* = try std.Thread.spawn(.{}, Reader.run, .{r});
     }
     for (threads) |t| t.join();
@@ -313,9 +312,9 @@ test "a path that names nothing is not found by open or stat" {
     try rig.init();
     defer rig.deinit();
 
-    var file: ?*abi_file_system.c.ke_open_file = null;
+    var file: abi_file_system.c.ke_file_handle = undefined;
     try testing.expectError(error.NotFound, R.check(rig.fs().open.?(rig.fs(), "missing.txt", &file)));
-    try testing.expect(file == null);
+    try testing.expect(file.ref == null and file.destroy == null);
 
     var st: abi_file_system.c.ke_file_stat = undefined;
     try testing.expectError(error.NotFound, R.check(rig.fs().stat.?(rig.fs(), "missing.txt", &st)));
@@ -388,24 +387,24 @@ test "a write into a directory that does not exist is not found, and one over a 
     try testing.expectEqual(@as(usize, 2), count);
 }
 
-test "null arguments are refused as invalid and a null file to close is ignored" {
+test "null arguments are refused as invalid and closing a null file is ignored" {
     var rig: Rig = undefined;
     try rig.init();
     defer rig.deinit();
 
-    var file: ?*abi_file_system.c.ke_open_file = null;
+    var file: abi_file_system.c.ke_file_handle = undefined;
     var len: u64 = 0;
     var read: usize = 0;
     var st: abi_file_system.c.ke_file_stat = undefined;
     try testing.expectError(error.InvalidArgument, R.check(ke_file_system_std_create(null, null)));
     try testing.expectError(error.InvalidArgument, R.check(open(null, "fox.txt", &file)));
     try testing.expectError(error.InvalidArgument, R.check(open(rig.fs(), null, &file)));
-    try testing.expectError(error.InvalidArgument, R.check(size(rig.fs(), null, &len)));
-    try testing.expectError(error.InvalidArgument, R.check(readAt(rig.fs(), null, 0, null, 0, &read)));
+    try testing.expectError(error.InvalidArgument, R.check(size(null, &len)));
+    try testing.expectError(error.InvalidArgument, R.check(readAt(null, 0, null, 0, &read)));
     try testing.expectError(error.InvalidArgument, R.check(stat(rig.fs(), null, &st)));
     try testing.expectError(error.InvalidArgument, R.check(writeFile(rig.fs(), null, "x", 1)));
     try testing.expectError(error.InvalidArgument, R.check(writeFile(rig.fs(), "fox.txt", null, 0)));
-    close(rig.fs(), null);
+    close(null);
     destroy(null);
 }
 
@@ -413,7 +412,7 @@ test "opening, reading, closing and destroying leaves no block allocated" {
     var rig: Rig = undefined;
     try rig.init();
     const file = try rig.opened("fox.txt");
-    rig.fs().close.?(rig.fs(), file);
+    file.destroy.?(file.ref);
     rig.deinit();
     try heap.expectNoLeaks();
 }

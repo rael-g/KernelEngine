@@ -17,6 +17,53 @@ pub const FileKind = enum(c.ke_file_kind) {
     _,
 };
 
+pub const File = struct {
+    ptr: *c.ke_file,
+    owner: ?c.ke_file_handle = null,
+
+    pub fn deinit(self: File) void {
+        if (self.owner) |owner| owner.destroy.?(owner.ref);
+    }
+
+    /// The vtable whose slots call the methods of T, which embeds it as the named field.
+    pub fn implement(comptime T: type, comptime field: []const u8) c.ke_file {
+        return .{
+            .size = &struct {
+                fn call(self: ?*c.ke_file, a0: ?*u64) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    const value = T.size(state) catch |failure| return resultOf(failure);
+                    (a0 orelse return resultOf(error.Failed)).* = value;
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+            .read_at = &struct {
+                fn call(self: ?*c.ke_file, a0: u64, a1: ?*anyopaque, a2: usize, a3: ?*usize) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    const value = T.readAt(state, a0, a1, a2) catch |failure| return resultOf(failure);
+                    (a3 orelse return resultOf(error.Failed)).* = value;
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
+        };
+    }
+
+    /// Reports the size of the file.
+    pub fn size(self: File) Error!u64 {
+        var written: u64 = undefined;
+        try checkResult(self.ptr.size.?(self.ptr, &written));
+        return written;
+    }
+
+    /// Reads at an offset, leaving no position behind, so reads of one file from several threads do
+    /// not interfere.
+    pub fn readAt(self: File, offset: u64, dst: ?*anyopaque, len: usize) Error!usize {
+        var written: usize = undefined;
+        try checkResult(self.ptr.read_at.?(self.ptr, offset, dst, len, &written));
+        return written;
+    }
+
+};
+
 pub const FileSystem = struct {
     ptr: *c.ke_file_system,
     owner: ?c.ke_file_system_handle = null,
@@ -29,33 +76,11 @@ pub const FileSystem = struct {
     pub fn implement(comptime T: type, comptime field: []const u8) c.ke_file_system {
         return .{
             .open = &struct {
-                fn call(self: ?*c.ke_file_system, a0: ?[*:0]const u8, a1: ?*?*c.ke_open_file) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_file_system, a0: ?[*:0]const u8, a1: ?*c.ke_file_handle) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.open(state, std.mem.span(a0 orelse return resultOf(error.Failed))) catch |failure| return resultOf(failure);
-                    (a1 orelse return resultOf(error.Failed)).* = value.ptr;
-                    return abi_result.c.KE_OK;
-                }
-            }.call,
-            .size = &struct {
-                fn call(self: ?*c.ke_file_system, a0: ?*c.ke_open_file, a1: ?*u64) callconv(.c) abi_result.c.ke_result {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    const value = T.size(state, OpenFile{ .ptr = a0 orelse return resultOf(error.Failed) }) catch |failure| return resultOf(failure);
                     (a1 orelse return resultOf(error.Failed)).* = value;
                     return abi_result.c.KE_OK;
-                }
-            }.call,
-            .read_at = &struct {
-                fn call(self: ?*c.ke_file_system, a0: ?*c.ke_open_file, a1: u64, a2: ?*anyopaque, a3: usize, a4: ?*usize) callconv(.c) abi_result.c.ke_result {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    const value = T.readAt(state, OpenFile{ .ptr = a0 orelse return resultOf(error.Failed) }, a1, a2, a3) catch |failure| return resultOf(failure);
-                    (a4 orelse return resultOf(error.Failed)).* = value;
-                    return abi_result.c.KE_OK;
-                }
-            }.call,
-            .close = &struct {
-                fn call(self: ?*c.ke_file_system, a0: ?*c.ke_open_file) callconv(.c) void {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
-                    return T.close(state, OpenFile{ .ptr = a0 orelse return });
                 }
             }.call,
             .stat = &struct {
@@ -77,30 +102,10 @@ pub const FileSystem = struct {
     }
 
     /// Opens a file for reading.
-    pub fn open(self: FileSystem, path: [:0]const u8) Error!OpenFile {
-        var written: ?*c.ke_open_file = undefined;
+    pub fn open(self: FileSystem, path: [:0]const u8) Error!File {
+        var written: c.ke_file_handle = undefined;
         try checkResult(self.ptr.open.?(self.ptr, path.ptr, &written));
-        return .{ .ptr = written orelse return error.Failed };
-    }
-
-    /// Reports the size of an open file.
-    pub fn size(self: FileSystem, file: OpenFile) Error!u64 {
-        var written: u64 = undefined;
-        try checkResult(self.ptr.size.?(self.ptr, file.ptr, &written));
-        return written;
-    }
-
-    /// Reads from an open file at an offset, leaving no position behind, so reads of one file from
-    /// several threads do not interfere.
-    pub fn readAt(self: FileSystem, file: OpenFile, offset: u64, dst: ?*anyopaque, len: usize) Error!usize {
-        var written: usize = undefined;
-        try checkResult(self.ptr.read_at.?(self.ptr, file.ptr, offset, dst, len, &written));
-        return written;
-    }
-
-    /// Releases an open file; it is invalid afterwards. A null file is ignored.
-    pub fn close(self: FileSystem, file: OpenFile) void {
-        return self.ptr.close.?(self.ptr, file.ptr);
+        return .{ .ptr = written.ref orelse return error.Failed, .owner = written };
     }
 
     /// Reports what a path names without opening it.
@@ -119,10 +124,6 @@ pub const FileSystem = struct {
 
 };
 
-pub const OpenFile = struct {
-    ptr: *c.ke_open_file,
-
-};
-
 pub const FileStat = c.ke_file_stat;
+pub const FileHandle = c.ke_file_handle;
 pub const FileSystemHandle = c.ke_file_system_handle;

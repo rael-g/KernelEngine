@@ -17,8 +17,8 @@ pub const ke_io_dir_entry = extern struct {
 
 /// What ke_io.wait reports of a request; each field is filled by the requests named on it.
 pub const ke_io_result = extern struct {
-    /// open: the file, released with ke_io.close.
-    file: ?*abi_file_system.c.ke_open_file = std.mem.zeroes(?*abi_file_system.c.ke_open_file),
+    /// open: the file, owned by the caller.
+    file: abi_file_system.c.ke_file_handle = std.mem.zeroes(abi_file_system.c.ke_file_handle),
     /// read_file: the file's bytes, owned by the caller and released with ke_io.free_bytes.
     bytes: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     /// read_file: the number of bytes; read_at: the number of bytes read.
@@ -45,7 +45,7 @@ pub const ke_io = extern struct {
     open: ?*const fn (?*ke_io, ?[*:0]const u8, ?*?*ke_io_request) callconv(.c) abi_result.c.ke_result = null,
     /// Submits a read from an open file at an offset; it reads fewer than len bytes only at the end
     /// of the file.
-    read_at: ?*const fn (?*ke_io, ?*abi_file_system.c.ke_open_file, u64, ?*anyopaque, usize, ?*?*ke_io_request) callconv(.c) abi_result.c.ke_result = null,
+    read_at: ?*const fn (?*ke_io, ?*abi_file_system.c.ke_file, u64, ?*anyopaque, usize, ?*?*ke_io_request) callconv(.c) abi_result.c.ke_result = null,
     /// Submits an inspection of what a path names.
     stat: ?*const fn (?*ke_io, ?[*:0]const u8, ?*?*ke_io_request) callconv(.c) abi_result.c.ke_result = null,
     /// Submits the question whether a path names a regular file; a path that names nothing, or
@@ -75,8 +75,6 @@ pub const ke_io = extern struct {
     /// Releases a request and reports what it read: at once, from any thread, when it finished;
     /// otherwise blocking until it finishes, where its completion may be waited on.
     wait: ?*const fn (?*ke_io, ?*ke_io_request, ?*ke_io_result) callconv(.c) abi_result.c.ke_result = null,
-    /// Releases a file an open request reported; it is invalid afterwards. A null file is ignored.
-    close: ?*const fn (?*ke_io, ?*abi_file_system.c.ke_open_file) callconv(.c) void = null,
     /// Releases the bytes a read_file request reported. Null bytes are ignored.
     free_bytes: ?*const fn (?*ke_io, ?*anyopaque) callconv(.c) void = null,
     /// Releases the entries a list_dir request reported, their names with them. Null entries are

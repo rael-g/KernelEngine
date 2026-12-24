@@ -88,9 +88,6 @@ public interface IIo : IDisposable
     /// <returns>Receives what the request read; left zeroed when it failed.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     IoResult Wait(IoRequest request);
-    /// <summary>Releases a file an open request reported; it is invalid afterwards. A null file is ignored.</summary>
-    /// <param name="file">The file to release.</param>
-    void Close(nint file);
     /// <summary>Releases the bytes a read_file request reported. Null bytes are ignored.</summary>
     /// <param name="bytes">The bytes to release.</param>
     void FreeBytes(nint bytes);

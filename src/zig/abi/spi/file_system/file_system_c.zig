@@ -3,8 +3,6 @@
 const std = @import("std");
 const abi_result = @import("result");
 
-pub const ke_open_file = opaque {};
-
 /// What a path names.
 pub const ke_file_kind = c_uint;
 pub const KE_FILE_KIND_FILE: ke_file_kind = 1;
@@ -19,20 +17,30 @@ pub const ke_file_stat = extern struct {
     size: u64 = std.mem.zeroes(u64),
 };
 
+/// An open file, read at any offset. Every slot may be called from several threads at once.
+pub const ke_file = extern struct {
+    handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
+    /// Reports the size of the file.
+    size: ?*const fn (?*ke_file, ?*u64) callconv(.c) abi_result.c.ke_result = null,
+    /// Reads at an offset, leaving no position behind, so reads of one file from several threads do
+    /// not interfere.
+    read_at: ?*const fn (?*ke_file, u64, ?*anyopaque, usize, ?*usize) callconv(.c) abi_result.c.ke_result = null,
+};
+
+/// Destroying it closes the file, which is done before the file system it came from is
+/// destroyed.
+pub const ke_file_handle = extern struct {
+    ref: ?*ke_file = std.mem.zeroes(?*ke_file),
+    destroy: ?*const fn (?*ke_file) callconv(.c) void = null,
+};
+
 /// Access to the files of one platform. Paths are UTF-8 with '/' as the separator; a relative
 /// path is resolved against the root the implementation was created with. Every slot may be
-/// called from several threads at once, read_at on one open file included.
+/// called from several threads at once.
 pub const ke_file_system = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
     /// Opens a file for reading.
-    open: ?*const fn (?*ke_file_system, ?[*:0]const u8, ?*?*ke_open_file) callconv(.c) abi_result.c.ke_result = null,
-    /// Reports the size of an open file.
-    size: ?*const fn (?*ke_file_system, ?*ke_open_file, ?*u64) callconv(.c) abi_result.c.ke_result = null,
-    /// Reads from an open file at an offset, leaving no position behind, so reads of one file from
-    /// several threads do not interfere.
-    read_at: ?*const fn (?*ke_file_system, ?*ke_open_file, u64, ?*anyopaque, usize, ?*usize) callconv(.c) abi_result.c.ke_result = null,
-    /// Releases an open file; it is invalid afterwards. A null file is ignored.
-    close: ?*const fn (?*ke_file_system, ?*ke_open_file) callconv(.c) void = null,
+    open: ?*const fn (?*ke_file_system, ?[*:0]const u8, ?*ke_file_handle) callconv(.c) abi_result.c.ke_result = null,
     /// Reports what a path names without opening it.
     stat: ?*const fn (?*ke_file_system, ?[*:0]const u8, ?*ke_file_stat) callconv(.c) abi_result.c.ke_result = null,
     /// Writes a whole file in place of what the path held. A failed write leaves the earlier file as

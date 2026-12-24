@@ -40,7 +40,7 @@ pub const Io = struct {
                 }
             }.call,
             .read_at = &struct {
-                fn call(self: ?*c.ke_io, a0: ?*abi_file_system.c.ke_open_file, a1: u64, a2: ?*anyopaque, a3: usize, a4: ?*?*c.ke_io_request) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_io, a0: ?*abi_file_system.c.ke_file, a1: u64, a2: ?*anyopaque, a3: usize, a4: ?*?*c.ke_io_request) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
                     const value = T.readAt(state, a0, a1, a2, a3) catch |failure| return resultOf(failure);
                     (a4 orelse return resultOf(error.Failed)).* = value.ptr;
@@ -131,12 +131,6 @@ pub const Io = struct {
                     return abi_result.c.KE_OK;
                 }
             }.call,
-            .close = &struct {
-                fn call(self: ?*c.ke_io, a0: ?*abi_file_system.c.ke_open_file) callconv(.c) void {
-                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
-                    return T.close(state, a0);
-                }
-            }.call,
             .free_bytes = &struct {
                 fn call(self: ?*c.ke_io, a0: ?*anyopaque) callconv(.c) void {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return));
@@ -168,7 +162,7 @@ pub const Io = struct {
 
     /// Submits a read from an open file at an offset; it reads fewer than len bytes only at the end
     /// of the file.
-    pub fn readAt(self: Io, file: ?*abi_file_system.c.ke_open_file, offset: u64, dst: ?*anyopaque, len: usize) Error!IoRequest {
+    pub fn readAt(self: Io, file: ?*abi_file_system.c.ke_file, offset: u64, dst: ?*anyopaque, len: usize) Error!IoRequest {
         var written: ?*c.ke_io_request = undefined;
         try checkResult(self.ptr.read_at.?(self.ptr, file, offset, dst, len, &written));
         return .{ .ptr = written orelse return error.Failed };
@@ -252,11 +246,6 @@ pub const Io = struct {
         var written: c.ke_io_result = undefined;
         try checkResult(self.ptr.wait.?(self.ptr, request.ptr, &written));
         return written;
-    }
-
-    /// Releases a file an open request reported; it is invalid afterwards. A null file is ignored.
-    pub fn close(self: Io, file: ?*abi_file_system.c.ke_open_file) void {
-        return self.ptr.close.?(self.ptr, file);
     }
 
     /// Releases the bytes a read_file request reported. Null bytes are ignored.

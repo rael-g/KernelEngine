@@ -16,13 +16,6 @@ public static unsafe class Mounts
         public int Room;
     }
 
-    /// <summary>An open file: the file system that opened it and what it gave.</summary>
-    public struct OpenFile
-    {
-        public Ke.ke_file_system* Owner;
-        public Ke.ke_open_file* File;
-    }
-
     static CString Scope() => "file_system_mounts";
 
     static State* StateOf(Ke.ke_file_system* self) => self == null ? null : (State*)self->handle;
@@ -58,11 +51,11 @@ public static unsafe class Mounts
         return Ke.ke_result.KE_RESULT_NOT_FOUND;
     }
 
-    /// <summary>Slot `open`.</summary>
-    static Ke.ke_result Open(Ke.ke_file_system* self, byte* path, Ke.ke_open_file** output)
+    /// <summary>Slot `open`. The file is the one the mount gives, with the handle that closes it.</summary>
+    static Ke.ke_result Open(Ke.ke_file_system* self, byte* path, Ke.ke_file_handle* output)
     {
         if (output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
-        *output = null;
+        *output = default;
         State* s = StateOf(self);
         if (s == null || path == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         Ke.ke_file_stat stat = default;
@@ -75,48 +68,9 @@ public static unsafe class Mounts
             return found;
         }
 
-        var heap = new CAllocator();
-        IAllocator allocator = Interface<IAllocator>.Of(ref heap);
-        if (Mem.TryCreate(allocator, out OpenFile* file).IsError) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
-        *file = new OpenFile { Owner = owner };
-        Ke.ke_result opened = owner->open(owner, rest, &file->File);
-        if (opened != Ke.ke_result.KE_OK)
-        {
-            Log.Warn(Scope(), "the mount that has the file did not open it"u8, new CString { Pointer = path }.AsSpan());
-            Mem.Destroy(allocator, file);
-            return opened;
-        }
-
-        *output = (Ke.ke_open_file*)file;
-        return Ke.ke_result.KE_OK;
-    }
-
-    /// <summary>Slot `size`.</summary>
-    static Ke.ke_result Size(Ke.ke_file_system* self, Ke.ke_open_file* file, ulong* output)
-    {
-        if (self == null || file == null || output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
-        var open = (OpenFile*)file;
-        return open->Owner->size(open->Owner, open->File, output);
-    }
-
-    /// <summary>Slot `read_at`.</summary>
-    static Ke.ke_result ReadAt(Ke.ke_file_system* self, Ke.ke_open_file* file, ulong offset, void* destination, nuint length, nuint* output)
-    {
-        if (output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
-        *output = 0;
-        if (self == null || file == null || (destination == null && length != 0)) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
-        var open = (OpenFile*)file;
-        return open->Owner->read_at(open->Owner, open->File, offset, destination, length, output);
-    }
-
-    /// <summary>Slot `close`.</summary>
-    static void Close(Ke.ke_file_system* self, Ke.ke_open_file* file)
-    {
-        if (self == null || file == null) return;
-        var open = (OpenFile*)file;
-        open->Owner->close(open->Owner, open->File);
-        var heap = new CAllocator();
-        Mem.Destroy(Interface<IAllocator>.Of(ref heap), open);
+        Ke.ke_result opened = owner->open(owner, rest, output);
+        if (opened != Ke.ke_result.KE_OK) Log.Warn(Scope(), "the mount that has the file did not open it"u8, new CString { Pointer = path }.AsSpan());
+        return opened;
     }
 
     /// <summary>Slot `stat`.</summary>
@@ -209,9 +163,6 @@ public static unsafe class Mounts
         }
 
         s->Api.open = &Open;
-        s->Api.size = &Size;
-        s->Api.read_at = &ReadAt;
-        s->Api.close = &Close;
         s->Api.stat = &Stat;
         s->Api.write_file = &WriteFile;
         output->@ref = &s->Api;
@@ -225,43 +176,24 @@ public static unsafe class Mounts
 internal unsafe struct FakeFiles
 {
     public Ke.ke_file_system Table;
+    public Ke.ke_file File;
     public Ke.ke_result StatAnswer;
     public Ke.ke_result OpenAnswer;
     public Ke.ke_result WriteAnswer;
     public byte* LastPath;
     public int Stats;
     public int Opens;
-    public int Sizes;
-    public int Reads;
-    public int Closes;
     public int Writes;
 
     static FakeFiles* Of(Ke.ke_file_system* self) => (FakeFiles*)self->handle;
 
-    static Ke.ke_result Open(Ke.ke_file_system* self, byte* path, Ke.ke_open_file** output)
+    static Ke.ke_result Open(Ke.ke_file_system* self, byte* path, Ke.ke_file_handle* output)
     {
         FakeFiles* fake = Of(self);
         fake->Opens++;
         fake->LastPath = path;
-        if (fake->OpenAnswer == Ke.ke_result.KE_OK) *output = (Ke.ke_open_file*)fake;
+        if (fake->OpenAnswer == Ke.ke_result.KE_OK) *output = new Ke.ke_file_handle { @ref = &fake->File };
         return fake->OpenAnswer;
-    }
-
-    static Ke.ke_result Size(Ke.ke_file_system* self, Ke.ke_open_file* file, ulong* output)
-    {
-        if (file == (Ke.ke_open_file*)Of(self)) Of(self)->Sizes++;
-        return Ke.ke_result.KE_OK;
-    }
-
-    static Ke.ke_result ReadAt(Ke.ke_file_system* self, Ke.ke_open_file* file, ulong offset, void* destination, nuint length, nuint* output)
-    {
-        if (file == (Ke.ke_open_file*)Of(self)) Of(self)->Reads++;
-        return Ke.ke_result.KE_OK;
-    }
-
-    static void Close(Ke.ke_file_system* self, Ke.ke_open_file* file)
-    {
-        if (file == (Ke.ke_open_file*)Of(self)) Of(self)->Closes++;
     }
 
     static Ke.ke_result Stat(Ke.ke_file_system* self, byte* path, Ke.ke_file_stat* output)
@@ -282,9 +214,6 @@ internal unsafe struct FakeFiles
     {
         fake->Table.handle = fake;
         fake->Table.open = &Open;
-        fake->Table.size = &Size;
-        fake->Table.read_at = &ReadAt;
-        fake->Table.close = &Close;
         fake->Table.stat = &Stat;
         fake->Table.write_file = &Write;
         return &fake->Table;
@@ -311,7 +240,7 @@ internal static unsafe class MountsTests
     }
 
     [Test]
-    static Result TheLastMountedThatHasAFileOpensReadsAndClosesIt()
+    static Result TheLastMountedThatHasAFileGivesIt()
     {
         FakeFiles first = default;
         FakeFiles patch = default;
@@ -320,18 +249,10 @@ internal static unsafe class MountsTests
         Assert.Equal(Ok, Create(&first, &patch, &player, &handle)).Try();
         Ke.ke_file_system* files = handle.@ref;
         CString path = "res://scenes/menu";
-        Ke.ke_open_file* file = null;
+        Ke.ke_file_handle file = default;
         Assert.Equal(Ok, files->open(files, path.Pointer, &file)).Try();
-        ulong size = 0;
-        nuint count = 0;
-        byte byteRead = 0;
-        Assert.Equal(Ok, files->size(files, file, &size)).Try();
-        Assert.Equal(Ok, files->read_at(files, file, 4, &byteRead, 1, &count)).Try();
-        files->close(files, file);
+        Assert.True(file.@ref == &patch.File).Try();
         Assert.Equal(1, patch.Opens).Try();
-        Assert.Equal(1, patch.Sizes).Try();
-        Assert.Equal(1, patch.Reads).Try();
-        Assert.Equal(1, patch.Closes).Try();
         Assert.Equal(0, first.Stats).Try();
         Assert.Equal(0, first.Opens).Try();
         Assert.Equal(0, player.Stats).Try();
@@ -351,15 +272,14 @@ internal static unsafe class MountsTests
         Ke.ke_file_system* files = handle.@ref;
         CString path = "res://scenes/menu";
         CString missing = "res://scenes/none";
-        Ke.ke_open_file* file = null;
+        Ke.ke_file_handle file = default;
         Assert.Equal(Ok, files->open(files, path.Pointer, &file)).Try();
         Assert.True(FakeFiles.Asked(&first, "scenes/menu"u8)).Try();
-        files->close(files, file);
-        Assert.Equal(1, first.Closes).Try();
+        Assert.True(file.@ref == &first.File).Try();
         Assert.Equal(0, patch.Opens).Try();
         first.StatAnswer = Missing;
         Assert.Equal(Missing, files->open(files, missing.Pointer, &file)).Try();
-        Assert.True(file == null).Try();
+        Assert.True(file.@ref == null).Try();
         handle.destroy(files);
         return default;
     }
@@ -376,13 +296,13 @@ internal static unsafe class MountsTests
         Assert.Equal(Ok, Create(&first, &patch, &player, &handle)).Try();
         Ke.ke_file_system* files = handle.@ref;
         CString path = "res://scenes/menu";
-        Ke.ke_open_file* file = null;
+        Ke.ke_file_handle file = default;
         Assert.Equal(Broken, files->open(files, path.Pointer, &file)).Try();
         patch.StatAnswer = Broken;
         Ke.ke_file_stat stat = default;
         Assert.Equal(Broken, files->open(files, path.Pointer, &file)).Try();
         Assert.Equal(Broken, files->stat(files, path.Pointer, &stat)).Try();
-        Assert.True(file == null).Try();
+        Assert.True(file.@ref == null).Try();
         Assert.Equal(0, first.Stats).Try();
         handle.destroy(files);
         return default;
@@ -444,13 +364,9 @@ internal static unsafe class MountsTests
         Assert.Equal(Ok, Create(&first, &patch, &player, &handle)).Try();
         Ke.ke_file_system* files = handle.@ref;
         CString path = "res://fox";
-        nuint count = 0;
         Assert.Equal(Refused, files->open(files, null, null)).Try();
-        Assert.Equal(Refused, files->size(files, null, null)).Try();
-        Assert.Equal(Refused, files->read_at(files, null, 0, null, 0, &count)).Try();
         Assert.Equal(Refused, files->stat(files, path.Pointer, null)).Try();
         Assert.Equal(Refused, files->write_file(files, path.Pointer, null, 1)).Try();
-        files->close(files, null);
         handle.destroy(null);
         handle.destroy(files);
         return default;

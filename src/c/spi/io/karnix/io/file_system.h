@@ -10,8 +10,40 @@ extern "C"
 {
 #endif
 
-    /** A file ke_file_system.open opened, read through its slots until ke_file_system.close. */
-    typedef struct ke_open_file ke_open_file;
+    /**
+     * [interface] An open file, read at any offset. Every slot may be called from several threads at once.
+     */
+    typedef struct ke_file
+    {
+        void *handle;
+
+        /**
+         * Reports the size of the file.
+         * @param out_size [out] Receives the size in bytes.
+         * @return KE_OK, KE_RESULT_INVALID_ARGUMENT for a null @p out_size, or KE_RESULT_IO.
+         */
+        ke_result (*size)(struct ke_file *self, uint64_t *out_size);
+
+        /**
+         * Reads at an offset, leaving no position behind, so reads of one file from several threads do not
+         * interfere.
+         * @param offset Where the read starts, in bytes from the start of the file.
+         * @param dst [borrowed] Receives the bytes.
+         * @param len The number of bytes @p dst holds.
+         * @param out_read [out] Receives the number of bytes read, fewer than @p len only at the
+         *        end of the file.
+         * @return KE_OK, KE_RESULT_INVALID_ARGUMENT for a null @p out_read, or a null @p dst
+         *         with a non-zero @p len, KE_RESULT_OUT_OF_MEMORY, or KE_RESULT_IO.
+         */
+        ke_result (*read_at)(struct ke_file *self, uint64_t offset, void *dst, size_t len, size_t *out_read);
+    } ke_file;
+
+    /** [owner] Destroying it closes the file, which is done before the file system it came from is destroyed. */
+    typedef struct ke_file_handle
+    {
+        ke_file *ref;
+        void (*destroy)(ke_file *self);
+    } ke_file_handle;
 
     /** What a path names. */
     typedef enum ke_file_kind
@@ -33,7 +65,7 @@ extern "C"
     /**
      * Access to the files of one platform. Paths are UTF-8 with '/' as the separator; a
      * relative path is resolved against the root the implementation was created with. Every slot
-     * may be called from several threads at once, read_at on one open file included.
+     * may be called from several threads at once.
      */
     typedef struct ke_file_system
     {
@@ -42,41 +74,11 @@ extern "C"
         /**
          * Opens a file for reading.
          * @param path [borrowed] The file to open.
-         * @param out_file [out] Receives the open file, released by close; left null on failure.
+         * @param out_file [out] Receives the open file; left zeroed on failure.
          * @return KE_OK, KE_RESULT_NOT_FOUND for a path that names nothing,
          *         KE_RESULT_INVALID_ARGUMENT for a null @p path or @p out_file, KE_RESULT_OUT_OF_MEMORY, or KE_RESULT_IO.
          */
-        ke_result (*open)(struct ke_file_system *self, const char *path, ke_open_file **out_file);
-
-        /**
-         * Reports the size of an open file.
-         * @param file [borrowed] A file open was given.
-         * @param out_size [out] Receives the size in bytes.
-         * @return KE_OK, KE_RESULT_INVALID_ARGUMENT for a null @p file or @p out_size, or
-         *         KE_RESULT_IO.
-         */
-        ke_result (*size)(struct ke_file_system *self, ke_open_file *file, uint64_t *out_size);
-
-        /**
-         * Reads from an open file at an offset, leaving no position behind, so reads of one file
-         * from several threads do not interfere.
-         * @param file [borrowed] A file open was given.
-         * @param offset Where the read starts, in bytes from the start of the file.
-         * @param dst [borrowed] Receives the bytes.
-         * @param len The number of bytes @p dst holds.
-         * @param out_read [out] Receives the number of bytes read, fewer than @p len only at the
-         *        end of the file.
-         * @return KE_OK, KE_RESULT_INVALID_ARGUMENT for a null @p file, @p out_read, or @p dst
-         *         with a non-zero @p len, or KE_RESULT_IO.
-         */
-        ke_result (*read_at)(struct ke_file_system *self, ke_open_file *file, uint64_t offset,
-                             void *dst, size_t len, size_t *out_read);
-
-        /**
-         * Releases an open file; it is invalid afterwards. A null @p file is ignored.
-         * @param file [borrowed] A file open was given.
-         */
-        void (*close)(struct ke_file_system *self, ke_open_file *file);
+        ke_result (*open)(struct ke_file_system *self, const char *path, ke_file_handle *out_file);
 
         /**
          * Reports what a path names without opening it.
