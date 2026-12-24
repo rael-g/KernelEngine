@@ -58,4 +58,38 @@ public static unsafe class Settings
         value = (int)given;
         return true;
     }
+
+    /// <summary>Reads a text, keeping <paramref name="value"/> when the key is absent.</summary>
+    public static bool Read(Ke.ke_settings* settings, CString scope, CString key, ref CString value)
+    {
+        byte* given = null;
+        Ke.ke_result read = settings->get_string(settings, key.Pointer, &given);
+        if (read == Ke.ke_result.KE_RESULT_NOT_FOUND) return true;
+        if (read != Ke.ke_result.KE_OK)
+        {
+            Log.Warn(scope, "a setting that must be a text is not"u8, key.AsSpan());
+            return false;
+        }
+
+        value = new CString { Pointer = given };
+        return true;
+    }
+
+    /// <summary>Reads one of <paramref name="names"/> as its position, keeping <paramref name="value"/> when the key is
+    /// absent.</summary>
+    public static bool Read(Ke.ke_settings* settings, CString scope, CString key, ReadOnlySpan<CString> names, ref int value)
+    {
+        CString given = names[value];
+        if (!Read(settings, scope, key, ref given)) return false;
+        for (int i = 0; i < names.Length; i++)
+        {
+            CString name = names[i];
+            if (!Mem.Eql(given.AsSpan(), name.AsSpan())) continue;
+            value = i;
+            return true;
+        }
+
+        Log.Warn(scope, "a setting names no value it may have"u8, given.AsSpan());
+        return false;
+    }
 }

@@ -5,8 +5,18 @@ namespace Karnix.Platform.Sdl;
 /// <summary>The parts of the library.</summary>
 public static unsafe class Parts
 {
-    public static Ke.ke_part s_audioDevice;
+    /// <summary>The parts, one after the other, as the caller reads them.</summary>
+    public struct Table
+    {
+        public Ke.ke_part AudioDevice;
+        public Ke.ke_part Window;
+    }
+
+    const int Count = 2;
+
+    public static Table s_table;
     public static byte* s_audioDeviceContract;
+    public static byte* s_windowContract;
 
     static Ke.ke_result CreateAudioDevice(void* user, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
     {
@@ -16,21 +26,47 @@ public static unsafe class Parts
         return made;
     }
 
+    static Ke.ke_result CreateWindow(void* user, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
+    {
+        Ke.ke_window_handle handle = default;
+        var made = (Ke.ke_result)Window.Create(settings, &handle);
+        *output = new Ke.ke_owner { @ref = handle.@ref, destroy = (delegate*<void*, void>)(void*)handle.destroy };
+        return made;
+    }
+
+    /// <summary>Slot `pump` of the window's part.</summary>
+    static void PumpWindow(void* instance) => Window.PollEvents((Ke.ke_window*)instance);
+
+    /// <summary>What every part of the library says alike.</summary>
+    static void Describe(Ke.ke_part* part, CString name, byte** contract)
+    {
+        delegate*<delegate*<void*, int, byte*, byte*, void>, void*, void> setLog = &Log.SetLogCallback;
+        part->name = name.Pointer;
+        part->provides = contract;
+        part->provides_count = 1;
+        part->set_log = (delegate*<delegate*<void*, Ke.ke_log_level, byte*, byte*, void>, void*, void>)(void*)setLog;
+    }
+
     /// <summary>The library's parts, written on each call with the same values.</summary>
     [Export("ke_platform_sdl_parts")]
     public static void* All(nuint* out_count)
     {
-        CString name = "audio_device_sdl";
-        CString contract = "ke_audio_device";
-        s_audioDeviceContract = contract.Pointer;
-        s_audioDevice.name = name.Pointer;
-        fixed (byte** provides = &s_audioDeviceContract) s_audioDevice.provides = provides;
-        s_audioDevice.provides_count = 1;
-        s_audioDevice.create = &CreateAudioDevice;
-        delegate*<delegate*<void*, int, byte*, byte*, void>, void*, void> setLog = &Log.SetLogCallback;
-        s_audioDevice.set_log = (delegate*<delegate*<void*, Ke.ke_log_level, byte*, byte*, void>, void*, void>)(void*)setLog;
-        if (out_count != null) *out_count = 1;
-        fixed (Ke.ke_part* first = &s_audioDevice) return first;
+        CString audioDevice = "ke_audio_device";
+        CString window = "ke_window";
+        s_audioDeviceContract = audioDevice.Pointer;
+        s_windowContract = window.Pointer;
+        if (out_count != null) *out_count = Count;
+        fixed (Table* table = &s_table)
+        fixed (byte** audioDeviceContract = &s_audioDeviceContract)
+        fixed (byte** windowContract = &s_windowContract)
+        {
+            Describe(&table->AudioDevice, "audio_device_sdl", audioDeviceContract);
+            table->AudioDevice.create = &CreateAudioDevice;
+            Describe(&table->Window, "window_sdl", windowContract);
+            table->Window.create = &CreateWindow;
+            table->Window.pump = &PumpWindow;
+            return table;
+        }
     }
 }
 
@@ -38,14 +74,16 @@ public static unsafe class Parts
 internal static unsafe class PartsTests
 {
     [Test]
-    static Result TheLibraryNamesItsAudioDevice()
+    static Result TheLibraryNamesItsPartsAndWhatEachProvides()
     {
         nuint count = 0;
         var parts = (Ke.ke_part*)Parts.All(&count);
-        Assert.Equal((nuint)1, count).Try();
+        Assert.Equal((nuint)2, count).Try();
         Assert.True(Mem.Eql(new CString { Pointer = parts[0].name }.AsSpan(), "audio_device_sdl"u8)).Try();
         Assert.True(Mem.Eql(new CString { Pointer = parts[0].provides[0] }.AsSpan(), "ke_audio_device"u8)).Try();
-        return Assert.Equal((nuint)0, parts[0].slot_count);
+        Assert.True(Mem.Eql(new CString { Pointer = parts[1].name }.AsSpan(), "window_sdl"u8)).Try();
+        Assert.True(Mem.Eql(new CString { Pointer = parts[1].provides[0] }.AsSpan(), "ke_window"u8)).Try();
+        return Assert.True(parts[0].slot_count == 0 && parts[1].slot_count == 0 && parts[1].pump != null);
     }
 }
 #endif
