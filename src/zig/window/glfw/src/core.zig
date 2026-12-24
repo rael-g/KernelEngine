@@ -20,6 +20,7 @@ pub const Core = struct {
     dev: ?device.Device,
     input: ?*abi_input.c.ke_input,
     initialized: bool,
+    events: std.ArrayList(abi_window.c.ke_window_event),
 
     /// Returns null when the heap cannot provide the Core. The Core starts uninitialized, and a
     /// null `input` is accepted: events are then dropped.
@@ -30,12 +31,16 @@ pub const Core = struct {
             .dev = dev,
             .input = input,
             .initialized = false,
+            .events = .empty,
         };
         self.api.handle = self;
         self.api.should_close = shouldClose;
         self.api.poll_events = pollEvents;
         self.api.get_size = getSize;
         self.api.get_native_window = getNativeWindow;
+        self.api.drain_events = drainEvents;
+        self.api.get_scale = getScale;
+        self.api.set_screen_mode = setScreenMode;
         return self;
     }
 
@@ -73,6 +78,7 @@ pub const Core = struct {
         self.shutdownInternal();
         if (self.dev) |dev| dev.destroy();
         self.dev = null;
+        self.events.deinit(heap.gpa);
         heap.gpa.destroy(self);
     }
 
@@ -105,16 +111,45 @@ pub const Core = struct {
 
     /// The `get_native_window` slot. Not supported when the device has no window of the system.
     fn getNativeWindow(self_in: ?*abi_window.c.ke_window, out_native: ?*abi_window.c.ke_native_window) callconv(.c) abi_result.c.ke_result {
-        const out = out_native orelse return refused(error.InvalidArgument);
+        const out = out_native orelse return refused("get_native_window", error.InvalidArgument);
         out.* = std.mem.zeroes(abi_window.c.ke_native_window);
-        const self = from(self_in) orelse return refused(error.InvalidArgument);
-        const dev = self.dev orelse return refused(error.NotSupported);
-        out.* = dev.getNativeWindow() orelse return refused(error.NotSupported);
+        const self = from(self_in) orelse return refused("get_native_window", error.InvalidArgument);
+        const dev = self.dev orelse return refused("get_native_window", error.NotSupported);
+        out.* = dev.getNativeWindow() orelse return refused("get_native_window", error.NotSupported);
         return R.ok;
     }
 
-    fn refused(err: R.Error) abi_result.c.ke_result {
-        log.warn("get_native_window failed: {t}", .{err});
+    /// The `drain_events` slot. A null table or buffer drains nothing.
+    fn drainEvents(self_in: ?*abi_window.c.ke_window, out_events: ?[*]abi_window.c.ke_window_event, capacity: u32) callconv(.c) u32 {
+        const self = from(self_in) orelse return 0;
+        const out = out_events orelse return 0;
+        const count = @min(self.events.items.len, capacity);
+        @memcpy(out[0..count], self.events.items[0..count]);
+        self.events.replaceRangeAssumeCapacity(0, count, &.{});
+        return @intCast(count);
+    }
+
+    /// The `get_scale` slot. A null table or a Core without a device answers 1.
+    fn getScale(self_in: ?*abi_window.c.ke_window) callconv(.c) f32 {
+        const self = from(self_in) orelse return 1;
+        const dev = self.dev orelse return 1;
+        return dev.getScale();
+    }
+
+    /// The `set_screen_mode` slot. Not supported when the device refuses the mode.
+    fn setScreenMode(self_in: ?*abi_window.c.ke_window, mode: abi_window.c.ke_window_screen_mode) callconv(.c) abi_result.c.ke_result {
+        const self = from(self_in) orelse return refused("set_screen_mode", error.InvalidArgument);
+        const dev = self.dev orelse return refused("set_screen_mode", error.NotSupported);
+        if (!dev.setScreenMode(mode)) return refused("set_screen_mode", error.NotSupported);
+        return R.ok;
+    }
+
+    fn queue(self: *Core, event: abi_window.c.ke_window_event) void {
+        self.events.append(heap.gpa, event) catch log.warn("a window event was lost: out of memory", .{});
+    }
+
+    fn refused(comptime slot: []const u8, err: R.Error) abi_result.c.ke_result {
+        log.warn(slot ++ " failed: {t}", .{err});
         return R.code(err);
     }
 
@@ -122,6 +157,11 @@ pub const Core = struct {
     /// is checked when the event arrives; an event whose callback is absent is dropped.
     fn handleEvent(ctx: *anyopaque, ev: device.Event) void {
         const self: *Core = @ptrCast(@alignCast(ctx));
+        switch (ev.type) {
+            .focus_gained => return self.queue(abi_window.c.KE_WINDOW_EVENT_FOCUS_GAINED),
+            .focus_lost => return self.queue(abi_window.c.KE_WINDOW_EVENT_FOCUS_LOST),
+            else => {},
+        }
         const input = self.input orelse return;
         switch (ev.type) {
             .key_down, .key_up => {
@@ -158,6 +198,9 @@ const FakeDevice = struct {
     last_title: ?[*:0]const u8 = null,
 
     queued: []const device.Event = &.{},
+    scale: f32 = 1.5,
+    screen_mode: ?abi_window.c.ke_window_screen_mode = null,
+    offers_modes: bool = true,
 
     fn asDevice(self: *FakeDevice) device.Device {
         return .{ .ptr = self, .vtable = &vtable };
@@ -207,6 +250,18 @@ const FakeDevice = struct {
         .get_native_window = struct {
             fn f(ptr: *anyopaque) ?abi_window.c.ke_native_window {
                 return from(ptr).native;
+            }
+        }.f,
+        .get_scale = struct {
+            fn f(ptr: *anyopaque) f32 {
+                return from(ptr).scale;
+            }
+        }.f,
+        .set_screen_mode = struct {
+            fn f(ptr: *anyopaque, mode: abi_window.c.ke_window_screen_mode) bool {
+                const s = from(ptr);
+                if (s.offers_modes) s.screen_mode = mode;
+                return s.offers_modes;
             }
         }.f,
         .destroy = struct {
@@ -280,8 +335,8 @@ test "initialize forwards to the device and is idempotent" {
     const core = makeCore(&dev, null);
     defer destroyCore(core);
 
-    try testing.expect(core.initialize(.{ .title = "t", .width = 1, .height = 1, .fullscreen = false }));
-    try testing.expect(core.initialize(.{ .title = "t", .width = 1, .height = 1, .fullscreen = false }));
+    try testing.expect(core.initialize(.{ .title = "t", .width = 1, .height = 1, .screen_mode = abi_window.c.KE_WINDOW_SCREEN_MODE_WINDOWED }));
+    try testing.expect(core.initialize(.{ .title = "t", .width = 1, .height = 1, .screen_mode = abi_window.c.KE_WINDOW_SCREEN_MODE_WINDOWED }));
     try testing.expectEqual(@as(u32, 1), dev.initialize_calls);
 }
 
@@ -290,7 +345,7 @@ test "initialize reports failure when the device refuses" {
     const core = makeCore(&dev, null);
     defer destroyCore(core);
 
-    try testing.expect(!core.initialize(.{ .title = "t", .width = 1, .height = 1, .fullscreen = false }));
+    try testing.expect(!core.initialize(.{ .title = "t", .width = 1, .height = 1, .screen_mode = abi_window.c.KE_WINDOW_SCREEN_MODE_WINDOWED }));
 }
 
 test "should_close reflects the device" {
@@ -331,6 +386,35 @@ test "a device without a window of the system leaves the native window zeroed an
     try testing.expectEqual(std.mem.zeroes(abi_window.c.ke_native_window), native);
 }
 
+test "focus events are drained once, oldest first, as many as the buffer holds" {
+    var dev = FakeDevice{ .queued = &.{ .{ .type = .focus_lost }, .{ .type = .close }, .{ .type = .focus_gained }, .{ .type = .focus_lost } } };
+    const core = makeCore(&dev, null);
+    defer destroyCore(core);
+
+    const api = core.toApi();
+    api.poll_events.?(api);
+    var events: [2]abi_window.c.ke_window_event = undefined;
+    try testing.expectEqual(@as(u32, 2), api.drain_events.?(api, &events, events.len));
+    try testing.expectEqual(@as(abi_window.c.ke_window_event, abi_window.c.KE_WINDOW_EVENT_FOCUS_LOST), events[0]);
+    try testing.expectEqual(@as(abi_window.c.ke_window_event, abi_window.c.KE_WINDOW_EVENT_FOCUS_GAINED), events[1]);
+    try testing.expectEqual(@as(u32, 1), api.drain_events.?(api, &events, events.len));
+    try testing.expectEqual(@as(abi_window.c.ke_window_event, abi_window.c.KE_WINDOW_EVENT_FOCUS_LOST), events[0]);
+    try testing.expectEqual(@as(u32, 0), api.drain_events.?(api, &events, events.len));
+}
+
+test "the scale is the device's, and a screen mode it does not offer is not supported" {
+    var dev = FakeDevice{};
+    const core = makeCore(&dev, null);
+    defer destroyCore(core);
+
+    const api = core.toApi();
+    try testing.expectEqual(@as(f32, 1.5), api.get_scale.?(api));
+    try R.check(api.set_screen_mode.?(api, abi_window.c.KE_WINDOW_SCREEN_MODE_BORDERLESS));
+    try testing.expectEqual(@as(?abi_window.c.ke_window_screen_mode, abi_window.c.KE_WINDOW_SCREEN_MODE_BORDERLESS), dev.screen_mode);
+    dev.offers_modes = false;
+    try testing.expectError(error.NotSupported, R.check(api.set_screen_mode.?(api, abi_window.c.KE_WINDOW_SCREEN_MODE_WINDOWED)));
+}
+
 test "poll_events drives the device" {
     var dev = FakeDevice{};
     const core = makeCore(&dev, null);
@@ -360,6 +444,9 @@ test "the C ABI slots tolerate a null self" {
     try testing.expectError(error.InvalidArgument, R.check(api.get_native_window.?(null, &native)));
     try testing.expectError(error.InvalidArgument, R.check(api.get_native_window.?(api, null)));
     api.get_size.?(null, null, null);
+    try testing.expectEqual(@as(u32, 0), api.drain_events.?(null, null, 1));
+    try testing.expectEqual(@as(f32, 1), api.get_scale.?(null));
+    try testing.expectError(error.InvalidArgument, R.check(api.set_screen_mode.?(null, abi_window.c.KE_WINDOW_SCREEN_MODE_WINDOWED)));
     Core.destroyApi(null);
 }
 

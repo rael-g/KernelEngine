@@ -150,6 +150,31 @@ public unsafe partial class Window : IDisposable, INativeWindow, IWindow
         return resultOut;
     }
 
+    /// <summary>Moves the oldest pending events, as many as the buffer holds, out of the queue poll_events fills; the rest stay queued for the next call. Must run on the thread that calls poll_events.</summary>
+    /// <param name="outEvents">Receives the drained events, oldest first.</param>
+    /// <returns>Number of events written.</returns>
+    public uint DrainEvents(Span<WindowEvent> outEvents)
+    {
+        fixed (WindowEvent* outEventsPtr = outEvents)
+        {
+            return Handle->drain_events(Handle, outEventsPtr, (uint)outEvents.Length);
+        }
+    }
+
+    /// <summary>Returns how many pixels the system draws for each unit of its interface, 1 on a screen of plain density.</summary>
+    public float GetScale()
+    {
+        return Handle->get_scale(Handle);
+    }
+
+    /// <summary>Changes how the window occupies the screen. Must run on the thread that calls poll_events.</summary>
+    /// <param name="mode">The screen mode to change to.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    public void SetScreenMode(WindowScreenMode mode)
+    {
+        NativeResult.ThrowIfFailed(Handle->set_screen_mode(Handle, (WindowScreenMode)mode), "set_screen_mode");
+    }
+
     /// <summary>Releases the native window.</summary>
     public void Dispose()
     {

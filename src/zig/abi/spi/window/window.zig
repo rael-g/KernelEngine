@@ -20,6 +20,22 @@ pub const NativeWindowKind = enum(c.ke_native_window_kind) {
     _,
 };
 
+pub const WindowEvent = enum(c.ke_window_event) {
+    focus_gained = 1,
+    focus_lost = 2,
+    suspended = 3,
+    resumed = 4,
+    low_memory = 5,
+    _,
+};
+
+pub const WindowScreenMode = enum(c.ke_window_screen_mode) {
+    windowed = 0,
+    borderless = 1,
+    exclusive = 2,
+    _,
+};
+
 pub const Window = struct {
     ptr: *c.ke_window,
     owner: ?c.ke_window_handle = null,
@@ -57,6 +73,25 @@ pub const Window = struct {
                     return abi_result.c.KE_OK;
                 }
             }.call,
+            .drain_events = &struct {
+                fn call(self: ?*c.ke_window, a0: ?[*]c.ke_window_event, a1: u32) callconv(.c) u32 {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(u32)));
+                    return T.drainEvents(state, a0, a1);
+                }
+            }.call,
+            .get_scale = &struct {
+                fn call(self: ?*c.ke_window) callconv(.c) f32 {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return std.mem.zeroes(f32)));
+                    return T.getScale(state);
+                }
+            }.call,
+            .set_screen_mode = &struct {
+                fn call(self: ?*c.ke_window, a0: c.ke_window_screen_mode) callconv(.c) abi_result.c.ke_result {
+                    const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
+                    T.setScreenMode(state, @enumFromInt(a0)) catch |failure| return resultOf(failure);
+                    return abi_result.c.KE_OK;
+                }
+            }.call,
         };
     }
 
@@ -81,6 +116,23 @@ pub const Window = struct {
         var written: c.ke_native_window = undefined;
         try checkResult(self.ptr.get_native_window.?(self.ptr, &written));
         return written;
+    }
+
+    /// Moves the oldest pending events, as many as the buffer holds, out of the queue poll_events
+    /// fills; the rest stay queued for the next call. Must run on the thread that calls poll_events.
+    pub fn drainEvents(self: Window, out_events: ?[*]c.ke_window_event, capacity: u32) u32 {
+        return self.ptr.drain_events.?(self.ptr, out_events, capacity);
+    }
+
+    /// Returns how many pixels the system draws for each unit of its interface, 1 on a screen of
+    /// plain density.
+    pub fn getScale(self: Window) f32 {
+        return self.ptr.get_scale.?(self.ptr);
+    }
+
+    /// Changes how the window occupies the screen. Must run on the thread that calls poll_events.
+    pub fn setScreenMode(self: Window, mode: WindowScreenMode) Error!void {
+        try checkResult(self.ptr.set_screen_mode.?(self.ptr, @intFromEnum(mode)));
     }
 
 };

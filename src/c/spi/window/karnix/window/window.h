@@ -39,6 +39,32 @@ extern "C"
         void *window;
     } ke_native_window;
 
+    /** What happened to a window, or to the program through it. */
+    typedef enum ke_window_event
+    {
+        /** The window started receiving the keyboard. */
+        KE_WINDOW_EVENT_FOCUS_GAINED = 1,
+        /** The window stopped receiving the keyboard. */
+        KE_WINDOW_EVENT_FOCUS_LOST = 2,
+        /** The system is taking the program off the screen; it may be ended without another event. */
+        KE_WINDOW_EVENT_SUSPENDED = 3,
+        /** The program is on the screen again. */
+        KE_WINDOW_EVENT_RESUMED = 4,
+        /** The system asks the program to free the memory it can. */
+        KE_WINDOW_EVENT_LOW_MEMORY = 5,
+    } ke_window_event;
+
+    /** How a window occupies the screen. */
+    typedef enum ke_window_screen_mode
+    {
+        /** A window among the others, of the size its settings ask. */
+        KE_WINDOW_SCREEN_MODE_WINDOWED = 0,
+        /** Covers its monitor at the resolution the desktop has. */
+        KE_WINDOW_SCREEN_MODE_BORDERLESS = 1,
+        /** Takes its monitor for itself, at the resolution its settings ask or the closest the monitor has. */
+        KE_WINDOW_SCREEN_MODE_EXCLUSIVE = 2,
+    } ke_window_screen_mode;
+
     /** [interface] OS-level window abstraction. */
     typedef struct ke_window
     {
@@ -64,6 +90,25 @@ extern "C"
          * @return KE_RESULT_NOT_SUPPORTED when the window belongs to no windowing system.
          */
         ke_result (*get_native_window)(struct ke_window *self, ke_native_window *out_native);
+
+        /**
+         * Moves the oldest pending events, as many as the buffer holds, out of the queue poll_events fills; the
+         * rest stay queued for the next call. Must run on the thread that calls poll_events.
+         * @param out_events [out,array_of:capacity] Receives the drained events, oldest first.
+         * @param capacity Maximum number of events to write.
+         * @return Number of events written.
+         */
+        uint32_t (*drain_events)(struct ke_window *self, ke_window_event *out_events, uint32_t capacity);
+
+        /** Returns how many pixels the system draws for each unit of its interface, 1 on a screen of plain density. */
+        float (*get_scale)(struct ke_window *self);
+
+        /**
+         * Changes how the window occupies the screen. Must run on the thread that calls poll_events.
+         * @param mode The screen mode to change to.
+         * @return KE_RESULT_NOT_SUPPORTED when the system does not offer the mode, leaving the window as it was.
+         */
+        ke_result (*set_screen_mode)(struct ke_window *self, ke_window_screen_mode mode);
     } ke_window;
 
     /// [owner]
@@ -79,8 +124,9 @@ extern "C"
 #define KE_WINDOW_SETTING_WIDTH "width"
 /// Setting every window implementation reads, an integer: the client height in pixels.
 #define KE_WINDOW_SETTING_HEIGHT "height"
-/// Setting every window implementation reads, a boolean: whether the window covers the primary monitor.
-#define KE_WINDOW_SETTING_FULLSCREEN "fullscreen"
+/// Setting every window implementation reads, a string: how the window occupies the screen when it opens,
+/// "windowed", "borderless" or "exclusive".
+#define KE_WINDOW_SETTING_SCREEN_MODE "screen_mode"
 
 #ifdef __cplusplus
 }

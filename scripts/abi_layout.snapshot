@@ -50,12 +50,15 @@ ke_native_window size=24 align=8
   kind 0
   display 8
   window 16
-ke_window size=40 align=8
+ke_window size=64 align=8
   handle 0
   should_close 8
   poll_events 16
   get_size 24
   get_native_window 32
+  drain_events 40
+  get_scale 48
+  set_screen_mode 56
 ke_window_handle size=16 align=8
   ref 0
   destroy 8

@@ -9,11 +9,10 @@ pub const Config = struct {
     title: [*:0]const u8,
     width: u32,
     height: u32,
-    fullscreen: bool,
+    screen_mode: abi_window.c.ke_window_screen_mode,
 };
 
-/// The kinds of event `pollEvents` can deliver. The GLFW device never produces `focus_gained` or
-/// `focus_lost`.
+/// The kinds of event `pollEvents` can deliver.
 pub const EventType = enum(u8) {
     close,
     resize,
@@ -58,6 +57,8 @@ pub const VTable = struct {
     set_title: *const fn (self: *anyopaque, title: [*:0]const u8) void,
     get_size: *const fn (self: *anyopaque, width: *u32, height: *u32) void,
     get_native_window: *const fn (self: *anyopaque) ?abi_window.c.ke_native_window,
+    get_scale: *const fn (self: *anyopaque) f32,
+    set_screen_mode: *const fn (self: *anyopaque, mode: abi_window.c.ke_window_screen_mode) bool,
     destroy: *const fn (self: *anyopaque) void,
 };
 
@@ -87,6 +88,12 @@ pub const Device = struct {
     }
     pub fn getNativeWindow(d: Device) ?abi_window.c.ke_native_window {
         return d.vtable.get_native_window(d.ptr);
+    }
+    pub fn getScale(d: Device) f32 {
+        return d.vtable.get_scale(d.ptr);
+    }
+    pub fn setScreenMode(d: Device, mode: abi_window.c.ke_window_screen_mode) bool {
+        return d.vtable.set_screen_mode(d.ptr, mode);
     }
     pub fn destroy(d: Device) void {
         d.vtable.destroy(d.ptr);

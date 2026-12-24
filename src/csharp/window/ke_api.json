@@ -194,6 +194,58 @@
           "doc": "Android: \u0060window\u0060 is the ANativeWindow."
         }
       ]
+    },
+    {
+      "name": "ke_window_event",
+      "doc": "What happened to a window, or to the program through it.",
+      "values": [
+        {
+          "name": "KE_WINDOW_EVENT_FOCUS_GAINED",
+          "value": 1,
+          "doc": "The window started receiving the keyboard."
+        },
+        {
+          "name": "KE_WINDOW_EVENT_FOCUS_LOST",
+          "value": 2,
+          "doc": "The window stopped receiving the keyboard."
+        },
+        {
+          "name": "KE_WINDOW_EVENT_SUSPENDED",
+          "value": 3,
+          "doc": "The system is taking the program off the screen; it may be ended without another event."
+        },
+        {
+          "name": "KE_WINDOW_EVENT_RESUMED",
+          "value": 4,
+          "doc": "The program is on the screen again."
+        },
+        {
+          "name": "KE_WINDOW_EVENT_LOW_MEMORY",
+          "value": 5,
+          "doc": "The system asks the program to free the memory it can."
+        }
+      ]
+    },
+    {
+      "name": "ke_window_screen_mode",
+      "doc": "How a window occupies the screen.",
+      "values": [
+        {
+          "name": "KE_WINDOW_SCREEN_MODE_WINDOWED",
+          "value": 0,
+          "doc": "A window among the others, of the size its settings ask."
+        },
+        {
+          "name": "KE_WINDOW_SCREEN_MODE_BORDERLESS",
+          "value": 1,
+          "doc": "Covers its monitor at the resolution the desktop has."
+        },
+        {
+          "name": "KE_WINDOW_SCREEN_MODE_EXCLUSIVE",
+          "value": 2,
+          "doc": "Takes its monitor for itself, at the resolution its settings ask or the closest the monitor has."
+        }
+      ]
     }
   ],
   "structs": [
@@ -300,6 +352,56 @@
             }
           ],
           "receiver": "struct ke_window *"
+        },
+        {
+          "name": "drain_events",
+          "returns": "uint32_t",
+          "tags": [],
+          "doc": "Moves the oldest pending events, as many as the buffer holds, out of the queue poll_events fills; the rest stay queued for the next call. Must run on the thread that calls poll_events.",
+          "return_doc": "Number of events written.",
+          "params": [
+            {
+              "name": "out_events",
+              "type": "ke_window_event *",
+              "tags": [
+                "out",
+                "array_of:capacity"
+              ],
+              "doc": "Receives the drained events, oldest first."
+            },
+            {
+              "name": "capacity",
+              "type": "uint32_t",
+              "tags": [],
+              "doc": "Maximum number of events to write."
+            }
+          ],
+          "receiver": "struct ke_window *"
+        },
+        {
+          "name": "get_scale",
+          "returns": "float",
+          "tags": [],
+          "doc": "Returns how many pixels the system draws for each unit of its interface, 1 on a screen of plain density.",
+          "return_doc": null,
+          "params": [],
+          "receiver": "struct ke_window *"
+        },
+        {
+          "name": "set_screen_mode",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Changes how the window occupies the screen. Must run on the thread that calls poll_events.",
+          "return_doc": "KE_RESULT_NOT_SUPPORTED when the system does not offer the mode, leaving the window as it was.",
+          "params": [
+            {
+              "name": "mode",
+              "type": "ke_window_screen_mode",
+              "tags": [],
+              "doc": "The screen mode to change to."
+            }
+          ],
+          "receiver": "struct ke_window *"
         }
       ]
     },
@@ -355,10 +457,10 @@
       "doc": "Setting every window implementation reads, an integer: the client height in pixels."
     },
     {
-      "name": "KE_WINDOW_SETTING_FULLSCREEN",
+      "name": "KE_WINDOW_SETTING_SCREEN_MODE",
       "type": "const char *",
-      "value": "\u0022fullscreen\u0022",
-      "doc": "Setting every window implementation reads, a boolean: whether the window covers the primary monitor."
+      "value": "\u0022screen_mode\u0022",
+      "doc": "Setting every window implementation reads, a string: how the window occupies the screen when it opens, \u0022windowed\u0022, \u0022borderless\u0022 or \u0022exclusive\u0022."
     }
   ]
 }

@@ -9,9 +9,9 @@ pub const KE_WINDOW_SETTING_TITLE = "title";
 pub const KE_WINDOW_SETTING_WIDTH = "width";
 /// Setting every window implementation reads, an integer: the client height in pixels.
 pub const KE_WINDOW_SETTING_HEIGHT = "height";
-/// Setting every window implementation reads, a boolean: whether the window covers the primary
-/// monitor.
-pub const KE_WINDOW_SETTING_FULLSCREEN = "fullscreen";
+/// Setting every window implementation reads, a string: how the window occupies the screen when
+/// it opens, "windowed", "borderless" or "exclusive".
+pub const KE_WINDOW_SETTING_SCREEN_MODE = "screen_mode";
 
 /// The windowing system a window belongs to, which says what the fields of ke_native_window
 /// hold.
@@ -28,6 +28,29 @@ pub const KE_NATIVE_WINDOW_KIND_WAYLAND: ke_native_window_kind = 3;
 pub const KE_NATIVE_WINDOW_KIND_METAL_LAYER: ke_native_window_kind = 4;
 /// Android: `window` is the ANativeWindow.
 pub const KE_NATIVE_WINDOW_KIND_ANDROID: ke_native_window_kind = 5;
+
+/// What happened to a window, or to the program through it.
+pub const ke_window_event = c_uint;
+/// The window started receiving the keyboard.
+pub const KE_WINDOW_EVENT_FOCUS_GAINED: ke_window_event = 1;
+/// The window stopped receiving the keyboard.
+pub const KE_WINDOW_EVENT_FOCUS_LOST: ke_window_event = 2;
+/// The system is taking the program off the screen; it may be ended without another event.
+pub const KE_WINDOW_EVENT_SUSPENDED: ke_window_event = 3;
+/// The program is on the screen again.
+pub const KE_WINDOW_EVENT_RESUMED: ke_window_event = 4;
+/// The system asks the program to free the memory it can.
+pub const KE_WINDOW_EVENT_LOW_MEMORY: ke_window_event = 5;
+
+/// How a window occupies the screen.
+pub const ke_window_screen_mode = c_uint;
+/// A window among the others, of the size its settings ask.
+pub const KE_WINDOW_SCREEN_MODE_WINDOWED: ke_window_screen_mode = 0;
+/// Covers its monitor at the resolution the desktop has.
+pub const KE_WINDOW_SCREEN_MODE_BORDERLESS: ke_window_screen_mode = 1;
+/// Takes its monitor for itself, at the resolution its settings ask or the closest the monitor
+/// has.
+pub const KE_WINDOW_SCREEN_MODE_EXCLUSIVE: ke_window_screen_mode = 2;
 
 /// What a window is to its windowing system, for a renderer to draw on.
 pub const ke_native_window = extern struct {
@@ -51,6 +74,14 @@ pub const ke_window = extern struct {
     /// Tells what the window is to its windowing system. The window keeps ownership of what it
     /// gives, valid until the window is destroyed.
     get_native_window: ?*const fn (?*ke_window, ?*ke_native_window) callconv(.c) abi_result.c.ke_result = null,
+    /// Moves the oldest pending events, as many as the buffer holds, out of the queue poll_events
+    /// fills; the rest stay queued for the next call. Must run on the thread that calls poll_events.
+    drain_events: ?*const fn (?*ke_window, ?[*]ke_window_event, u32) callconv(.c) u32 = null,
+    /// Returns how many pixels the system draws for each unit of its interface, 1 on a screen of
+    /// plain density.
+    get_scale: ?*const fn (?*ke_window) callconv(.c) f32 = null,
+    /// Changes how the window occupies the screen. Must run on the thread that calls poll_events.
+    set_screen_mode: ?*const fn (?*ke_window, ke_window_screen_mode) callconv(.c) abi_result.c.ke_result = null,
 };
 
 pub const ke_window_handle = extern struct {

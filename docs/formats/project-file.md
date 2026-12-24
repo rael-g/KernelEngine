@@ -29,7 +29,7 @@ with none reads empty settings. The sections of the templates:
 | section | instance | keys |
 |---|---|---|
 | `job` | the job system | `worker_count` |
-| `window` | the window | `title`, `width`, `height`, `fullscreen` |
+| `window` | the window | `title`, `width`, `height`, `screen_mode` |
 | `device` | the GPU device | `enable_validation`, `debug_labels` |
 | `target` | the window render target | `present_mode` (`fifo`, `mailbox` or `immediate`) |
 | `physics` | the 2D physics world | `gravity_x`, `gravity_y` |

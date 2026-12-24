@@ -50,7 +50,7 @@ const Settings = struct {
     title: [:0]const u8 = "Karnix",
     width: u32 = 1280,
     height: u32 = 720,
-    fullscreen: bool = false,
+    screen_mode: enum { windowed, borderless, exclusive } = .windowed,
 
     pub const ranges = .{ .width = .{ 1, 16384 }, .height = .{ 1, 16384 } };
 };
@@ -81,7 +81,11 @@ export fn ke_window_glfw_create(
 
 fn configOf(settings: *abi_settings.c.ke_settings) R.Error!device.Config {
     const v = try settings_schema.read(Settings, settings);
-    return .{ .title = v.title.ptr, .width = v.width, .height = v.height, .fullscreen = v.fullscreen };
+    return .{ .title = v.title.ptr, .width = v.width, .height = v.height, .screen_mode = switch (v.screen_mode) {
+        .windowed => abi_window.c.KE_WINDOW_SCREEN_MODE_WINDOWED,
+        .borderless => abi_window.c.KE_WINDOW_SCREEN_MODE_BORDERLESS,
+        .exclusive => abi_window.c.KE_WINDOW_SCREEN_MODE_EXCLUSIVE,
+    } };
 }
 
 fn create(input: ?*abi_input.c.ke_input, settings: *abi_settings.c.ke_settings) R.Error!abi_window.c.ke_window_handle {
@@ -107,7 +111,14 @@ test "settings that write nothing give a 1280 by 720 window titled Karnix" {
     try std.testing.expectEqualStrings("Karnix", std.mem.span(config.title));
     try std.testing.expectEqual(@as(u32, 1280), config.width);
     try std.testing.expectEqual(@as(u32, 720), config.height);
-    try std.testing.expect(!config.fullscreen);
+    try std.testing.expectEqual(@as(abi_window.c.ke_window_screen_mode, abi_window.c.KE_WINDOW_SCREEN_MODE_WINDOWED), config.screen_mode);
+}
+
+test "a written screen mode is read by its name, and an unknown one is refused" {
+    var borderless = settings_schema.Fixed.init(&.{.{ .key = "screen_mode", .value = .{ .string = "borderless" } }});
+    try std.testing.expectEqual(@as(abi_window.c.ke_window_screen_mode, abi_window.c.KE_WINDOW_SCREEN_MODE_BORDERLESS), (try configOf(&borderless.api)).screen_mode);
+    var unknown = settings_schema.Fixed.init(&.{.{ .key = "screen_mode", .value = .{ .string = "fullscreen" } }});
+    try std.testing.expectError(error.InvalidArgument, configOf(&unknown.api));
 }
 
 test "a written width replaces the default, and a zero width is refused" {

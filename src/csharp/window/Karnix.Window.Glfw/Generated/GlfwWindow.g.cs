@@ -52,7 +52,7 @@ public sealed unsafe partial class GlfwWindow : Karnix.Window.Window
 
     /// <summary>Creates a window and starts it.</summary>
     /// <param name="input">Input sink target.</param>
-    /// <param name="settings">Read once: the KE_WINDOW_SETTING_* keys, each with this implementation's default when absent (title "Karnix", 1280 by 720, not fullscreen).</param>
+    /// <param name="settings">Read once: the KE_WINDOW_SETTING_* keys, each with this implementation's default when absent (title "Karnix", 1280 by 720, windowed).</param>
     public GlfwWindow(Karnix.Input.INativeInput? input, Karnix.Settings.IPartSettings settings) : base(Create(input, settings))
     {
         Hold(input?.Owner);
