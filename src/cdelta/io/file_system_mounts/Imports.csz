@@ -1,0 +1,7 @@
+namespace Karnix.FileSystem.Mounts;
+
+/// <summary>The contracts of the engine this library implements and is given.</summary>
+[Import("karnix/file_system/mounts/file_system_mount.h", "karnix/io/file_system.h", "karnix/logger/log_callback.h", "karnix/result/result.h", Only = ["ke_", "KE_"])]
+public static unsafe partial class Ke
+{
+}

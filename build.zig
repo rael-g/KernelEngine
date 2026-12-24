@@ -281,6 +281,7 @@ pub fn build(b: *std.Build) void {
         .@"ke-resource-cache-lib-dir" = b.pathJoin(&.{ ctx.prefix, "lib" }),
     }, &.{&resource_cache_default.step}, .has_tests);
 
+    ctx.cdeltaMember("ke_file_system_mounts", "src/cdelta/io/file_system_mounts/FileSystemMounts.csproj");
     ctx.cdeltaMember("ke_platform_sdl", "src/cdelta/platform/sdl/PlatformSdl.csproj");
 
     _ = ctx.member("ke_text_stb_truetype", .{
