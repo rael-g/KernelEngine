@@ -272,6 +272,11 @@ pack is refused then. No encryption.
 *Several packs.* A pack is at most 1 GiB on every platform; a larger game is several, cut by the scenes that reach
 the entries, what many scenes share in one of its own. They mount in the layers of D053, as a patch, a DLC or a mod
 does. A path goes to the layer below only when a layer does not have it; any other failure is reported.
+*Mounts.* `file_system_mounts` is one `ke_file_system` over several, each taking the paths that begin with its
+prefix: `res://` for the packs and `user://` for the player's files. It is made whole when the game starts, so a DLC
+or a mod installed later is there on the next start.
+*Writing a pack.* `ke_pack_writer` is an API that takes files and writes a pack; the export and the editor call it, and
+no game carries it. It comes with the pack, in the assets.
 *Under the pack.* A pack is a `ke_file_system` that reads another one, and never knows where its bytes come from.
 `res://` is read through SDL's streams, which seek, with the title storage kept open for a platform that has to mount
 it; a platform package that needs another way replaces that one implementation, and the pack stays the same. Android

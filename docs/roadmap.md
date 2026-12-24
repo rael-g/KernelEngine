@@ -269,7 +269,8 @@ name, and a shipped build reads a pack.
 - Import and cache: cgltf and meshoptimizer for meshes, libktx with basisu for textures, audio and fonts; the
   fast development path; `ke_io` file watching and reload by generation.
 - References held by nodes, the LRU under a memory budget, neutral stand-ins on failure; the `Model` node.
-- Packing: packs behind a `ke_file_system`, mounted in layers (D064), reached through the dependency graph.
+- Packing: packs behind a `ke_file_system`, written by `ke_pack_writer`, mounted in layers by `file_system_mounts`
+  (D064), reached through the dependency graph.
 - Scene slots load asynchronously, with `progress`, `SceneLoaded` and `unload_first` (D033).
 
 Done when: a scene with a glTF model loads in a headless test from loose files and from a pack, and changing
