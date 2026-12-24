@@ -1,0 +1,61 @@
+using Std;
+
+namespace Karnix.Platform.Sdl;
+
+/// <summary>Reads the settings a part is created with, each once, and refuses what it does not know.</summary>
+public static unsafe class Settings
+{
+    public struct Known
+    {
+        public byte** Keys;
+        public int Count;
+        public CString Scope;
+        public bool Refused;
+    }
+
+    /// <summary>Whether every key the settings hold is one of <paramref name="keys"/>; logs each that is not.</summary>
+    public static bool Holds(Ke.ke_settings* settings, CString scope, ReadOnlySpan<CString> keys)
+    {
+        fixed (CString* first = keys)
+        {
+            var known = new Known { Keys = (byte**)first, Count = keys.Length, Scope = scope };
+            return settings->for_each_key(settings, &Check, &known) == Ke.ke_result.KE_OK && !known.Refused;
+        }
+    }
+
+    static void Check(byte* key, void* ctx)
+    {
+        var known = (Known*)ctx;
+        ReadOnlySpan<byte> given = new CString { Pointer = key }.AsSpan();
+        for (int i = 0; i < known->Count; i++)
+        {
+            if (Mem.Eql(given, new CString { Pointer = known->Keys[i] }.AsSpan())) return;
+        }
+
+        Log.Warn(known->Scope, "unknown setting"u8, given);
+        known->Refused = true;
+    }
+
+    /// <summary>Reads an integer from <paramref name="low"/> to <paramref name="high"/>, keeping <paramref name="value"/>
+    /// when the key is absent.</summary>
+    public static bool Read(Ke.ke_settings* settings, CString scope, CString key, int low, int high, ref int value)
+    {
+        long given = value;
+        Ke.ke_result read = settings->get_int(settings, key.Pointer, &given);
+        if (read == Ke.ke_result.KE_RESULT_NOT_FOUND) return true;
+        if (read != Ke.ke_result.KE_OK)
+        {
+            Log.Warn(scope, "a setting that must be an integer is not"u8, key.AsSpan());
+            return false;
+        }
+
+        if (given < low || given > high)
+        {
+            Log.Warn(scope, "a setting is out of its range"u8, key.AsSpan());
+            return false;
+        }
+
+        value = (int)given;
+        return true;
+    }
+}

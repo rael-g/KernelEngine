@@ -1,0 +1,17 @@
+namespace Karnix.Platform.Sdl;
+
+/// <summary>The contracts of the engine this library implements and is given.</summary>
+[Import("karnix/assembly/part.h", "karnix/audio/audio_device.h", "karnix/configuration/settings.h", "karnix/logger/log_callback.h",
+    "karnix/result/result.h", Only = ["ke_", "KE_"])]
+public static unsafe partial class Ke
+{
+}
+
+/// <summary>The part of SDL3 this library calls.</summary>
+[Import("SDL3/SDL_atomic.h", "SDL3/SDL_audio.h", "SDL3/SDL_error.h", "SDL3/SDL_events.h", "SDL3/SDL_filesystem.h", "SDL3/SDL_hints.h", "SDL3/SDL_init.h", "SDL3/SDL_iostream.h", "SDL3/SDL_properties.h", "SDL3/SDL_storage.h", "SDL3/SDL_timer.h", "SDL3/SDL_video.h", Only = ["SDL_AUDIO_", "SDL_Audio", "SDL_ClearAudioStream", "SDL_Delay",
+    "SDL_DestroyAudioStream", "SDL_GetAudio", "SDL_GetError", "SDL_INIT_AUDIO", "SDL_InitSubSystem", "SDL_OpenAudioDeviceStream",
+    "SDL_PauseAudioStreamDevice", "SDL_PutAudioStreamData", "SDL_QuitSubSystem", "SDL_ResumeAudioStreamDevice",
+    "SDL_SetAudioStreamGetCallback", "SDL_SetHint"])]
+public static unsafe partial class Sdl
+{
+}

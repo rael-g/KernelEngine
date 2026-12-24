@@ -1,0 +1,35 @@
+<Project Sdk="CDelta.Sdk/0.1.0-rc.6">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <LibraryKind>Shared</LibraryKind>
+    <PackageName>ke_platform_sdl</PackageName>
+    <CToolchain>zig</CToolchain>
+    <CDeltaTarget>native</CDeltaTarget>
+    <AllocationPanics>Deny</AllocationPanics>
+    <OnWindows Condition="$(CDeltaTarget.Contains('windows')) Or ('$(CDeltaTarget)' == 'native' And $([MSBuild]::IsOSPlatform('Windows')))">true</OnWindows>
+    <LinkerArgs Condition="'$(OnWindows)' != 'true'">--version-script=$(MSBuildProjectDirectory)/exports.map -rpath $ORIGIN</LinkerArgs>
+    <KarnixPorts Condition="'$(KarnixPorts)' == ''">$(MSBuildProjectDirectory)/../../../../build/vcpkg-installed/x64-linux-zig</KarnixPorts>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CIncludeDir Include="../../../c/data/assembly" />
+    <CIncludeDir Include="../../../c/data/configuration" />
+    <CIncludeDir Include="../../../c/data/logger" />
+    <CIncludeDir Include="../../../c/data/result" />
+    <CIncludeDir Include="../../../c/data/tasks" />
+    <CIncludeDir Include="../../../c/spi/audio" />
+    <CIncludeDir Include="$(KarnixPorts)/include" />
+    <NativeLibraryDir Include="$(KarnixPorts)/lib" />
+    <NativeLibrary Include="SDL3" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(OnWindows)' == 'true'">
+    <NativeLibrary Include="advapi32;gdi32;imm32;ole32;oleaut32;setupapi;shell32;user32;uuid;version;winmm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../../build/tools/cdelta/packages/CDelta.Testing.Substitutes/CDelta.Testing.Substitutes.csproj" Test="true" />
+  </ItemGroup>
+
+</Project>

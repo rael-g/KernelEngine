@@ -92,6 +92,10 @@
             .url = "https://github.com/cktan/tomlc99/archive/29076dfd095bbbbd50a3c1b2760d29f4b83e74ac.tar.gz",
             .hash = "N-V-__8AADiWAQDqp6cfVlWT31hdl0BKXD2WKRPW-YZnlewm",
         },
+        .cdelta = .{
+            .url = "https://github.com/rael-g/c-delta/archive/refs/tags/v0.1.0-rc.6.tar.gz",
+            .hash = "N-V-__8AAB0OiQDzo-haZiPIFmpjZnxkxhm14xZ9P0oPmgtE",
+        },
         .vcpkg_bundle = .{
             .url = "https://github.com/microsoft/vcpkg-tool/releases/download/2026-07-13/vcpkg-standalone-bundle.tar.gz",
             .hash = "N-V-__8AAN_JIQCJcgEhUcWkFHiVVvAh4dqWyvAYc4-lRNrk",

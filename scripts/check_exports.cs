@@ -16,22 +16,25 @@ if (!OperatingSystem.IsLinux())
 }
 
 var manifest = File.ReadAllText(Path.Combine(rootDir, "build.zig.zon"));
-var providers = Regex.Matches(File.ReadAllText(Path.Combine(rootDir, "build.zig")), @"ctx\.member\(\s*""(ke_\w+)""")
-    .Select(m => m.Groups[1].Value).Distinct().Order().ToList();
+var build = File.ReadAllText(Path.Combine(rootDir, "build.zig"));
+var providers = Regex.Matches(build, @"ctx\.member\(\s*""(ke_\w+)""")
+    .Select(m => (Name: m.Groups[1].Value, Directory: Regex.Match(manifest, $$"""\.{{m.Groups[1].Value}} = \.\{ \.path = "([^"]+)" \}""").Groups[1].Value))
+    .Concat(Regex.Matches(build, @"ctx\.cdeltaMember\(\s*""(ke_\w+)"",\s*""([^""]+)/[^""/]+""")
+        .Select(m => (Name: m.Groups[1].Value, Directory: m.Groups[2].Value)))
+    .Distinct().OrderBy(p => p.Name).ToList();
 
 var failures = 0;
-foreach (var provider in providers)
+foreach (var (provider, directory) in providers)
 {
-    var path = Regex.Match(manifest, $$"""\.{{provider}} = \.\{ \.path = "([^"]+)" \}""");
     var library = Path.Combine(libDir, $"lib{provider}.so");
-    if (!path.Success || !File.Exists(library))
+    if (directory.Length == 0 || !File.Exists(library))
     {
-        Console.Error.WriteLine(path.Success
+        Console.Error.WriteLine(directory.Length != 0
             ? $"{library} does not exist; run zig build --prefix build/native first"
             : $"build.zig.zon declares no path for {provider}");
         return 2;
     }
-    var ownHeaders = Path.Combine(rootDir, path.Groups[1].Value, "include");
+    var ownHeaders = Path.Combine(rootDir, directory, "include");
     var declared = Declared(Directory.Exists(ownHeaders) ? ownHeaders : Path.Combine(rootDir, "src/sdk/c"));
     var undeclared = Exported(library).Where(s => !declared.Contains(s)).Order().ToList();
     if (undeclared.Count == 0) continue;

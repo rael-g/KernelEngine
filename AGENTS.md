@@ -11,7 +11,7 @@ the bug.
 |---|---|
 | what does a contract require? | its header under `src/c/{data,api,spi}/<domain>/`: the header is the API |
 | what is a symbol or a file for? | `build/native/bin/docir query <name> src`, then the code at the location it gives |
-| which plugins exist? | `grep 'ctx.member("' build.zig`: a plugin not declared there is not built |
+| which plugins exist? | `grep -E 'ctx.(member\|cdeltaMember)\("' build.zig`: a plugin not declared there is not built |
 | how does sim hand off to render? | `src/zig/render/extraction_default/src/extraction_default.zig`, read there and never from prose |
 | what does a generated projection look like? | the kabic submodule (`external/kabic`) and the `scripts/check_*.cs` gate that pins it |
 | how is a document written? | [`docs/conventions/docs.md`](docs/conventions/docs.md) |
@@ -53,9 +53,9 @@ dotnet run scripts/ci_local.cs            # verify.cs in a fresh clone inside th
 
 ## Tests
 
-- Every native test is a Zig test inside the implementation file it covers, declared by the plugin's
-  `build.zig`. There is no C++ test suite.
-- A plugin has unit tests only: every contract it depends on is a substitute (zsub) configured in the
+- Every native test is inside the implementation file it covers: a Zig test, declared by the plugin's
+  `build.zig`, or a CΔ test, which `ctx.cdeltaMember` runs. There is no C++ test suite.
+- A plugin has unit tests only: every contract it depends on is a substitute (zsub in Zig, `CDelta.Testing.Substitutes` in CΔ) configured in the
   test, and it never reads the machine's files or runs another plugin. A test that composes real
   implementations is an integration test, written in the language whose surface it exercises.
 - A plugin has one test root that imports its other files. `Ctx.member` takes a required `.has_tests` or
@@ -67,7 +67,7 @@ dotnet run scripts/ci_local.cs            # verify.cs in a fresh clone inside th
 ```
 Layer 4  C# managed    src/csharp/<domain>/Karnix.*/        game code, framework, wrappers
 Layer 3  C# bindings   src/csharp/<domain>/*/Native/Generated/    ClangSharp and kabic output
-Layer 2  plugins       src/zig/<domain>/<plugin>/                 every implementation
+Layer 2  plugins       src/{zig,cdelta}/<domain>/<plugin>/        every implementation
 Layer 1  contracts     src/c/<audience>/<domain>/                 ABI-stable vtables, headers only
 ```
 
@@ -78,7 +78,7 @@ share among themselves. `api/` and `spi/` include `data/`, never each other, and
 Each domain of a root is its own include path, so a consumer sees only what it asks for; there is no umbrella
 header.
 
-**Plugins.** `src/zig/` holds implementations and no contract. A plugin is a shared library exporting one
+**Plugins.** `src/zig/` and, for the ones written in CΔ, `src/cdelta/<domain>/<plugin>/` hold implementations and no contract. A plugin is a shared library exporting one
 create function per factory header (`<plugin>/include/karnix/<domain>/...`), one log-callback
 setter, and its parts (`<library>_parts`, a `ke_part` per factory whose arguments are only dependencies,
 hooks and settings, made with the `part` package); everything else is a vtable that factory returns. It logs

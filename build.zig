@@ -138,6 +138,14 @@ pub fn build(b: *std.Build) void {
         .slangc = slangc,
         .providers_step = b.step("providers", "Build every native provider into the shared prefix"),
         .cdelta_tool = cdeltaTool(b, root),
+        .cdelta_sources = ToolTree.create(b, "lay out the CΔ sources", .{
+            .package = b.dependency("cdelta", .{}).path(""),
+            .dest = b.pathJoin(&.{ tools_dir, "cdelta" }),
+            .stamp = cdelta_release,
+        }),
+        .cdelta_target = if (target.query.isNative()) null else "x86_64-windows-gnu",
+        .vcpkg_ports = b.pathJoin(&.{ vcpkg_installed, triplet }),
+        .windows = target.result.os.tag == .windows,
         .libraries_step = libraries_step,
         .test_step = b.step("test", "Run every provider's own Zig tests"),
         .docs_step = b.step("docs", "Write the documentation of the native sources"),
@@ -272,6 +280,8 @@ pub fn build(b: *std.Build) void {
         .@"miniaudio-include" = vcpkg_include,
         .@"ke-resource-cache-lib-dir" = b.pathJoin(&.{ ctx.prefix, "lib" }),
     }, &.{&resource_cache_default.step}, .has_tests);
+
+    ctx.cdeltaMember("ke_platform_sdl", "src/cdelta/platform/sdl/PlatformSdl.csproj");
 
     _ = ctx.member("ke_text_stb_truetype", .{
         .target = target,
@@ -1095,6 +1105,10 @@ const Ctx = struct {
     slangc: std.Build.LazyPath,
     providers_step: *std.Build.Step,
     cdelta_tool: *std.Build.Step,
+    cdelta_sources: *ToolTree,
+    cdelta_target: ?[]const u8,
+    vcpkg_ports: []const u8,
+    windows: bool,
     libraries_step: *std.Build.Step,
     test_step: *std.Build.Step,
     docs_step: *std.Build.Step,
@@ -1342,37 +1356,65 @@ const Ctx = struct {
         while (walker.next(io) catch null) |entry| {
             if (entry.kind != .file) continue;
             if (std.mem.startsWith(u8, entry.path, "obj/") or std.mem.startsWith(u8, entry.path, "bin/")) continue;
-            if (!std.mem.endsWith(u8, entry.basename, ".csz") and !std.mem.endsWith(u8, entry.basename, ".csproj")) continue;
+            if (!std.mem.endsWith(u8, entry.basename, ".csz") and !std.mem.endsWith(u8, entry.basename, ".csproj") and !std.mem.endsWith(u8, entry.basename, ".map")) continue;
             run.addFileInput(.{ .cwd_relative = b.pathJoin(&.{ dir_path, entry.path }) });
         }
+    }
+
+    /// Declares the provider library `name` of the CΔ project `project`, as `member` does a Zig one: it is
+    /// built with cdc and installed in `lib`, its headers join the SDK's, and its tests, when the target is
+    /// the host, join the `test` step.
+    fn cdeltaMember(ctx: *Ctx, name: []const u8, project: []const u8) void {
+        const b = ctx.b;
+        const dir = b.pathJoin(&.{ ctx.root, std.fs.path.dirname(project).? });
+        const run = ctx.cdc("build", project);
+        run.addArg("-o");
+        const built = run.addOutputDirectoryArg(name);
+        run.step.dependOn(&ctx.cdelta_sources.step);
+        const file = b.fmt("{s}{s}{s}", .{ if (ctx.windows) "" else "lib", name, if (ctx.windows) ".dll" else ".so" });
+        const installed = b.addInstallFile(built.path(b, b.pathJoin(&.{ if (ctx.windows) "bin" else "lib", file })), b.pathJoin(&.{ "lib", file }));
+        ctx.libraries_step.dependOn(&installed.step);
+        if (ctx.windows) {
+            const import = b.fmt("lib{s}.dll.a", .{name});
+            ctx.libraries_step.dependOn(&b.addInstallFile(built.path(b, b.pathJoin(&.{ "lib", import })), b.pathJoin(&.{ "lib", b.fmt("{s}.lib", .{name}) })).step);
+        } else {
+            const soname = b.fmt("{s}.1", .{file});
+            ctx.libraries_step.dependOn(&b.addInstallFile(built.path(b, b.pathJoin(&.{ "lib", soname })), b.pathJoin(&.{ "lib", soname })).step);
+        }
+        ctx.libraries.append(b.allocator, name) catch @panic("OOM");
+        ctx.provider_includes.append(b.allocator, b.pathJoin(&.{ dir, "include" })) catch @panic("OOM");
+
+        if (ctx.cdelta_target != null) return;
+        const tests = ctx.cdc("test", project);
+        tests.step.dependOn(&run.step);
+        ctx.test_step.dependOn(&tests.step);
     }
 
     fn cdelta(ctx: *Ctx, name: []const u8, project: []const u8) *std.Build.Step.Run {
         const b = ctx.b;
         const installed = b.getInstallPath(.bin, b.fmt("{s}{s}", .{ name, ctx.exe_suffix }));
         const output = if (std.fs.path.isAbsolute(installed)) installed else b.pathJoin(&.{ ctx.root, installed });
-        const run = b.addSystemCommand(&.{
-            "dotnet",
-            "tool",
-            "run",
-            "cdc",
-            "build",
-            b.pathJoin(&.{ ctx.root, project }),
-            "--toolchain",
-            "zig",
-            "-o",
-            output,
-        });
+        const run = ctx.cdc("build", project);
+        run.addArgs(&.{ "-o", output });
+        ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, "src/cdelta/sdk" }));
+        run.step.dependOn(ctx.providers_step);
+        return run;
+    }
+
+    /// Runs `cdc` with `command` over `project`, once the tool and the ports are ready.
+    fn cdc(ctx: *Ctx, command: []const u8, project: []const u8) *std.Build.Step.Run {
+        const b = ctx.b;
+        const run = b.addSystemCommand(&.{ "dotnet", "tool", "run", "cdc", command, b.pathJoin(&.{ ctx.root, project }), "--toolchain", "zig" });
+        if (ctx.cdelta_target) |triple| run.addArgs(&.{ "--target", triple });
         run.setCwd(.{ .cwd_relative = b.pathJoin(&.{ ctx.root, "src/cdelta" }) });
         run.setEnvironmentVariable("CDELTA_ZIG", b.graph.zig_exe);
         run.setEnvironmentVariable("CDELTA_CACHE_DIR", b.pathJoin(&.{ ctx.root, "build", "cdelta-cache" }));
         run.setEnvironmentVariable("NUGET_HTTP_CACHE_PATH", b.pathJoin(&.{ ctx.root, "build", "nuget", "http-cache" }));
         run.setEnvironmentVariable("MSBUILDDISABLENODEREUSE", "1");
+        run.setEnvironmentVariable("KarnixPorts", ctx.vcpkg_ports);
         run.expectExitCode(0);
         ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, std.fs.path.dirname(project) orelse "." }));
-        ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, "src/cdelta/sdk" }));
         run.step.dependOn(ctx.cdelta_tool);
-        run.step.dependOn(ctx.providers_step);
         run.step.dependOn(ctx.vcpkg_step);
         return run;
     }
