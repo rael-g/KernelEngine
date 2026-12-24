@@ -1,0 +1,4 @@
+ke_audio_clips ann.table(self: self)
+ke_audio_clips.handle ann.hidden
+ke_audio_clips.create.name ann.text
+ke_audio_clips.remove.name ann.text

@@ -7,8 +7,6 @@
         .abi_audio_components = .{ .path = "../../data/audio_components" },
         .abi_node_types = .{ .path = "../node_types" },
         .abi_result = .{ .path = "../../data/result" },
-        .abi_spatial = .{ .path = "../../data/spatial" },
-        .abi_spatial_node_types = .{ .path = "../spatial_node_types" },
     },
     .paths = .{"."},
 }

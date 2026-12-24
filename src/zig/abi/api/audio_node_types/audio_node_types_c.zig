@@ -3,12 +3,7 @@
 const abi_audio_components = @import("audio_components");
 const abi_node_types = @import("node_types");
 const abi_result = @import("result");
-const abi_spatial = @import("spatial");
-const abi_spatial_node_types = @import("spatial_node_types");
 
-pub const ke_audio_clip = u32;
-pub const ke_audio_group = u32;
-pub const ke_audio_voice = u32;
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
 pub const ke_event_id = ke_component_id;
@@ -19,7 +14,7 @@ pub const ke_part_id = ke_component_id;
 pub const ke_text = ?[*:0]const u8;
 
 /// The number of entries in `ke_audio_node_types`.
-pub const KE_AUDIO_NODE_TYPE_COUNT = 1;
+pub const KE_AUDIO_NODE_TYPE_COUNT = 2;
 
 /// One call of the update or fixed_update of a type over its nodes. The body walks them with
 /// next, which fills a cursor with each node in turn.
@@ -36,8 +31,12 @@ pub const ke_node_on_fn = ?*const fn (?*abi_node_types.c.ke_node_ctx, ?*anyopaqu
 /// only.
 pub const ke_node_each_fn = ?*const fn (?*abi_node_types.c.ke_node_each_ctx, ?*anyopaque, ?*const anyopaque, f32) callconv(.c) void;
 
-pub const ke_sound_node_initial: abi_audio_components.c.ke_sound = .{ .volume = 1.0, .pitch = 1.0 };
+pub const ke_audio_source_node_initial: abi_audio_components.c.ke_audio_source = .{ .volume = 1.0, .pitch = 1.0 };
 
-pub const ke_sound_node_with: [3]abi_node_types.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_audio_components.c.ke_sound_desc), .initial = @ptrCast(&ke_sound_node_initial) }, .{ .component = @ptrCast(&abi_spatial.c.ke_node3d_desc), .initial = @ptrCast(&abi_spatial_node_types.c.ke_transform_node_initial) }, .{  } };
+pub const ke_audio_mixer_group_node_initial: abi_audio_components.c.ke_audio_mixer_group = .{ .volume = 1.0 };
 
-pub const ke_audio_node_types: [1]abi_node_types.c.ke_node_type_desc = .{ .{ .name = "sound", .with = @ptrCast(&ke_sound_node_with) } };
+pub const ke_audio_source_node_with: [2]abi_node_types.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_audio_components.c.ke_audio_source_desc), .initial = @ptrCast(&ke_audio_source_node_initial) }, .{  } };
+
+pub const ke_audio_mixer_group_node_with: [2]abi_node_types.c.ke_node_with = .{ .{ .component = @ptrCast(&abi_audio_components.c.ke_audio_mixer_group_desc), .initial = @ptrCast(&ke_audio_mixer_group_node_initial) }, .{  } };
+
+pub const ke_audio_node_types: [2]abi_node_types.c.ke_node_type_desc = .{ .{ .name = "audio_source", .with = @ptrCast(&ke_audio_source_node_with) }, .{ .name = "audio_mixer_group", .with = @ptrCast(&ke_audio_mixer_group_node_with) } };

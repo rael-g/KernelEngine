@@ -6,9 +6,12 @@ namespace Karnix.Audio;
 /// <summary>The macros the AudioComponents header defines.</summary>
 public static class AudioComponentsConstants
 {
-    /// <summary>The value of KE_SOUND_MAX_PATH.</summary>
-    public const int SoundMaxPath = 256;
+    /// <summary>The name of the event raised to a source that stopped by itself, without data: its clip ended, or could not be played. A source that is released when done is destroyed instead of being told.</summary>
+    public const string AudioEventFinished = "audio.finished";
 
-    /// <summary>The name the `sound` component is registered under.</summary>
-    public const string PartNameSound = "sound";
+    /// <summary>The name the `audio_source` component is registered under.</summary>
+    public const string PartNameAudioSource = "audio_source";
+
+    /// <summary>The name the `audio_mixer_group` component is registered under.</summary>
+    public const string PartNameAudioMixerGroup = "audio_mixer_group";
 }

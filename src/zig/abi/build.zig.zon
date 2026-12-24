@@ -8,6 +8,7 @@
         .abi_asset_loader = .{ .path = "spi/asset_loader" },
         .abi_asset_resolver = .{ .path = "spi/asset_resolver" },
         .abi_async = .{ .path = "spi/async" },
+        .abi_audio_clips = .{ .path = "api/audio_clips" },
         .abi_audio_components = .{ .path = "data/audio_components" },
         .abi_audio_contract = .{ .path = "data/audio_contract" },
         .abi_audio_device = .{ .path = "spi/audio_device" },

@@ -5,48 +5,62 @@ const abi_ecs_components = @import("ecs_components");
 const abi_ecs_variant = @import("ecs_variant");
 const abi_result = @import("result");
 
-pub const ke_audio_clip = u32;
-pub const ke_audio_group = u32;
-pub const ke_audio_voice = u32;
 pub const ke_component_id = u32;
 pub const ke_entity = u64;
 pub const ke_name = ?[*:0]const u8;
 pub const ke_node_ref = ke_entity;
 pub const ke_text = ?[*:0]const u8;
 
-pub const KE_SOUND_MAX_PATH = 256;
-/// The name the `sound` component is registered under.
-pub const KE_PART_NAME_SOUND = "sound";
+/// The name of the event raised to a source that stopped by itself, without data: its clip
+/// ended, or could not be played. A source that is released when done is destroyed instead of
+/// being told.
+pub const KE_AUDIO_EVENT_FINISHED = "audio.finished";
+/// The name the `audio_source` component is registered under.
+pub const KE_PART_NAME_AUDIO_SOURCE = "audio_source";
+/// The name the `audio_mixer_group` component is registered under.
+pub const KE_PART_NAME_AUDIO_MIXER_GROUP = "audio_mixer_group";
 
-pub const ke_sound_release = c_uint;
-/// The entity stays when the sound ends, ready to play again.
-pub const KE_SOUND_RELEASE_KEEP: ke_sound_release = 0;
-/// The entity is destroyed when the sound ends.
-pub const KE_SOUND_RELEASE_WHEN_DONE: ke_sound_release = 1;
+pub const ke_audio_release = c_uint;
+/// The node stays when its clip ends, ready to play again.
+pub const KE_AUDIO_RELEASE_KEEP: ke_audio_release = 0;
+/// The node is destroyed when its clip ends.
+pub const KE_AUDIO_RELEASE_WHEN_DONE: ke_audio_release = 1;
 
-/// One playback of an audio clip. The sound plays while playing is set: setting it starts the
-/// clip from its beginning, clearing it stops the clip, and the clip reaching its end clears it.
-/// Two sounds of the same clip play at once, each on its own. The clip is loaded on the first
-/// update that sees the component and released on the first update in which the entity no longer
-/// holds it.
-pub const ke_sound = extern struct {
-    /// Path to the audio file, resolved against the project's base directory.
-    path: ke_name = std.mem.zeroes(ke_name),
-    /// Linear gain, 0..1.
+/// One playback of an audio clip, heard the same wherever the listener is. The source plays
+/// while playing is set: setting it starts the clip from its beginning, clearing it stops the
+/// clip, and the clip reaching its end clears it and raises `KE_AUDIO_EVENT_FINISHED`. Two
+/// sources of the same clip play at once, each on its own.
+pub const ke_audio_source = extern struct {
+    /// The name of the clip, read when the source starts.
+    clip: ke_name = std.mem.zeroes(ke_name),
+    /// Linear gain, zero or more, heard as it changes.
     volume: f32 = 1,
-    /// Playback rate; 1 is the recorded pitch.
+    /// Playback rate, greater than zero, heard as it changes; 1 is the recorded pitch.
     pitch: f32 = 1,
-    /// Plays the clip again from its beginning each time it ends, until playing is cleared.
-    loop: bool = std.mem.zeroes(bool),
     playing: bool = std.mem.zeroes(bool),
-    /// What happens to the entity when the clip ends.
-    release: ke_sound_release = std.mem.zeroes(ke_sound_release),
-    /// The loaded clip, assigned when the component is reconciled. Callers do not write it.
-    clip: ke_audio_clip = std.mem.zeroes(ke_audio_clip),
-    /// The playback in progress, assigned while the clip plays. Callers do not write it.
-    voice: ke_audio_voice = std.mem.zeroes(ke_audio_voice),
+    /// The `group` of the mixer group the source is heard through; the master when empty, or until a
+    /// group of that name exists.
+    mixer_group: ke_name = std.mem.zeroes(ke_name),
+    /// What happens to the node when its clip ends.
+    release: ke_audio_release = std.mem.zeroes(ke_audio_release),
 };
 
-pub const ke_sound_fields: [7]abi_ecs_components.c.ke_component_field = .{ .{ .name = "path", .@"type" = abi_ecs_variant.c.KE_VARIANT_NAME, .offset = @offsetOf(ke_sound, "path"), .size = @sizeOf(ke_name), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "volume", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_sound, "volume"), .size = @sizeOf(@FieldType(ke_sound, "volume")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .unnamed_0 = .{ .f = 1.0 } }, .enum_count = 0 }, .{ .name = "pitch", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_sound, "pitch"), .size = @sizeOf(@FieldType(ke_sound, "pitch")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .unnamed_0 = .{ .f = 1.0 } }, .enum_count = 0 }, .{ .name = "loop", .@"type" = abi_ecs_variant.c.KE_VARIANT_BOOL, .offset = @offsetOf(ke_sound, "loop"), .size = @sizeOf(@FieldType(ke_sound, "loop")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "playing", .@"type" = abi_ecs_variant.c.KE_VARIANT_BOOL, .offset = @offsetOf(ke_sound, "playing"), .size = @sizeOf(@FieldType(ke_sound, "playing")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "release", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_sound, "release"), .size = @sizeOf(@FieldType(ke_sound, "release")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_names = @ptrCast(&[_]?[*:0]const u8{ "keep", "when_done" }), .enum_count = 2 }, .{  } };
+/// A group of sources heard together. A group whose parent node is a group is heard through it,
+/// any other through the master. Its sources and its child groups pass to its parent when the
+/// node goes.
+pub const ke_audio_mixer_group = extern struct {
+    /// The name sources reach the group by, apart from the node's own. Of two groups with one name,
+    /// the first is the one reached.
+    group: ke_name = std.mem.zeroes(ke_name),
+    /// Linear gain, zero or more.
+    volume: f32 = 1,
+    muted: bool = std.mem.zeroes(bool),
+};
 
-pub const ke_sound_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "sound", .size = @sizeOf(ke_sound), .alignment = @alignOf(ke_sound), .fields = @ptrCast(&ke_sound_fields) };
+pub const ke_audio_source_fields: [7]abi_ecs_components.c.ke_component_field = .{ .{ .name = "clip", .@"type" = abi_ecs_variant.c.KE_VARIANT_NAME, .offset = @offsetOf(ke_audio_source, "clip"), .size = @sizeOf(ke_name), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "volume", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_audio_source, "volume"), .size = @sizeOf(@FieldType(ke_audio_source, "volume")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .unnamed_0 = .{ .f = 1.0 } }, .enum_count = 0 }, .{ .name = "pitch", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_audio_source, "pitch"), .size = @sizeOf(@FieldType(ke_audio_source, "pitch")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .unnamed_0 = .{ .f = 1.0 } }, .enum_count = 0 }, .{ .name = "playing", .@"type" = abi_ecs_variant.c.KE_VARIANT_BOOL, .offset = @offsetOf(ke_audio_source, "playing"), .size = @sizeOf(@FieldType(ke_audio_source, "playing")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "mixer_group", .@"type" = abi_ecs_variant.c.KE_VARIANT_NAME, .offset = @offsetOf(ke_audio_source, "mixer_group"), .size = @sizeOf(ke_name), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "release", .@"type" = abi_ecs_variant.c.KE_VARIANT_INT, .offset = @offsetOf(ke_audio_source, "release"), .size = @sizeOf(@FieldType(ke_audio_source, "release")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_names = @ptrCast(&[_]?[*:0]const u8{ "keep", "when_done" }), .enum_count = 2 }, .{  } };
+
+pub const ke_audio_source_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "audio_source", .size = @sizeOf(ke_audio_source), .alignment = @alignOf(ke_audio_source), .fields = @ptrCast(&ke_audio_source_fields) };
+
+pub const ke_audio_mixer_group_fields: [4]abi_ecs_components.c.ke_component_field = .{ .{ .name = "group", .@"type" = abi_ecs_variant.c.KE_VARIANT_NAME, .offset = @offsetOf(ke_audio_mixer_group, "group"), .size = @sizeOf(ke_name), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{ .name = "volume", .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .offset = @offsetOf(ke_audio_mixer_group, "volume"), .size = @sizeOf(@FieldType(ke_audio_mixer_group, "volume")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_FLOAT, .unnamed_0 = .{ .f = 1.0 } }, .enum_count = 0 }, .{ .name = "muted", .@"type" = abi_ecs_variant.c.KE_VARIANT_BOOL, .offset = @offsetOf(ke_audio_mixer_group, "muted"), .size = @sizeOf(@FieldType(ke_audio_mixer_group, "muted")), .default_value = .{ .@"type" = abi_ecs_variant.c.KE_VARIANT_NULL, .unnamed_0 = .{ .b = false } }, .enum_count = 0 }, .{  } };
+
+pub const ke_audio_mixer_group_desc: abi_ecs_components.c.ke_component_desc = .{ .name = "audio_mixer_group", .size = @sizeOf(ke_audio_mixer_group), .alignment = @alignOf(ke_audio_mixer_group), .fields = @ptrCast(&ke_audio_mixer_group_fields) };

@@ -11,13 +11,13 @@ using Karnix.Render;
 
 namespace Karnix.Audio;
 
-/// <summary>The <c>[default:]</c> values of <c>ke_sound</c>.</summary>
-public static class SoundDefaults
+/// <summary>The <c>[default:]</c> values of <c>ke_audio_source</c>.</summary>
+public static class AudioSourceDefaults
 {
-    extension(Sound)
+    extension(AudioSource)
     {
-        /// <summary>The value every <c>[default:]</c> field of <c>ke_sound</c> declares.</summary>
-        public static Sound Default => new()
+        /// <summary>The value every <c>[default:]</c> field of <c>ke_audio_source</c> declares.</summary>
+        public static AudioSource Default => new()
         {
             Volume = 1f,
             Pitch = 1f,

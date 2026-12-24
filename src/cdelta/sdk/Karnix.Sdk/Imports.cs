@@ -2,7 +2,7 @@ using Std;
 
 namespace Karnix.Sdk;
 
-[Import("karnix/framework/node_types.h", "karnix/audio/node_types.h", "karnix/physics/node_types.h",
+[Import("karnix/framework/node_types.h", "karnix/audio/node_types.h", "karnix/audio/audio_clips.h", "karnix/physics/node_types.h",
     "karnix/physics/shape_sets_2d.h",
     "karnix/render/ui/component_fields.h", "karnix/ecs/component_fields.h", "karnix/sdk/node.h",
     "karnix/sdk/host.h", "karnix/sdk/defaults.h",

@@ -69,16 +69,16 @@ typedef struct pong_goal_scored
 
 #define PONG_SERVE_REQUESTED "pong.serve_requested"
 
-static ke_result play(ke_node_ctx *ctx, const pong_game *game, ke_entity parent, const char *path, float volume)
+static ke_result play(ke_node_ctx *ctx, const pong_game *game, ke_entity parent, ke_name clip, float volume)
 {
-    ke_sound sound = ke_sound_node_initial;
-    sound.path = path;
-    sound.volume = volume;
-    sound.playing = true;
-    sound.release = KE_SOUND_RELEASE_WHEN_DONE;
-    const ke_node_part given[] = { { game->sound, &sound, sizeof sound } };
+    ke_audio_source source = ke_audio_source_node_initial;
+    source.clip = clip;
+    source.volume = volume;
+    source.playing = true;
+    source.release = KE_AUDIO_RELEASE_WHEN_DONE;
+    const ke_node_part given[] = { { game->audio_source, &source, sizeof source } };
     ke_entity node = KE_ENTITY_INVALID;
-    return ctx->spawn(ctx, game->sound_type, "Sound", parent, given, KE_COUNT(given), &node);
+    return ctx->spawn(ctx, game->audio_source_type, "Sound", parent, given, KE_COUNT(given), &node);
 }
 
 static ke_result show(ke_node_ctx *ctx, const pong_game *game, ke_entity parent, const char *child, const char *text)
@@ -266,16 +266,35 @@ static const ke_node_handler scoreboard_handlers[] = {
     { 0 },
 };
 
+static ke_result make_clips(ke_audio_clips *audio_clips)
+{
+    const struct
+    {
+        const char *name;
+        const char *file;
+    } clips[] = {
+        { "pong.hit", "assets/sounds/hit.wav" },
+        { "pong.score", "assets/sounds/score.wav" },
+    };
+    for (size_t i = 0; i < KE_COUNT(clips); ++i)
+    {
+        const ke_audio_clip_desc clip = { .files = &clips[i].file, .file_count = 1, .volume_min = 1.0f, .volume_max = 1.0f, .pitch_min = 1.0f, .pitch_max = 1.0f };
+        KE_TRY(audio_clips->create(audio_clips, clips[i].name, &clip));
+    }
+    return KE_OK;
+}
+
 ke_result pong_register(pong_game *game)
 {
     KE_TRY(make_shapes(game->shape_sets));
+    if (game->audio_clips) KE_TRY(make_clips(game->audio_clips));
     ke_node_types *types = game->types;
     KE_TRY(types->find_part(types, KE_PART_NAME_TRANSFORM2D, &game->node2d));
     KE_TRY(types->find_part(types, KE_PART_NAME_RIGIDBODY2D, &game->rigidbody2d));
     KE_TRY(types->find_part(types, KE_PART_NAME_KINEMATIC_BODY2D, &game->kinematic_body2d));
     KE_TRY(types->find_part(types, KE_PART_NAME_LABEL, &game->label));
-    KE_TRY(types->find_part(types, KE_PART_NAME_SOUND, &game->sound));
-    KE_TRY(types->find_type(types, KE_PART_NAME_SOUND, &game->sound_type));
+    KE_TRY(types->find_part(types, KE_PART_NAME_AUDIO_SOURCE, &game->audio_source));
+    KE_TRY(types->find_type(types, KE_PART_NAME_AUDIO_SOURCE, &game->audio_source_type));
     KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = PONG_GOAL_SCORED, KE_EVENT_DATA(pong_goal_scored), .form = KE_EVENT_BROADCAST }, &game->goal_scored));
     KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = PONG_SERVE_REQUESTED, .form = KE_EVENT_BROADCAST }, &game->serve_requested));
     KE_TRY(types->register_event(types, &(const ke_event_desc){ .name = PONG_SCORE_CHANGED, KE_EVENT_DATA(pong_score_changed), .form = KE_EVENT_BROADCAST }, &game->score_changed));

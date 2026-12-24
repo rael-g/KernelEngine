@@ -9,6 +9,7 @@ pub fn build(b: *std.Build) void {
         "abi_asset_loader",
         "abi_asset_resolver",
         "abi_async",
+        "abi_audio_clips",
         "abi_audio_components",
         "abi_audio_contract",
         "abi_audio_device",

@@ -23,9 +23,6 @@ fn translated(comptime name: []const u8) type {
 
 test "every record is laid out as the header lays it out" {
     @setEvalBranchQuota(100_000_000);
-    if (@hasDecl(c, "ke_audio_clip")) try expectSameLayout(abi.c.ke_audio_clip, c.ke_audio_clip);
-    if (@hasDecl(c, "ke_audio_group")) try expectSameLayout(abi.c.ke_audio_group, c.ke_audio_group);
-    if (@hasDecl(c, "ke_audio_voice")) try expectSameLayout(abi.c.ke_audio_voice, c.ke_audio_voice);
     if (@hasDecl(c, "ke_component_id")) try expectSameLayout(abi.c.ke_component_id, c.ke_component_id);
     if (@hasDecl(c, "ke_entity")) try expectSameLayout(abi.c.ke_entity, c.ke_entity);
     if (@hasDecl(c, "ke_event_id")) try expectSameLayout(abi.c.ke_event_id, c.ke_event_id);

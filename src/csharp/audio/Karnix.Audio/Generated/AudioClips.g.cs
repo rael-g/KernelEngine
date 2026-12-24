@@ -5,8 +5,8 @@
 
 namespace Karnix.Audio;
 
-/// <summary>Creates the module that loads, plays and releases the clip of every ke_sound, its system registered in post_update_set of post_update. Destroying the module unregisters the system, stops every voice and releases every clip it holds.</summary>
-public sealed unsafe partial class Sound : IDisposable
+/// <summary>Creates the clips a program names and the module that keeps every ke_audio_source and ke_audio_mixer_group in agreement with the mixer, its system registered in post_update_set of post_update. Destroying the clips unregisters the system, stops every voice, destroys every group and releases every file.</summary>
+public sealed unsafe partial class AudioClips : IDisposable
 {
 
     /// <summary>Turns a result code into the exception that carries it, and back.</summary>
@@ -50,23 +50,28 @@ public sealed unsafe partial class Sound : IDisposable
         }
     }
 
-    /// <summary>Creates the module that loads, plays and releases the clip of every ke_sound, its system registered in post_update_set of post_update. Destroying the module unregisters the system, stops every voice and releases every clip it holds.</summary>
-    /// <param name="ecs">Resolves the component id.</param>
-    /// <param name="mixer">Loads the clips and plays their voices; must outlive the module.</param>
-    /// <param name="postUpdate">Runs the system; must outlive the module.</param>
+    /// <summary>Creates the clips a program names and the module that keeps every ke_audio_source and ke_audio_mixer_group in agreement with the mixer, its system registered in post_update_set of post_update. Destroying the clips unregisters the system, stops every voice, destroys every group and releases every file.</summary>
+    /// <param name="ecs">Resolves the component ids.</param>
+    /// <param name="mixer">Holds the files, the voices and the groups; must outlive the clips.</param>
+    /// <param name="types">Registers `KE_AUDIO_EVENT_FINISHED`.</param>
+    /// <param name="nodes">Raises the event; must outlive the clips.</param>
+    /// <param name="postUpdate">Runs the system; must outlive the clips.</param>
     /// <param name="postUpdateSet"></param>
-    public Sound(Karnix.Ecs.INativeEcs ecs, Karnix.Audio.INativeAudioMixer mixer, Karnix.Schedule.INativeSchedule postUpdate, uint postUpdateSet) : this(Create(ecs, mixer, postUpdate, postUpdateSet))
+    /// <param name="settings">Read during the call: `seed`, an integer from 0 to 4294967295, 0 by default, what the draws of a clip's file, volume and pitch start from.</param>
+    public AudioClips(Karnix.Ecs.INativeEcs ecs, Karnix.Audio.INativeAudioMixer mixer, Karnix.Framework.Nodes.INativeNodeTypes types, Karnix.Framework.Nodes.INativeNodes nodes, Karnix.Schedule.INativeSchedule postUpdate, uint postUpdateSet, Karnix.Settings.IPartSettings settings) : this(Create(ecs, mixer, types, nodes, postUpdate, postUpdateSet, settings))
     {
         Hold(ecs.Owner);
         Hold(mixer.Owner);
+        Hold(types.Owner);
+        Hold(nodes.Owner);
         Hold(postUpdate.Owner);
     }
 
-    private Karnix.Part.Native.ke_owner _handle;
+    private Karnix.Audio.Native.ke_audio_clips_handle _handle;
 
     private readonly List<global::System.Runtime.InteropServices.SafeHandle> _held = new();
 
-    private Sound(Karnix.Part.Native.ke_owner handle) => _handle = handle;
+    private AudioClips(Karnix.Audio.Native.ke_audio_clips_handle handle) => _handle = handle;
 
     private void Hold(global::System.Runtime.InteropServices.SafeHandle? owner)
     {
@@ -86,13 +91,15 @@ public sealed unsafe partial class Sound : IDisposable
         _held.Clear();
     }
 
-    private static Karnix.Part.Native.ke_owner Create(Karnix.Ecs.INativeEcs ecs, Karnix.Audio.INativeAudioMixer mixer, Karnix.Schedule.INativeSchedule postUpdate, uint postUpdateSet)
+    private static Karnix.Audio.Native.ke_audio_clips_handle Create(Karnix.Ecs.INativeEcs ecs, Karnix.Audio.INativeAudioMixer mixer, Karnix.Framework.Nodes.INativeNodeTypes types, Karnix.Framework.Nodes.INativeNodes nodes, Karnix.Schedule.INativeSchedule postUpdate, uint postUpdateSet, Karnix.Settings.IPartSettings settings)
     {
         ArgumentNullException.ThrowIfNull(ecs);
         ArgumentNullException.ThrowIfNull(mixer);
+        ArgumentNullException.ThrowIfNull(types);
+        ArgumentNullException.ThrowIfNull(nodes);
         ArgumentNullException.ThrowIfNull(postUpdate);
-        Karnix.Part.Native.ke_owner handle;
-        NativeResult.ThrowIfFailed(Karnix.Audio.Native.NativeMethods.sound_create(ecs.Native, mixer.Native, postUpdate.Native, postUpdateSet, &handle), "ke_sound_create");
+        Karnix.Audio.Native.ke_audio_clips_handle handle;
+        NativeResult.ThrowIfFailed(Karnix.Audio.Native.NativeMethods.audio_sources_create(ecs.Native, mixer.Native, types.Native, nodes.Native, postUpdate.Native, postUpdateSet, ((Karnix.Settings.INativeSettings)settings).Native, &handle), "ke_audio_sources_create");
         return handle;
     }
 }

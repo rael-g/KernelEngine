@@ -15,27 +15,49 @@ namespace Karnix.Audio;
 /// <summary>The constants the AudioComponents header defines.</summary>
 public static class AudioComponents
 {
-    /// <summary>The entries of <c>ke_sound_fields</c>.</summary>
-    public static ComponentField[] SoundFields => [
-        new() { Name = "path", Type = VariantType.Name, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Path), Size = (uint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<char *>(), DefaultValue = VariantValue0() },
-        new() { Name = "volume", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Volume), Size = (uint)SizeOf(static (ref Sound at) => ref at.Volume), DefaultValue = VariantValue1() },
-        new() { Name = "pitch", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Pitch), Size = (uint)SizeOf(static (ref Sound at) => ref at.Pitch), DefaultValue = VariantValue2() },
-        new() { Name = "loop", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Loop), Size = (uint)SizeOf(static (ref Sound at) => ref at.Loop), DefaultValue = VariantValue3() },
-        new() { Name = "playing", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Playing), Size = (uint)SizeOf(static (ref Sound at) => ref at.Playing), DefaultValue = VariantValue4() },
-        new() { Name = "release", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref Sound at) => ref at.Release), Size = (uint)SizeOf(static (ref Sound at) => ref at.Release), DefaultValue = VariantValue5() },
+    /// <summary>The entries of <c>ke_audio_source_fields</c>.</summary>
+    public static ComponentField[] AudioSourceFields => [
+        new() { Name = "clip", Type = VariantType.Name, Offset = (uint)OffsetOf(static (ref AudioSource at) => ref at.Clip), Size = (uint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<char *>(), DefaultValue = VariantValue0() },
+        new() { Name = "volume", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref AudioSource at) => ref at.Volume), Size = (uint)SizeOf(static (ref AudioSource at) => ref at.Volume), DefaultValue = VariantValue1() },
+        new() { Name = "pitch", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref AudioSource at) => ref at.Pitch), Size = (uint)SizeOf(static (ref AudioSource at) => ref at.Pitch), DefaultValue = VariantValue2() },
+        new() { Name = "playing", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref AudioSource at) => ref at.Playing), Size = (uint)SizeOf(static (ref AudioSource at) => ref at.Playing), DefaultValue = VariantValue3() },
+        new() { Name = "mixer_group", Type = VariantType.Name, Offset = (uint)OffsetOf(static (ref AudioSource at) => ref at.MixerGroup), Size = (uint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<char *>(), DefaultValue = VariantValue4() },
+        new() { Name = "release", Type = VariantType.Int, Offset = (uint)OffsetOf(static (ref AudioSource at) => ref at.Release), Size = (uint)SizeOf(static (ref AudioSource at) => ref at.Release), DefaultValue = VariantValue5() },
         new() { Name = 0 },
     ];
 
-    /// <summary>The value of <c>ke_sound_desc</c>.</summary>
-    public static ComponentDesc SoundDesc
+    /// <summary>The value of <c>ke_audio_source_desc</c>.</summary>
+    public static ComponentDesc AudioSourceDesc
     {
         get
         {
             var value = new ComponentDesc();
-            value.Name = "sound";
-            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<Sound>();
-            value.Alignment = (nuint)AlignOf<Sound>();
-            value.Fields = SoundFields;
+            value.Name = "audio_source";
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<AudioSource>();
+            value.Alignment = (nuint)AlignOf<AudioSource>();
+            value.Fields = AudioSourceFields;
+            return value;
+        }
+    }
+
+    /// <summary>The entries of <c>ke_audio_mixer_group_fields</c>.</summary>
+    public static ComponentField[] AudioMixerGroupFields => [
+        new() { Name = "group", Type = VariantType.Name, Offset = (uint)OffsetOf(static (ref AudioMixerGroup at) => ref at.Group), Size = (uint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<char *>(), DefaultValue = VariantValue6() },
+        new() { Name = "volume", Type = VariantType.Float, Offset = (uint)OffsetOf(static (ref AudioMixerGroup at) => ref at.Volume), Size = (uint)SizeOf(static (ref AudioMixerGroup at) => ref at.Volume), DefaultValue = VariantValue7() },
+        new() { Name = "muted", Type = VariantType.Bool, Offset = (uint)OffsetOf(static (ref AudioMixerGroup at) => ref at.Muted), Size = (uint)SizeOf(static (ref AudioMixerGroup at) => ref at.Muted), DefaultValue = VariantValue8() },
+        new() { Name = 0 },
+    ];
+
+    /// <summary>The value of <c>ke_audio_mixer_group_desc</c>.</summary>
+    public static ComponentDesc AudioMixerGroupDesc
+    {
+        get
+        {
+            var value = new ComponentDesc();
+            value.Name = "audio_mixer_group";
+            value.Size = (nuint)global::System.Runtime.CompilerServices.Unsafe.SizeOf<AudioMixerGroup>();
+            value.Alignment = (nuint)AlignOf<AudioMixerGroup>();
+            value.Fields = AudioMixerGroupFields;
             return value;
         }
     }
@@ -81,6 +103,30 @@ public static class AudioComponents
     }
 
     static Variant VariantValue5()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue6()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Null;
+        value.b = false;
+        return value;
+    }
+
+    static Variant VariantValue7()
+    {
+        var value = new Variant();
+        value.Type = VariantType.Float;
+        value.f = 1.0;
+        return value;
+    }
+
+    static Variant VariantValue8()
     {
         var value = new Variant();
         value.Type = VariantType.Null;

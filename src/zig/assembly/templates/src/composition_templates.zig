@@ -115,7 +115,7 @@ const audio: Template = .{
     .instances = &.{
         .{ .name = "audio_device", .part = "audio_device_miniaudio", .section = "audio_device" },
         .{ .name = "audio_mixer", .part = "audio_mixer_miniaudio" },
-        .{ .name = "sound", .part = "sound", .bind = &.{.{ .slot = "post_update", .targets = &.{"post_update"} }} },
+        .{ .name = "audio_sources", .part = "audio_sources", .section = "audio_sources", .bind = &.{.{ .slot = "post_update", .targets = &.{"post_update"} }} },
     },
     .defaults = &.{},
 };
@@ -317,13 +317,13 @@ test "the render template extends the layout of the runtime template without dec
     try std.testing.expectEqual(@as(usize, 0), countStarting("default "));
 }
 
-test "the audio template adds the audio device, the mixer and the sound" {
+test "the audio template adds the audio device, the mixer and the sources" {
     defer clearCalls();
     try std.testing.expectEqual(R.ok, try testCompose(ke_composition_template_audio_create));
     try std.testing.expectEqual(@as(usize, 3), countStarting("instance "));
     try std.testing.expect(indexOf("instance audio_device audio_device_miniaudio audio_device") != null);
     try std.testing.expect(indexOf("instance audio_mixer audio_mixer_miniaudio -") != null);
-    try std.testing.expect(indexOf("bind sound post_update post_update") != null);
+    try std.testing.expect(indexOf("bind audio_sources post_update post_update") != null);
 }
 
 test "the desktop template is the runtime, render and audio templates plus the window, its target and its runner" {
@@ -332,7 +332,7 @@ test "the desktop template is the runtime, render and audio templates plus the w
     try std.testing.expectEqual(runtime.instances.len + render.instances.len - 1 + audio.instances.len + 3, countStarting("instance "));
     try std.testing.expect(indexOf("instance job job_system_enki job") != null);
     try std.testing.expect(indexOf("instance device gpu_device_webgpu device") != null);
-    try std.testing.expect(indexOf("instance sound sound -") != null);
+    try std.testing.expect(indexOf("instance audio_sources audio_sources audio_sources") != null);
     try std.testing.expect(indexOf("instance window window_glfw window") != null);
     try std.testing.expect(indexOf("instance target gpu_render_target_webgpu_window target") != null);
     try std.testing.expect(indexOf("instance runner runner_window -") != null);

@@ -6,11 +6,9 @@ pub fn build(b: *std.Build) void {
 
     const abi = b.addModule("abi", .{ .root_source_file = b.path("audio_contract.zig") });
     abi.addImport("audio_components", b.dependency("abi_audio_components", .{}).module("abi"));
-    abi.addImport("audio_ids", b.dependency("abi_audio_ids", .{}).module("abi"));
     abi.addImport("ecs_components", b.dependency("abi_ecs_components", .{}).module("abi"));
     abi.addImport("ecs_variant", b.dependency("abi_ecs_variant", .{}).module("abi"));
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
-    abi.addImport("spatial", b.dependency("abi_spatial", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
         \\#include <karnix/audio/component_fields.h>

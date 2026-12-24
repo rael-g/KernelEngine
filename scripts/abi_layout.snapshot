@@ -712,15 +712,17 @@ ke_body2d_runtime size=12 align=4
   attached 8
 
 [audio_components]
-ke_sound size=32 align=8
-  path 0
+ke_audio_source size=40 align=8
+  clip 0
   volume 8
   pitch 12
-  loop 16
-  playing 17
-  release 20
-  clip 24
-  voice 28
+  playing 16
+  mixer_group 24
+  release 32
+ke_audio_mixer_group size=16 align=8
+  group 0
+  volume 8
+  muted 12
 
 [text]
 ke_glyph_metrics size=40 align=4

@@ -61,8 +61,8 @@ internal struct ComponentFields4
     public Ke.ke_component_field Element;
 }
 
-[InlineArray(2)]
-internal struct PartSlots2
+[InlineArray(3)]
+internal struct PartSlots3
 {
     public Ke.ke_part_slot Element;
 }
@@ -98,8 +98,8 @@ internal unsafe struct Game
     public uint Rigidbody2d;
     public uint KinematicBody2d;
     public uint Label;
-    public uint Sound;
-    public uint SoundType;
+    public uint AudioSource;
+    public uint AudioSourceType;
     public uint GoalScored;
     public uint ServeRequested;
     public uint ScoreChanged;
@@ -169,16 +169,16 @@ internal static unsafe class Pong
 
     static void* Part(Ke.ke_node_ctx* raw, ulong node, uint id, nuint size) => raw->part(raw, node, id, size);
 
-    static Ke.ke_result Play(Ke.ke_node_ctx* raw, Game* game, ulong parent, byte* path, float volume)
+    static Ke.ke_result Play(Ke.ke_node_ctx* raw, Game* game, ulong parent, byte* clip, float volume)
     {
-        Ke.ke_sound sound = Ke.ke_sound_node_initial;
-        sound.path = path;
-        sound.volume = volume;
-        sound.playing = true;
-        sound.release = Ke.ke_sound_release.KE_SOUND_RELEASE_WHEN_DONE;
-        Ke.ke_node_part given = new Ke.ke_node_part { part = game->Sound, data = &sound, size = (nuint)sizeof(Ke.ke_sound) };
+        Ke.ke_audio_source source = Ke.ke_audio_source_node_initial;
+        source.clip = clip;
+        source.volume = volume;
+        source.playing = true;
+        source.release = Ke.ke_audio_release.KE_AUDIO_RELEASE_WHEN_DONE;
+        Ke.ke_node_part given = new Ke.ke_node_part { part = game->AudioSource, data = &source, size = (nuint)sizeof(Ke.ke_audio_source) };
         ulong node = 0;
-        return raw->spawn(raw, game->SoundType, "Sound", parent, &given, 1, &node);
+        return raw->spawn(raw, game->AudioSourceType, "Sound", parent, &given, 1, &node);
     }
 
     static void Show(Ke.ke_node_ctx* raw, Game* game, ulong parent, byte* child, byte* text)
@@ -357,11 +357,19 @@ internal static unsafe class Pong
         return shapeSets->create(shapeSets, name, &shape, 1);
     }
 
-    public static Ke.ke_result Register(Ke.ke_node_types* types, Ke.ke_shape_sets_2d* shapeSets)
+    static Ke.ke_result MakeClip(Ke.ke_audio_clips* audioClips, byte* name, byte* file)
+    {
+        var clip = new Ke.ke_audio_clip_desc { files = &file, file_count = 1, volume_min = 1.0f, volume_max = 1.0f, pitch_min = 1.0f, pitch_max = 1.0f };
+        return audioClips->create(audioClips, name, &clip);
+    }
+
+    public static Ke.ke_result Register(Ke.ke_node_types* types, Ke.ke_shape_sets_2d* shapeSets, Ke.ke_audio_clips* audioClips)
     {
         Ke.ke_result shaped = MakeShape(shapeSets, "pong.ball", 0.18f, 0.18f, 0.0f);
         if (shaped == Ke.ke_result.KE_OK) shaped = MakeShape(shapeSets, "pong.paddle", 0.15f, 0.9f, 0.3f);
         if (shaped == Ke.ke_result.KE_OK) shaped = MakeShape(shapeSets, "pong.wall", FieldHalfWidth, WallHalfThickness, 0.3f);
+        if (shaped == Ke.ke_result.KE_OK) shaped = MakeClip(audioClips, "pong.hit", "assets/sounds/hit.wav");
+        if (shaped == Ke.ke_result.KE_OK) shaped = MakeClip(audioClips, "pong.score", "assets/sounds/score.wav");
         if (shaped != Ke.ke_result.KE_OK) return shaped;
         s_game.Types = types;
         s_matchInitial.Launch.name = "Launch";
@@ -385,8 +393,8 @@ internal static unsafe class Pong
         if (made == Ke.ke_result.KE_OK) made = types->find_part(types, Ke.KE_PART_NAME_RIGIDBODY2D, (uint*)Unsafe.AsPointer(ref s_game.Rigidbody2d));
         if (made == Ke.ke_result.KE_OK) made = types->find_part(types, Ke.KE_PART_NAME_KINEMATIC_BODY2D, (uint*)Unsafe.AsPointer(ref s_game.KinematicBody2d));
         if (made == Ke.ke_result.KE_OK) made = types->find_part(types, Ke.KE_PART_NAME_LABEL, (uint*)Unsafe.AsPointer(ref s_game.Label));
-        if (made == Ke.ke_result.KE_OK) made = types->find_part(types, Ke.KE_PART_NAME_SOUND, (uint*)Unsafe.AsPointer(ref s_game.Sound));
-        if (made == Ke.ke_result.KE_OK) made = types->find_type(types, Ke.KE_PART_NAME_SOUND, (uint*)Unsafe.AsPointer(ref s_game.SoundType));
+        if (made == Ke.ke_result.KE_OK) made = types->find_part(types, Ke.KE_PART_NAME_AUDIO_SOURCE, (uint*)Unsafe.AsPointer(ref s_game.AudioSource));
+        if (made == Ke.ke_result.KE_OK) made = types->find_type(types, Ke.KE_PART_NAME_AUDIO_SOURCE, (uint*)Unsafe.AsPointer(ref s_game.AudioSourceType));
         if (made != Ke.ke_result.KE_OK) return made;
 
         s_matchFields[0] = Field("score_sound", Ke.ke_variant_type.KE_VARIANT_NAME, Ke.OffsetOf<Match>("ScoreSound"), (nuint)sizeof(byte*));
