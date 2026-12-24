@@ -56,8 +56,8 @@ pub const ke_io = extern struct {
     dir_exists: ?*const fn (?*ke_io, ?[*:0]const u8, ?*?*ke_io_request) callconv(.c) abi_result.c.ke_result = null,
     /// Submits the listing of a directory's entries, in no particular order, without "." and "..".
     list_dir: ?*const fn (?*ke_io, ?[*:0]const u8, ?*?*ke_io_request) callconv(.c) abi_result.c.ke_result = null,
-    /// Submits the writing of a whole file, which replaces what the path held only once every byte
-    /// is written, so a failed write leaves the earlier file as it was.
+    /// Submits the writing of a whole file in place of what the path held. What a failed write
+    /// leaves of the earlier file is what ke_file_system.write_file says.
     write_file: ?*const fn (?*ke_io, ?[*:0]const u8, ?*const anyopaque, usize, ?*?*ke_io_request) callconv(.c) abi_result.c.ke_result = null,
     /// Submits the creation of a directory and of every missing directory above it; a directory that
     /// already exists is not a failure.

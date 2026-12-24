@@ -204,8 +204,8 @@ pub const Io = struct {
         return .{ .ptr = written orelse return error.Failed };
     }
 
-    /// Submits the writing of a whole file, which replaces what the path held only once every byte
-    /// is written, so a failed write leaves the earlier file as it was.
+    /// Submits the writing of a whole file in place of what the path held. What a failed write
+    /// leaves of the earlier file is what ke_file_system.write_file says.
     pub fn writeFile(self: Io, path: [:0]const u8, bytes: ?*const anyopaque, len: usize) Error!IoRequest {
         var written: ?*c.ke_io_request = undefined;
         try checkResult(self.ptr.write_file.?(self.ptr, path.ptr, bytes, len, &written));

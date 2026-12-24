@@ -245,7 +245,7 @@ public unsafe partial class Io : IDisposable, INativeIo, IIo
         }
     }
 
-    /// <summary>Submits the writing of a whole file, which replaces what the path held only once every byte is written, so a failed write leaves the earlier file as it was.</summary>
+    /// <summary>Submits the writing of a whole file in place of what the path held. What a failed write leaves of the earlier file is what ke_file_system.write_file says.</summary>
     /// <param name="path">The file to write; copied before the slot returns.</param>
     /// <param name="bytes">What the file holds afterwards; the caller's until wait returns.</param>
     /// <param name="len">The number of bytes in bytes.</param>
