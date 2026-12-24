@@ -14,11 +14,12 @@ are `ke_job_system` and `ke_async` under `src/c/spi/tasks/`, and `ke_completion`
 | schedule | `ke_schedule` | systems with their component access | system bodies as jobs, ordered by access |
 | scheduler | `ke_scheduler_create` | the job and async systems | the frame loop: it drains both and ticks the schedules |
 | io | `ke_io_std_create` | reads of files | each request run on a thread of its own pool, as a completion |
+| audio device | `ke_audio_device`, made by `ke_audio_device_miniaudio_create` | one source, the mixer | the call for its next samples, on the platform's thread |
 | ecs | `ke_ecs_flecs_create` | nothing from either system | single-threaded storage |
 
-**Three parts own the threads, and no thread is named.** The host creates the job system, the async
-system and the io, and hands each consumer the one it uses; each starts its threads from a ceiling its
-settings fix, and no other provider starts one. Only the job system is sized to the cores: the async
+**Four parts own the threads, and no thread is named.** The host creates the job system, the async
+system, the io and the audio device, and hands each consumer the one it uses. The first three start their
+threads from a ceiling their settings fix, the device has at most one, and no other provider starts any. Only the job system is sized to the cores: the async
 system defaults to a quarter of them, and the io's threads (`std.Io.Threaded`, two by default) spend
 their time blocked in the system. No
 contract or provider defines a "sim" or a "render" thread.

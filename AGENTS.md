@@ -110,11 +110,12 @@ never a source. See [`docs/conventions/build.md`](docs/conventions/build.md).
 
 ## Threading
 
-Every thread belongs to one of three parts the host creates: the job system (`ke_job_system`) runs the
-frame, the async system (`ke_async`) runs CPU work that spans frames, and an I/O implementation (`ke_io`)
-runs its own mechanism. Each starts its threads from a ceiling its settings fix; nothing else starts one,
-and a library a plugin wraps is configured not to (the flecs plugin calls `ecs_init()` only). Only the job
-system is sized to the cores. Work on the job or async system never blocks on I/O. A completion is waited
+Every thread belongs to one of four parts the host creates: the job system (`ke_job_system`) runs the
+frame, the async system (`ke_async`) runs CPU work that spans frames, an I/O implementation (`ke_io`)
+runs its own mechanism, and an audio device (`ke_audio_device`) has the one thread its platform calls for
+samples on, which only fills them and never waits. The first three start their threads from a ceiling their
+settings fix; nothing else starts one, and a library a plugin wraps is configured not to (the flecs plugin
+calls `ecs_init()` only). Only the job system is sized to the cores. Work on the job or async system never blocks on I/O. A completion is waited
 on only where its contract allows; elsewhere it is a dependency, and a read during a frame answers
 `KE_RESULT_PENDING`. Workers are addressed by index, nothing is pinned to one, and an order between systems
 is stated as component access. What runs where: [`docs/architecture/threading.md`](docs/architecture/threading.md).
@@ -188,8 +189,8 @@ name what it fails to honour and design again from that.
    forbids is debt, never a precedent. The test is "was this chosen, and is it still what we'd choose?";
    when unsure, ask.
 3. **Consult legacy before rewriting.** Read what was there, then design the replacement consciously.
-4. **No mutex, condition variable or raw thread in a plugin.** Only the job system, the async system and an
-   I/O implementation start threads. Producers and consumers are ordered through `ke_completion`,
+4. **No mutex, condition variable or raw thread in a plugin.** Only the job system, the async system, an
+   I/O implementation and an audio device start threads. Producers and consumers are ordered through `ke_completion`,
    dependencies and component access.
 5. **A caller's failure is a `ke_result`; an internal invariant is a debug assert.** `abort` and `@panic`
    never appear.
