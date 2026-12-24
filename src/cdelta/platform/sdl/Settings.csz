@@ -14,12 +14,13 @@ public static unsafe class Settings
     }
 
     /// <summary>Whether every key the settings hold is one of <paramref name="keys"/>; logs each that is not.</summary>
-    public static bool Holds(Ke.ke_settings* settings, CString scope, ReadOnlySpan<CString> keys)
+    public static bool Holds(ISettings settings, CString scope, ReadOnlySpan<CString> keys)
     {
         fixed (CString* first = keys)
         {
             var known = new Known { Keys = (byte**)first, Count = keys.Length, Scope = scope };
-            return settings->for_each_key(settings, &Check, &known) == Ke.ke_result.KE_OK && !known.Refused;
+            Ke.ke_settings* raw = SettingsBridge.RawTable(settings);
+            return raw->for_each_key(raw, &Check, &known) == Ke.ke_result.KE_OK && !known.Refused;
         }
     }
 
@@ -38,13 +39,11 @@ public static unsafe class Settings
 
     /// <summary>Reads an integer from <paramref name="low"/> to <paramref name="high"/>, keeping <paramref name="value"/>
     /// when the key is absent.</summary>
-    public static bool Read(Ke.ke_settings* settings, CString scope, CString key, int low, int high, ref int value)
+    public static bool Read(ISettings settings, CString scope, CString key, int low, int high, ref int value)
     {
-        long given = value;
-        Ke.ke_result read = settings->get_int(settings, key.Pointer, &given);
-        if (read == Ke.ke_result.KE_RESULT_NOT_FOUND) return true;
-        if (read != Ke.ke_result.KE_OK)
+        if (!settings.GetInt(key).TryGet(out long given, out ResultError failure))
         {
+            if (failure == ResultError.NotFound) return true;
             Log.Warn(scope, "a setting that must be an integer is not"u8, key.AsSpan());
             return false;
         }
@@ -60,10 +59,11 @@ public static unsafe class Settings
     }
 
     /// <summary>Reads a text, keeping <paramref name="value"/> when the key is absent.</summary>
-    public static bool Read(Ke.ke_settings* settings, CString scope, CString key, ref CString value)
+    public static bool Read(ISettings settings, CString scope, CString key, ref CString value)
     {
         byte* given = null;
-        Ke.ke_result read = settings->get_string(settings, key.Pointer, &given);
+        Ke.ke_settings* raw = SettingsBridge.RawTable(settings);
+        Ke.ke_result read = raw->get_string(raw, key.Pointer, &given);
         if (read == Ke.ke_result.KE_RESULT_NOT_FOUND) return true;
         if (read != Ke.ke_result.KE_OK)
         {
@@ -77,7 +77,7 @@ public static unsafe class Settings
 
     /// <summary>Reads one of <paramref name="names"/> as its position, keeping <paramref name="value"/> when the key is
     /// absent.</summary>
-    public static bool Read(Ke.ke_settings* settings, CString scope, CString key, ReadOnlySpan<CString> names, ref int value)
+    public static bool Read(ISettings settings, CString scope, CString key, ReadOnlySpan<CString> names, ref int value)
     {
         CString given = names[value];
         if (!Read(settings, scope, key, ref given)) return false;

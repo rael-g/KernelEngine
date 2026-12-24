@@ -2,6 +2,8 @@ using Std;
 
 namespace Karnix.Platform.Sdl;
 
+using Result = CDelta.Result;
+
 /// <summary>Where the lines of the library go: the callback the host set, or stderr while none is.</summary>
 public static unsafe class Log
 {
@@ -38,7 +40,7 @@ public static unsafe class Log
     }
 
     /// <summary>Logs a warning with the reason SDL gives for its last failure.</summary>
-    public static void WarnSdl(CString scope, ReadOnlySpan<byte> what) => Warn(scope, what, new CString { Pointer = Sdl.SDL_GetError() }.AsSpan());
+    public static void WarnSdl(CString scope, ReadOnlySpan<byte> what) => Warn(scope, what, Sdl3.Api.GetError());
 }
 
 #if TEST

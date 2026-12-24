@@ -31,6 +31,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <CAnnotations Include="../../annotations/karnix/assembly/part.h.ann" />
+    <CAnnotations Include="../../annotations/karnix/configuration/settings.h.ann" />
+    <CAnnotations Include="../../annotations/karnix/logger/log_callback.h.ann" />
+    <CAnnotations Include="../../annotations/karnix/result/result.h.ann" />
+    <CAnnotations Include="Sdl3.ann" />
+    <CProjection Include="Sdl3.projection" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../../../build/tools/cdelta/packages/CDelta.Testing.Substitutes/CDelta.Testing.Substitutes.csproj" Test="true" />
   </ItemGroup>
 

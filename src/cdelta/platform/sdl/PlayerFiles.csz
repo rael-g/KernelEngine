@@ -2,6 +2,8 @@ using Std;
 
 namespace Karnix.Platform.Sdl;
 
+using Result = CDelta.Result;
+
 /// <summary>The files a game keeps for its player, over SDL's user storage, which reads and writes a file whole: an open
 /// file is its bytes in memory.</summary>
 public static unsafe class PlayerFiles
@@ -14,17 +16,16 @@ public static unsafe class PlayerFiles
     public struct State
     {
         public Ke.ke_file_system Api;
-        public delegate*<byte*, byte*, Sdl.SDL_Storage*> Reopen;
-        public byte* Organization;
-        public byte* Application;
+        public delegate*<CString, CString, Sdl3.Storage> Reopen;
+        public CString Organization;
+        public CString Application;
         public Sdl.SDL_AtomicInt Written;
     }
 
-    /// <summary>What a <c>ke_open_file</c> points at. <c>Bytes</c> is null for an empty file.</summary>
+    /// <summary>What a <c>ke_open_file</c> points at.</summary>
     public struct OpenFile
     {
-        public byte* Bytes;
-        public int Size;
+        public Span<byte> Bytes;
     }
 
     static CString Scope() => "file_system_sdl";
@@ -36,11 +37,16 @@ public static unsafe class PlayerFiles
     static State* StateOf(Ke.ke_file_system* self) => self == null ? null : (State*)self->handle;
 
     /// <summary>The storage a call works on, ready, or null when none opens; the call closes it.</summary>
-    static Sdl.SDL_Storage* Enter(State* s)
+    static Sdl3.Storage? Enter(State* s)
     {
-        Sdl.SDL_Storage* storage = s->Reopen(s->Organization, s->Application);
-        if (storage == null) Log.WarnSdl(Scope(), "no storage opened"u8);
-        else Storage.Await(storage);
+        Sdl3.Storage storage = s->Reopen(s->Organization, s->Application);
+        if (storage.Handle == null)
+        {
+            Log.WarnSdl(Scope(), "no storage opened"u8);
+            return null;
+        }
+
+        Storage.Await(storage);
         return storage;
     }
 
@@ -67,28 +73,26 @@ public static unsafe class PlayerFiles
         IAllocator allocator = Interface<IAllocator>.Of(ref heap);
         if (!Place(allocator, path, 0, out Span<byte> placed)) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
         Ke.ke_result opened = Ke.ke_result.KE_RESULT_IO;
-        Sdl.SDL_Storage* storage = Enter(s);
-        if (storage != null)
+        if (Enter(s) is { } storage)
         {
-            fixed (byte* first = placed) opened = Load(self, storage, first, output);
-            _ = Sdl.SDL_CloseStorage(storage);
+            opened = Load(self, storage, Storage.Text(placed), output);
+            storage.Dispose();
         }
 
         Mem.FreeSpan<byte>(allocator, placed);
         return opened;
     }
 
-    static Ke.ke_result Load(Ke.ke_file_system* self, Sdl.SDL_Storage* storage, byte* path, Ke.ke_open_file** output)
+    static Ke.ke_result Load(Ke.ke_file_system* self, Sdl3.Storage storage, CString path, Ke.ke_open_file** output)
     {
-        ReadOnlySpan<byte> name = new CString { Pointer = path }.AsSpan();
-        Sdl.SDL_PathInfo info = default;
-        if (!Sdl.SDL_GetStoragePathInfo(storage, path, &info))
+        ReadOnlySpan<byte> name = path.AsSpan();
+        if (!storage.GetPathInfo(path, out Sdl3.PathInfo info))
         {
             Log.Warn(Scope(), "no file"u8, name);
             return Ke.ke_result.KE_RESULT_NOT_FOUND;
         }
 
-        if (info.type != Sdl.SDL_PathType.SDL_PATHTYPE_FILE || info.size > int.MaxValue)
+        if (info.Type != Sdl3.PathType.PathtypeFile || info.Size > int.MaxValue)
         {
             Log.Warn(Scope(), "not a file that opens"u8, name);
             return Ke.ke_result.KE_RESULT_IO;
@@ -97,7 +101,7 @@ public static unsafe class PlayerFiles
         var heap = new CAllocator();
         if (Mem.TryCreate(Interface<IAllocator>.Of(ref heap), out OpenFile* file).IsError) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
         *file = default;
-        Ke.ke_result read = Fill(storage, path, (int)info.size, file);
+        Ke.ke_result read = Fill(storage, path, (int)info.Size, file);
         if (read != Ke.ke_result.KE_OK)
         {
             Log.Warn(Scope(), "a file was not read"u8, name);
@@ -109,21 +113,20 @@ public static unsafe class PlayerFiles
         return Ke.ke_result.KE_OK;
     }
 
-    static Ke.ke_result Fill(Sdl.SDL_Storage* storage, byte* path, int size, OpenFile* file)
+    static Ke.ke_result Fill(Sdl3.Storage storage, CString path, int size, OpenFile* file)
     {
         if (size == 0) return Ke.ke_result.KE_OK;
         var heap = new CAllocator();
         if (!Mem.TryAllocSpan<byte>(Interface<IAllocator>.Of(ref heap), size).TryGet(out Span<byte> bytes, out _)) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
-        fixed (byte* first = bytes) file->Bytes = first;
-        file->Size = size;
-        return Sdl.SDL_ReadStorageFile(storage, path, file->Bytes, (ulong)size) ? Ke.ke_result.KE_OK : Ke.ke_result.KE_RESULT_IO;
+        file->Bytes = bytes;
+        return storage.ReadFile(path, bytes) ? Ke.ke_result.KE_OK : Ke.ke_result.KE_RESULT_IO;
     }
 
     /// <summary>Slot `size`.</summary>
     static Ke.ke_result Size(Ke.ke_file_system* self, Ke.ke_open_file* file, ulong* output)
     {
         if (self == null || file == null || output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
-        *output = (ulong)((OpenFile*)file)->Size;
+        *output = (ulong)((OpenFile*)file)->Bytes.Length;
         return Ke.ke_result.KE_OK;
     }
 
@@ -133,11 +136,10 @@ public static unsafe class PlayerFiles
         if (output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         *output = 0;
         if (self == null || file == null || (destination == null && length != 0)) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
-        var open = (OpenFile*)file;
-        if (offset >= (ulong)open->Size) return Ke.ke_result.KE_OK;
-        ulong left = (ulong)open->Size - offset;
-        int count = (int)(left < (ulong)length ? left : (ulong)length);
-        Mem.Copy(new ReadOnlySpan<byte>(open->Bytes + offset, count), new Span<byte>(destination, count));
+        Span<byte> bytes = ((OpenFile*)file)->Bytes;
+        if (offset >= (ulong)bytes.Length) return Ke.ke_result.KE_OK;
+        int count = (int)Math.Min((ulong)bytes.Length - offset, (ulong)length);
+        Mem.Copy(bytes.Slice((int)offset, count), new Span<byte>(destination, count));
         *output = (nuint)count;
         return Ke.ke_result.KE_OK;
     }
@@ -149,7 +151,7 @@ public static unsafe class PlayerFiles
         var open = (OpenFile*)file;
         var heap = new CAllocator();
         IAllocator allocator = Interface<IAllocator>.Of(ref heap);
-        if (open->Bytes != null) Mem.FreeSpan(allocator, new ReadOnlySpan<byte>(open->Bytes, open->Size));
+        Mem.FreeSpan<byte>(allocator, open->Bytes);
         Mem.Destroy(allocator, open);
     }
 
@@ -162,11 +164,10 @@ public static unsafe class PlayerFiles
         IAllocator allocator = Interface<IAllocator>.Of(ref heap);
         if (!Place(allocator, path, 0, out Span<byte> placed)) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
         Ke.ke_result described = Ke.ke_result.KE_RESULT_IO;
-        Sdl.SDL_Storage* storage = Enter(s);
-        if (storage != null)
+        if (Enter(s) is { } storage)
         {
-            fixed (byte* first = placed) described = Storage.Describe(storage, first, output) ? Ke.ke_result.KE_OK : Ke.ke_result.KE_RESULT_NOT_FOUND;
-            _ = Sdl.SDL_CloseStorage(storage);
+            described = Storage.Describe(storage, Storage.Text(placed), out *output) ? Ke.ke_result.KE_OK : Ke.ke_result.KE_RESULT_NOT_FOUND;
+            storage.Dispose();
         }
 
         Mem.FreeSpan<byte>(allocator, placed);
@@ -179,6 +180,12 @@ public static unsafe class PlayerFiles
     {
         State* s = StateOf(self);
         if (s == null || path == null || bytes == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        if (length > int.MaxValue)
+        {
+            Log.Warn(Scope(), "a file of the player is too large"u8, new CString { Pointer = path }.AsSpan());
+            return Ke.ke_result.KE_RESULT_IO;
+        }
+
         var heap = new CAllocator();
         IAllocator allocator = Interface<IAllocator>.Of(ref heap);
         ReadOnlySpan<byte> ending = ".tmp"u8;
@@ -192,18 +199,11 @@ public static unsafe class PlayerFiles
         Mem.Copy(ending, beside.Slice(placed.Length - 1));
         Number(beside.Slice(placed.Length - 1 + ending.Length), (uint)Sdl.SDL_AddAtomicInt(&s->Written, 1));
         Ke.ke_result written = Ke.ke_result.KE_RESULT_IO;
-        Sdl.SDL_Storage* storage = Enter(s);
-        if (storage != null)
+        if (Enter(s) is { } storage)
         {
-            CString directory = "player";
-            _ = Sdl.SDL_CreateStorageDirectory(storage, directory.Pointer);
-            fixed (byte* target = placed)
-            fixed (byte* temporary = beside)
-            {
-                written = Replace(storage, target, temporary, bytes, length);
-            }
-
-            if (!Sdl.SDL_CloseStorage(storage) && written == Ke.ke_result.KE_OK) written = Ke.ke_result.KE_RESULT_IO;
+            _ = storage.CreateDirectory("player");
+            written = Replace(storage, Storage.Text(placed), beside, new ReadOnlySpan<byte>(bytes, (int)length));
+            if (!Sdl.SDL_CloseStorage(storage.Handle) && written == Ke.ke_result.KE_OK) written = Ke.ke_result.KE_RESULT_IO;
         }
 
         if (written != Ke.ke_result.KE_OK) Log.Warn(Scope(), "a file was not written"u8, new CString { Pointer = path }.AsSpan());
@@ -225,29 +225,29 @@ public static unsafe class PlayerFiles
         }
     }
 
-    static Ke.ke_result Replace(Sdl.SDL_Storage* storage, byte* path, byte* temporary, void* bytes, nuint length)
+    static Ke.ke_result Replace(Sdl3.Storage storage, CString path, Span<byte> beside, ReadOnlySpan<byte> bytes)
     {
-        if (Sdl.SDL_WriteStorageFile(storage, temporary, bytes, (ulong)length))
+        CString temporary = Storage.Text(beside);
+        if (storage.WriteFile(temporary, bytes))
         {
-            if (Sdl.SDL_RenameStoragePath(storage, temporary, path)) return Ke.ke_result.KE_OK;
-            _ = Sdl.SDL_RemoveStoragePath(storage, temporary);
-            if (Sdl.SDL_WriteStorageFile(storage, path, bytes, (ulong)length)) return Ke.ke_result.KE_OK;
+            if (storage.RenamePath(temporary, path)) return Ke.ke_result.KE_OK;
+            _ = storage.RemovePath(temporary);
+            if (storage.WriteFile(path, bytes)) return Ke.ke_result.KE_OK;
         }
 
         Log.WarnSdl(Scope(), "SDL wrote no file"u8);
-        _ = Sdl.SDL_RemoveStoragePath(storage, temporary);
-        return HasDirectory(storage, temporary) ? Ke.ke_result.KE_RESULT_IO : Ke.ke_result.KE_RESULT_NOT_FOUND;
+        _ = storage.RemovePath(temporary);
+        return HasDirectory(storage, beside) ? Ke.ke_result.KE_RESULT_IO : Ke.ke_result.KE_RESULT_NOT_FOUND;
     }
 
     /// <summary>Whether the directory of a path exists; cuts the path at it.</summary>
-    static bool HasDirectory(Sdl.SDL_Storage* storage, byte* path)
+    static bool HasDirectory(Sdl3.Storage storage, Span<byte> path)
     {
-        int end = new CString { Pointer = path }.AsSpan().Length - 1;
+        int end = Storage.Text(path).AsSpan().Length - 1;
         while (end >= 0 && path[end] != (byte)'/') end--;
         if (end <= 0) return true;
         path[end] = 0;
-        Sdl.SDL_PathInfo info = default;
-        return Sdl.SDL_GetStoragePathInfo(storage, path, &info) && info.type == Sdl.SDL_PathType.SDL_PATHTYPE_DIRECTORY;
+        return storage.GetPathInfo(Storage.Text(path), out Sdl3.PathInfo info) && info.Type == Sdl3.PathType.PathtypeDirectory;
     }
 
     /// <summary>The handle's `destroy`.</summary>
@@ -268,14 +268,14 @@ public static unsafe class PlayerFiles
     }
 
     /// <summary>Makes a file system that opens its storage with <paramref name="reopen"/> for each call.</summary>
-    public static Ke.ke_result Through(delegate*<byte*, byte*, Sdl.SDL_Storage*> reopen, byte* organization, byte* application, Ke.ke_file_system_handle* output)
+    public static Ke.ke_result Through(delegate*<CString, CString, Sdl3.Storage> reopen, CString organization, CString application, Ke.ke_file_system_handle* output)
     {
         var heap = new CAllocator();
         IAllocator allocator = Interface<IAllocator>.Of(ref heap);
         if (Mem.TryCreate(allocator, out State* s).IsError) return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
         *s = default;
         s->Reopen = reopen;
-        if (!Storage.Keep(allocator, organization, &s->Organization) || !Storage.Keep(allocator, application, &s->Application))
+        if (!Storage.Keep(allocator, organization, out s->Organization) || !Storage.Keep(allocator, application, out s->Application))
         {
             Release(s);
             return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
@@ -298,7 +298,7 @@ public static unsafe class PlayerFiles
         output->destroy = &Destroy;
     }
 
-    static Sdl.SDL_Storage* OpenUser(byte* organization, byte* application) => Sdl.SDL_OpenUserStorage(organization, application, 0);
+    static Sdl3.Storage OpenUser(CString organization, CString application) => Sdl3.Api.OpenUserStorage(organization, application, 0) ?? default;
 
     /// <summary>The factory of the files a player's machine keeps, which `file_system_sdl_create.h` declares.</summary>
     [Export("ke_file_system_sdl_user_create")]
@@ -308,7 +308,9 @@ public static unsafe class PlayerFiles
         var output = (Ke.ke_file_system_handle*)out_file_system;
         *output = default;
         if (application == null || *application == 0) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
-        return (int)Through(&OpenUser, organization, application, output);
+        CString given = "";
+        if (organization != null) given = new CString { Pointer = organization };
+        return (int)Through(&OpenUser, given, new CString { Pointer = application }, output);
     }
 }
 
@@ -317,9 +319,8 @@ internal static unsafe class PlayerFilesTests
 {
     static Ke.ke_result Create(Ke.ke_file_system_handle* handle)
     {
-        CString application = "game";
         MemoryStorage.Empty();
-        return PlayerFiles.Through(&MemoryStorage.Open, null, application.Pointer, handle);
+        return PlayerFiles.Through(&MemoryStorage.Open, "", "game", handle);
     }
 
     static Ke.ke_result Write(Ke.ke_file_system* files, CString path, ReadOnlySpan<byte> bytes)

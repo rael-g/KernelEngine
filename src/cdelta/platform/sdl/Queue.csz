@@ -2,55 +2,54 @@ using Std;
 
 namespace Karnix.Platform.Sdl;
 
+using Result = CDelta.Result;
+
 /// <summary>Events waiting for the one who drains them, oldest first, in memory that grows as they arrive and is given
 /// back by <see cref="Free"/>.</summary>
 public unsafe struct Queue<T> where T : unmanaged
 {
     public const int FirstCapacity = 64;
 
-    public T* Items;
+    public Span<T> Items;
     public int Count;
-    public int Capacity;
 
     /// <summary>Whether <paramref name="item"/> was kept, which only memory running out prevents.</summary>
     public bool Push(T item)
     {
-        if (Count == Capacity && !Grow()) return false;
+        if (Count == Items.Length && !Grow()) return false;
         Items[Count] = item;
         Count++;
         return true;
     }
 
-    /// <summary>Moves the oldest items, at most <paramref name="capacity"/>, to <paramref name="output"/>.</summary>
-    public uint Drain(T* output, uint capacity)
+    /// <summary>Moves the oldest items, as many as <paramref name="output"/> holds, and gives how many.</summary>
+    public int Drain(Span<T> output)
     {
-        int moved = (uint)Count < capacity ? Count : (int)capacity;
+        int moved = Math.Min(Count, output.Length);
         for (int i = 0; i < moved; i++) output[i] = Items[i];
         for (int i = moved; i < Count; i++) Items[i - moved] = Items[i];
         Count -= moved;
-        return (uint)moved;
+        return moved;
     }
 
     /// <summary>Gives back the memory and leaves the queue empty.</summary>
     public void Free()
     {
         var heap = new CAllocator();
-        if (Items != null) Mem.FreeSpan(Interface<IAllocator>.Of(ref heap), new ReadOnlySpan<T>(Items, Capacity));
-        Items = null;
+        Mem.FreeSpan<T>(Interface<IAllocator>.Of(ref heap), Items);
+        Items = default;
         Count = 0;
-        Capacity = 0;
     }
 
     bool Grow()
     {
         var heap = new CAllocator();
         IAllocator allocator = Interface<IAllocator>.Of(ref heap);
-        int wanted = Capacity == 0 ? FirstCapacity : Capacity * 2;
+        int wanted = Items.Length == 0 ? FirstCapacity : Items.Length * 2;
         if (!Mem.TryAllocSpan<T>(allocator, wanted).TryGet(out Span<T> larger, out _)) return false;
-        for (int i = 0; i < Count; i++) larger[i] = Items[i];
-        if (Items != null) Mem.FreeSpan(allocator, new ReadOnlySpan<T>(Items, Capacity));
-        fixed (T* first = larger) Items = first;
-        Capacity = wanted;
+        Mem.Copy<T>(Items.Slice(0, Count), larger);
+        Mem.FreeSpan<T>(allocator, Items);
+        Items = larger;
         return true;
     }
 }
@@ -65,13 +64,14 @@ internal static unsafe class QueueTests
         var queue = new Queue<int>();
         for (int i = 0; i < Pushed; i++) Assert.True(queue.Push(i)).Try();
         int two = 0;
-        int* first = stackalloc int[2];
-        Assert.Equal(2u, queue.Drain(first, 2)).Try();
+        int* room = stackalloc int[2];
+        var first = new Span<int>(room, 2);
+        Assert.Equal(2, queue.Drain(first)).Try();
         Assert.True(first[0] == 0 && first[1] == 1).Try();
-        while (queue.Drain(first, 1) == 1) two = first[0];
+        while (queue.Drain(first.Slice(0, 1)) == 1) two = first[0];
         Assert.Equal(Pushed - 1, two).Try();
         queue.Free();
-        return Assert.True(queue.Items == null);
+        return Assert.True(queue.Items.Length == 0);
     }
 }
 #endif

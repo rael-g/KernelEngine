@@ -5,6 +5,8 @@ using Std;
 
 namespace Karnix.Platform.Sdl;
 
+using Result = CDelta.Result;
+
 /// <summary>The audio device over an SDL stream bound to the machine's default output, which asks for samples on the
 /// thread SDL starts for it.</summary>
 public static unsafe class AudioDevice
@@ -20,10 +22,9 @@ public static unsafe class AudioDevice
     public struct State
     {
         public Ke.ke_audio_device Api;
-        public Sdl.SDL_AudioStream* Stream;
-        public Sdl.SDL_AudioSpec Spec;
-        public float* Samples;
-        public int SampleCapacity;
+        public Sdl3.AudioStream Stream;
+        public Sdl3.AudioSpec Spec;
+        public Span<float> Samples;
         public delegate*<void*, float*, uint, void> Fill;
         public void* User;
     }
@@ -39,11 +40,15 @@ public static unsafe class AudioDevice
         int wanted = additional / sizeof(float);
         while (wanted > 0)
         {
-            int samples = wanted < s->SampleCapacity ? wanted : s->SampleCapacity;
-            int frames = (samples + s->Spec.channels - 1) / s->Spec.channels;
-            samples = frames * s->Spec.channels;
-            s->Fill(s->User, s->Samples, (uint)frames);
-            if (!Sdl.SDL_PutAudioStreamData(stream, s->Samples, samples * sizeof(float))) return;
+            int samples = Math.Min(wanted, s->Samples.Length);
+            int frames = (samples + s->Spec.Channels - 1) / s->Spec.Channels;
+            samples = frames * s->Spec.Channels;
+            fixed (float* first = s->Samples)
+            {
+                s->Fill(s->User, first, (uint)frames);
+                if (!s->Stream.PutData(new ReadOnlySpan<byte>(first, samples * sizeof(float)))) return;
+            }
+
             wanted -= samples;
         }
     }
@@ -52,14 +57,14 @@ public static unsafe class AudioDevice
     static uint SampleRate(Ke.ke_audio_device* self)
     {
         State* s = StateOf(self);
-        return s == null ? 0 : (uint)s->Spec.freq;
+        return s == null ? 0 : (uint)s->Spec.Freq;
     }
 
     /// <summary>Slot `channels`.</summary>
     static uint Channels(Ke.ke_audio_device* self)
     {
         State* s = StateOf(self);
-        return s == null ? 0 : (uint)s->Spec.channels;
+        return s == null ? 0 : (uint)s->Spec.Channels;
     }
 
     /// <summary>Slot `start`.</summary>
@@ -70,7 +75,7 @@ public static unsafe class AudioDevice
         if (s->Fill != null) return Ke.ke_result.KE_RESULT_ALREADY_EXISTS;
         s->Fill = fill;
         s->User = user;
-        if (Sdl.SDL_SetAudioStreamGetCallback(s->Stream, &Pull, s) && Sdl.SDL_ResumeAudioStreamDevice(s->Stream)) return Ke.ke_result.KE_OK;
+        if (Sdl.SDL_SetAudioStreamGetCallback(s->Stream.Handle, &Pull, s) && s->Stream.Resume()) return Ke.ke_result.KE_OK;
         Log.WarnSdl(Scope(), "the output did not start"u8);
         Stop(self);
         return Ke.ke_result.KE_RESULT_GENERAL;
@@ -81,9 +86,9 @@ public static unsafe class AudioDevice
     {
         State* s = StateOf(self);
         if (s == null || s->Fill == null) return;
-        _ = Sdl.SDL_SetAudioStreamGetCallback(s->Stream, null, null);
-        _ = Sdl.SDL_PauseAudioStreamDevice(s->Stream);
-        _ = Sdl.SDL_ClearAudioStream(s->Stream);
+        _ = Sdl.SDL_SetAudioStreamGetCallback(s->Stream.Handle, null, null);
+        _ = s->Stream.Pause();
+        _ = s->Stream.Clear();
         s->Fill = null;
     }
 
@@ -101,9 +106,9 @@ public static unsafe class AudioDevice
     {
         var heap = new CAllocator();
         IAllocator allocator = Interface<IAllocator>.Of(ref heap);
-        if (s->Stream != null) Sdl.SDL_DestroyAudioStream(s->Stream);
-        if (s->Samples != null) Mem.FreeSpan(allocator, new ReadOnlySpan<float>(s->Samples, s->SampleCapacity));
-        Sdl.SDL_QuitSubSystem(Sdl.SDL_INIT_AUDIO);
+        s->Stream.Dispose();
+        Mem.FreeSpan<float>(allocator, s->Samples);
+        Sdl3.Api.QuitSubSystem(Sdl3.Api.InitAudio);
         Mem.Destroy(allocator, s);
     }
 
@@ -114,8 +119,8 @@ public static unsafe class AudioDevice
         if (out_device == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         var output = (Ke.ke_audio_device_handle*)out_device;
         *output = default;
-        var given = (Ke.ke_settings*)settings;
-        if (given == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        if (settings == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        ISettings given = SettingsBridge.FromRaw(settings);
         int channels = DefaultChannels;
         int rate = DefaultSampleRate;
         CString channelsKey = Ke.KE_AUDIO_DEVICE_SETTING_CHANNELS;
@@ -134,7 +139,7 @@ public static unsafe class AudioDevice
     {
         var heap = new CAllocator();
         IAllocator allocator = Interface<IAllocator>.Of(ref heap);
-        if (!Sdl.SDL_InitSubSystem(Sdl.SDL_INIT_AUDIO))
+        if (!Sdl3.Api.InitSubSystem(Sdl3.Api.InitAudio))
         {
             Log.WarnSdl(Scope(), "SDL's audio did not start"u8);
             return Ke.ke_result.KE_RESULT_GENERAL;
@@ -142,18 +147,17 @@ public static unsafe class AudioDevice
 
         if (Mem.TryCreate(allocator, out State* s).IsError)
         {
-            Sdl.SDL_QuitSubSystem(Sdl.SDL_INIT_AUDIO);
+            Sdl3.Api.QuitSubSystem(Sdl3.Api.InitAudio);
             return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
         }
 
         *s = default;
-        s->Spec.format = Sdl.SDL_AudioFormat.SDL_AUDIO_F32;
-        s->Spec.channels = channels;
-        s->Spec.freq = rate;
-        s->Stream = Sdl.SDL_OpenAudioDeviceStream(Sdl.SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &s->Spec, null, null);
-        Sdl.SDL_AudioSpec native = default;
+        s->Spec.Format = Sdl3.AudioFormat.F32;
+        s->Spec.Channels = channels;
+        s->Spec.Freq = rate;
         int frames = 0;
-        if (s->Stream == null || !Sdl.SDL_GetAudioDeviceFormat(Sdl.SDL_GetAudioStreamDevice(s->Stream), &native, &frames))
+        if (Sdl3.Api.OpenAudioDeviceStream(Sdl3.Api.AudioDeviceDefaultPlayback, in s->Spec) is { } stream) s->Stream = stream;
+        if (s->Stream.Handle == null || !Sdl3.Api.GetAudioDeviceFormat(s->Stream.GetDevice(), out _, out frames))
         {
             Log.WarnSdl(Scope(), "no output opened"u8);
             Release(s);
@@ -166,8 +170,7 @@ public static unsafe class AudioDevice
             return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
         }
 
-        fixed (float* first = samples) s->Samples = first;
-        s->SampleCapacity = samples.Length;
+        s->Samples = samples;
         s->Api.handle = s;
         s->Api.sample_rate = &SampleRate;
         s->Api.channels = &Channels;
@@ -197,15 +200,13 @@ internal static unsafe class AudioDeviceTests
     {
         const int Attempts = 200;
         int before = s_pulled;
-        for (int i = 0; i < Attempts && s_pulled == before; i++) Sdl.SDL_Delay(10);
+        for (int i = 0; i < Attempts && s_pulled == before; i++) Sdl3.Api.Delay(10);
         return s_pulled != before;
     }
 
     static Ke.ke_result Create(ref FakeSettings settings, Ke.ke_audio_device_handle* handle)
     {
-        CString hint = "SDL_AUDIO_DRIVER";
-        CString driver = "dummy";
-        _ = Sdl.SDL_SetHint(hint.Pointer, driver.Pointer);
+        _ = Sdl3.Api.SetHint("SDL_AUDIO_DRIVER", "dummy");
         return (Ke.ke_result)AudioDevice.Create(settings.Api(), handle);
     }
 
@@ -235,7 +236,7 @@ internal static unsafe class AudioDeviceTests
         Assert.True(PullsAgain()).Try();
         device->stop(device);
         int stopped = s_pulled;
-        Sdl.SDL_Delay(100);
+        Sdl3.Api.Delay(100);
         Assert.Equal(stopped, s_pulled).Try();
         Assert.Equal(Ke.ke_result.KE_OK, device->start(device, &Silence, null)).Try();
         Assert.True(PullsAgain()).Try();

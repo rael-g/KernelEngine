@@ -2,43 +2,51 @@ using Std;
 
 namespace Karnix.Platform.Sdl;
 
+using Result = CDelta.Result;
+
 /// <summary>What the two file systems of this library share: waiting for an SDL storage, reading what a path names in
 /// it, and the texts they keep.</summary>
 internal static unsafe class Storage
 {
-    public static void Await(Sdl.SDL_Storage* storage)
+    public static void Await(Sdl3.Storage storage)
     {
-        while (!Sdl.SDL_StorageReady(storage)) Sdl.SDL_Delay(1);
+        while (!storage.IsReady()) Sdl3.Api.Delay(1);
     }
 
     /// <summary>Whether a path names something in a storage, and what.</summary>
-    public static bool Describe(Sdl.SDL_Storage* storage, byte* path, Ke.ke_file_stat* output)
+    public static bool Describe(Sdl3.Storage storage, CString path, out Ke.ke_file_stat output)
     {
-        Sdl.SDL_PathInfo info = default;
-        if (!Sdl.SDL_GetStoragePathInfo(storage, path, &info)) return false;
-        output->size = info.size;
-        output->kind = info.type switch
+        output = default;
+        if (!storage.GetPathInfo(path, out Sdl3.PathInfo info)) return false;
+        output.size = info.Size;
+        output.kind = info.Type switch
         {
-            Sdl.SDL_PathType.SDL_PATHTYPE_FILE => Ke.ke_file_kind.KE_FILE_KIND_FILE,
-            Sdl.SDL_PathType.SDL_PATHTYPE_DIRECTORY => Ke.ke_file_kind.KE_FILE_KIND_DIRECTORY,
+            Sdl3.PathType.PathtypeFile => Ke.ke_file_kind.KE_FILE_KIND_FILE,
+            Sdl3.PathType.PathtypeDirectory => Ke.ke_file_kind.KE_FILE_KIND_DIRECTORY,
             _ => Ke.ke_file_kind.KE_FILE_KIND_OTHER,
         };
         return true;
     }
 
-    public static void Forget(IAllocator allocator, byte* text)
+    /// <summary>The text of allocated bytes that end with a zero.</summary>
+    public static CString Text(Span<byte> bytes)
     {
-        if (text != null) Mem.FreeSpan(allocator, new ReadOnlySpan<byte>(text, new CString { Pointer = text }.AsSpan().Length + 1));
+        fixed (byte* first = bytes) return new CString { Pointer = first };
     }
 
-    public static bool Keep(IAllocator allocator, byte* text, byte** output)
+    public static void Forget(IAllocator allocator, CString text)
     {
-        if (text == null) return true;
-        ReadOnlySpan<byte> given = new CString { Pointer = text }.AsSpan();
+        if (text.Pointer != null) Mem.FreeSpan(allocator, new ReadOnlySpan<byte>(text.Pointer, text.AsSpan().Length + 1));
+    }
+
+    public static bool Keep(IAllocator allocator, CString text, out CString output)
+    {
+        output = default;
+        ReadOnlySpan<byte> given = text.AsSpan();
         if (!Mem.TryAllocSpan<byte>(allocator, given.Length + 1).TryGet(out Span<byte> kept, out _)) return false;
         Mem.Copy(given, kept);
         kept[given.Length] = 0;
-        fixed (byte* first = kept) *output = first;
+        output = Text(kept);
         return true;
     }
 }
@@ -181,27 +189,27 @@ internal static unsafe class MemoryStorage
     }
 
     /// <summary>A stream over the bytes of one of the files.</summary>
-    public static Sdl.SDL_IOStream* Stream(byte* path)
+    public static Sdl3.IoStream Stream(CString path)
     {
-        int file = Find(new CString { Pointer = path }.AsSpan());
-        if (file < 0) return null;
+        int file = Find(path.AsSpan());
+        if (file < 0) return default;
         s_streams++;
-        fixed (byte* first = s_bytes) return Sdl.SDL_IOFromConstMem(first + file * Room, (nuint)s_sizes[file]);
+        fixed (byte* first = s_bytes) return Sdl3.Api.IoFromConstMem(new ReadOnlySpan<byte>(first + file * Room, (int)s_sizes[file])) ?? default;
     }
 
-    public static Sdl.SDL_Storage* Open(byte* organization, byte* application)
+    public static Sdl3.Storage Open(CString organization, CString application)
     {
         s_open++;
-        Sdl.SDL_StorageInterface calls = default;
-        calls.version = (uint)sizeof(Sdl.SDL_StorageInterface);
-        calls.ready = &Ready;
-        calls.close = &Close;
-        calls.info = &Info;
-        calls.read_file = &Read;
-        calls.write_file = &Write;
-        calls.remove = &Remove;
-        if (s_renames) calls.rename = &Move;
-        return Sdl.SDL_OpenStorage(&calls, null);
+        Sdl3.StorageInterface calls = default;
+        calls.Version = (uint)sizeof(Sdl3.StorageInterface);
+        calls.Ready = &Ready;
+        calls.Close = &Close;
+        calls.Info = &Info;
+        calls.ReadFile = &Read;
+        calls.WriteFile = &Write;
+        calls.Remove = &Remove;
+        if (s_renames) calls.Rename = &Move;
+        return Sdl3.Api.OpenStorage(in calls) ?? default;
     }
 }
 #endif

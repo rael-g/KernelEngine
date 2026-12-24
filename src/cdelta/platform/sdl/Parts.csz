@@ -2,6 +2,8 @@ using Std;
 
 namespace Karnix.Platform.Sdl;
 
+using Result = CDelta.Result;
+
 /// <summary>The parts of the library.</summary>
 public static unsafe class Parts
 {

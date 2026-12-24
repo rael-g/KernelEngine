@@ -5,6 +5,8 @@ using Std;
 
 namespace Karnix.Platform.Sdl;
 
+using Result = CDelta.Result;
+
 /// <summary>The window over SDL's, with the queue of what happened to it, filled by <c>poll_events</c>.</summary>
 public static unsafe class Window
 {
@@ -17,7 +19,7 @@ public static unsafe class Window
     public struct State
     {
         public Ke.ke_window Api;
-        public Sdl.SDL_Window* Window;
+        public Sdl3.Window Window;
         public Queue<Ke.ke_window_event> Events;
         public int Width;
         public int Height;
@@ -40,31 +42,30 @@ public static unsafe class Window
     {
         State* s = StateOf(self);
         if (s == null) return;
-        Sdl.SDL_Event given = default;
-        while (Sdl.SDL_PollEvent(&given)) Take(s, &given);
+        while (Sdl3.Api.PollEvent(out Sdl.SDL_Event given)) Take(s, (Sdl3.EventType)given.type);
     }
 
-    static void Take(State* s, Sdl.SDL_Event* given)
+    static void Take(State* s, Sdl3.EventType what)
     {
-        switch ((Sdl.SDL_EventType)given->type)
+        switch (what)
         {
-            case Sdl.SDL_EventType.SDL_EVENT_QUIT:
-            case Sdl.SDL_EventType.SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+            case Sdl3.EventType.Quit:
+            case Sdl3.EventType.WindowCloseRequested:
                 s->Closed = true;
                 break;
-            case Sdl.SDL_EventType.SDL_EVENT_WINDOW_FOCUS_GAINED:
+            case Sdl3.EventType.WindowFocusGained:
                 Tell(s, Ke.ke_window_event.KE_WINDOW_EVENT_FOCUS_GAINED);
                 break;
-            case Sdl.SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST:
+            case Sdl3.EventType.WindowFocusLost:
                 Tell(s, Ke.ke_window_event.KE_WINDOW_EVENT_FOCUS_LOST);
                 break;
-            case Sdl.SDL_EventType.SDL_EVENT_WILL_ENTER_BACKGROUND:
+            case Sdl3.EventType.WillEnterBackground:
                 Tell(s, Ke.ke_window_event.KE_WINDOW_EVENT_SUSPENDED);
                 break;
-            case Sdl.SDL_EventType.SDL_EVENT_DID_ENTER_FOREGROUND:
+            case Sdl3.EventType.DidEnterForeground:
                 Tell(s, Ke.ke_window_event.KE_WINDOW_EVENT_RESUMED);
                 break;
-            case Sdl.SDL_EventType.SDL_EVENT_LOW_MEMORY:
+            case Sdl3.EventType.LowMemory:
                 Tell(s, Ke.ke_window_event.KE_WINDOW_EVENT_LOW_MEMORY);
                 break;
             default:
@@ -83,7 +84,7 @@ public static unsafe class Window
         int w = 0;
         int h = 0;
         State* s = StateOf(self);
-        if (s != null) _ = Sdl.SDL_GetWindowSizeInPixels(s->Window, &w, &h);
+        if (s != null) _ = s->Window.GetSizeInPixels(out w, out h);
         if (width != null) *width = w;
         if (height != null) *height = h;
     }
@@ -95,7 +96,7 @@ public static unsafe class Window
         *output = default;
         State* s = StateOf(self);
         if (s == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
-        uint held = Sdl.SDL_GetWindowProperties(s->Window);
+        uint held = s->Window.GetProperties();
         if (Points(held, "SDL.window.wayland.surface", &output->window))
         {
             output->kind = Ke.ke_native_window_kind.KE_NATIVE_WINDOW_KIND_WAYLAND;
@@ -103,9 +104,8 @@ public static unsafe class Window
         }
         else if (Points(held, "SDL.window.x11.display", &output->display))
         {
-            CString number = "SDL.window.x11.window";
             output->kind = Ke.ke_native_window_kind.KE_NATIVE_WINDOW_KIND_XLIB;
-            output->window = (void*)(nint)Sdl.SDL_GetNumberProperty(held, number.Pointer, 0);
+            output->window = (void*)(nint)Sdl3.Api.GetNumberProperty(held, "SDL.window.x11.window", 0);
         }
         else if (Points(held, "SDL.window.win32.hwnd", &output->window)) output->kind = Ke.ke_native_window_kind.KE_NATIVE_WINDOW_KIND_WIN32;
         else if (Points(held, "SDL.window.android.window", &output->window)) output->kind = Ke.ke_native_window_kind.KE_NATIVE_WINDOW_KIND_ANDROID;
@@ -128,14 +128,15 @@ public static unsafe class Window
     static uint DrainEvents(Ke.ke_window* self, Ke.ke_window_event* output, uint capacity)
     {
         State* s = StateOf(self);
-        return s == null || output == null ? 0 : s->Events.Drain(output, capacity);
+        int room = (int)Math.Min(capacity, (uint)int.MaxValue);
+        return s == null || output == null ? 0 : (uint)s->Events.Drain(new Span<Ke.ke_window_event>(output, room));
     }
 
     /// <summary>Slot `get_scale`.</summary>
     static float GetScale(Ke.ke_window* self)
     {
         State* s = StateOf(self);
-        float scale = s == null ? 0 : Sdl.SDL_GetWindowDisplayScale(s->Window);
+        float scale = s == null ? 0 : s->Window.GetDisplayScale();
         return scale > 0 ? scale : 1;
     }
 
@@ -148,15 +149,14 @@ public static unsafe class Window
         switch (mode)
         {
             case Ke.ke_window_screen_mode.KE_WINDOW_SCREEN_MODE_WINDOWED:
-                changed = Sdl.SDL_SetWindowFullscreen(s->Window, false);
+                changed = s->Window.SetFullscreen(false);
                 break;
             case Ke.ke_window_screen_mode.KE_WINDOW_SCREEN_MODE_BORDERLESS:
-                changed = Sdl.SDL_SetWindowFullscreenMode(s->Window, null) && Sdl.SDL_SetWindowFullscreen(s->Window, true);
+                changed = Sdl.SDL_SetWindowFullscreenMode(s->Window.Handle, null) && s->Window.SetFullscreen(true);
                 break;
             case Ke.ke_window_screen_mode.KE_WINDOW_SCREEN_MODE_EXCLUSIVE:
-                Sdl.SDL_DisplayMode closest = default;
-                changed = Sdl.SDL_GetClosestFullscreenDisplayMode(Sdl.SDL_GetDisplayForWindow(s->Window), s->Width, s->Height, 0, true, &closest)
-                    && Sdl.SDL_SetWindowFullscreenMode(s->Window, &closest) && Sdl.SDL_SetWindowFullscreen(s->Window, true);
+                changed = Sdl3.Api.GetClosestFullscreenDisplayMode(s->Window.GetDisplay(), s->Width, s->Height, 0, true, out Sdl3.DisplayMode closest)
+                    && Sdl.SDL_SetWindowFullscreenMode(s->Window.Handle, (Sdl.SDL_DisplayMode*)&closest) && s->Window.SetFullscreen(true);
                 break;
             default:
                 return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
@@ -178,9 +178,9 @@ public static unsafe class Window
     static void Release(State* s)
     {
         var heap = new CAllocator();
-        if (s->Window != null) Sdl.SDL_DestroyWindow(s->Window);
+        s->Window.Dispose();
         s->Events.Free();
-        Sdl.SDL_QuitSubSystem(Sdl.SDL_INIT_VIDEO);
+        Sdl3.Api.QuitSubSystem(Sdl3.Api.InitVideo);
         Mem.Destroy(Interface<IAllocator>.Of(ref heap), s);
     }
 
@@ -191,8 +191,8 @@ public static unsafe class Window
         if (out_window == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
         var output = (Ke.ke_window_handle*)out_window;
         *output = default;
-        var given = (Ke.ke_settings*)settings;
-        if (given == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        if (settings == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        ISettings given = SettingsBridge.FromRaw(settings);
         int width = DefaultWidth;
         int height = DefaultHeight;
         int mode = 0;
@@ -216,7 +216,7 @@ public static unsafe class Window
     static Ke.ke_result Open(CString title, int width, int height, Ke.ke_window_screen_mode mode, Ke.ke_window_handle* output)
     {
         var heap = new CAllocator();
-        if (!Sdl.SDL_InitSubSystem(Sdl.SDL_INIT_VIDEO))
+        if (!Sdl3.Api.InitSubSystem(Sdl3.Api.InitVideo))
         {
             Log.WarnSdl(Scope(), "SDL's video did not start"u8);
             return Ke.ke_result.KE_RESULT_GENERAL;
@@ -224,15 +224,15 @@ public static unsafe class Window
 
         if (Mem.TryCreate(Interface<IAllocator>.Of(ref heap), out State* s).IsError)
         {
-            Sdl.SDL_QuitSubSystem(Sdl.SDL_INIT_VIDEO);
+            Sdl3.Api.QuitSubSystem(Sdl3.Api.InitVideo);
             return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
         }
 
         *s = default;
         s->Width = width;
         s->Height = height;
-        s->Window = Make(title, width, height);
-        if (s->Window == null)
+        if (Make(title, width, height) is { } made) s->Window = made;
+        else
         {
             Log.WarnSdl(Scope(), "no window opened"u8);
             Release(s);
@@ -263,23 +263,17 @@ public static unsafe class Window
     }
 
     /// <summary>A window told that something else than SDL draws on it.</summary>
-    static Sdl.SDL_Window* Make(CString title, int width, int height)
+    static Sdl3.Window? Make(CString title, int width, int height)
     {
-        CString titleName = "SDL.window.create.title";
-        CString widthName = "SDL.window.create.width";
-        CString heightName = "SDL.window.create.height";
-        CString resizable = "SDL.window.create.resizable";
-        CString dense = "SDL.window.create.high_pixel_density";
-        CString drawnElsewhere = "SDL.window.create.external_graphics_context";
-        uint asked = Sdl.SDL_CreateProperties();
-        bool set = Sdl.SDL_SetStringProperty(asked, titleName.Pointer, title.Pointer)
-            && Sdl.SDL_SetNumberProperty(asked, widthName.Pointer, width)
-            && Sdl.SDL_SetNumberProperty(asked, heightName.Pointer, height)
-            && Sdl.SDL_SetBooleanProperty(asked, resizable.Pointer, true)
-            && Sdl.SDL_SetBooleanProperty(asked, dense.Pointer, true)
-            && Sdl.SDL_SetBooleanProperty(asked, drawnElsewhere.Pointer, true);
-        Sdl.SDL_Window* made = set ? Sdl.SDL_CreateWindowWithProperties(asked) : null;
-        Sdl.SDL_DestroyProperties(asked);
+        uint asked = Sdl3.Api.CreateProperties();
+        bool set = Sdl3.Api.SetStringProperty(asked, "SDL.window.create.title", title)
+            && Sdl3.Api.SetNumberProperty(asked, "SDL.window.create.width", width)
+            && Sdl3.Api.SetNumberProperty(asked, "SDL.window.create.height", height)
+            && Sdl3.Api.SetBooleanProperty(asked, "SDL.window.create.resizable", true)
+            && Sdl3.Api.SetBooleanProperty(asked, "SDL.window.create.high_pixel_density", true)
+            && Sdl3.Api.SetBooleanProperty(asked, "SDL.window.create.external_graphics_context", true);
+        Sdl3.Window? made = set ? Sdl3.Api.CreateWindowWithProperties(asked) : null;
+        Sdl3.Api.DestroyProperties(asked);
         return made;
     }
 }
@@ -289,9 +283,7 @@ internal static unsafe class WindowTests
 {
     public static Ke.ke_result Create(ref FakeSettings settings, Ke.ke_window_handle* handle)
     {
-        CString hint = "SDL_VIDEO_DRIVER";
-        CString driver = "dummy";
-        _ = Sdl.SDL_SetHint(hint.Pointer, driver.Pointer);
+        _ = Sdl3.Api.SetHint("SDL_VIDEO_DRIVER", "dummy");
         return (Ke.ke_result)Window.Create(settings.Api(), handle);
     }
 
@@ -303,11 +295,11 @@ internal static unsafe class WindowTests
         return settings;
     }
 
-    static void Happens(Sdl.SDL_EventType what)
+    static void Happens(Sdl3.EventType what)
     {
         Sdl.SDL_Event given = default;
         given.type = (uint)what;
-        _ = Sdl.SDL_PushEvent(&given);
+        _ = Sdl3.Api.PushEvent(ref given);
     }
 
     [Test]
@@ -337,9 +329,9 @@ internal static unsafe class WindowTests
         Ke.ke_window_event* events = stackalloc Ke.ke_window_event[8];
         window->poll_events(window);
         _ = window->drain_events(window, events, 8);
-        Happens(Sdl.SDL_EventType.SDL_EVENT_WILL_ENTER_BACKGROUND);
-        Happens(Sdl.SDL_EventType.SDL_EVENT_LOW_MEMORY);
-        Happens(Sdl.SDL_EventType.SDL_EVENT_DID_ENTER_FOREGROUND);
+        Happens(Sdl3.EventType.WillEnterBackground);
+        Happens(Sdl3.EventType.LowMemory);
+        Happens(Sdl3.EventType.DidEnterForeground);
         window->poll_events(window);
         Assert.Equal(2u, window->drain_events(window, events, 2)).Try();
         Assert.Equal(Ke.ke_window_event.KE_WINDOW_EVENT_SUSPENDED, events[0]).Try();
@@ -357,7 +349,7 @@ internal static unsafe class WindowTests
         FakeSettings settings = Absent();
         Ke.ke_window_handle handle = default;
         Assert.Equal(Ke.ke_result.KE_OK, Create(ref settings, &handle)).Try();
-        Happens(Sdl.SDL_EventType.SDL_EVENT_WINDOW_CLOSE_REQUESTED);
+        Happens(Sdl3.EventType.WindowCloseRequested);
         handle.@ref->poll_events(handle.@ref);
         Assert.True(handle.@ref->should_close(handle.@ref)).Try();
         handle.destroy(handle.@ref);
