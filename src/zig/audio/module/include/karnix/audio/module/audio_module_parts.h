@@ -20,8 +20,9 @@ extern "C"
 #endif
 
 /**
- * Gives the parts ke_audio_module contains: `sound`, providing nothing, with the slots `ecs`, `audio` and
- * `post_update`, `post_update` the ke_schedule_set its systems join.
+ * Gives the parts ke_audio_module contains: `audio_sources`, providing ke_audio_clips, with the slots `ecs`,
+ * `mixer`, `types`, `nodes` and `post_update`, `post_update` the ke_schedule_set its system joins; and `audio_nodes`,
+ * providing nothing, with the slot `types`.
  * @param out_count [out] Receives how many parts the returned array holds.
  * @return [borrowed] The parts, valid while the library is loaded.
  */

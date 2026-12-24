@@ -12,10 +12,11 @@ pub const Error = abi_result.Error;
 const checkResult = abi_result.checkResult;
 const resultOf = abi_result.resultOf;
 
-pub const SoundRelease = enum(c.ke_sound_release) {
+pub const AudioRelease = enum(c.ke_audio_release) {
     keep = 0,
     when_done = 1,
     _,
 };
 
-pub const Sound = c.ke_sound;
+pub const AudioSource = c.ke_audio_source;
+pub const AudioMixerGroup = c.ke_audio_mixer_group;

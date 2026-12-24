@@ -2,8 +2,12 @@
 gravity_x = 0.0
 gravity_y = 0.0
 
-[audio]
-device = "none"
+[composition.instance.audio_device]
+part = "audio_device_none"
+section = "audio_device"
+
+[composition.instance.audio_device.bind]
+pre_update = ["pre_update"]
 
 [composition.instance.profiler]
 part = "profiler_trace"

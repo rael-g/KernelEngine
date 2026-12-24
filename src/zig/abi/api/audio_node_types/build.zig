@@ -8,8 +8,6 @@ pub fn build(b: *std.Build) void {
     abi.addImport("audio_components", b.dependency("abi_audio_components", .{}).module("abi"));
     abi.addImport("node_types", b.dependency("abi_node_types", .{}).module("abi"));
     abi.addImport("result", b.dependency("abi_result", .{}).module("abi"));
-    abi.addImport("spatial", b.dependency("abi_spatial", .{}).module("abi"));
-    abi.addImport("spatial_node_types", b.dependency("abi_spatial_node_types", .{}).module("abi"));
 
     const headers = b.addWriteFiles().add("layout.h",
         \\#include <karnix/audio/node_types.h>

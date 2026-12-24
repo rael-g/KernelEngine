@@ -78,18 +78,18 @@
       "external": true
     },
     {
-      "name": "ke_sound_release",
+      "name": "ke_audio_release",
       "doc": null,
       "values": [
         {
-          "name": "KE_SOUND_RELEASE_KEEP",
+          "name": "KE_AUDIO_RELEASE_KEEP",
           "value": 0,
-          "doc": "The entity stays when the sound ends, ready to play again."
+          "doc": "The node stays when its clip ends, ready to play again."
         },
         {
-          "name": "KE_SOUND_RELEASE_WHEN_DONE",
+          "name": "KE_AUDIO_RELEASE_WHEN_DONE",
           "value": 1,
-          "doc": "The entity is destroyed when the sound ends."
+          "doc": "The node is destroyed when its clip ends."
         }
       ]
     }
@@ -258,95 +258,6 @@
       "external": true
     },
     {
-      "name": "ke_node3d",
-      "doc": "An entity\u0027s authored 3D pose.",
-      "tags": [
-        "table",
-        "node:Node3D",
-        "value"
-      ],
-      "fields": [
-        {
-          "name": "position",
-          "type": "ke_vec3",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "rotation",
-          "type": "ke_quat",
-          "tags": [
-            "default:0 0 0 1"
-          ],
-          "doc": null
-        },
-        {
-          "name": "scale",
-          "type": "ke_vec3",
-          "tags": [
-            "default:1 1 1"
-          ],
-          "doc": null
-        }
-      ],
-      "external": true
-    },
-    {
-      "name": "ke_node2d",
-      "doc": "An entity\u0027s authored 2D pose, read and written as one unit.",
-      "tags": [
-        "table",
-        "node:Node2D"
-      ],
-      "fields": [
-        {
-          "name": "position",
-          "type": "ke_vec2",
-          "tags": [],
-          "doc": null
-        },
-        {
-          "name": "rotation",
-          "type": "float",
-          "tags": [],
-          "doc": "Radians, CCW positive."
-        },
-        {
-          "name": "scale",
-          "type": "ke_vec2",
-          "tags": [
-            "default:1 1"
-          ],
-          "doc": null
-        },
-        {
-          "name": "depth",
-          "type": "float",
-          "tags": [],
-          "doc": "Where the plane sits along Z."
-        }
-      ],
-      "external": true
-    },
-    {
-      "name": "ke_world_transform",
-      "doc": "An entity\u0027s place in world space, composed down the hierarchy. Written by the hierarchy alone.",
-      "tags": [
-        "value"
-      ],
-      "fields": [
-        {
-          "name": "matrix",
-          "type": "ke_mat4",
-          "tags": [
-            "output"
-          ],
-          "doc": null
-        }
-      ],
-      "external": true
-    },
-    {
       "name": "ke_variant",
       "doc": null,
       "tags": [],
@@ -483,19 +394,20 @@
       "external": true
     },
     {
-      "name": "ke_sound",
-      "doc": "One playback of an audio clip. The sound plays while playing is set: setting it starts the clip from its beginning, clearing it stops the clip, and the clip reaching its end clears it. Two sounds of the same clip play at once, each on its own. The clip is loaded on the first update that sees the component and released on the first update in which the entity no longer holds it.",
+      "name": "ke_audio_source",
+      "doc": "One playback of an audio clip, heard the same wherever the listener is. The source plays while playing is set: setting it starts the clip from its beginning, clearing it stops the clip, and the clip reaching its end clears it and raises \u0060KE_AUDIO_EVENT_FINISHED\u0060. Two sources of the same clip play at once, each on its own.",
       "tags": [
         "table",
-        "node:Sound",
-        "base:Node3D"
+        "node:AudioSource"
       ],
       "fields": [
         {
-          "name": "path",
+          "name": "clip",
           "type": "ke_name",
-          "tags": [],
-          "doc": "Path to the audio file, resolved against the project\u0027s base directory."
+          "tags": [
+            "utf8"
+          ],
+          "doc": "The name of the clip, read when the source starts."
         },
         {
           "name": "volume",
@@ -503,7 +415,7 @@
           "tags": [
             "default:1"
           ],
-          "doc": "Linear gain, 0..1."
+          "doc": "Linear gain, zero or more, heard as it changes."
         },
         {
           "name": "pitch",
@@ -511,13 +423,7 @@
           "tags": [
             "default:1"
           ],
-          "doc": "Playback rate; 1 is the recorded pitch."
-        },
-        {
-          "name": "loop",
-          "type": "bool",
-          "tags": [],
-          "doc": "Plays the clip again from its beginning each time it ends, until playing is cleared."
+          "doc": "Playback rate, greater than zero, heard as it changes; 1 is the recorded pitch."
         },
         {
           "name": "playing",
@@ -526,26 +432,50 @@
           "doc": null
         },
         {
+          "name": "mixer_group",
+          "type": "ke_name",
+          "tags": [
+            "utf8"
+          ],
+          "doc": "The \u0060group\u0060 of the mixer group the source is heard through; the master when empty, or until a group of that name exists."
+        },
+        {
           "name": "release",
-          "type": "ke_sound_release",
+          "type": "ke_audio_release",
           "tags": [],
-          "doc": "What happens to the entity when the clip ends."
+          "doc": "What happens to the node when its clip ends."
+        }
+      ]
+    },
+    {
+      "name": "ke_audio_mixer_group",
+      "doc": "A group of sources heard together. A group whose parent node is a group is heard through it, any other through the master. Its sources and its child groups pass to its parent when the node goes.",
+      "tags": [
+        "table",
+        "node:AudioMixerGroup"
+      ],
+      "fields": [
+        {
+          "name": "group",
+          "type": "ke_name",
+          "tags": [
+            "utf8"
+          ],
+          "doc": "The name sources reach the group by, apart from the node\u0027s own. Of two groups with one name, the first is the one reached."
         },
         {
-          "name": "clip",
-          "type": "ke_audio_sound",
+          "name": "volume",
+          "type": "float",
           "tags": [
-            "internal"
+            "default:1"
           ],
-          "doc": "The loaded clip, assigned when the component is reconciled. Callers do not write it."
+          "doc": "Linear gain, zero or more."
         },
         {
-          "name": "voice",
-          "type": "ke_audio_voice",
-          "tags": [
-            "internal"
-          ],
-          "doc": "The playback in progress, assigned while the clip plays. Callers do not write it."
+          "name": "muted",
+          "type": "bool",
+          "tags": [],
+          "doc": null
         }
       ]
     },
@@ -698,8 +628,6 @@
     "ke_component_id"
   ],
   "type_aliases": {
-    "ke_audio_sound": "uint32_t",
-    "ke_audio_voice": "uint32_t",
     "ke_name": "const char *",
     "ke_text": "const char *",
     "ke_entity": "uint64_t",
@@ -708,7 +636,7 @@
   },
   "data": [
     {
-      "name": "ke_sound_fields",
+      "name": "ke_audio_source_fields",
       "type": "ke_component_field[7]",
       "readonly": true,
       "value": {
@@ -721,7 +649,7 @@
             "items": [
               {
                 "kind": "String",
-                "text": "\u0022path\u0022"
+                "text": "\u0022clip\u0022"
               },
               {
                 "kind": "Name",
@@ -729,7 +657,7 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound, path"
+                "text": "ke_audio_source, clip"
               },
               {
                 "kind": "SizeOf",
@@ -779,11 +707,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound, volume"
+                "text": "ke_audio_source, volume"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sound-\u003Evolume"
+                "text": "ke_audio_source-\u003Evolume"
               },
               {
                 "kind": "List",
@@ -829,11 +757,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound, pitch"
+                "text": "ke_audio_source, pitch"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sound-\u003Epitch"
+                "text": "ke_audio_source-\u003Epitch"
               },
               {
                 "kind": "List",
@@ -871,7 +799,7 @@
             "items": [
               {
                 "kind": "String",
-                "text": "\u0022loop\u0022"
+                "text": "\u0022playing\u0022"
               },
               {
                 "kind": "Name",
@@ -879,11 +807,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound, loop"
+                "text": "ke_audio_source, playing"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sound-\u003Eloop"
+                "text": "ke_audio_source-\u003Eplaying"
               },
               {
                 "kind": "List",
@@ -921,19 +849,19 @@
             "items": [
               {
                 "kind": "String",
-                "text": "\u0022playing\u0022"
+                "text": "\u0022mixer_group\u0022"
               },
               {
                 "kind": "Name",
-                "text": "KE_VARIANT_BOOL"
+                "text": "KE_VARIANT_NAME"
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound, playing"
+                "text": "ke_audio_source, mixer_group"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sound-\u003Eplaying"
+                "text": "ke_name"
               },
               {
                 "kind": "List",
@@ -979,11 +907,11 @@
               },
               {
                 "kind": "OffsetOf",
-                "text": "ke_sound, release"
+                "text": "ke_audio_source, release"
               },
               {
                 "kind": "SizeOf",
-                "text": "ke_sound-\u003Erelease"
+                "text": "ke_audio_source-\u003Erelease"
               },
               {
                 "kind": "List",
@@ -1063,7 +991,7 @@
       }
     },
     {
-      "name": "ke_sound_desc",
+      "name": "ke_audio_source_desc",
       "type": "ke_component_desc",
       "readonly": true,
       "value": {
@@ -1072,19 +1000,241 @@
         "items": [
           {
             "kind": "String",
-            "text": "\u0022sound\u0022"
+            "text": "\u0022audio_source\u0022"
           },
           {
             "kind": "SizeOf",
-            "text": "ke_sound"
+            "text": "ke_audio_source"
           },
           {
             "kind": "AlignOf",
-            "text": "ke_sound"
+            "text": "ke_audio_source"
           },
           {
             "kind": "Name",
-            "text": "ke_sound_fields"
+            "text": "ke_audio_source_fields"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ke_audio_mixer_group_fields",
+      "type": "ke_component_field[4]",
+      "readonly": true,
+      "value": {
+        "kind": "List",
+        "text": "",
+        "items": [
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "String",
+                "text": "\u0022group\u0022"
+              },
+              {
+                "kind": "Name",
+                "text": "KE_VARIANT_NAME"
+              },
+              {
+                "kind": "OffsetOf",
+                "text": "ke_audio_mixer_group, group"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "ke_name"
+              },
+              {
+                "kind": "List",
+                "text": "",
+                "items": [
+                  {
+                    "kind": "Name",
+                    "text": "KE_VARIANT_NULL"
+                  },
+                  {
+                    "kind": "List",
+                    "text": "b",
+                    "items": [
+                      {
+                        "kind": "Number",
+                        "text": "0"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": "0"
+              }
+            ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "String",
+                "text": "\u0022volume\u0022"
+              },
+              {
+                "kind": "Name",
+                "text": "KE_VARIANT_FLOAT"
+              },
+              {
+                "kind": "OffsetOf",
+                "text": "ke_audio_mixer_group, volume"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "ke_audio_mixer_group-\u003Evolume"
+              },
+              {
+                "kind": "List",
+                "text": "",
+                "items": [
+                  {
+                    "kind": "Name",
+                    "text": "KE_VARIANT_FLOAT"
+                  },
+                  {
+                    "kind": "List",
+                    "text": "f",
+                    "items": [
+                      {
+                        "kind": "Number",
+                        "text": "1.0"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": "0"
+              }
+            ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "String",
+                "text": "\u0022muted\u0022"
+              },
+              {
+                "kind": "Name",
+                "text": "KE_VARIANT_BOOL"
+              },
+              {
+                "kind": "OffsetOf",
+                "text": "ke_audio_mixer_group, muted"
+              },
+              {
+                "kind": "SizeOf",
+                "text": "ke_audio_mixer_group-\u003Emuted"
+              },
+              {
+                "kind": "List",
+                "text": "",
+                "items": [
+                  {
+                    "kind": "Name",
+                    "text": "KE_VARIANT_NULL"
+                  },
+                  {
+                    "kind": "List",
+                    "text": "b",
+                    "items": [
+                      {
+                        "kind": "Number",
+                        "text": "0"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": "0"
+              }
+            ]
+          },
+          {
+            "kind": "List",
+            "text": "",
+            "items": [
+              {
+                "kind": "Number",
+                "text": "0"
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              },
+              {
+                "kind": "Number",
+                "text": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ke_audio_mixer_group_desc",
+      "type": "ke_component_desc",
+      "readonly": true,
+      "value": {
+        "kind": "List",
+        "text": "",
+        "items": [
+          {
+            "kind": "String",
+            "text": "\u0022audio_mixer_group\u0022"
+          },
+          {
+            "kind": "SizeOf",
+            "text": "ke_audio_mixer_group"
+          },
+          {
+            "kind": "AlignOf",
+            "text": "ke_audio_mixer_group"
+          },
+          {
+            "kind": "Name",
+            "text": "ke_audio_mixer_group_fields"
           }
         ]
       }
@@ -1092,15 +1242,22 @@
   ],
   "constants": [
     {
-      "name": "KE_SOUND_MAX_PATH",
-      "type": "int",
-      "value": "256"
+      "name": "KE_AUDIO_EVENT_FINISHED",
+      "type": "const char *",
+      "value": "\u0022audio.finished\u0022",
+      "doc": "The name of the event raised to a source that stopped by itself, without data: its clip ended, or could not be played. A source that is released when done is destroyed instead of being told."
     },
     {
-      "name": "KE_PART_NAME_SOUND",
+      "name": "KE_PART_NAME_AUDIO_SOURCE",
       "type": "const char *",
-      "value": "\u0022sound\u0022",
-      "doc": "The name the \u0060sound\u0060 component is registered under."
+      "value": "\u0022audio_source\u0022",
+      "doc": "The name the \u0060audio_source\u0060 component is registered under."
+    },
+    {
+      "name": "KE_PART_NAME_AUDIO_MIXER_GROUP",
+      "type": "const char *",
+      "value": "\u0022audio_mixer_group\u0022",
+      "doc": "The name the \u0060audio_mixer_group\u0060 component is registered under."
     }
   ]
 }

@@ -3,6 +3,7 @@
 
 #include <karnix/audio/node_types.h>
 #include <karnix/framework/node_types.h>
+#include <karnix/audio/audio_clips.h>
 #include <karnix/physics/shape_sets_2d.h>
 #include <karnix/sdk/field.h>
 #include <karnix/sdk/node.h>
@@ -31,17 +32,18 @@ KE_STRUCT(pong_match, PONG_MATCH);
 KE_FIELD_TABLE(pong_match, PONG_MATCH);
 static const pong_match pong_match_initial = { .score_volume = 1.0f, .launch = { .name = "Launch" }, .serving = true };
 
-/** What Pong's node types are given: the node types they register into, the shape sets of the 2D world, and the ids of their events. */
+/** What Pong's node types are given: the node types they register into, the shape sets of the 2D world, the audio clips, NULL for a host without sound, and the ids of their events. */
 typedef struct pong_game
 {
     ke_node_types  *types;
     ke_shape_sets_2d *shape_sets;
+    ke_audio_clips *audio_clips;
     ke_part_id      node2d;
     ke_part_id      rigidbody2d;
     ke_part_id      kinematic_body2d;
     ke_part_id      label;
-    ke_part_id      sound;
-    ke_node_type_id sound_type;
+    ke_part_id      audio_source;
+    ke_node_type_id audio_source_type;
     ke_event_id     goal_scored;
     ke_event_id     serve_requested;
     ke_event_id     score_changed;

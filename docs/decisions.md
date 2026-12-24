@@ -923,6 +923,17 @@ fields and its `with`, or the parts of the desc) of that node alone; any other a
 worker never asks the ECS. It is refused once the body called `next`; a body may call `next` after it, to do in
 order what a function restricted to one node cannot. `min_range` is the caller's, since the cost of a node is the
 behaviour's to know.
+
+**D063. A mixer group has a name of its own, and the audio device is the fourth part with a thread
+(2026-12-24).** It completes D029.
+*Name.* `AudioMixerGroup` has a property `group`, the name sources reach it by; `AudioSource.mixer_group` holds
+that name. It is not the node's name, which is not unique and changes when a scene is tidied, nor a
+`ke_node_ref`, which leads only to a node of the same scene, while groups live in a scene of their own. Of two
+groups with one name the first is taken and the other logged. A source naming none is heard through the master;
+one naming a group that does not exist is heard through the master, logged once, and moves to the group when it
+appears.
+*Thread.* The rule on threads counts four parts: the job system, the async system, the I/O implementation and the
+audio device, whose thread only asks the mixer for samples and never waits.
 *Dependency.* The node types take a `ke_job_system`.
 
 ## Platform services

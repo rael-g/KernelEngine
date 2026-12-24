@@ -41,6 +41,7 @@
     <CIncludeDir Include="../../../../src/zig/assembly/toml/include" />
     <CIncludeDir Include="../../../../src/zig/asset/text_stb_truetype/include" />
     <CIncludeDir Include="../../../../src/zig/audio/miniaudio/include" />
+    <CIncludeDir Include="../../../../src/zig/audio/none/include" />
     <CIncludeDir Include="../../../../src/zig/audio/module/include" />
     <CIncludeDir Include="../../../../src/zig/common/include" />
     <CIncludeDir Include="../../../../src/zig/configuration/include" />
@@ -50,6 +51,7 @@
     <CIncludeDir Include="../../../../src/zig/input/default/include" />
     <CIncludeDir Include="../../../../src/zig/io/file_system_std/include" />
     <CIncludeDir Include="../../../../src/zig/io/std/include" />
+    <CIncludeDir Include="../../../../src/zig/io/inline/include" />
     <CIncludeDir Include="../../../../src/zig/physics/body2d/include" />
     <CIncludeDir Include="../../../../src/zig/physics/box2d/include" />
     <CIncludeDir Include="../../../../src/zig/render/binder_grouped/include" />
@@ -85,6 +87,7 @@
     <NativeLibrary Include="ke_framework" Linkage="Dynamic" />
     <NativeLibrary Include="ke_input_default" Linkage="Dynamic" />
     <NativeLibrary Include="ke_io_std" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_io_inline" Linkage="Dynamic" />
     <NativeLibrary Include="ke_diagnostics_none" Linkage="Dynamic" />
     <NativeLibrary Include="ke_job_system_enki" Linkage="Dynamic" />
     <NativeLibrary Include="ke_physics_2d_box2d" Linkage="Dynamic" />
@@ -93,6 +96,7 @@
     <NativeLibrary Include="ke_render_ui" Linkage="Dynamic" />
     <NativeLibrary Include="ke_audio_module" Linkage="Dynamic" />
     <NativeLibrary Include="ke_audio_miniaudio" Linkage="Dynamic" />
+    <NativeLibrary Include="ke_audio_none" Linkage="Dynamic" />
     <NativeLibrary Include="ke_runner_headless" Linkage="Dynamic" />
     <NativeLibrary Include="ke_schedule" Linkage="Dynamic" />
     <NativeLibrary Include="ke_scheduler" Linkage="Dynamic" />

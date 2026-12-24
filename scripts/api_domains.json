@@ -388,8 +388,8 @@
       "name": "audio",
       "zigPackage": false,
       "headers": [
-        "src/c/data/audio/karnix/audio/sound_ids.h",
-        "src/c/spi/audio/karnix/audio/audio.h"
+        "src/c/data/audio/karnix/audio/audio_ids.h",
+        "src/c/spi/audio/karnix/audio/audio_mixer.h"
       ],
       "includeDirs": [
         "src/c/data/configuration",
@@ -1268,11 +1268,13 @@
     { "name": "configuration_source", "packageDir": "src/zig/abi/spi/configuration_source", "headers": ["src/c/spi/configuration/karnix/configuration/configuration_source.h"], "includeDirs": ["src/c/data/configuration", "src/c/spi/configuration", "src/zig/common/include", "src/c/data/result"] },
     { "name": "assembly", "packageDir": "src/zig/abi/api/assembly", "headers": ["src/c/api/assembly/karnix/assembly/assembly.h", "src/c/api/assembly/karnix/assembly/composition.h"], "includeDirs": ["src/c/data/assembly", "src/c/api/assembly", "src/c/data/configuration", "src/c/api/configuration", "src/c/api/scheduling", "src/c/data/tasks", "src/c/data/ecs", "src/c/data/math", "src/c/data/logger", "src/zig/common/include", "src/c/data/result"] },
     { "name": "composition_source", "packageDir": "src/zig/abi/spi/composition_source", "headers": ["src/c/spi/assembly/karnix/assembly/composition_source.h"], "includeDirs": ["src/c/data/assembly", "src/c/spi/assembly", "src/c/data/configuration", "src/c/spi/configuration", "src/c/spi/scheduling", "src/c/data/tasks", "src/c/spi/tasks", "src/c/data/ecs", "src/c/spi/ecs", "src/c/data/math", "src/c/data/logger", "src/zig/common/include", "src/c/data/result"] },
-    { "name": "audio", "packageDir": "src/zig/abi/spi/audio", "headers": ["src/c/spi/audio/karnix/audio/audio.h"], "includeDirs": ["src/c/data/configuration", "src/c/spi/configuration", "src/c/data/audio", "src/c/spi/audio", "src/c/data/math", "src/zig/common/include", "src/c/data/result"] },
-    { "name": "sound_ids", "packageDir": "src/zig/abi/data/sound_ids", "headers": ["src/c/data/audio/karnix/audio/sound_ids.h"], "includeDirs": ["src/c/data/configuration", "src/c/data/audio", "src/c/data/math", "src/zig/common/include", "src/c/data/result"] },
+    { "name": "audio_mixer", "packageDir": "src/zig/abi/spi/audio_mixer", "headers": ["src/c/spi/audio/karnix/audio/audio_mixer.h"], "includeDirs": ["src/c/data/configuration", "src/c/spi/configuration", "src/c/data/audio", "src/c/spi/audio", "src/c/data/math", "src/zig/common/include", "src/c/data/result"] },
+    { "name": "audio_device", "packageDir": "src/zig/abi/spi/audio_device", "headers": ["src/c/spi/audio/karnix/audio/audio_device.h"], "includeDirs": ["src/c/data/configuration", "src/c/spi/configuration", "src/c/data/audio", "src/c/spi/audio", "src/c/data/math", "src/zig/common/include", "src/c/data/result"] },
+    { "name": "audio_ids", "packageDir": "src/zig/abi/data/audio_ids", "headers": ["src/c/data/audio/karnix/audio/audio_ids.h"], "includeDirs": ["src/c/data/configuration", "src/c/data/audio", "src/c/data/math", "src/zig/common/include", "src/c/data/result"] },
     { "name": "physics", "packageDir": "src/zig/abi/spi/physics", "headers": ["src/c/spi/physics/karnix/physics/physics_2d.h"], "includeDirs": ["src/c/data/configuration", "src/c/spi/configuration", "src/c/data/physics", "src/c/spi/physics", "src/c/data/math", "src/zig/common/include", "src/c/data/result"] },
     { "name": "physics_shapes", "packageDir": "src/zig/abi/data/physics_shapes", "headers": ["src/c/data/physics/karnix/physics/body_2d.h", "src/c/data/physics/karnix/physics/shape_2d.h"], "includeDirs": ["src/c/data/configuration", "src/c/data/physics", "src/c/data/math", "src/zig/common/include", "src/c/data/result"] },
     { "name": "shape_sets", "packageDir": "src/zig/abi/api/shape_sets", "headers": ["src/c/api/physics/karnix/physics/shape_sets_2d.h"], "includeDirs": ["src/c/data/configuration", "src/c/api/configuration", "src/c/data/physics", "src/c/api/physics", "src/c/data/math", "src/zig/common/include", "src/c/data/result"] },
+    { "name": "audio_clips", "packageDir": "src/zig/abi/api/audio_clips", "headers": ["src/c/api/audio/karnix/audio/audio_clips.h"], "includeDirs": ["src/c/api/audio", "src/c/data/audio", "src/zig/common/include", "src/c/data/result"] },
     { "name": "node_types", "packageDir": "src/zig/abi/api/node_types", "headers": ["src/c/api/framework/karnix/framework/node_types.h"], "includeDirs": ["src/c/data/configuration", "src/c/api/configuration", "src/c/api/scheduling", "src/c/data/tasks", "src/c/data/framework", "src/c/api/framework", "src/zig/framework/include", "src/c/data/ecs", "src/c/data/math", "src/zig/common/include", "src/c/data/result"] },
     { "name": "node_ids", "packageDir": "src/zig/abi/data/node_ids", "headers": ["src/c/data/framework/karnix/framework/node_ids.h"], "includeDirs": ["src/c/data/configuration", "src/c/data/tasks", "src/c/data/framework", "src/zig/framework/include", "src/c/data/ecs", "src/c/data/math", "src/zig/common/include", "src/c/data/result"] },
     { "name": "input_actions", "packageDir": "src/zig/abi/api/input_actions", "headers": ["src/c/api/framework/karnix/framework/input_actions.h"], "includeDirs": ["src/c/data/configuration", "src/c/api/configuration", "src/c/data/framework", "src/c/api/framework", "src/zig/framework/include", "src/c/data/input", "src/c/api/scheduling", "src/c/data/tasks", "src/c/data/ecs", "src/c/data/math", "src/zig/common/include", "src/c/data/result"] },
@@ -1284,8 +1286,8 @@
     { "name": "physics_node_types", "packageDir": "src/zig/abi/api/physics_node_types", "headers": ["src/c/api/physics/karnix/physics/node_types.h"], "includeDirs": ["src/c/data/assembly", "src/c/api/assembly", "src/c/data/logger", "src/c/data/configuration", "src/c/api/configuration", "src/c/api/scheduling", "src/c/data/tasks", "src/c/data/framework", "src/c/api/framework", "src/c/data/audio", "src/c/api/audio", "src/c/data/physics", "src/c/api/physics", "src/c/data/render", "src/c/api/render", "src/c/data/asset", "src/c/data/ecs", "src/c/data/math", "src/zig/common/include", "src/c/data/result", "src/c/data/input"] },
     { "name": "asset_assimp_factory", "packageDir": "src/zig/asset/assimp/abi", "headers": ["src/zig/asset/assimp/include/karnix/asset/assimp/asset_assimp_log.h", "src/zig/asset/assimp/include/karnix/asset/assimp/assimp_loader.h", "src/zig/asset/assimp/include/karnix/asset/assimp/asset_assimp_parts.h"], "includeDirs": ["src/c/data/assembly", "src/c/api/assembly", "src/c/spi/assembly", "src/c/data/asset", "src/c/spi/asset", "src/zig/asset/assimp/include", "src/c/data/ecs", "src/c/spi/ecs", "src/c/spi/io", "src/c/data/logger", "src/c/data/math", "src/c/data/render", "src/c/api/render", "src/c/spi/render", "src/c/data/result", "src/zig/common/include", "src/c/data/audio", "src/c/api/audio", "src/c/spi/audio", "src/c/data/configuration", "src/c/api/configuration", "src/c/spi/configuration", "src/c/data/framework", "src/c/api/framework", "src/c/spi/framework", "src/c/data/input", "src/c/spi/input", "src/c/data/physics", "src/c/api/physics", "src/c/spi/physics", "src/c/spi/resource_cache", "src/c/api/scheduling", "src/c/spi/scheduling", "src/c/data/tasks", "src/c/spi/tasks", "src/c/spi/window"] },
     { "name": "asset_stb_image_factory", "packageDir": "src/zig/asset/stb_image/abi", "headers": ["src/zig/asset/stb_image/include/karnix/asset/stb_image/asset_stb_image_log.h", "src/zig/asset/stb_image/include/karnix/asset/stb_image/stb_image_loader.h", "src/zig/asset/stb_image/include/karnix/asset/stb_image/asset_stb_image_parts.h"], "includeDirs": ["src/c/data/assembly", "src/c/api/assembly", "src/c/spi/assembly", "src/c/data/asset", "src/c/spi/asset", "src/zig/asset/stb_image/include", "src/c/data/ecs", "src/c/spi/ecs", "src/c/spi/io", "src/c/data/logger", "src/c/data/math", "src/c/data/render", "src/c/api/render", "src/c/spi/render", "src/c/data/result", "src/zig/common/include", "src/c/data/audio", "src/c/api/audio", "src/c/spi/audio", "src/c/data/configuration", "src/c/api/configuration", "src/c/spi/configuration", "src/c/data/framework", "src/c/api/framework", "src/c/spi/framework", "src/c/data/input", "src/c/spi/input", "src/c/data/physics", "src/c/api/physics", "src/c/spi/physics", "src/c/spi/resource_cache", "src/c/api/scheduling", "src/c/spi/scheduling", "src/c/data/tasks", "src/c/spi/tasks", "src/c/spi/window"] },
-    { "name": "audio_miniaudio_factory", "packageDir": "src/zig/audio/miniaudio/abi", "headers": ["src/zig/audio/miniaudio/include/karnix/audio/miniaudio/audio_miniaudio_log.h", "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/miniaudio_audio.h", "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/audio_miniaudio_parts.h"], "includeDirs": ["src/c/data/assembly", "src/c/api/assembly", "src/c/spi/assembly", "src/c/data/audio", "src/c/api/audio", "src/c/spi/audio", "src/zig/audio/miniaudio/include", "src/c/data/ecs", "src/c/spi/ecs", "src/c/spi/io", "src/c/data/logger", "src/c/data/math", "src/c/data/result", "src/zig/common/include", "src/c/data/asset", "src/c/spi/asset", "src/c/data/configuration", "src/c/api/configuration", "src/c/spi/configuration", "src/c/data/framework", "src/c/api/framework", "src/c/spi/framework", "src/c/data/input", "src/c/spi/input", "src/c/data/physics", "src/c/api/physics", "src/c/spi/physics", "src/c/data/render", "src/c/api/render", "src/c/spi/render", "src/c/spi/resource_cache", "src/c/api/scheduling", "src/c/spi/scheduling", "src/c/data/tasks", "src/c/spi/tasks", "src/c/spi/window"] },
-    { "name": "audio_module_factory", "packageDir": "src/zig/audio/module/abi", "headers": ["src/zig/audio/module/include/karnix/audio/module/audio_module_log.h", "src/zig/audio/module/include/karnix/audio/module/sound_module.h", "src/zig/audio/module/include/karnix/audio/module/audio_module_parts.h", "src/zig/audio/module/include/karnix/audio/module/audio_nodes_create.h"], "includeDirs": ["src/c/data/assembly", "src/c/api/assembly", "src/c/spi/assembly", "src/zig/audio/module/include", "src/c/data/ecs", "src/c/spi/ecs", "src/c/data/framework", "src/c/api/framework", "src/c/spi/framework", "src/c/data/input", "src/c/spi/input", "src/c/data/logger", "src/c/data/math", "src/c/data/result", "src/c/api/scheduling", "src/c/spi/scheduling", "src/c/data/tasks", "src/c/spi/tasks", "src/zig/common/include", "src/c/data/asset", "src/c/spi/asset", "src/c/data/audio", "src/c/api/audio", "src/c/spi/audio", "src/c/data/configuration", "src/c/api/configuration", "src/c/spi/configuration", "src/c/spi/io", "src/c/data/physics", "src/c/api/physics", "src/c/spi/physics", "src/c/data/render", "src/c/api/render", "src/c/spi/render", "src/c/spi/resource_cache", "src/c/spi/window"] },
+    { "name": "audio_miniaudio_factory", "packageDir": "src/zig/audio/miniaudio/abi", "headers": ["src/zig/audio/miniaudio/include/karnix/audio/miniaudio/audio_miniaudio_log.h", "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/audio_mixer_miniaudio_create.h", "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/audio_device_miniaudio_create.h", "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/audio_miniaudio_parts.h"], "includeDirs": ["src/c/data/assembly", "src/c/api/assembly", "src/c/spi/assembly", "src/c/data/audio", "src/c/api/audio", "src/c/spi/audio", "src/zig/audio/miniaudio/include", "src/c/data/ecs", "src/c/spi/ecs", "src/c/spi/io", "src/c/data/logger", "src/c/data/math", "src/c/data/result", "src/zig/common/include", "src/c/data/asset", "src/c/spi/asset", "src/c/data/configuration", "src/c/api/configuration", "src/c/spi/configuration", "src/c/data/framework", "src/c/api/framework", "src/c/spi/framework", "src/c/data/input", "src/c/spi/input", "src/c/data/physics", "src/c/api/physics", "src/c/spi/physics", "src/c/data/render", "src/c/api/render", "src/c/spi/render", "src/c/spi/resource_cache", "src/c/api/scheduling", "src/c/spi/scheduling", "src/c/data/tasks", "src/c/spi/tasks", "src/c/spi/window"] },
+    { "name": "audio_module_factory", "packageDir": "src/zig/audio/module/abi", "headers": ["src/zig/audio/module/include/karnix/audio/module/audio_module_log.h", "src/zig/audio/module/include/karnix/audio/module/audio_sources_create.h", "src/zig/audio/module/include/karnix/audio/module/audio_module_parts.h", "src/zig/audio/module/include/karnix/audio/module/audio_nodes_create.h"], "includeDirs": ["src/c/data/assembly", "src/c/api/assembly", "src/c/spi/assembly", "src/zig/audio/module/include", "src/c/data/ecs", "src/c/spi/ecs", "src/c/data/framework", "src/c/api/framework", "src/c/spi/framework", "src/c/data/input", "src/c/spi/input", "src/c/data/logger", "src/c/data/math", "src/c/data/result", "src/c/api/scheduling", "src/c/spi/scheduling", "src/c/data/tasks", "src/c/spi/tasks", "src/zig/common/include", "src/c/data/asset", "src/c/spi/asset", "src/c/data/audio", "src/c/api/audio", "src/c/spi/audio", "src/c/data/configuration", "src/c/api/configuration", "src/c/spi/configuration", "src/c/spi/io", "src/c/data/physics", "src/c/api/physics", "src/c/spi/physics", "src/c/data/render", "src/c/api/render", "src/c/spi/render", "src/c/spi/resource_cache", "src/c/spi/window"] },
     { "name": "configuration_factory", "packageDir": "src/zig/configuration/abi", "headers": ["src/zig/configuration/include/karnix/configuration/configuration_create.h", "src/zig/configuration/include/karnix/configuration/configuration_log.h"], "includeDirs": ["src/c/data/configuration", "src/c/api/configuration", "src/c/spi/configuration", "src/zig/configuration/include", "src/c/data/logger", "src/c/data/result", "src/zig/common/include", "src/c/data/asset", "src/c/spi/asset", "src/c/data/audio", "src/c/api/audio", "src/c/spi/audio", "src/c/data/ecs", "src/c/spi/ecs", "src/c/spi/io", "src/c/data/framework", "src/c/api/framework", "src/c/spi/framework", "src/c/data/input", "src/c/spi/input", "src/c/data/math", "src/c/data/physics", "src/c/api/physics", "src/c/spi/physics", "src/c/data/render", "src/c/api/render", "src/c/spi/render", "src/c/spi/resource_cache", "src/c/api/scheduling", "src/c/spi/scheduling", "src/c/data/tasks", "src/c/spi/tasks", "src/c/spi/window"] },
     { "name": "configuration_toml_factory", "packageDir": "src/zig/configuration/toml/abi", "headers": ["src/zig/configuration/toml/include/karnix/configuration/toml/configuration_toml.h", "src/zig/configuration/toml/include/karnix/configuration/toml/configuration_toml_log.h"], "includeDirs": ["src/c/data/configuration", "src/c/api/configuration", "src/c/spi/configuration", "src/zig/configuration/toml/include", "src/c/spi/io", "src/c/data/logger", "src/c/data/result", "src/zig/common/include", "src/c/data/asset", "src/c/spi/asset", "src/c/data/audio", "src/c/api/audio", "src/c/spi/audio", "src/c/data/ecs", "src/c/spi/ecs", "src/c/data/framework", "src/c/api/framework", "src/c/spi/framework", "src/c/data/input", "src/c/spi/input", "src/c/data/math", "src/c/data/physics", "src/c/api/physics", "src/c/spi/physics", "src/c/data/render", "src/c/api/render", "src/c/spi/render", "src/c/spi/resource_cache", "src/c/api/scheduling", "src/c/spi/scheduling", "src/c/data/tasks", "src/c/spi/tasks", "src/c/spi/window"] },
     { "name": "ecs_flecs_factory", "packageDir": "src/zig/ecs/flecs/abi", "headers": ["src/zig/ecs/flecs/include/karnix/ecs/ecs_flecs_log.h", "src/zig/ecs/flecs/include/karnix/ecs/ke_ecs_flecs.h", "src/zig/ecs/flecs/include/karnix/ecs/ecs_flecs_parts.h"], "includeDirs": ["src/c/data/assembly", "src/c/api/assembly", "src/c/spi/assembly", "src/c/data/ecs", "src/c/spi/ecs", "src/zig/ecs/flecs/include", "src/c/data/logger", "src/c/data/math", "src/c/data/result", "src/zig/common/include", "src/c/data/asset", "src/c/spi/asset", "src/c/data/audio", "src/c/api/audio", "src/c/spi/audio", "src/c/data/configuration", "src/c/api/configuration", "src/c/spi/configuration", "src/c/spi/io", "src/c/data/framework", "src/c/api/framework", "src/c/spi/framework", "src/c/data/input", "src/c/spi/input", "src/c/data/physics", "src/c/api/physics", "src/c/spi/physics", "src/c/data/render", "src/c/api/render", "src/c/spi/render", "src/c/spi/resource_cache", "src/c/api/scheduling", "src/c/spi/scheduling", "src/c/data/tasks", "src/c/spi/tasks", "src/c/spi/window"] },
@@ -1473,6 +1475,30 @@
       ]
     },
     {
+      "name": "audio_none_factory",
+      "packageDir": "src/zig/audio/none/abi",
+      "headers": [
+        "src/zig/audio/none/include/karnix/audio/none/audio_device_none_create.h",
+        "src/zig/audio/none/include/karnix/audio/none/audio_none_parts.h",
+        "src/zig/audio/none/include/karnix/audio/none/audio_none_log.h"
+      ],
+      "includeDirs": [
+        "src/c/data/assembly",
+        "src/c/data/audio",
+        "src/c/data/configuration",
+        "src/c/data/ecs",
+        "src/c/data/logger",
+        "src/c/data/math",
+        "src/c/data/result",
+        "src/c/data/tasks",
+        "src/c/spi/audio",
+        "src/c/spi/ecs",
+        "src/c/spi/scheduling",
+        "src/zig/common/include",
+        "src/zig/audio/none/include"
+      ]
+    },
+    {
       "name": "diagnostics_none_factory",
       "packageDir": "src/zig/diagnostics/none/abi",
       "headers": [
@@ -1570,6 +1596,11 @@
       "diagnostics/trace/profiler_trace_create.h": "projected to C# in its own arc, by CΔ",
       "diagnostics/trace/diagnostics_trace_parts.h": "projected to C# in its own arc, by CΔ",
       "diagnostics/trace/diagnostics_trace_log.h": "projected to C# in its own arc, by CΔ",
+      "audio/audio_clips.h": "projected to C# in its own arc, by CΔ",
+      "audio/audio_device.h": "projected to C# in its own arc, by CΔ",
+      "audio/none/audio_device_none_create.h": "projected to C# in its own arc, by CΔ",
+      "audio/none/audio_none_parts.h": "projected to C# in its own arc, by CΔ",
+      "audio/none/audio_none_log.h": "projected to C# in its own arc, by CΔ",
       "diagnostics/none/debug_draw_none_create.h": "projected to C# in its own arc, by CΔ",
       "diagnostics/none/profiler_none_create.h": "projected to C# in its own arc, by CΔ",
       "diagnostics/none/diagnostics_none_parts.h": "projected to C# in its own arc, by CΔ",
@@ -1607,7 +1638,7 @@
       "render/texture_target/gpu_render_target_texture_log.h": "log of a library with no managed caller"
   },
   "extensions": {
-    "factories": { "bindings": ["Assimp", "Input", "Ui", "RenderLabelResolve", "Shadow", "Cluster", "Gbuffer", "DeferredLighting", "Skybox", "Forward", "RenderFrame", "RenderSceneResolve", "Tonemap", "Camera", "ViewSpaceRh", "BinderGrouped", "RenderServiceFactory", "Box2D", "GpuDevice", "GpuWindowTarget", "Glfw", "EcsFlecs", "MiniAudio", "FileSystemStd", "IoStd", "IoInline", "AssemblyDefault", "AssemblyToml", "CompositionTemplates", "RunnerHeadless", "RunnerWindow", "StbImage", "StbTrueType", "Store", "Toml", "Scheduler", "Schedule", "Framework", "FrameworkNodes", "AudioModule", "Body2DModule", "ExtractionDefault", "RenderGraphSimple", "AsyncEnki", "AsyncInline"] }
+    "factories": { "bindings": ["Assimp", "Input", "Ui", "RenderLabelResolve", "Shadow", "Cluster", "Gbuffer", "DeferredLighting", "Skybox", "Forward", "RenderFrame", "RenderSceneResolve", "Tonemap", "Camera", "ViewSpaceRh", "BinderGrouped", "RenderServiceFactory", "Box2D", "GpuDevice", "GpuWindowTarget", "Glfw", "EcsFlecs", "FileSystemStd", "IoStd", "IoInline", "AssemblyDefault", "AssemblyToml", "CompositionTemplates", "RunnerHeadless", "RunnerWindow", "StbImage", "StbTrueType", "Store", "Toml", "Scheduler", "Schedule", "Framework", "FrameworkNodes", "AudioModule", "Body2DModule", "ExtractionDefault", "RenderGraphSimple", "AsyncEnki", "AsyncInline"] }
   },
   "bindings": [
     {
@@ -1653,7 +1684,7 @@
       "project": "src/csharp/audio/Karnix.Audio.MiniAudio",
       "namespace": "Karnix.Audio.MiniAudio.Native",
       "headers": [
-        "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/miniaudio_audio.h",
+        "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/audio_mixer_miniaudio_create.h", "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/audio_device_miniaudio_create.h",
         "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/audio_miniaudio_log.h",
         "src/zig/audio/miniaudio/include/karnix/audio/miniaudio/audio_miniaudio_parts.h"
       ],
@@ -1665,8 +1696,8 @@
       "project": "src/csharp/audio/Karnix.Audio",
       "namespace": "Karnix.Audio.Native",
       "headers": [
-        "src/c/data/audio/karnix/audio/sound_ids.h",
-        "src/c/spi/audio/karnix/audio/audio.h",
+        "src/c/data/audio/karnix/audio/audio_ids.h",
+        "src/c/spi/audio/karnix/audio/audio_mixer.h",
         "src/c/data/audio/karnix/audio/components.h"
       ],
       "library": "ke_audio_miniaudio",
@@ -1678,7 +1709,7 @@
       "namespace": "Karnix.Audio.Native",
       "headers": [
         "src/zig/audio/module/include/karnix/audio/module/audio_module_log.h",
-        "src/zig/audio/module/include/karnix/audio/module/sound_module.h",
+        "src/zig/audio/module/include/karnix/audio/module/audio_sources_create.h",
         "src/zig/audio/module/include/karnix/audio/module/audio_module_parts.h",
         "src/c/api/audio/karnix/audio/node_types.h",
         "src/zig/audio/module/include/karnix/audio/module/audio_nodes_create.h"

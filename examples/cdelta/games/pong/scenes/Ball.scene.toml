@@ -5,7 +5,7 @@ version = 2
 name = "Root"
 type = "pong.ball"
 [entity.ball]
-hit_sound    = "assets/sounds/hit.wav"
+hit_sound    = "pong.hit"
 hit_volume   = 0.5
 [entity.rigidbody2d]
 shapes          = "pong.ball"

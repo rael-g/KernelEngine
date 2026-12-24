@@ -6,9 +6,12 @@ namespace Karnix.Audio;
 /// <summary>The macros the Audio header defines.</summary>
 public static class AudioConstants
 {
-    /// <summary>The value of KE_AUDIO_SOUND_INVALID.</summary>
-    public const int AudioSoundInvalid = 0;
+    /// <summary>The value of KE_AUDIO_CLIP_INVALID.</summary>
+    public const int AudioClipInvalid = 0;
 
     /// <summary>The value of KE_AUDIO_VOICE_INVALID.</summary>
     public const int AudioVoiceInvalid = 0;
+
+    /// <summary>The value of KE_AUDIO_GROUP_MASTER.</summary>
+    public const int AudioGroupMaster = 0;
 }

@@ -8,8 +8,6 @@
         .abi_ecs_components = .{ .path = "../ecs_components" },
         .abi_ecs_variant = .{ .path = "../ecs_variant" },
         .abi_result = .{ .path = "../result" },
-        .abi_sound_ids = .{ .path = "../sound_ids" },
-        .abi_spatial = .{ .path = "../spatial" },
     },
     .paths = .{"."},
 }

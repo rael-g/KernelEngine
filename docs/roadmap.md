@@ -90,12 +90,11 @@ console to act on it.
 - `ke_profiler`: zones, frame marks, plots and durations; the job system opens a zone per system and per job;
   GPU time through timestamp queries, handed as durations; the trace file (Chrome/Perfetto JSON through
   `ke_io`, no thread) and `none`; a Tracy implementation after.
-- `ke_draw_list` and its render pass; `ke_tool_ui` over Dear ImGui through dcimgui drawing through it.
 
 Done when: Breakout in C shows its physics shapes when its setting asks, and its headless run writes a trace
 file the test reads back.
 
-Leans on: Render (the passes that draw); Commands and console (the console's UI is `ke_tool_ui`).
+Leans on: Render (the passes that draw).
 
 ## Commands and console
 **designed** (D049). Commands the game registers in code; a console as one client among others; every part
@@ -105,6 +104,7 @@ optional.
   point with a node context, the caller and the context; the engine's own commands (`quit`, `change_scene`,
   `disconnect`, set a field or a slot).
 - Console variables as fields and slots through reflection; no second variable system.
+- `ke_draw_list` and its render pass; `ke_tool_ui` over Dear ImGui through dcimgui drawing through it.
 - The console: UI (`ke_tool_ui`, or the game's), history, a log destination filtered by level and library.
 - Evaluators: the small command parser; Lua 5.4 sandboxed (no `io`, `os`, `debug`, `package` or bytecode
   `load`, `lua_pcall` everywhere, instruction and memory budgets as settings, one state per client).
@@ -113,7 +113,7 @@ optional.
 Done when: a headless test runs a command from the parser, from Lua and from a command file, each reaching the
 same handler with the same validated arguments, and a Lua evaluation over budget is refused.
 
-Leans on: Diagnostics (`ke_tool_ui`); Editing for remote clients.
+Leans on: Render (the pass that draws the tools' UI); Editing for remote clients.
 
 ## Editing
 **designed** (D048, D018). Editing is an API; a CLI, an MCP server and a web GUI are its clients.

@@ -1,57 +1,63 @@
 #ifndef KARNIX_AUDIO_COMPONENTS_H_
 #define KARNIX_AUDIO_COMPONENTS_H_
 
-#include <karnix/audio/sound_ids.h>
-#include <karnix/ecs/transform.h>
 #include <karnix/ecs/variant.h>
 #include <stdbool.h>
-#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-#define KE_SOUND_MAX_PATH 256
-
-    typedef enum ke_sound_release
+    typedef enum ke_audio_release
     {
-        KE_SOUND_RELEASE_KEEP      = 0, /**< The entity stays when the sound ends, ready to play again. */
-        KE_SOUND_RELEASE_WHEN_DONE = 1, /**< The entity is destroyed when the sound ends. */
-    } ke_sound_release;
+        KE_AUDIO_RELEASE_KEEP      = 0, /**< The node stays when its clip ends, ready to play again. */
+        KE_AUDIO_RELEASE_WHEN_DONE = 1, /**< The node is destroyed when its clip ends. */
+    } ke_audio_release;
 
     /// [table]
-    /// [node:Sound,base:Node3D]
-    /// One playback of an audio clip. The sound plays while @ref playing is set: setting it
-    /// starts the clip from its beginning, clearing it stops the clip, and the clip reaching its
-    /// end clears it. Two sounds of the same clip play at once, each on its own. The clip is
-    /// loaded on the first update that sees the component and released on the first update in
-    /// which the entity no longer holds it.
-    typedef struct ke_sound
+    /// [node:AudioSource]
+    /// One playback of an audio clip, heard the same wherever the listener is. The source plays while @ref playing
+    /// is set: setting it starts the clip from its beginning, clearing it stops the clip, and the clip reaching its
+    /// end clears it and raises `KE_AUDIO_EVENT_FINISHED`. Two sources of the same clip play at once, each on its
+    /// own.
+    typedef struct ke_audio_source
     {
-        /// Path to the audio file, resolved against the project's base directory.
-        ke_name          path;
-        float            volume; ///< [default:1] Linear gain, 0..1.
-        float            pitch; ///< [default:1] Playback rate; 1 is the recorded pitch.
-        /// Plays the clip again from its beginning each time it ends, until @ref playing is cleared.
-        bool             loop;
+        /// [utf8] The name of the clip, read when the source starts.
+        ke_name          clip;
+        float            volume; ///< [default:1] Linear gain, zero or more, heard as it changes.
+        float            pitch; ///< [default:1] Playback rate, greater than zero, heard as it changes; 1 is the recorded pitch.
         bool             playing;
-        /// What happens to the entity when the clip ends.
-        ke_sound_release release;
+        /// [utf8] The `group` of the mixer group the source is heard through; the master when empty, or until a group
+        /// of that name exists.
+        ke_name          mixer_group;
+        /// What happens to the node when its clip ends.
+        ke_audio_release release;
+    } ke_audio_source;
 
-        /// [internal] The loaded clip, assigned when the component is reconciled. Callers do not
-        /// write it.
-        ke_audio_sound   clip;
-        /// [internal] The playback in progress, assigned while the clip plays. Callers do not
-        /// write it.
-        ke_audio_voice   voice;
-    } ke_sound;
+    /// [table]
+    /// [node:AudioMixerGroup]
+    /// A group of sources heard together. A group whose parent node is a group is heard through it, any other
+    /// through the master. Its sources and its child groups pass to its parent when the node goes.
+    typedef struct ke_audio_mixer_group
+    {
+        /// [utf8] The name sources reach the group by, apart from the node's own. Of two groups with one name, the
+        /// first is the one reached.
+        ke_name group;
+        float   volume; ///< [default:1] Linear gain, zero or more.
+        bool    muted;
+    } ke_audio_mixer_group;
 
 #ifdef __cplusplus
 }
 #endif
 
-/// The name the `sound` component is registered under.
-#define KE_PART_NAME_SOUND "sound"
+/// The name of the event raised to a source that stopped by itself, without data: its clip ended, or could not be
+/// played. A source that is released when done is destroyed instead of being told.
+#define KE_AUDIO_EVENT_FINISHED "audio.finished"
+/// The name the `audio_source` component is registered under.
+#define KE_PART_NAME_AUDIO_SOURCE "audio_source"
+/// The name the `audio_mixer_group` component is registered under.
+#define KE_PART_NAME_AUDIO_MIXER_GROUP "audio_mixer_group"
 
 #endif

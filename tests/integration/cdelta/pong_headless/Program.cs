@@ -28,7 +28,8 @@ internal static unsafe class Program
     const int GoalFirst = 92;
     const int GoalLast = 250;
     const int SoundSpawnSlack = 3;
-    const int SoundGoneFirst = 12;
+    const int SoundFrames = 12;
+    const int SoundGoneFirst = SoundFrames + 6;
     const int SoundGoneLast = 30;
     const int MenuReturnFirst = 265;
     const int MenuReturnLast = 280;
@@ -42,7 +43,7 @@ internal static unsafe class Program
     public static int s_scoresSeen;
     public static uint s_matchComponent;
     public static int s_failures;
-    public static PartSlots2 s_slots;
+    public static PartSlots3 s_slots;
     public static Ke.ke_part s_part;
 
     static void Die(byte* what, Ke.ke_result result)
@@ -67,7 +68,7 @@ internal static unsafe class Program
 
     static Ke.ke_result PongCreate(void* userData, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
     {
-        Ke.ke_result made = Pong.Register((Ke.ke_node_types*)slots[0].instances[0], (Ke.ke_shape_sets_2d*)slots[1].instances[0]);
+        Ke.ke_result made = Pong.Register((Ke.ke_node_types*)slots[0].instances[0], (Ke.ke_shape_sets_2d*)slots[1].instances[0], (Ke.ke_audio_clips*)slots[2].instances[0]);
         if (made == Ke.ke_result.KE_OK) *output = new Ke.ke_owner { @ref = Pong.State(), destroy = &PongRelease };
         return made;
     }
@@ -145,6 +146,8 @@ internal static unsafe class Program
         count = 0;
         AddParts(a, Ke.ke_io_std_parts(&count), count);
         count = 0;
+        AddParts(a, Ke.ke_io_inline_parts(&count), count);
+        count = 0;
         AddParts(a, Ke.ke_input_default_parts(&count), count);
         count = 0;
         AddParts(a, Ke.ke_ecs_flecs_parts(&count), count);
@@ -167,10 +170,13 @@ internal static unsafe class Program
         count = 0;
         AddParts(a, Ke.ke_audio_miniaudio_parts(&count), count);
         count = 0;
+        AddParts(a, Ke.ke_audio_none_parts(&count), count);
+        count = 0;
         AddParts(a, Ke.ke_runner_headless_parts(&count), count);
         s_slots[0] = new Ke.ke_part_slot { name = "node_types", contract = "ke_node_types", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
         s_slots[1] = new Ke.ke_part_slot { name = "shape_sets", contract = "ke_shape_sets_2d", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
-        s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots), slot_count = 2, create = &PongCreate };
+        s_slots[2] = new Ke.ke_part_slot { name = "audio_clips", contract = "ke_audio_clips", cardinality = Ke.ke_part_cardinality.KE_PART_CARDINALITY_ONE };
+        s_part = new Ke.ke_part { name = "pong_nodes", slots = (Ke.ke_part_slot*)Unsafe.AsPointer(ref s_slots), slot_count = 3, create = &PongCreate };
         Ke.ke_assembly* raw = AssemblyBridge.RawTable(a);
         Check("add_part", raw->add_part(raw, (Ke.ke_part*)Unsafe.AsPointer(ref s_part)));
 
@@ -243,6 +249,9 @@ internal static unsafe class Program
         bool sound = false;
         for (uint f = goal; f < s_framesSeen && f <= goal + SoundSpawnSlack; ++f) sound = sound || s_samples[(int)f].Sounds > 0;
         Expect(sound, "the goal's sound node spawns", goal, goal + SoundSpawnSlack);
+        bool heard = goal + SoundFrames < s_framesSeen;
+        for (uint f = goal + SoundSpawnSlack; heard && f < goal + SoundFrames; ++f) heard = s_samples[(int)f].Sounds > 0;
+        Expect(heard, "the goal's sound node stays for as long as its sound lasts", goal + SoundSpawnSlack, goal + SoundFrames);
         bool gone = goal + SoundGoneLast < s_framesSeen;
         for (uint f = goal + SoundGoneFirst; gone && f <= goal + SoundGoneLast; ++f) gone = s_samples[(int)f].Sounds == 0;
         Expect(gone, "the goal's sound node is gone once its sound ends", goal + SoundGoneFirst, goal + SoundGoneLast);
@@ -267,6 +276,7 @@ internal static unsafe class Program
         IAssembly a = AssemblyBridge.FromRaw(host.assembly);
         Check("route_log", host.assembly->route_log(host.assembly, &PrintLog, null));
         Compose(a);
+        Check("project", Ke.ke_sdk_project_compose(&host));
         Check("start", Ke.ke_sdk_host_start(&host));
 
         SpawnProbe(a);

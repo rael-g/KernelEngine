@@ -3,8 +3,6 @@
 const abi_audio_components = @import("audio_components");
 const abi_node_types = @import("node_types");
 const abi_result = @import("result");
-const abi_spatial = @import("spatial");
-const abi_spatial_node_types = @import("spatial_node_types");
 
 /// The ABI as the headers declare it.
 pub const c = @import("audio_node_types_c.zig");

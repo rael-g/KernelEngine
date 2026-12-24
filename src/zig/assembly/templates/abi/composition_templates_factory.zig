@@ -42,8 +42,8 @@ pub fn compositionTemplateRenderCreate() Error!abi_assembly.c.ke_composition_han
     return written;
 }
 
-/// Creates the template `audio`, meant to be added after `runtime`: the audio device and the
-/// sound instance.
+/// Creates the template `audio`, meant to be added after `runtime`: the audio device, the mixer
+/// that plays into it and the system of the audio sources.
 pub fn compositionTemplateAudioCreate() Error!abi_assembly.c.ke_composition_handle {
     var written: abi_assembly.c.ke_composition_handle = undefined;
     try checkResult(c.ke_composition_template_audio_create(&written));

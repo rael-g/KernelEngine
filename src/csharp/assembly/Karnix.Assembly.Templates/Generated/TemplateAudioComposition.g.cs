@@ -5,7 +5,7 @@
 
 namespace Karnix.Assembly.Templates;
 
-/// <summary>Creates the template `audio`, meant to be added after `runtime`: the audio device and the sound instance.</summary>
+/// <summary>Creates the template `audio`, meant to be added after `runtime`: the audio device, the mixer that plays into it and the system of the audio sources.</summary>
 public sealed unsafe partial class TemplateAudioComposition : Karnix.Assembly.Composition
 {
 
@@ -50,7 +50,7 @@ public sealed unsafe partial class TemplateAudioComposition : Karnix.Assembly.Co
         }
     }
 
-    /// <summary>Creates the template `audio`, meant to be added after `runtime`: the audio device and the sound instance.</summary>
+    /// <summary>Creates the template `audio`, meant to be added after `runtime`: the audio device, the mixer that plays into it and the system of the audio sources.</summary>
     public TemplateAudioComposition() : base(Create())
     {
     }

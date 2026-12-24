@@ -52,6 +52,7 @@ const libraries = [_]Library{
     library(@import("abi_text_stb_truetype_factory"), "ke_text_stb_truetype"),
     library(@import("abi_audio_miniaudio_factory"), "ke_audio_miniaudio"),
     library(@import("abi_audio_module_factory"), "ke_audio_module"),
+    library(@import("abi_audio_none_factory"), "ke_audio_none"),
     library(@import("abi_runner_window_factory"), "ke_runner_window"),
 };
 

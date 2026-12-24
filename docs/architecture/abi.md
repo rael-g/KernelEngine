@@ -51,7 +51,7 @@ A resource is named by a number, and the number that means "none" differs per ki
 | `ke_entity` | `KE_ENTITY_INVALID`, zero |
 | `ke_component_id` | `KE_COMPONENT_INVALID` |
 | `ke_query_id` | `KE_QUERY_INVALID`, zero |
-| `ke_audio_sound` | `KE_AUDIO_SOUND_INVALID`, zero |
+| `ke_audio_clip` | `KE_AUDIO_CLIP_INVALID`, zero |
 | `ke_resource_handle` | `KE_RESOURCE_HANDLE_NONE` |
 | GPU object ids | `KE_GPU_INVALID_HANDLE` |
 

@@ -35,6 +35,7 @@
     <CIncludeDir Include="../../../../src/zig/assembly/toml/include" />
     <CIncludeDir Include="../../../../src/zig/asset/text_stb_truetype/include" />
     <CIncludeDir Include="../../../../src/zig/audio/miniaudio/include" />
+    <CIncludeDir Include="../../../../src/zig/audio/none/include" />
     <CIncludeDir Include="../../../../src/zig/audio/module/include" />
     <CIncludeDir Include="../../../../src/zig/common/include" />
     <CIncludeDir Include="../../../../src/zig/configuration/include" />
@@ -44,6 +45,7 @@
     <CIncludeDir Include="../../../../src/zig/input/default/include" />
     <CIncludeDir Include="../../../../src/zig/io/file_system_std/include" />
     <CIncludeDir Include="../../../../src/zig/io/std/include" />
+    <CIncludeDir Include="../../../../src/zig/io/inline/include" />
     <CIncludeDir Include="../../../../src/zig/physics/body2d/include" />
     <CIncludeDir Include="../../../../src/zig/physics/box2d/include" />
     <CIncludeDir Include="../../../../src/zig/render/binder_grouped/include" />

@@ -1,0 +1,11 @@
+.{
+    .name = .abi_audio_mixer,
+    .version = "0.1.0",
+    .fingerprint = 0x92f494fecadf26c8,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_audio_ids = .{ .path = "../../data/audio_ids" },
+        .abi_result = .{ .path = "../../data/result" },
+    },
+    .paths = .{"."},
+}

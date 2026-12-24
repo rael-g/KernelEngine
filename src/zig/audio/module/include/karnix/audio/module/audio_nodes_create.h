@@ -1,7 +1,7 @@
 #ifndef KARNIX_AUDIO_MODULE_AUDIO_NODES_CREATE_H_
 #define KARNIX_AUDIO_MODULE_AUDIO_NODES_CREATE_H_
 
-#include <karnix/audio/module/sound_module.h>
+#include <karnix/audio/module/audio_sources_create.h>
 #include <karnix/assembly/part.h>
 #include <karnix/framework/node_types.h>
 #include <karnix/result/result.h>

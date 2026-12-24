@@ -1,0 +1,10 @@
+.{
+    .name = .abi_audio_clips,
+    .version = "0.1.0",
+    .fingerprint = 0x474cc5681f67775e,
+    .minimum_zig_version = "0.16.0",
+    .dependencies = .{
+        .abi_result = .{ .path = "../../data/result" },
+    },
+    .paths = .{"."},
+}
