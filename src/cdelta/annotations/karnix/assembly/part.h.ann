@@ -5,6 +5,7 @@ ke_part.name ann.text
 ke_part.create.out_instance ann.out
 ke_part.provided ann.optional
 ke_part.ready ann.optional
+ke_part.ready.out_completion ann.out
 ke_part.pump ann.optional
 ke_part.set_log ann.optional
 ke_part.set_log.callback ann.optional

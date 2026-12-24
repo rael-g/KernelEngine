@@ -1357,7 +1357,10 @@ const Ctx = struct {
         while (walker.next(io) catch null) |entry| {
             if (entry.kind != .file) continue;
             if (std.mem.startsWith(u8, entry.path, "obj/") or std.mem.startsWith(u8, entry.path, "bin/")) continue;
-            if (!std.mem.endsWith(u8, entry.basename, ".csz") and !std.mem.endsWith(u8, entry.basename, ".csproj") and !std.mem.endsWith(u8, entry.basename, ".map")) continue;
+            const read = for ([_][]const u8{ ".csz", ".csproj", ".map", ".ann", ".projection" }) |extension| {
+                if (std.mem.endsWith(u8, entry.basename, extension)) break true;
+            } else false;
+            if (!read) continue;
             run.addFileInput(.{ .cwd_relative = b.pathJoin(&.{ dir_path, entry.path }) });
         }
     }
@@ -1415,6 +1418,7 @@ const Ctx = struct {
         run.setEnvironmentVariable("KarnixPorts", ctx.vcpkg_ports);
         run.expectExitCode(0);
         ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, std.fs.path.dirname(project) orelse "." }));
+        ctx.addCdeltaInputs(run, b.pathJoin(&.{ ctx.root, "src/cdelta/annotations" }));
         run.step.dependOn(ctx.cdelta_tool);
         run.step.dependOn(ctx.vcpkg_step);
         return run;

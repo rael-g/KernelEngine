@@ -1,6 +1,7 @@
 ke_assembly_report_fn.2 ann.borrowed(scope: call) ann.text ann.optional
 ke_assembly_report_fn.3 ann.borrowed(scope: call) ann.text ann.optional
 ke_assembly_report_fn.4 ann.borrowed(scope: call) ann.text
+ke_composition_template_fn.0 ann.out
 ke_assembly ann.table(self: self)
 ke_assembly.handle ann.hidden
 ke_assembly.route_log.log_ctx ann.context(callback: log, index: 0, scope: owner)

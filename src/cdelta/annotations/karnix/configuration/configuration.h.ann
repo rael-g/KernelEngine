@@ -21,6 +21,7 @@ ke_configuration.set_string.section ann.text
 ke_configuration.set_string.key ann.text
 ke_configuration.set_string.value ann.text
 ke_configuration.section.section ann.text
+ke_configuration.section.out_settings ann.out
 ke_configuration.for_each_child.section ann.text
 ke_configuration.for_each_child.ctx ann.context(callback: each, index: 1, scope: call)
 ke_configuration_handle ann.owner(value: ref, release: destroy)

@@ -28,7 +28,6 @@ if (outDir is null || includes.Count == 0 || headers.Count == 0)
 }
 
 var skipped = new SortedDictionary<string, int>(StringComparer.Ordinal);
-var tablesOfThread = new ThreadLocal<HashSet<string>>(() => []);
 var contextAt = new System.Collections.Concurrent.ConcurrentDictionary<string, int>();
 var written = 0;
 Parallel.ForEach(headers, new ParallelOptions { MaxDegreeOfParallelism = 4 }, header =>
@@ -63,9 +62,6 @@ List<string> Convert(string header)
     var lines = new List<string>();
     string? file = null;
     string? seen = null;
-    tablesOfThread.Value = ast["inner"]!.AsArray().OfType<JsonObject>()
-        .Where(n => n["kind"]?.GetValue<string>() == "RecordDecl" && n["name"] is not null && n["completeDefinition"]?.GetValue<bool>() == true && IsTable(n))
-        .Select(n => n["name"]!.GetValue<string>()).ToHashSet();
     foreach (var typedef in ast["inner"]!.AsArray().OfType<JsonObject>())
     {
         seen = FileOf(typedef) ?? seen;
@@ -241,7 +237,6 @@ List<string> Annotations(List<string> tags, List<string> siblings, List<string> 
         var value = colon < 0 ? null : tag[(colon + 1)..].Trim();
         switch (word)
         {
-            case "out" when place == "param" && PointsToTable(type): Skip("out-of-a-table"); break;
             case "out" when place == "param": found.Add("ann.out"); break;
             case "inout" when place == "param": found.Add("ann.inout"); break;
             case "optional" or "nullable": found.Add("ann.optional"); break;
@@ -263,12 +258,6 @@ List<string> Annotations(List<string> tags, List<string> siblings, List<string> 
         }
     }
     return found.Distinct().ToList();
-}
-
-bool PointsToTable(string type)
-{
-    var m = Regex.Match(type, @"^(?:const\s+)?(?:struct\s+)?(\w+)\s*\*\s*\*$");
-    return m.Success && tablesOfThread.Value!.Contains(m.Groups[1].Value);
 }
 
 void Skip(string tag)
