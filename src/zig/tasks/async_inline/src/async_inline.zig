@@ -63,7 +63,7 @@ const State = struct {
         }
         while (!node.finished.load(.acquire)) {
             if (self.runOne()) continue;
-            self.takeOutside();
+            _ = self.takeOutside();
             self.graph.drain();
             if (!self.runOne() and !node.finished.load(.acquire)) std.Thread.yield() catch {};
         }
@@ -82,8 +82,13 @@ const State = struct {
         return std.Thread.getCurrentId() == self.host;
     }
 
-    fn takeOutside(self: *State) void {
-        while (self.outside.pop()) |node| self.graph.link(node);
+    fn takeOutside(self: *State) bool {
+        var any = false;
+        while (self.outside.pop()) |node| {
+            self.graph.link(node);
+            any = true;
+        }
+        return any;
     }
 
     fn runOne(self: *State) bool {
@@ -91,12 +96,14 @@ const State = struct {
         self.ready = node.payload.next_ready;
         if (self.ready == null) self.last = null;
         const p = &node.payload;
-        if (p.cancelled.load(.acquire)) {
-            self.graph.finish(node, R.code(error.Cancelled));
+        p.ctx = .{ .handle = node, .cancelled = cancelled };
+        if (p.cancelled.load(.acquire) or self.graph.status() != R.ok) {
+            const status = R.code(error.Cancelled);
+            _ = p.body.?(p.data, status, &p.ctx, null, 0);
+            self.graph.finish(node, status);
             return true;
         }
-        p.ctx = .{ .handle = node, .cancelled = cancelled };
-        self.graph.finish(node, p.body.?(p.data, &p.ctx, node.dep_results.ptr, @intCast(node.dep_results.len)));
+        self.graph.finish(node, p.body.?(p.data, R.ok, &p.ctx, node.dep_results.ptr, @intCast(node.dep_results.len)));
         return true;
     }
 };
@@ -155,15 +162,19 @@ fn cancel(self_in: ?*a.ke_async, completion: ?*Completion) callconv(.c) Result {
 fn drain(self_in: ?*a.ke_async) callconv(.c) void {
     const self = stateOf(self_in orelse return);
     if (!self.isHost()) return;
-    self.takeOutside();
+    _ = self.takeOutside();
     self.graph.drain();
     while (self.runOne()) {}
 }
 
-/// The handle's `destroy`: runs what is ready and frees the released operations.
+/// The handle's `destroy`: runs what is ready, tells the operations that still wait that they are cancelled
+/// and frees the released ones.
 fn destroy(self_in: ?*a.ke_async) callconv(.c) void {
     const self = stateOf(self_in orelse return);
     drain(self_in);
+    while (self.graph.abandon() or self.takeOutside()) {
+        while (self.runOne()) {}
+    }
     self.graph.deinit();
     self.outside.deinit();
     heap.gpa.destroy(self);

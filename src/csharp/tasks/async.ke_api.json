@@ -207,7 +207,7 @@
           "name": "submit",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Runs fn once every dependency finished. Callable from any thread.",
+          "doc": "Runs fn once every dependency finished. When this fails, fn is never called. Callable from any thread.",
           "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a null fn, out_completion, or a null dependency; KE_RESULT_OUT_OF_MEMORY, also when the queue for other threads is full.",
           "params": [
             {
@@ -265,7 +265,7 @@
           "name": "cancel",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Asks the operation behind completion to stop: one not started finishes with KE_RESULT_CANCELLED without running, one running sees cancelled. Callable from any thread.",
+          "doc": "Asks the operation behind completion to stop: the body of one not started is given KE_RESULT_CANCELLED, one running sees cancelled. Callable from any thread.",
           "return_doc": "KE_OK; KE_RESULT_INVALID_ARGUMENT for a completion this system did not give.",
           "params": [
             {
@@ -320,7 +320,7 @@
     {
       "name": "ke_async_fn",
       "returns": "ke_result",
-      "doc": "The body of an operation, run once on a worker: CPU work that may span frames. It does not block in a system call; reading or writing a file is \u0060ke_io\u0060\u0027s.",
+      "doc": "The body of an operation, called exactly once for every submit that succeeded: CPU work that may span frames. It does not block in a system call; reading or writing a file is \u0060ke_io\u0060\u0027s. It is the last use of data, and the operation\u0027s completion finishes after it returns.",
       "lanes": [
         {
           "name": "data",
@@ -329,6 +329,12 @@
             "context"
           ],
           "doc": "Forwarded from submit."
+        },
+        {
+          "name": "status",
+          "type": "ke_result",
+          "tags": [],
+          "doc": "KE_OK to do the work. Any other: the work will not be done, and the body only gives back what data holds; KE_RESULT_CANCELLED when it was cancelled before it started or the system was destroyed while it waited, or the reason it could not start."
         },
         {
           "name": "ctx",
@@ -342,7 +348,7 @@
           "tags": [
             "array_of:dep_count"
           ],
-          "doc": "What each dependency finished with, in the order they were given."
+          "doc": "What each dependency finished with, in the order they were given; none when status is not KE_OK."
         },
         {
           "name": "dep_count",
@@ -356,7 +362,7 @@
   "id_types": [],
   "foreign_id_types": [],
   "type_aliases": {
-    "ke_async_fn": "ke_result (*)(void *, ke_async_ctx *, const ke_result *, uint32_t)"
+    "ke_async_fn": "ke_result (*)(void *, ke_result, ke_async_ctx *, const ke_result *, uint32_t)"
   },
   "constants": [
     {

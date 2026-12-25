@@ -46,18 +46,18 @@ pub const Foreign = struct {
     fn release(_: ?*Completion) callconv(.c) void {}
 };
 
-fn returnCode(data: ?*anyopaque, _: ?*const c.ke_job_ctx) callconv(.c) Result {
+fn returnCode(data: ?*anyopaque, _: Result, _: ?*const c.ke_job_ctx) callconv(.c) Result {
     return @as(*const Result, @ptrCast(@alignCast(data.?))).*;
 }
 
-fn increment(data: ?*anyopaque, _: ?*const c.ke_job_ctx) callconv(.c) Result {
+fn increment(data: ?*anyopaque, _: Result, _: ?*const c.ke_job_ctx) callconv(.c) Result {
     _ = @as(*std.atomic.Value(u32), @ptrCast(@alignCast(data.?))).fetchAdd(1, .acq_rel);
     return ok;
 }
 
 const Seen = struct { results: [4]Result = .{ ok, ok, ok, ok }, count: u32 = 0 };
 
-fn recordDeps(data: ?*anyopaque, ctx: ?*const c.ke_job_ctx) callconv(.c) Result {
+fn recordDeps(data: ?*anyopaque, _: Result, ctx: ?*const c.ke_job_ctx) callconv(.c) Result {
     const seen: *Seen = @ptrCast(@alignCast(data.?));
     seen.count = ctx.?.dep_count;
     for (0..ctx.?.dep_count) |i| seen.results[i] = ctx.?.dep_results.?[i];
@@ -67,13 +67,13 @@ fn recordDeps(data: ?*anyopaque, ctx: ?*const c.ke_job_ctx) callconv(.c) Result 
 const Chain = struct { next: std.atomic.Value(u32) = .init(0), out_of_order: std.atomic.Value(bool) = .init(false) };
 const Step = struct { chain: *Chain, index: u32 };
 
-fn step(data: ?*anyopaque, _: ?*const c.ke_job_ctx) callconv(.c) Result {
+fn step(data: ?*anyopaque, _: Result, _: ?*const c.ke_job_ctx) callconv(.c) Result {
     const s: *Step = @ptrCast(@alignCast(data.?));
     if (s.chain.next.fetchAdd(1, .acq_rel) != s.index) s.chain.out_of_order.store(true, .release);
     return ok;
 }
 
-const Cover = struct { hits: [1000]std.atomic.Value(u32), slots: u32, bad_index: std.atomic.Value(bool) = .init(false), fail_at: u32 = std.math.maxInt(u32) };
+const Cover = struct { hits: [1000]std.atomic.Value(u32), slots: u32, bad_index: std.atomic.Value(bool) = .init(false), fail_at: u32 = std.math.maxInt(u32), covered: std.atomic.Value(u32) = .init(0), ended: std.atomic.Value(u32) = .init(0), covered_at_end: u32 = 0, status: Result = ok };
 
 fn cover(data: ?*anyopaque, start: u32, end: u32, worker: u32) callconv(.c) Result {
     const cv: *Cover = @ptrCast(@alignCast(data.?));
@@ -83,12 +83,26 @@ fn cover(data: ?*anyopaque, start: u32, end: u32, worker: u32) callconv(.c) Resu
         _ = cv.hits[i].fetchAdd(1, .acq_rel);
         if (i == cv.fail_at) failed = true;
     }
+    _ = cv.covered.fetchAdd(end - start, .acq_rel);
     return if (failed) not_found else ok;
+}
+
+fn coverEnded(data: ?*anyopaque, status: Result) callconv(.c) void {
+    const cv: *Cover = @ptrCast(@alignCast(data.?));
+    cv.covered_at_end = cv.covered.load(.acquire);
+    cv.status = status;
+    _ = cv.ended.fetchAdd(1, .acq_rel);
+}
+
+fn expectEnded(cv: *Cover, covered: u32, status: Result) !void {
+    try testing.expectEqual(@as(u32, 1), cv.ended.load(.acquire));
+    try testing.expectEqual(covered, cv.covered_at_end);
+    try testing.expectEqual(status, cv.status);
 }
 
 const Nested = struct { js: *c.ke_job_system, ran: std.atomic.Value(u32) = .init(0), result: Result = ok };
 
-fn dispatchAndWaitInside(data: ?*anyopaque, _: ?*const c.ke_job_ctx) callconv(.c) Result {
+fn dispatchAndWaitInside(data: ?*anyopaque, _: Result, _: ?*const c.ke_job_ctx) callconv(.c) Result {
     const n: *Nested = @ptrCast(@alignCast(data.?));
     var inner: ?*Completion = null;
     const r = n.js.dispatch.?(n.js, "inner", increment, &n.ran, null, 0, &inner);
@@ -157,25 +171,28 @@ fn parallelForCoversEveryItemOnce(js: *c.ke_job_system) !void {
     for (&cv.hits) |*h| h.* = .init(0);
     try testing.expect(cv.slots >= 1);
     var out: ?*Completion = null;
-    try expectOk(js.parallel_for.?(js, "cover", cover, &cv, 1000, 7, null, 0, &out));
+    try expectOk(js.parallel_for.?(js, "cover", cover, coverEnded, &cv, 1000, 7, null, 0, &out));
     try expectOk(try finish(out.?));
     for (&cv.hits) |*h| try testing.expectEqual(@as(u32, 1), h.load(.acquire));
     try testing.expect(!cv.bad_index.load(.acquire));
+    try expectEnded(&cv, 1000, ok);
 }
 
 fn parallelForCarriesAFailureOfARange(js: *c.ke_job_system) !void {
     var cv: Cover = .{ .hits = undefined, .slots = js.worker_slots.?(js), .fail_at = 500 };
     for (&cv.hits) |*h| h.* = .init(0);
     var out: ?*Completion = null;
-    try expectOk(js.parallel_for.?(js, "cover", cover, &cv, 1000, 0, null, 0, &out));
+    try expectOk(js.parallel_for.?(js, "cover", cover, coverEnded, &cv, 1000, 0, null, 0, &out));
     try testing.expectEqual(not_found, try finish(out.?));
+    try expectEnded(&cv, 1000, not_found);
 }
 
 fn parallelForOverNoItemsFinishes(js: *c.ke_job_system) !void {
     var cv: Cover = .{ .hits = undefined, .slots = 1 };
     var out: ?*Completion = null;
-    try expectOk(js.parallel_for.?(js, "none", cover, &cv, 0, 0, null, 0, &out));
+    try expectOk(js.parallel_for.?(js, "none", cover, coverEnded, &cv, 0, 0, null, 0, &out));
     try expectOk(try finish(out.?));
+    try expectEnded(&cv, 0, ok);
 }
 
 fn aJobWaitsOnACompletionOfAnotherOrigin(js: *c.ke_job_system) !void {
@@ -235,7 +252,7 @@ fn invalidArgumentsAreRefused(js: *c.ke_job_system) !void {
     const deps = [_]?*Completion{null};
     try testing.expectEqual(invalid, js.dispatch.?(js, null_label, increment, null, &deps, 1, &out));
     try testing.expectEqual(invalid, js.dispatch.?(js, null_label, increment, null, null, 1, &out));
-    try testing.expectEqual(invalid, js.parallel_for.?(js, null_label, null, null, 1, 0, null, 0, &out));
+    try testing.expectEqual(invalid, js.parallel_for.?(js, null_label, null, null, null, 1, 0, null, 0, &out));
     try testing.expect(out == null);
 }
 
@@ -246,15 +263,54 @@ pub const cases = [_]Case{
     .{ .name = "a job's completion carries what the job returned", .run = aJobCarriesWhatItReturned },
     .{ .name = "a job sees what each dependency finished with, in the order given, failures included", .run = aJobSeesTheResultsOfItsDependenciesInOrder },
     .{ .name = "a chain of jobs runs in the order its dependencies state", .run = aChainRunsInTheOrderItsDependenciesState },
-    .{ .name = "parallel_for covers every item exactly once with worker indices below worker_slots", .run = parallelForCoversEveryItemOnce },
-    .{ .name = "parallel_for carries the failure of a range", .run = parallelForCarriesAFailureOfARange },
-    .{ .name = "parallel_for over no items finishes", .run = parallelForOverNoItemsFinishes },
+    .{ .name = "parallel_for covers every item exactly once with worker indices below worker_slots, then tells the end once", .run = parallelForCoversEveryItemOnce },
+    .{ .name = "parallel_for carries the failure of a range and tells it at the end", .run = parallelForCarriesAFailureOfARange },
+    .{ .name = "parallel_for over no items tells the end once and finishes", .run = parallelForOverNoItemsFinishes },
     .{ .name = "a job waits on a completion of another origin and sees its result", .run = aJobWaitsOnACompletionOfAnotherOrigin },
     .{ .name = "a job dispatches another and waits on it from inside", .run = aJobDispatchesAndWaitsOnAnotherFromInside },
     .{ .name = "a completion released before it finishes still runs and frees", .run = aCompletionReleasedBeforeItFinishesIsStillRun },
     .{ .name = "a thread outside the system cannot dispatch", .run = aThreadOutsideTheSystemCannotDispatch },
     .{ .name = "invalid arguments are refused and leave no completion", .run = invalidArgumentsAreRefused },
 };
+
+const Told = struct { ran: std.atomic.Value(u32) = .init(0), undone: std.atomic.Value(u32) = .init(0), status: Result = ok, deps: u32 = 0 };
+
+fn recordStatus(data: ?*anyopaque, status: Result, ctx: ?*const c.ke_job_ctx) callconv(.c) Result {
+    const t: *Told = @ptrCast(@alignCast(data.?));
+    t.deps = ctx.?.dep_count;
+    t.status = status;
+    _ = (if (status == ok) &t.ran else &t.undone).fetchAdd(1, .acq_rel);
+    return ok;
+}
+
+/// Destroys a system while a job and a parallel_for wait on another origin and a job waits on the first:
+/// each is told once that it is cancelled, and no range runs.
+fn destroyingTheSystemTellsWhatStillWaits(create: Create) !void {
+    const h = try create();
+    const js = h.ref.?;
+    var foreign: Foreign = undefined;
+    foreign.init();
+    var told = [_]Told{ .{}, .{} };
+    var cv: Cover = .{ .hits = undefined, .slots = 1 };
+    {
+        defer h.destroy.?(h.ref);
+        const first = try dispatchOne(js, "waits", recordStatus, &told[0], &.{&foreign.api});
+        const second = try dispatchOne(js, "waits on it", recordStatus, &told[1], &.{first});
+        first.release.?(first);
+        second.release.?(second);
+        const deps = [_]?*Completion{&foreign.api};
+        var out: ?*Completion = null;
+        try expectOk(js.parallel_for.?(js, "never", cover, coverEnded, &cv, 1000, 0, &deps, 1, &out));
+        out.?.release.?(out.?);
+    }
+    for (&told) |*t| {
+        try testing.expectEqual(@as(u32, 0), t.ran.load(.acquire));
+        try testing.expectEqual(@as(u32, 1), t.undone.load(.acquire));
+        try testing.expectEqual(abi_result.c.KE_RESULT_CANCELLED, t.status);
+        try testing.expectEqual(@as(u32, 0), t.deps);
+    }
+    try expectEnded(&cv, 0, abi_result.c.KE_RESULT_CANCELLED);
+}
 
 /// Runs every case on a system of its own, naming the case that failed.
 pub fn check(create: Create) !void {
@@ -266,4 +322,8 @@ pub fn check(create: Create) !void {
             return err;
         };
     }
+    destroyingTheSystemTellsWhatStillWaits(create) catch |err| {
+        std.debug.print("contract case failed: destroying the system tells what still waits\n", .{});
+        return err;
+    };
 }

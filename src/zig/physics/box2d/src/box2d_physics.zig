@@ -630,7 +630,7 @@ fn enqueueTask(callback: ?*const b2.b2TaskCallback, item_count: c_int, min_range
         return null;
     };
     task.* = .{ .callback = callback.?, .context = task_context };
-    R.check(s.jobs.parallel_for.?(s.jobs, "box2d", &runRange, task, @intCast(item_count), @intCast(min_range), null, 0, &task.done)) catch {
+    R.check(s.jobs.parallel_for.?(s.jobs, "box2d", &runRange, null, task, @intCast(item_count), @intCast(min_range), null, 0, &task.done)) catch {
         heap.gpa.destroy(task);
         callback.?(0, item_count, 0, task_context);
         return null;
@@ -727,12 +727,12 @@ const Done = struct {
 };
 
 fn inlineRanges(args: zsub.For(abi_job.c.ke_job_system).Args(.parallel_for)) abi_result.c.ke_result {
-    const half = args[4] / 2;
-    _ = args[2].?(args[3], 0, half, 0);
-    _ = args[2].?(args[3], half, args[4], 1);
+    const half = args[5] / 2;
+    _ = args[2].?(args[4], 0, half, 0);
+    _ = args[2].?(args[4], half, args[5], 1);
     const done = heap.gpa.create(Done) catch return R.code(error.OutOfMemory);
     done.* = .{ .api = .{ .handle = done, .poll = &Done.poll, .wait = &Done.wait, .release = &Done.release } };
-    args[8].?.* = &done.api;
+    args[9].?.* = &done.api;
     return R.ok;
 }
 

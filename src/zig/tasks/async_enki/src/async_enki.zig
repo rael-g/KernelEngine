@@ -25,14 +25,15 @@ const a = abi_async.c;
 const Completion = abi_completion.c.ke_completion;
 const Result = abi_result.c.ke_result;
 
-/// What a node runs, the context its body sees, whether it was cancelled, and its enkiTS task set
-/// once started.
+/// What a node runs, the context its body sees, whether it was cancelled, its enkiTS task set, made
+/// with the node, and whether enkiTS was given it.
 const OpPayload = struct {
     body: a.ke_async_fn = null,
     data: ?*anyopaque = null,
     ctx: a.ke_async_ctx = std.mem.zeroes(a.ke_async_ctx),
     cancelled: std.atomic.Value(bool) = .init(false),
-    set: std.atomic.Value(?*c.enkiTaskSet) = .init(null),
+    set: *c.enkiTaskSet,
+    started: std.atomic.Value(bool) = .init(false),
     label: []u8 = &.{},
 };
 
@@ -52,17 +53,8 @@ const State = struct {
     outside: completion_graph.Ring(*Node),
 
     pub fn start(self: *State, node: *Node) void {
-        if (node.payload.cancelled.load(.acquire)) {
-            self.graph.finish(node, R.code(error.Cancelled));
-            return;
-        }
-        const set = c.enkiCreateTaskSet(self.ets, execute) orelse {
-            log.warn("an operation could not be started: enkiTS gave no task set", .{});
-            self.graph.finish(node, R.code(error.OutOfMemory));
-            return;
-        };
-        node.payload.set.store(set, .release);
-        c.enkiAddTaskSetArgs(self.ets, set, node, 1);
+        node.payload.started.store(true, .release);
+        c.enkiAddTaskSetArgs(self.ets, node.payload.set, node, 1);
     }
 
     pub fn wait(self: *State, node: *Node) Result {
@@ -71,9 +63,9 @@ const State = struct {
             return R.code(error.NotSupported);
         }
         while (!node.finished.load(.acquire)) {
-            self.takeOutside();
+            _ = self.takeOutside();
             self.graph.drain();
-            if (node.payload.set.load(.acquire)) |set| c.enkiWaitForTaskSet(self.ets, set) else {
+            if (node.payload.started.load(.acquire)) c.enkiWaitForTaskSet(self.ets, node.payload.set) else {
                 c.enkiWaitForTaskSet(self.ets, null);
                 std.Thread.yield() catch {};
             }
@@ -82,12 +74,11 @@ const State = struct {
     }
 
     pub fn canFree(self: *State, node: *Node) bool {
-        const set = node.payload.set.load(.acquire) orelse return true;
-        return c.enkiIsTaskSetComplete(self.ets, set) != 0;
+        return c.enkiIsTaskSetComplete(self.ets, node.payload.set) != 0;
     }
 
     pub fn deinitPayload(self: *State, node: *Node) void {
-        if (node.payload.set.load(.acquire)) |set| c.enkiDeleteTaskSet(self.ets, set);
+        c.enkiDeleteTaskSet(self.ets, node.payload.set);
         heap.gpa.free(node.payload.label);
     }
 
@@ -95,8 +86,13 @@ const State = struct {
         return std.Thread.getCurrentId() == self.host;
     }
 
-    fn takeOutside(self: *State) void {
-        while (self.outside.pop()) |node| self.graph.link(node);
+    fn takeOutside(self: *State) bool {
+        var any = false;
+        while (self.outside.pop()) |node| {
+            self.graph.link(node);
+            any = true;
+        }
+        return any;
     }
 };
 
@@ -115,7 +111,13 @@ fn execute(_: u32, _: u32, _: u32, args: ?*anyopaque) callconv(.c) void {
     defer current = previous;
     const p = &node.payload;
     p.ctx = .{ .handle = node, .cancelled = cancelled };
-    self.graph.finish(node, p.body.?(p.data, &p.ctx, node.dep_results.ptr, @intCast(node.dep_results.len)));
+    if (p.cancelled.load(.acquire) or self.graph.status() != R.ok) {
+        const status = R.code(error.Cancelled);
+        _ = p.body.?(p.data, status, &p.ctx, null, 0);
+        self.graph.finish(node, status);
+        return;
+    }
+    self.graph.finish(node, p.body.?(p.data, R.ok, &p.ctx, node.dep_results.ptr, @intCast(node.dep_results.len)));
 }
 
 /// Slot `cancelled` of the context an operation sees.
@@ -128,9 +130,9 @@ fn enqueue(self: *State, label: ?[*:0]const u8, body: a.ke_async_fn, data: ?*any
     const list: []const ?*Completion = if (dep_count == 0) &.{} else (deps orelse return error.InvalidArgument)[0..dep_count];
     for (list) |d| if (d == null) return error.InvalidArgument;
     const copy = heap.gpa.dupe(u8, if (label) |l| std.mem.span(l) else "") catch return error.OutOfMemory;
-    const node = self.graph.alloc(list, .{ .body = body, .data = data, .label = copy }) catch {
+    const node = makeNode(self, list, body, data, copy) catch |err| {
         heap.gpa.free(copy);
-        return error.OutOfMemory;
+        return err;
     };
     if (self.isHost() or current == self) {
         out.* = &node.api;
@@ -143,6 +145,12 @@ fn enqueue(self: *State, label: ?[*:0]const u8, body: a.ke_async_fn, data: ?*any
         return error.OutOfMemory;
     }
     out.* = &node.api;
+}
+
+fn makeNode(self: *State, deps: []const ?*Completion, body: a.ke_async_fn, data: ?*anyopaque, label: []u8) error{OutOfMemory}!*Node {
+    const set = c.enkiCreateTaskSet(self.ets, execute) orelse return error.OutOfMemory;
+    errdefer c.enkiDeleteTaskSet(self.ets, set);
+    return self.graph.alloc(deps, .{ .body = body, .data = data, .label = label, .set = set });
 }
 
 /// Slot `submit`.
@@ -167,17 +175,19 @@ fn cancel(self_in: ?*a.ke_async, completion: ?*Completion) callconv(.c) Result {
 fn drain(self_in: ?*a.ke_async) callconv(.c) void {
     const self = stateOf(self_in orelse return);
     if (!self.isHost()) return;
-    self.takeOutside();
+    _ = self.takeOutside();
     self.graph.drain();
     if (self.zero_workers) c.enkiWaitForAll(self.ets);
 }
 
-/// The handle's `destroy`: runs what enkiTS holds, frees the released operations and the scheduler.
+/// The handle's `destroy`: runs what enkiTS holds, tells the operations that still wait that they are
+/// cancelled, frees the released ones and the scheduler.
 fn destroy(self_in: ?*a.ke_async) callconv(.c) void {
     const self = stateOf(self_in orelse return);
-    self.takeOutside();
+    _ = self.takeOutside();
     self.graph.drain();
     c.enkiWaitForAll(self.ets);
+    while (self.graph.abandon() or self.takeOutside()) c.enkiWaitForAll(self.ets);
     self.graph.deinit();
     self.outside.deinit();
     c.enkiDeleteTaskScheduler(self.ets);

@@ -29,6 +29,12 @@ created the system it came from, and inside a job for a completion of that job s
 it answers `KE_RESULT_NOT_SUPPORTED` at once, and the completion is passed as a dependency instead.
 `poll` answers from any thread.
 
+**Work given to a system always tells its end.** The body of a job or an operation is called exactly once,
+with a status that says whether to do the work or only to give back its data; a `parallel_for` calls `after`
+once. It holds for work that ran, was cancelled, or still waited when its system was destroyed, and does not
+depend on when the completion is released. An instance that gives work using its own state cancels it and
+waits for it before it is destroyed.
+
 **A read during a frame does not wait.** A system body runs on a job worker, where an io request
 cannot be waited on. The readers a frame reaches (shaders, scene files, fonts, images, sounds) keep
 their request in flight with the `pending_reads` package (`src/zig/io/pending_reads/`) and answer

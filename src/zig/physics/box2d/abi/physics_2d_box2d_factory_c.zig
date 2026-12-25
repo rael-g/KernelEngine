@@ -11,12 +11,17 @@ const abi_settings = @import("settings");
 /// Receives one key the settings hold.
 pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callconv(.c) void;
 
-/// The body of a job, run once on a worker after every dependency finished, whatever each
-/// finished with.
-pub const ke_job_fn = ?*const fn (?*anyopaque, ?*const abi_job.c.ke_job_ctx) callconv(.c) abi_result.c.ke_result;
+/// The body of a job, called exactly once for every dispatch that succeeded, after every
+/// dependency finished, whatever each finished with. It is the last use of data, and the job's
+/// completion finishes after it returns.
+pub const ke_job_fn = ?*const fn (?*anyopaque, abi_result.c.ke_result, ?*const abi_job.c.ke_job_ctx) callconv(.c) abi_result.c.ke_result;
 
 /// One range of a parallel_for, run on a worker; ranges cover [0, item_count) without overlap.
 pub const ke_job_range_fn = ?*const fn (?*anyopaque, u32, u32, u32) callconv(.c) abi_result.c.ke_result;
+
+/// The end of a parallel_for, called exactly once for every one that succeeded, when no range
+/// runs nor will run. It is the last use of data, and the completion finishes after it returns.
+pub const ke_job_after_fn = ?*const fn (?*anyopaque, abi_result.c.ke_result) callconv(.c) void;
 
 /// Receives one line a provider library logged. Each provider library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library

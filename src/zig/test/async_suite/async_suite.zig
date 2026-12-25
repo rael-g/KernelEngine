@@ -49,23 +49,34 @@ const Foreign = struct {
 const Probe = struct {
     code: Result = ok,
     ran: std.atomic.Value(u32) = .init(0),
+    undone: std.atomic.Value(u32) = .init(0),
+    status: Result = ok,
+    done: ?*Completion = null,
+    finished_early: bool = false,
     started: std.atomic.Value(bool) = .init(false),
     saw_cancel: std.atomic.Value(bool) = .init(false),
     deps: [2]Result = .{ ok, ok },
     dep_count: u32 = 0,
 };
 
-fn body(data: ?*anyopaque, ctx: ?*c.ke_async_ctx, dep_results: ?[*]const Result, dep_count: u32) callconv(.c) Result {
+fn body(data: ?*anyopaque, status: Result, ctx: ?*c.ke_async_ctx, dep_results: ?[*]const Result, dep_count: u32) callconv(.c) Result {
     _ = ctx;
     const p: *Probe = @ptrCast(@alignCast(data.?));
-    _ = p.ran.fetchAdd(1, .acq_rel);
     p.dep_count = dep_count;
+    if (p.done) |done| p.finished_early = done.poll.?(done, null);
+    if (status != ok) {
+        p.status = status;
+        _ = p.undone.fetchAdd(1, .acq_rel);
+        return ok;
+    }
+    _ = p.ran.fetchAdd(1, .acq_rel);
     for (0..dep_count) |i| p.deps[i] = dep_results.?[i];
     return p.code;
 }
 
-fn untilCancelled(data: ?*anyopaque, ctx: ?*c.ke_async_ctx, _: ?[*]const Result, _: u32) callconv(.c) Result {
+fn untilCancelled(data: ?*anyopaque, status: Result, ctx: ?*c.ke_async_ctx, _: ?[*]const Result, _: u32) callconv(.c) Result {
     const p: *Probe = @ptrCast(@alignCast(data.?));
+    if (status != ok) return status;
     p.started.store(true, .release);
     while (!ctx.?.cancelled.?(ctx)) std.Thread.yield() catch {};
     p.saw_cancel.store(true, .release);
@@ -106,15 +117,20 @@ fn anOperationSeesWhatItsDependenciesFinishedWith(a: *c.ke_async) !void {
     try testing.expectEqual(ok, p.deps[1]);
 }
 
-fn anOperationCancelledBeforeItStartsFinishesCancelledWithoutRunning(a: *c.ke_async) !void {
+fn anOperationCancelledBeforeItStartsIsToldSoOnce(a: *c.ke_async) !void {
     var foreign: Foreign = undefined;
     foreign.init();
     var p: Probe = .{};
     const op = try submit(a, body, &p, &.{&foreign.api});
+    p.done = op;
     try testing.expectEqual(ok, a.cancel.?(a, op));
     foreign.complete(ok);
     try testing.expectEqual(abi_result.c.KE_RESULT_CANCELLED, finish(op));
     try testing.expectEqual(@as(u32, 0), p.ran.load(.acquire));
+    try testing.expectEqual(@as(u32, 1), p.undone.load(.acquire));
+    try testing.expectEqual(abi_result.c.KE_RESULT_CANCELLED, p.status);
+    try testing.expectEqual(@as(u32, 0), p.dep_count);
+    try testing.expect(!p.finished_early);
 }
 
 const Canceller = struct { a: *c.ke_async, op: *Completion, probe: *Probe, code: Result = ok };
@@ -153,6 +169,7 @@ fn anotherThreadSubmitsUpToTheCapacityBetweenDrains(a: *c.ke_async) !void {
     try testing.expectEqual(abi_result.c.KE_RESULT_OUT_OF_MEMORY, o.codes[1]);
     try testing.expectEqual(ok, finish(o.first.?));
     try testing.expectEqual(@as(u32, 1), p.ran.load(.acquire));
+    try testing.expectEqual(@as(u32, 0), p.undone.load(.acquire));
 }
 
 fn aCompletionReleasedBeforeItFinishesStillRuns(a: *c.ke_async) !void {
@@ -178,6 +195,8 @@ fn invalidArgumentsAreRefused(a: *c.ke_async) !void {
     const deps = [_]?*Completion{null};
     try testing.expectEqual(invalid, a.submit.?(a, "", body, &p, &deps, 1, &out));
     try testing.expect(out == null);
+    a.drain.?(a);
+    try testing.expectEqual(@as(u32, 0), p.ran.load(.acquire) + p.undone.load(.acquire));
     var foreign: Foreign = undefined;
     foreign.init();
     try testing.expectEqual(invalid, a.cancel.?(a, &foreign.api));
@@ -190,12 +209,46 @@ pub const Case = struct { name: []const u8, run: *const fn (*c.ke_async) anyerro
 pub const cases = [_]Case{
     .{ .name = "an operation's completion carries what the operation returned", .run = anOperationCarriesWhatItReturned },
     .{ .name = "an operation sees what each dependency of any origin finished with", .run = anOperationSeesWhatItsDependenciesFinishedWith },
-    .{ .name = "an operation cancelled before it starts finishes cancelled without running", .run = anOperationCancelledBeforeItStartsFinishesCancelledWithoutRunning },
+    .{ .name = "an operation cancelled before it starts is told so once, before its completion finishes", .run = anOperationCancelledBeforeItStartsIsToldSoOnce },
     .{ .name = "a running operation sees the cancellation", .run = aRunningOperationSeesTheCancellation },
     .{ .name = "another thread submits up to the capacity between drains", .run = anotherThreadSubmitsUpToTheCapacityBetweenDrains },
     .{ .name = "a completion released before it finishes still runs and frees", .run = aCompletionReleasedBeforeItFinishesStillRuns },
     .{ .name = "invalid arguments are refused and leave no completion", .run = invalidArgumentsAreRefused },
 };
+
+/// Destroys a system while an operation waits on another origin, one waits on that one and one submitted
+/// from another thread was never linked: each is told once that it is cancelled.
+fn destroyingTheSystemTellsWhatStillWaits(create: Create) !void {
+    const h = try create();
+    const a = h.ref.?;
+    var foreign: Foreign = undefined;
+    foreign.init();
+    var probes = [_]Probe{ .{}, .{}, .{} };
+    {
+        defer h.destroy.?(h.ref);
+        const first = try submit(a, body, &probes[0], &.{&foreign.api});
+        const second = try submit(a, body, &probes[1], &.{first});
+        first.release.?(first);
+        second.release.?(second);
+        var o: OutsideWaiting = .{ .a = a, .probe = &probes[2], .dep = &foreign.api };
+        const t = try std.Thread.spawn(.{}, submitWaitingFromOutside, .{&o});
+        t.join();
+        try testing.expectEqual(ok, o.code);
+    }
+    for (&probes) |*p| {
+        try testing.expectEqual(@as(u32, 0), p.ran.load(.acquire));
+        try testing.expectEqual(@as(u32, 1), p.undone.load(.acquire));
+        try testing.expectEqual(abi_result.c.KE_RESULT_CANCELLED, p.status);
+    }
+}
+
+const OutsideWaiting = struct { a: *c.ke_async, probe: *Probe, dep: ?*Completion, code: Result = ok };
+
+fn submitWaitingFromOutside(o: *OutsideWaiting) void {
+    var out: ?*Completion = null;
+    o.code = o.a.submit.?(o.a, "outside", body, o.probe, @ptrCast(&o.dep), 1, &out);
+    if (out) |done| done.release.?(done);
+}
 
 /// Runs every case on a system of its own, naming the case that failed.
 pub fn check(create: Create) !void {
@@ -207,4 +260,8 @@ pub fn check(create: Create) !void {
             return err;
         };
     }
+    destroyingTheSystemTellsWhatStillWaits(create) catch |err| {
+        std.debug.print("contract case failed: destroying the system tells what still waits\n", .{});
+        return err;
+    };
 }

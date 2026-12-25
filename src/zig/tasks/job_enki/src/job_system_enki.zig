@@ -31,17 +31,25 @@ const unlabeled = "job";
 
 /// What a node of this system runs: one body, or a body per range of `item_count` items, where
 /// `remaining` counts the items not yet done and `failure` keeps the first failure of a range.
-/// `set` is the enkiTS task set once the node started.
+/// `after` is told the end of the ranges, and `status` why none runs. `set` is the enkiTS task set, made
+/// with the node, and `started` whether enkiTS was given it.
 const JobPayload = struct {
     body: j.ke_job_fn = null,
     range: j.ke_job_range_fn = null,
+    after: j.ke_job_after_fn = null,
     data: ?*anyopaque = null,
     item_count: u32 = 0,
     min_range: u32 = 0,
     remaining: std.atomic.Value(u32) = .init(0),
     failure: std.atomic.Value(Result) = .init(abi_result.c.KE_OK),
-    set: std.atomic.Value(?*c.enkiTaskSet) = .init(null),
+    status: Result = abi_result.c.KE_OK,
+    set: *c.enkiTaskSet,
+    started: std.atomic.Value(bool) = .init(false),
     label: [:0]const u8 = "",
+
+    fn runsRanges(p: *const JobPayload) bool {
+        return p.range != null and p.status == R.ok and p.item_count > 0;
+    }
 };
 
 const Graph = completion_graph.Graph(State);
@@ -60,20 +68,13 @@ const State = struct {
     graph: Graph,
 
     pub fn start(self: *State, node: *Node) void {
-        const set = c.enkiCreateTaskSet(self.ets, execute) orelse {
-            log.warn("a job could not be started: enkiTS gave no task set", .{});
-            self.graph.finish(node, R.code(error.OutOfMemory));
-            return;
-        };
-        node.payload.set.store(set, .release);
-        if (node.payload.range != null) {
-            if (node.payload.item_count == 0) {
-                self.graph.finish(node, abi_result.c.KE_OK);
-                return;
-            }
-            node.payload.remaining.store(node.payload.item_count, .release);
-            c.enkiAddTaskSetMinRange(self.ets, set, node, node.payload.item_count, @max(node.payload.min_range, 1));
-        } else c.enkiAddTaskSetArgs(self.ets, set, node, 1);
+        const p = &node.payload;
+        p.status = self.graph.status();
+        p.remaining.store(p.item_count, .release);
+        p.started.store(true, .release);
+        if (p.runsRanges()) {
+            c.enkiAddTaskSetMinRange(self.ets, p.set, node, p.item_count, @max(p.min_range, 1));
+        } else c.enkiAddTaskSetArgs(self.ets, p.set, node, 1);
     }
 
     pub fn wait(self: *State, node: *Node) Result {
@@ -84,7 +85,7 @@ const State = struct {
         }
         while (!node.finished.load(.acquire)) {
             if (on_host) self.graph.drain();
-            if (node.payload.set.load(.acquire)) |set| c.enkiWaitForTaskSet(self.ets, set) else {
+            if (node.payload.started.load(.acquire)) c.enkiWaitForTaskSet(self.ets, node.payload.set) else {
                 c.enkiWaitForTaskSet(self.ets, null);
                 std.Thread.yield() catch {};
             }
@@ -93,12 +94,11 @@ const State = struct {
     }
 
     pub fn canFree(self: *State, node: *Node) bool {
-        const set = node.payload.set.load(.acquire) orelse return true;
-        return c.enkiIsTaskSetComplete(self.ets, set) != 0;
+        return c.enkiIsTaskSetComplete(self.ets, node.payload.set) != 0;
     }
 
     pub fn deinitPayload(self: *State, node: *Node) void {
-        if (node.payload.set.load(.acquire)) |set| c.enkiDeleteTaskSet(self.ets, set);
+        c.enkiDeleteTaskSet(self.ets, node.payload.set);
         heap.gpa.free(node.payload.label);
     }
 
@@ -124,7 +124,7 @@ fn closeZone(self: *State) void {
 }
 
 /// The enkiTS entry of every task set: runs the node's body, or one range of it, as a job of the
-/// system, and finishes the node when its last item is done.
+/// system, tells `after` once the last item is done or when none will be, and finishes the node.
 fn execute(start: u32, end: u32, threadnum: u32, args: ?*anyopaque) callconv(.c) void {
     const node: *Node = @ptrCast(@alignCast(args.?));
     const self = node.graph.backend;
@@ -133,19 +133,26 @@ fn execute(start: u32, end: u32, threadnum: u32, args: ?*anyopaque) callconv(.c)
     defer current = previous;
     const p = &node.payload;
     if (p.body) |body| {
-        const ctx: j.ke_job_ctx = .{ .dep_results = node.dep_results.ptr, .dep_count = @intCast(node.dep_results.len) };
+        const runs = p.status == R.ok;
+        const ctx: j.ke_job_ctx = if (runs) .{ .dep_results = node.dep_results.ptr, .dep_count = @intCast(node.dep_results.len) } else std.mem.zeroes(j.ke_job_ctx);
         const opened = openZone(self, p);
-        const result = body(p.data, &ctx);
+        const result = body(p.data, p.status, &ctx);
         if (opened) closeZone(self);
-        self.graph.finish(node, result);
+        self.graph.finish(node, if (runs) result else p.status);
         return;
     }
+    if (!p.runsRanges()) return conclude(self, node, p.status);
     const opened = openZone(self, p);
     const r = p.range.?(p.data, start, end, threadnum);
     if (opened) closeZone(self);
     if (r != abi_result.c.KE_OK) _ = p.failure.cmpxchgStrong(abi_result.c.KE_OK, r, .acq_rel, .acquire);
     const count = end - start;
-    if (p.remaining.fetchSub(count, .acq_rel) == count) self.graph.finish(node, p.failure.load(.acquire));
+    if (p.remaining.fetchSub(count, .acq_rel) == count) conclude(self, node, p.failure.load(.acquire));
+}
+
+fn conclude(self: *State, node: *Node, result: Result) void {
+    if (node.payload.after) |after| after(node.payload.data, result);
+    self.graph.finish(node, result);
 }
 
 fn admit(self: *State, deps: ?[*]const ?*Completion, dep_count: u32) R.Error![]const ?*Completion {
@@ -158,10 +165,22 @@ fn admit(self: *State, deps: ?[*]const ?*Completion, dep_count: u32) R.Error![]c
     return list;
 }
 
-fn enqueue(self: *State, label: ?[*:0]const u8, deps: []const ?*Completion, payload: JobPayload, out: *?*Completion) R.Error!void {
-    var p = payload;
-    p.label = heap.gpa.dupeZ(u8, if (label) |l| std.mem.span(l) else unlabeled) catch return error.OutOfMemory;
-    errdefer heap.gpa.free(p.label);
+/// What a slot was asked to run.
+const Work = struct {
+    body: j.ke_job_fn = null,
+    range: j.ke_job_range_fn = null,
+    after: j.ke_job_after_fn = null,
+    data: ?*anyopaque,
+    item_count: u32 = 0,
+    min_range: u32 = 0,
+};
+
+fn enqueue(self: *State, label: ?[*:0]const u8, deps: []const ?*Completion, work: Work, out: *?*Completion) R.Error!void {
+    const text = heap.gpa.dupeZ(u8, if (label) |l| std.mem.span(l) else unlabeled) catch return error.OutOfMemory;
+    errdefer heap.gpa.free(text);
+    const set = c.enkiCreateTaskSet(self.ets, execute) orelse return error.OutOfMemory;
+    errdefer c.enkiDeleteTaskSet(self.ets, set);
+    const p: JobPayload = .{ .body = work.body, .range = work.range, .after = work.after, .data = work.data, .item_count = work.item_count, .min_range = work.min_range, .label = text, .set = set };
     const node = self.graph.alloc(deps, p) catch return error.OutOfMemory;
     out.* = &node.api;
     self.graph.link(node);
@@ -179,13 +198,13 @@ fn dispatch(self_in: ?*j.ke_job_system, label: ?[*:0]const u8, body: j.ke_job_fn
 }
 
 /// Slot `parallel_for`.
-fn parallelFor(self_in: ?*j.ke_job_system, label: ?[*:0]const u8, range: j.ke_job_range_fn, data: ?*anyopaque, item_count: u32, min_range: u32, deps: ?[*]const ?*Completion, dep_count: u32, out_completion: ?*?*Completion) callconv(.c) Result {
+fn parallelFor(self_in: ?*j.ke_job_system, label: ?[*:0]const u8, range: j.ke_job_range_fn, after: j.ke_job_after_fn, data: ?*anyopaque, item_count: u32, min_range: u32, deps: ?[*]const ?*Completion, dep_count: u32, out_completion: ?*?*Completion) callconv(.c) Result {
     const out = out_completion orelse return R.code(error.InvalidArgument);
     out.* = null;
     const self = stateOf(self_in orelse return R.code(error.InvalidArgument));
     if (range == null) return R.code(error.InvalidArgument);
     const list = admit(self, deps, dep_count) catch |err| return R.code(err);
-    enqueue(self, label, list, .{ .range = range, .data = data, .item_count = item_count, .min_range = min_range }, out) catch |err| return R.code(err);
+    enqueue(self, label, list, .{ .range = range, .after = after, .data = data, .item_count = item_count, .min_range = min_range }, out) catch |err| return R.code(err);
     return R.ok;
 }
 
@@ -203,11 +222,13 @@ fn drain(self_in: ?*j.ke_job_system) callconv(.c) void {
     if (self.zero_workers) c.enkiWaitForAll(self.ets);
 }
 
-/// The handle's `destroy`: runs what enkiTS holds, frees the released jobs and the scheduler.
+/// The handle's `destroy`: runs what enkiTS holds, tells the jobs that still wait that they are cancelled,
+/// frees the released ones and the scheduler.
 fn destroy(self_in: ?*j.ke_job_system) callconv(.c) void {
     const self = stateOf(self_in orelse return);
     self.graph.drain();
     c.enkiWaitForAll(self.ets);
+    while (self.graph.abandon()) c.enkiWaitForAll(self.ets);
     self.graph.deinit();
     c.enkiDeleteTaskScheduler(self.ets);
     heap.gpa.destroy(self);
@@ -335,7 +356,7 @@ fn nameZone(args: ProfilerSub.Args(.zone_begin)) Result {
     return R.ok;
 }
 
-fn countJob(data: ?*anyopaque, _: ?*const j.ke_job_ctx) callconv(.c) Result {
+fn countJob(data: ?*anyopaque, _: Result, _: ?*const j.ke_job_ctx) callconv(.c) Result {
     _ = @as(*std.atomic.Value(u32), @ptrCast(@alignCast(data.?))).fetchAdd(1, .acq_rel);
     return R.ok;
 }
@@ -355,7 +376,7 @@ fn runThree(h: j.ke_job_system_handle, ran: *std.atomic.Value(u32)) !void {
     try R.check(jobs.dispatch.?(jobs, null, countJob, ran, null, 0, &out));
     try R.check(out.?.wait.?(out.?));
     out.?.release.?(out.?);
-    try R.check(jobs.parallel_for.?(jobs, "particles", countRange, ran, 4, 4, null, 0, &out));
+    try R.check(jobs.parallel_for.?(jobs, "particles", countRange, null, ran, 4, 4, null, 0, &out));
     try R.check(out.?.wait.?(out.?));
     out.?.release.?(out.?);
 }

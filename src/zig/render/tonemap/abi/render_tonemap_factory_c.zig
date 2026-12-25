@@ -49,10 +49,14 @@ pub const ke_log_callback = ?*const fn (?*anyopaque, abi_logger.c.ke_log_level, 
 /// Receives one key the settings hold.
 pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callconv(.c) void;
 
-/// Receives a pipeline compiled asynchronously.
+/// Receives a pipeline compiled asynchronously. Called exactly once for every compile asked for,
+/// and the last use of user: a compile still pending when the device is destroyed is told so
+/// before that returns.
 pub const ke_gpu_pipeline_ready_func = ?*const fn (abi_result.c.ke_result, ke_gpu_pipeline, ?*anyopaque) callconv(.c) void;
 
-/// Receives the outcome of mapping a buffer for reading.
+/// Receives the outcome of mapping a buffer for reading. Called exactly once for every mapping
+/// asked for, and the last use of user: one still pending when the device is destroyed is told
+/// so before that returns.
 pub const ke_gpu_buffer_mapped_func = ?*const fn (abi_result.c.ke_result, ke_gpu_buffer, ?*anyopaque) callconv(.c) void;
 
 /// Records a pass, possibly on another thread and after add_pass returned, through ctx only.

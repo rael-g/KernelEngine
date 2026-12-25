@@ -131,7 +131,7 @@ public unsafe partial class Async : IDisposable, INativeAsync, IAsync
         _owner = null;
     }
 
-    /// <summary>Runs fn once every dependency finished. Callable from any thread.</summary>
+    /// <summary>Runs fn once every dependency finished. When this fails, fn is never called. Callable from any thread.</summary>
     /// <param name="label">Names the operation in profiles and logs; copied.</param>
     /// <param name="fn">The body.</param>
     /// <param name="deps">Completions of any origin.</param>
@@ -154,7 +154,7 @@ public unsafe partial class Async : IDisposable, INativeAsync, IAsync
                 bool ok;
                 try
                 {
-                    ok = (rc = Handle->submit(Handle, (sbyte*)labelPtr, fn is null ? null : (delegate* unmanaged[Cdecl]<void*, ke_async_ctx*, Karnix.Result.Native.Result*, uint, Karnix.Result.Native.Result>)&SubmitFnTrampoline, (void*)GCHandle.ToIntPtr(fnHandle), (ke_completion**)depsPtr, (uint)deps.Length, (ke_completion**)&resultOut)) == Karnix.Result.Native.Result.Ok;
+                    ok = (rc = Handle->submit(Handle, (sbyte*)labelPtr, fn is null ? null : (delegate* unmanaged[Cdecl]<void*, Karnix.Result.Native.Result, ke_async_ctx*, Karnix.Result.Native.Result*, uint, Karnix.Result.Native.Result>)&SubmitFnTrampoline, (void*)GCHandle.ToIntPtr(fnHandle), (ke_completion**)depsPtr, (uint)deps.Length, (ke_completion**)&resultOut)) == Karnix.Result.Native.Result.Ok;
                 }
                 finally
                 {
@@ -172,13 +172,13 @@ public unsafe partial class Async : IDisposable, INativeAsync, IAsync
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static Karnix.Result.Native.Result SubmitFnTrampoline(void* ctx, ke_async_ctx* arg1, Karnix.Result.Native.Result* arg2, uint arg3)
+    private static Karnix.Result.Native.Result SubmitFnTrampoline(void* ctx, Karnix.Result.Native.Result arg1, ke_async_ctx* arg2, Karnix.Result.Native.Result* arg3, uint arg4)
     {
         try
         {
             if (GCHandle.FromIntPtr((nint)ctx).Target is AsyncCallback handler)
             {
-                handler(AsyncCtx.Borrow(arg1), (nint)arg2, arg3);
+                handler(arg1, AsyncCtx.Borrow(arg2), (nint)arg3, arg4);
                 return Karnix.Result.Native.Result.Ok;
             }
             return NativeResult.ToCode(new InvalidOperationException("ke_async_fn: no handler is registered"));
@@ -190,7 +190,7 @@ public unsafe partial class Async : IDisposable, INativeAsync, IAsync
         }
     }
 
-    /// <summary>Asks the operation behind completion to stop: one not started finishes with KE_RESULT_CANCELLED without running, one running sees cancelled. Callable from any thread.</summary>
+    /// <summary>Asks the operation behind completion to stop: the body of one not started is given KE_RESULT_CANCELLED, one running sees cancelled. Callable from any thread.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     public void Cancel(nint completion)
     {

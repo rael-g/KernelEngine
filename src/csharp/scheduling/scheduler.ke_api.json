@@ -663,7 +663,7 @@
     {
       "name": "ke_async_fn",
       "returns": "ke_result",
-      "doc": "The body of an operation, run once on a worker: CPU work that may span frames. It does not block in a system call; reading or writing a file is \u0060ke_io\u0060\u0027s.",
+      "doc": "The body of an operation, called exactly once for every submit that succeeded: CPU work that may span frames. It does not block in a system call; reading or writing a file is \u0060ke_io\u0060\u0027s. It is the last use of data, and the operation\u0027s completion finishes after it returns.",
       "lanes": [
         {
           "name": "data",
@@ -672,6 +672,12 @@
             "context"
           ],
           "doc": "Forwarded from submit."
+        },
+        {
+          "name": "status",
+          "type": "ke_result",
+          "tags": [],
+          "doc": "KE_OK to do the work. Any other: the work will not be done, and the body only gives back what data holds; KE_RESULT_CANCELLED when it was cancelled before it started or the system was destroyed while it waited, or the reason it could not start."
         },
         {
           "name": "ctx",
@@ -685,7 +691,7 @@
           "tags": [
             "array_of:dep_count"
           ],
-          "doc": "What each dependency finished with, in the order they were given."
+          "doc": "What each dependency finished with, in the order they were given; none when status is not KE_OK."
         },
         {
           "name": "dep_count",
@@ -698,7 +704,7 @@
     {
       "name": "ke_job_fn",
       "returns": "ke_result",
-      "doc": "The body of a job, run once on a worker after every dependency finished, whatever each finished with.",
+      "doc": "The body of a job, called exactly once for every dispatch that succeeded, after every dependency finished, whatever each finished with. It is the last use of data, and the job\u0027s completion finishes after it returns.",
       "lanes": [
         {
           "name": "data",
@@ -709,10 +715,16 @@
           "doc": "Forwarded from dispatch."
         },
         {
+          "name": "status",
+          "type": "ke_result",
+          "tags": [],
+          "doc": "KE_OK to do the work. Any other: the work will not be done, and the body only gives back what data holds; KE_RESULT_CANCELLED when the system was destroyed while the job waited, or the reason it could not start."
+        },
+        {
           "name": "ctx",
           "type": "const ke_job_ctx *",
           "tags": [],
-          "doc": "The results of the dependencies."
+          "doc": "The results of the dependencies; none when status is not KE_OK."
         }
       ]
     },
@@ -748,6 +760,27 @@
           "doc": "Unique among the threads running at once, in [0, worker_slots)."
         }
       ]
+    },
+    {
+      "name": "ke_job_after_fn",
+      "returns": "void",
+      "doc": "The end of a parallel_for, called exactly once for every one that succeeded, when no range runs nor will run. It is the last use of data, and the completion finishes after it returns.",
+      "lanes": [
+        {
+          "name": "data",
+          "type": "void *",
+          "tags": [
+            "context"
+          ],
+          "doc": "Forwarded from parallel_for."
+        },
+        {
+          "name": "status",
+          "type": "ke_result",
+          "tags": [],
+          "doc": "What the completion will carry: KE_OK, the first failure of a range, or why no range ran, KE_RESULT_CANCELLED when the system was destroyed while the work waited."
+        }
+      ]
     }
   ],
   "id_types": [],
@@ -755,9 +788,10 @@
   "type_aliases": {
     "ke_scheduler_run_fn": "ke_result (*)(void *, float, ke_completion **)",
     "ke_settings_key_func": "void (*)(const char *, void *)",
-    "ke_async_fn": "ke_result (*)(void *, ke_async_ctx *, const ke_result *, uint32_t)",
-    "ke_job_fn": "ke_result (*)(void *, const ke_job_ctx *)",
-    "ke_job_range_fn": "ke_result (*)(void *, uint32_t, uint32_t, uint32_t)"
+    "ke_async_fn": "ke_result (*)(void *, ke_result, ke_async_ctx *, const ke_result *, uint32_t)",
+    "ke_job_fn": "ke_result (*)(void *, ke_result, const ke_job_ctx *)",
+    "ke_job_range_fn": "ke_result (*)(void *, uint32_t, uint32_t, uint32_t)",
+    "ke_job_after_fn": "void (*)(void *, ke_result)"
   },
   "constants": [
     {

@@ -486,7 +486,8 @@ fn slicesOf(s: *State, system: *const System) u32 {
 }
 
 /// The job body of one package.
-fn runPackage(data: ?*anyopaque, _: ?*const abi_job.c.ke_job_ctx) callconv(.c) abi_result.c.ke_result {
+fn runPackage(data: ?*anyopaque, status: abi_result.c.ke_result, _: ?*const abi_job.c.ke_job_ctx) callconv(.c) abi_result.c.ke_result {
+    if (status != R.ok) return status;
     const pkg: *Package = @ptrCast(@alignCast(data.?));
     inside_body = true;
     defer inside_body = false;
@@ -536,9 +537,10 @@ fn startRun(s: *State, dt: f32, out: *?*abi_completion.c.ke_completion) R.Error!
 }
 
 /// The driver job of a run: runs the waves, ending the run with the first failure.
-fn drive(data: ?*anyopaque, _: ?*const abi_job.c.ke_job_ctx) callconv(.c) abi_result.c.ke_result {
+fn drive(data: ?*anyopaque, status: abi_result.c.ke_result, _: ?*const abi_job.c.ke_job_ctx) callconv(.c) abi_result.c.ke_result {
     const s: *State = @ptrCast(@alignCast(data.?));
     defer s.in_flight.store(false, .release);
+    if (status != R.ok) return status;
     if (runWaves(s, s.dt)) |f| {
         log.warn("{s} failed: {t}", .{ f.name, f.err });
         return R.code(f.err);
@@ -713,7 +715,7 @@ const Done = struct {
 
 fn inlineDispatch(args: std.meta.ArgsTuple(@typeInfo(@typeInfo(@FieldType(abi_job.c.ke_job_system, "dispatch")).optional.child).pointer.child)) abi_result.c.ke_result {
     const ctx: abi_job.c.ke_job_ctx = .{ .dep_results = null, .dep_count = 0 };
-    const result = args[2].?(args[3], &ctx);
+    const result = args[2].?(args[3], R.ok, &ctx);
     const done = gpa.create(Done) catch return R.code(error.OutOfMemory);
     done.* = .{ .api = .{ .handle = done, .poll = &Done.poll, .wait = &Done.wait, .release = &Done.release }, .result = result };
     args[6].?.* = &done.api;

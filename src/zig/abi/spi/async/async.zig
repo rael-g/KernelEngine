@@ -68,15 +68,16 @@ pub const Async = struct {
         };
     }
 
-    /// Runs fn once every dependency finished. Callable from any thread.
+    /// Runs fn once every dependency finished. When this fails, fn is never called. Callable from
+    /// any thread.
     pub fn submit(self: Async, label: [:0]const u8, @"fn": c.ke_async_fn, data: ?*anyopaque, deps: ?[*]const ?*abi_completion.c.ke_completion, dep_count: u32) Error!?*abi_completion.c.ke_completion {
         var written: ?*abi_completion.c.ke_completion = undefined;
         try checkResult(self.ptr.submit.?(self.ptr, label.ptr, @"fn", data, deps, dep_count, &written));
         return written;
     }
 
-    /// Asks the operation behind completion to stop: one not started finishes with
-    /// KE_RESULT_CANCELLED without running, one running sees cancelled. Callable from any thread.
+    /// Asks the operation behind completion to stop: the body of one not started is given
+    /// KE_RESULT_CANCELLED, one running sees cancelled. Callable from any thread.
     pub fn cancel(self: Async, completion: ?*abi_completion.c.ke_completion) Error!void {
         try checkResult(self.ptr.cancel.?(self.ptr, completion));
     }

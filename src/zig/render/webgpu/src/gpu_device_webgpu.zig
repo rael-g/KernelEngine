@@ -420,10 +420,16 @@ fn finishedWait(_: ?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.k
 /// Slot `release` of `finished`.
 fn finishedRelease(_: ?*abi_completion.c.ke_completion) callconv(.c) void {}
 
-/// The destroy slot of the factory's owner wrapper. It does not wait for the tasks still listed in
-/// `pending_compiles`.
+/// The destroy slot of the factory's owner wrapper. It cancels the compiles still listed in
+/// `pending_compiles` and waits for them and for the device's own work, so every callback given to the
+/// device has run before the device is released.
 fn deviceDestroy(dev: [*c]abi_render_gpu.c.ke_gpu_device) callconv(.c) void {
     const s = state(dev);
+    if (s.async) |async| {
+        for (s.pending_compiles[0..s.pending_compiles_count]) |completion| _ = async.cancel.?(async, completion);
+    }
+    flushPipelineCompiles(dev);
+    queueWaitIdle(dev, 0);
     wgpu.wgpuQueueRelease(s.queue);
     wgpu.wgpuDeviceRelease(s.device);
     wgpu.wgpuAdapterRelease(s.adapter);
@@ -1084,12 +1090,17 @@ fn debugSleepMs(ms: u64) void {
 
 /// Runs on a task pool worker as the task body. It calls `on_ready` once, then frees the job and
 /// its copies.
-fn runAsyncCompileJob(data: ?*anyopaque, _: ?*abi_async.c.ke_async_ctx, _: ?[*]const abi_result.c.ke_result, _: u32) callconv(.c) abi_result.c.ke_result {
+fn runAsyncCompileJob(data: ?*anyopaque, status: abi_result.c.ke_result, _: ?*abi_async.c.ke_async_ctx, _: ?[*]const abi_result.c.ke_result, _: u32) callconv(.c) abi_result.c.ke_result {
     const job: *AsyncCompileJob = @ptrCast(@alignCast(data.?));
-    debugSleepMs(debugAsyncDelayMs(&job.build));
-    const pipeline = wgpu.wgpuDeviceCreateRenderPipeline(job.device, &job.build.desc);
     const on_ready = job.on_ready;
     const user = job.user;
+    if (status != R.ok) {
+        freeAsyncCompileJob(job);
+        on_ready(status, abi_render_gpu.c.KE_GPU_INVALID_HANDLE, user);
+        return status;
+    }
+    debugSleepMs(debugAsyncDelayMs(&job.build));
+    const pipeline = wgpu.wgpuDeviceCreateRenderPipeline(job.device, &job.build.desc);
     freeAsyncCompileJob(job);
     reportPipeline(on_ready, pipeline, user);
     return @intCast(abi_result.c.KE_OK);
@@ -1886,6 +1897,100 @@ test "a texture's pixels are read back through a copy to a buffer and an asynchr
     const mapped: [*]const u8 = @ptrCast(dev.?.map_buffer.?(dev, buf, 0, row_bytes * height).?);
     try std.testing.expectEqualSlices(u8, &pixels, mapped[0..pixels.len]);
     dev.?.unmap_buffer.?(dev, buf);
+}
+
+test "a buffer still being mapped when the device is destroyed has its callback called once" {
+    var handle: abi_render_gpu.c.ke_gpu_device_handle = undefined;
+    if (ke_gpu_device_webgpu_create(null, &test_device_settings.api, &test_ready, &handle) != R.ok) return error.SkipZigTest;
+    const dev = handle.ref;
+    var buf: abi_render.c.ke_gpu_buffer = abi_render_gpu.c.KE_GPU_INVALID_HANDLE;
+    try std.testing.expectEqual(R.ok, dev.?.create_buffer.?(dev, &abi_render_gpu.c.ke_gpu_buffer_desc{
+        .initial_data = null,
+        .size = 256,
+        .usage = abi_render_gpu.c.KE_GPU_BUFFER_USAGE_MAP_READ | abi_render_gpu.c.KE_GPU_BUFFER_USAGE_COPY_DST,
+        .mapped_at_creation = false,
+    }, &buf));
+    var calls: u32 = 0;
+    dev.?.map_buffer_read.?(dev, buf, 0, 256, countMapped, &calls);
+    dev.?.destroy_buffer.?(dev, buf);
+    handle.destroy.?(handle.ref);
+    try std.testing.expectEqual(@as(u32, 1), calls);
+}
+
+fn countMapped(_: abi_result.c.ke_result, _: abi_render.c.ke_gpu_buffer, user: ?*anyopaque) callconv(.c) void {
+    @as(*u32, @ptrCast(@alignCast(user.?))).* += 1;
+}
+
+/// An async system that holds the one operation it was given until its completion is waited on, and then
+/// runs it, or tells it that it was cancelled.
+const HeldAsync = struct {
+    api: abi_async.c.ke_async,
+    completion: abi_completion.c.ke_completion,
+    body: abi_async.c.ke_async_fn = null,
+    data: ?*anyopaque = null,
+    status: abi_result.c.ke_result = R.ok,
+    released: u32 = 0,
+
+    fn init(self: *HeldAsync) void {
+        self.* = .{
+            .api = .{ .handle = self, .submit = submit, .cancel = cancel, .drain = null },
+            .completion = .{ .handle = self, .poll = poll, .wait = wait, .release = release },
+        };
+    }
+
+    fn submit(a: ?*abi_async.c.ke_async, _: ?[*:0]const u8, body: abi_async.c.ke_async_fn, data: ?*anyopaque, _: ?[*]const ?*abi_completion.c.ke_completion, _: u32, out: ?*?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result {
+        const self: *HeldAsync = @ptrCast(@alignCast(a.?.handle));
+        self.body = body;
+        self.data = data;
+        out.?.* = &self.completion;
+        return R.ok;
+    }
+
+    fn cancel(a: ?*abi_async.c.ke_async, _: ?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result {
+        const self: *HeldAsync = @ptrCast(@alignCast(a.?.handle));
+        self.status = R.code(error.Cancelled);
+        return R.ok;
+    }
+
+    fn poll(_: ?*abi_completion.c.ke_completion, _: ?*abi_result.c.ke_result) callconv(.c) bool {
+        return false;
+    }
+
+    fn wait(completion: ?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result {
+        const self: *HeldAsync = @ptrCast(@alignCast(completion.?.handle));
+        return self.body.?(self.data, self.status, null, null, 0);
+    }
+
+    fn release(completion: ?*abi_completion.c.ke_completion) callconv(.c) void {
+        @as(*HeldAsync, @ptrCast(@alignCast(completion.?.handle))).released += 1;
+    }
+};
+
+const PipelineProbe = struct { calls: u32 = 0, result: abi_result.c.ke_result = R.ok, pipeline: abi_render.c.ke_gpu_pipeline = 1 };
+
+fn recordPipeline(result: abi_result.c.ke_result, pipeline: abi_render.c.ke_gpu_pipeline, user: ?*anyopaque) callconv(.c) void {
+    const probe: *PipelineProbe = @ptrCast(@alignCast(user.?));
+    probe.* = .{ .calls = probe.calls + 1, .result = result, .pipeline = pipeline };
+}
+
+test "a compile still pending when the device is destroyed is cancelled and its callback told once" {
+    var held: HeldAsync = undefined;
+    held.init();
+    var handle: abi_render_gpu.c.ke_gpu_device_handle = undefined;
+    if (ke_gpu_device_webgpu_create(&held.api, &test_device_settings.api, &test_ready, &handle) != R.ok) return error.SkipZigTest;
+    const dev = handle.ref;
+    var desc = std.mem.zeroes(abi_render_gpu.c.ke_gpu_render_pipeline_desc);
+    desc.label = "pending";
+    desc.color_target_count = 1;
+    desc.color_target_formats[0] = abi_render_gpu.c.KE_GPU_TEXTURE_FORMAT_RGBA8_UNORM;
+    var probe: PipelineProbe = .{};
+    dev.?.create_render_pipeline_async.?(dev, &desc, recordPipeline, &probe);
+    try std.testing.expectEqual(@as(u32, 0), probe.calls);
+    handle.destroy.?(handle.ref);
+    try std.testing.expectEqual(@as(u32, 1), probe.calls);
+    try std.testing.expectEqual(R.code(error.Cancelled), probe.result);
+    try std.testing.expectEqual(abi_render_gpu.c.KE_GPU_INVALID_HANDLE, probe.pipeline);
+    try std.testing.expectEqual(@as(u32, 1), held.released);
 }
 
 test "the library's parts name gpu_device_webgpu, gpu_render_target_webgpu_window and their slots" {

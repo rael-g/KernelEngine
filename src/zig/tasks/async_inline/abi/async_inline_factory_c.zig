@@ -10,9 +10,10 @@ const abi_settings = @import("settings");
 /// Receives one key the settings hold.
 pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callconv(.c) void;
 
-/// The body of an operation, run once on a worker: CPU work that may span frames. It does not
-/// block in a system call; reading or writing a file is `ke_io`'s.
-pub const ke_async_fn = ?*const fn (?*anyopaque, ?*abi_async.c.ke_async_ctx, ?[*]const abi_result.c.ke_result, u32) callconv(.c) abi_result.c.ke_result;
+/// The body of an operation, called exactly once for every submit that succeeded: CPU work that
+/// may span frames. It does not block in a system call; reading or writing a file is `ke_io`'s.
+/// It is the last use of data, and the operation's completion finishes after it returns.
+pub const ke_async_fn = ?*const fn (?*anyopaque, abi_result.c.ke_result, ?*abi_async.c.ke_async_ctx, ?[*]const abi_result.c.ke_result, u32) callconv(.c) abi_result.c.ke_result;
 
 /// Receives one line a provider library logged. Each provider library exports ` <library
 /// >_set_log_callback(ke_log_callback callback, void *ctx)`, declared in its ` <library
