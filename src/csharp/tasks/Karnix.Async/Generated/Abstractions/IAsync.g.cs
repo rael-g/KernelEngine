@@ -10,23 +10,24 @@ using Karnix.Completion.Native;
 
 namespace Karnix.Async;
 
-/// <summary>The body of an operation, run once on a worker: CPU work that may span frames. It does not block in a system call; reading or writing a file is `ke_io`'s.</summary>
+/// <summary>The body of an operation, called exactly once for every submit that succeeded: CPU work that may span frames. It does not block in a system call; reading or writing a file is `ke_io`'s. It is the last use of data, and the operation's completion finishes after it returns.</summary>
+/// <param name="status">KE_OK to do the work. Any other: the work will not be done, and the body only gives back what data holds; KE_RESULT_CANCELLED when it was cancelled before it started or the system was destroyed while it waited, or the reason it could not start.</param>
 /// <param name="ctx">The cancellation.</param>
-/// <param name="depResults">What each dependency finished with, in the order they were given.</param>
+/// <param name="depResults">What each dependency finished with, in the order they were given; none when status is not KE_OK.</param>
 /// <param name="depCount">How many dependencies the operation was given.</param>
-public delegate void AsyncCallback(IAsyncCtx ctx, nint depResults, uint depCount);
+public delegate void AsyncCallback(Karnix.Result.Native.Result status, IAsyncCtx ctx, nint depResults, uint depCount);
 
 /// <summary>The async contract game code depends on, so a caller names a capability rather than the <see cref="Async"/> that carries it.</summary>
 public interface IAsync : IDisposable
 {
-    /// <summary>Runs fn once every dependency finished. Callable from any thread.</summary>
+    /// <summary>Runs fn once every dependency finished. When this fails, fn is never called. Callable from any thread.</summary>
     /// <param name="label">Names the operation in profiles and logs; copied.</param>
     /// <param name="fn">The body.</param>
     /// <param name="deps">Completions of any origin.</param>
     /// <returns>Receives the operation's completion, which the caller releases.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     nint Submit(string label, AsyncCallback? fn, Span<nint> deps);
-    /// <summary>Asks the operation behind completion to stop: one not started finishes with KE_RESULT_CANCELLED without running, one running sees cancelled. Callable from any thread.</summary>
+    /// <summary>Asks the operation behind completion to stop: the body of one not started is given KE_RESULT_CANCELLED, one running sees cancelled. Callable from any thread.</summary>
     /// <exception cref="Exception">The native call failed.</exception>
     void Cancel(nint completion);
     /// <summary>Advances the work submitted from other threads and the work that waits on completions of another origin; called by the thread that created the system, which does nothing from any other. Doing nothing is a valid answer.</summary>

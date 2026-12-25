@@ -31,10 +31,10 @@ pub const JobSystem = struct {
                 }
             }.call,
             .parallel_for = &struct {
-                fn call(self: ?*c.ke_job_system, a0: ?[*:0]const u8, a1: c.ke_job_range_fn, a2: ?*anyopaque, a3: u32, a4: u32, a5: ?[*]const ?*abi_completion.c.ke_completion, a6: u32, a7: ?*?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result {
+                fn call(self: ?*c.ke_job_system, a0: ?[*:0]const u8, a1: c.ke_job_range_fn, a2: c.ke_job_after_fn, a3: ?*anyopaque, a4: u32, a5: u32, a6: ?[*]const ?*abi_completion.c.ke_completion, a7: u32, a8: ?*?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result {
                     const state: *T = @alignCast(@fieldParentPtr(field, self orelse return resultOf(error.Failed)));
-                    const value = T.parallelFor(state, std.mem.span(a0 orelse return resultOf(error.Failed)), a1, a2, a3, a4, a5, a6) catch |failure| return resultOf(failure);
-                    (a7 orelse return resultOf(error.Failed)).* = value;
+                    const value = T.parallelFor(state, std.mem.span(a0 orelse return resultOf(error.Failed)), a1, a2, a3, a4, a5, a6, a7) catch |failure| return resultOf(failure);
+                    (a8 orelse return resultOf(error.Failed)).* = value;
                     return abi_result.c.KE_OK;
                 }
             }.call,
@@ -53,19 +53,20 @@ pub const JobSystem = struct {
         };
     }
 
-    /// Runs fn once every dependency finished. Callable from the thread that created the system and
-    /// from inside a job.
+    /// Runs fn once every dependency finished. When this fails, fn is never called. Callable from
+    /// the thread that created the system and from inside a job.
     pub fn dispatch(self: JobSystem, label: [:0]const u8, @"fn": c.ke_job_fn, data: ?*anyopaque, deps: ?[*]const ?*abi_completion.c.ke_completion, dep_count: u32) Error!?*abi_completion.c.ke_completion {
         var written: ?*abi_completion.c.ke_completion = undefined;
         try checkResult(self.ptr.dispatch.?(self.ptr, label.ptr, @"fn", data, deps, dep_count, &written));
         return written;
     }
 
-    /// Runs fn over [0, item_count) in ranges, once every dependency finished. Callable from the
-    /// thread that created the system and from inside a job.
-    pub fn parallelFor(self: JobSystem, label: [:0]const u8, @"fn": c.ke_job_range_fn, data: ?*anyopaque, item_count: u32, min_range: u32, deps: ?[*]const ?*abi_completion.c.ke_completion, dep_count: u32) Error!?*abi_completion.c.ke_completion {
+    /// Runs fn over [0, item_count) in ranges, once every dependency finished, then after. When this
+    /// fails, neither is called. Callable from the thread that created the system and from inside a
+    /// job.
+    pub fn parallelFor(self: JobSystem, label: [:0]const u8, @"fn": c.ke_job_range_fn, after: c.ke_job_after_fn, data: ?*anyopaque, item_count: u32, min_range: u32, deps: ?[*]const ?*abi_completion.c.ke_completion, dep_count: u32) Error!?*abi_completion.c.ke_completion {
         var written: ?*abi_completion.c.ke_completion = undefined;
-        try checkResult(self.ptr.parallel_for.?(self.ptr, label.ptr, @"fn", data, item_count, min_range, deps, dep_count, &written));
+        try checkResult(self.ptr.parallel_for.?(self.ptr, label.ptr, @"fn", after, data, item_count, min_range, deps, dep_count, &written));
         return written;
     }
 

@@ -202,13 +202,16 @@ typedef struct ke_gpu_bind_group_desc
     const ke_gpu_bind_group_entry *entries; ///< [array_of:entry_count]
 } ke_gpu_bind_group_desc;
 
-/** Receives a pipeline compiled asynchronously.
- * @param result KE_OK, or the code of the compile that failed, whose reason is logged.
+/** Receives a pipeline compiled asynchronously. Called exactly once for every compile asked for, and the
+ * last use of @p user: a compile still pending when the device is destroyed is told so before that returns.
+ * @param result KE_OK, KE_RESULT_CANCELLED when the device was destroyed first, or the code of the compile
+ *               that failed, whose reason is logged.
  * @param pso    The pipeline; KE_GPU_INVALID_HANDLE when the compile failed.
  * @param user   [context] Forwarded from create_render_pipeline_async. */
 typedef void (*ke_gpu_pipeline_ready_func)(ke_result result, ke_gpu_pipeline pso, void *user);
 
-/** Receives the outcome of mapping a buffer for reading.
+/** Receives the outcome of mapping a buffer for reading. Called exactly once for every mapping asked for,
+ * and the last use of @p user: one still pending when the device is destroyed is told so before that returns.
  * @param result KE_OK when the range is readable through map_buffer until unmap_buffer, or the
  *               code of the mapping that failed.
  * @param buffer The buffer that was mapped.

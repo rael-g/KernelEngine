@@ -38,6 +38,24 @@ a function pointer in it is a value (a callback, a `destroy`), never a slot. A c
 receives them as two arguments: the data struct and the interface. `ke_node_ctx`, `ke_schedule_ctx`,
 `ke_async_ctx` and `ke_part` are split accordingly.
 
+**D066. Work given to a system always reaches its callback, once, with a status (2026-12-24).** *Rule.* Whoever
+hands `data` to a call that returns before the work ends learns when it is no longer used, by a call and never by
+asking. Releasing the completion early changes nothing, since the news does not come through it.
+*`dispatch` and `submit`.* The body is called exactly once after the slot succeeded. It is told a status: KE_OK, and
+it does the work; any other, and it only gives back what `data` holds, for the work was cancelled before it started
+(KE_RESULT_CANCELLED), could not start (the reason), or was still waiting when its system was destroyed
+(KE_RESULT_CANCELLED). With a status other than KE_OK there are no dependency results, and the completion finishes
+with that status, whatever the body returns. Work already running when it is cancelled still learns it by `cancelled`.
+*`parallel_for`.* The range body runs only to do work, any number of times, none included. An `after`, optional, is
+called exactly once when no range will run again, with what the work finished with.
+*Order.* The last call happens before the completion finishes, so who waited knows it already happened. When the slot
+itself fails nothing is called, and `data` stays with the caller.
+*Owner.* What gives work whose callback uses it cancels that work and waits for its end before it is destroyed: the
+last call always comes, and it must find its owner alive. Each instance answers for the work it gave.
+*Precedent.* libuv's `after_work_cb`, called also after a cancel; the completion io_uring gives a cancelled request.
+`MPI_Request_free` leaves the owner of the buffer without news, and its standard discourages it.
+*GPU.* The two callbacks of the device keep the same promise.
+
 **D065. Memory is a dependency a factory is given (2026-12-24).** *Contract.* `ke_allocator`, in `data/memory`,
 has `alloc`, `resize` and `free`, each told the size of the block, and is called from any thread: a file opened on a
 thread of the I/O is closed on another. It is the first dependency of a factory, and a slot of its part, which the

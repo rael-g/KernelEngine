@@ -131,7 +131,7 @@ public unsafe partial class JobSystem : IDisposable, INativeJobSystem, IJobSyste
         _owner = null;
     }
 
-    /// <summary>Runs fn once every dependency finished. Callable from the thread that created the system and from inside a job.</summary>
+    /// <summary>Runs fn once every dependency finished. When this fails, fn is never called. Callable from the thread that created the system and from inside a job.</summary>
     /// <param name="label">Names the job in profiles and logs; copied.</param>
     /// <param name="fn">The body.</param>
     /// <param name="deps">Completions of any origin.</param>
@@ -154,7 +154,7 @@ public unsafe partial class JobSystem : IDisposable, INativeJobSystem, IJobSyste
                 bool ok;
                 try
                 {
-                    ok = (rc = Handle->dispatch(Handle, (sbyte*)labelPtr, fn is null ? null : (delegate* unmanaged[Cdecl]<void*, JobCtx*, Karnix.Result.Native.Result>)&DispatchFnTrampoline, (void*)GCHandle.ToIntPtr(fnHandle), (ke_completion**)depsPtr, (uint)deps.Length, (ke_completion**)&resultOut)) == Karnix.Result.Native.Result.Ok;
+                    ok = (rc = Handle->dispatch(Handle, (sbyte*)labelPtr, fn is null ? null : (delegate* unmanaged[Cdecl]<void*, Karnix.Result.Native.Result, JobCtx*, Karnix.Result.Native.Result>)&DispatchFnTrampoline, (void*)GCHandle.ToIntPtr(fnHandle), (ke_completion**)depsPtr, (uint)deps.Length, (ke_completion**)&resultOut)) == Karnix.Result.Native.Result.Ok;
                 }
                 finally
                 {
@@ -172,13 +172,13 @@ public unsafe partial class JobSystem : IDisposable, INativeJobSystem, IJobSyste
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static Karnix.Result.Native.Result DispatchFnTrampoline(void* ctx, JobCtx* arg1)
+    private static Karnix.Result.Native.Result DispatchFnTrampoline(void* ctx, Karnix.Result.Native.Result arg1, JobCtx* arg2)
     {
         try
         {
             if (GCHandle.FromIntPtr((nint)ctx).Target is Job handler)
             {
-                handler((nint)arg1);
+                handler(arg1, (nint)arg2);
                 return Karnix.Result.Native.Result.Ok;
             }
             return NativeResult.ToCode(new InvalidOperationException("ke_job_fn: no handler is registered"));
@@ -190,14 +190,15 @@ public unsafe partial class JobSystem : IDisposable, INativeJobSystem, IJobSyste
         }
     }
 
-    /// <summary>Runs fn over [0, item_count) in ranges, once every dependency finished. Callable from the thread that created the system and from inside a job.</summary>
+    /// <summary>Runs fn over [0, item_count) in ranges, once every dependency finished, then after. When this fails, neither is called. Callable from the thread that created the system and from inside a job.</summary>
     /// <param name="label">Names the work in profiles and logs; copied.</param>
-    /// <param name="fn">The body of each range.</param>
+    /// <param name="fn">The body of each range; never called for no items.</param>
+    /// <param name="after">Called once at the end, for no items too.</param>
     /// <param name="minRange">The fewest items a range should hold; a hint the system may ignore.</param>
     /// <param name="deps">Completions of any origin.</param>
     /// <returns>Receives the completion of every range, which the caller releases.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    public nint ParallelFor(string label, JobRange? fn, uint itemCount, uint minRange, Span<nint> deps)
+    public nint ParallelFor(string label, JobRange? fn, JobAfter? after, uint itemCount, uint minRange, Span<nint> deps)
     {
         var labelText = label ?? "";
         var labelSize = System.Text.Encoding.UTF8.GetMaxByteCount(labelText.Length) + 1;
@@ -207,18 +208,20 @@ public unsafe partial class JobSystem : IDisposable, INativeJobSystem, IJobSyste
         {
             fixed (nint* depsPtr = deps)
             {
-                var fnHandle = fn is null ? default : GCHandle.Alloc(fn);
+                var dataHandle = fn is null && after is null
+                    ? default
+                    : GCHandle.Alloc(new ParallelForClosures { Fn = fn, After = after });
                 s_parkedCallbackException = null;
                 nint resultOut = default;
                 Karnix.Result.Native.Result rc;
                 bool ok;
                 try
                 {
-                    ok = (rc = Handle->parallel_for(Handle, (sbyte*)labelPtr, fn is null ? null : (delegate* unmanaged[Cdecl]<void*, uint, uint, uint, Karnix.Result.Native.Result>)&ParallelForFnTrampoline, (void*)GCHandle.ToIntPtr(fnHandle), itemCount, minRange, (ke_completion**)depsPtr, (uint)deps.Length, (ke_completion**)&resultOut)) == Karnix.Result.Native.Result.Ok;
+                    ok = (rc = Handle->parallel_for(Handle, (sbyte*)labelPtr, fn is null ? null : (delegate* unmanaged[Cdecl]<void*, uint, uint, uint, Karnix.Result.Native.Result>)&ParallelForFnTrampoline, after is null ? null : (delegate* unmanaged[Cdecl]<void*, Karnix.Result.Native.Result, void>)&ParallelForAfterTrampoline, (void*)GCHandle.ToIntPtr(dataHandle), itemCount, minRange, (ke_completion**)depsPtr, (uint)deps.Length, (ke_completion**)&resultOut)) == Karnix.Result.Native.Result.Ok;
                 }
                 finally
                 {
-                    if (fnHandle.IsAllocated) fnHandle.Free();
+                    if (dataHandle.IsAllocated) dataHandle.Free();
                 }
                 if (s_parkedCallbackException is { } parked)
                 {
@@ -231,12 +234,19 @@ public unsafe partial class JobSystem : IDisposable, INativeJobSystem, IJobSyste
         }
     }
 
+    /// <summary>The handlers reached through one shared context pointer.</summary>
+    private sealed class ParallelForClosures
+    {
+        public JobRange? Fn;
+        public JobAfter? After;
+    }
+
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static Karnix.Result.Native.Result ParallelForFnTrampoline(void* ctx, uint arg1, uint arg2, uint arg3)
     {
         try
         {
-            if (GCHandle.FromIntPtr((nint)ctx).Target is JobRange handler)
+            if (GCHandle.FromIntPtr((nint)ctx).Target is ParallelForClosures state && state.Fn is { } handler)
             {
                 handler(arg1, arg2, arg3);
                 return Karnix.Result.Native.Result.Ok;
@@ -247,6 +257,20 @@ public unsafe partial class JobSystem : IDisposable, INativeJobSystem, IJobSyste
         {
             s_parkedCallbackException ??= ex;
             return NativeResult.ToCode(ex);
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void ParallelForAfterTrampoline(void* ctx, Karnix.Result.Native.Result arg1)
+    {
+        try
+        {
+            if (GCHandle.FromIntPtr((nint)ctx).Target is ParallelForClosures state && state.After is { } handler)
+                handler(arg1);
+        }
+        catch (Exception ex)
+        {
+            s_parkedCallbackException ??= ex;
         }
     }
 

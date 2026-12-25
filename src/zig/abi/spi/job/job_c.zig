@@ -9,12 +9,17 @@ const abi_result = @import("result");
 /// runs every job on the creating thread.
 pub const KE_JOB_SYSTEM_SETTING_WORKER_COUNT = "worker_count";
 
-/// The body of a job, run once on a worker after every dependency finished, whatever each
-/// finished with.
-pub const ke_job_fn = ?*const fn (?*anyopaque, ?*const ke_job_ctx) callconv(.c) abi_result.c.ke_result;
+/// The body of a job, called exactly once for every dispatch that succeeded, after every
+/// dependency finished, whatever each finished with. It is the last use of data, and the job's
+/// completion finishes after it returns.
+pub const ke_job_fn = ?*const fn (?*anyopaque, abi_result.c.ke_result, ?*const ke_job_ctx) callconv(.c) abi_result.c.ke_result;
 
 /// One range of a parallel_for, run on a worker; ranges cover [0, item_count) without overlap.
 pub const ke_job_range_fn = ?*const fn (?*anyopaque, u32, u32, u32) callconv(.c) abi_result.c.ke_result;
+
+/// The end of a parallel_for, called exactly once for every one that succeeded, when no range
+/// runs nor will run. It is the last use of data, and the completion finishes after it returns.
+pub const ke_job_after_fn = ?*const fn (?*anyopaque, abi_result.c.ke_result) callconv(.c) void;
 
 /// What a job sees of its dependencies when it starts.
 pub const ke_job_ctx = extern struct {
@@ -27,12 +32,13 @@ pub const ke_job_ctx = extern struct {
 /// that does not fit in a frame belongs to the async system. Jobs are never cancelled.
 pub const ke_job_system = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
-    /// Runs fn once every dependency finished. Callable from the thread that created the system and
-    /// from inside a job.
+    /// Runs fn once every dependency finished. When this fails, fn is never called. Callable from
+    /// the thread that created the system and from inside a job.
     dispatch: ?*const fn (?*ke_job_system, ?[*:0]const u8, ke_job_fn, ?*anyopaque, ?[*]const ?*abi_completion.c.ke_completion, u32, ?*?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result = null,
-    /// Runs fn over [0, item_count) in ranges, once every dependency finished. Callable from the
-    /// thread that created the system and from inside a job.
-    parallel_for: ?*const fn (?*ke_job_system, ?[*:0]const u8, ke_job_range_fn, ?*anyopaque, u32, u32, ?[*]const ?*abi_completion.c.ke_completion, u32, ?*?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result = null,
+    /// Runs fn over [0, item_count) in ranges, once every dependency finished, then after. When this
+    /// fails, neither is called. Callable from the thread that created the system and from inside a
+    /// job.
+    parallel_for: ?*const fn (?*ke_job_system, ?[*:0]const u8, ke_job_range_fn, ke_job_after_fn, ?*anyopaque, u32, u32, ?[*]const ?*abi_completion.c.ke_completion, u32, ?*?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result = null,
     /// The number of distinct worker indices a range may see.
     worker_slots: ?*const fn (?*ke_job_system) callconv(.c) u32 = null,
     /// Advances the work that waits on completions of another origin; called by the thread that

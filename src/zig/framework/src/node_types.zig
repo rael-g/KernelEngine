@@ -371,7 +371,7 @@ fn parallelFor(ctx: ?*abi_node_types.c.ke_node_ctx, call: abi_node_types.c.ke_no
     if (count == 0) return R.ok;
     const jobs = b.owner.state.jobs;
     var completion: ?*abi_completion.c.ke_completion = null;
-    const started = jobs.parallel_for.?(jobs, b.name.ptr, &eachRange, &run, @intCast(count), min_range, null, 0, &completion);
+    const started = jobs.parallel_for.?(jobs, b.name.ptr, &eachRange, null, &run, @intCast(count), min_range, null, 0, &completion);
     if (started != R.ok) return started;
     const done = completion.?;
     defer done.release.?(done);
@@ -1635,10 +1635,10 @@ var releases: u32 = 0;
 var done_completion: abi_completion.c.ke_completion = .{ .handle = null, .poll = &neverPolled, .wait = &alreadyDone, .release = &countRelease };
 
 fn inTwoRanges(args: zsub.For(abi_job.c.ke_job_system).Args(.parallel_for)) abi_result.c.ke_result {
-    const half = args[4] / 2;
-    _ = args[2].?(args[3], half, args[4], 1);
-    _ = args[2].?(args[3], 0, half, 0);
-    args[8].?.* = &done_completion;
+    const half = args[5] / 2;
+    _ = args[2].?(args[4], half, args[5], 1);
+    _ = args[2].?(args[4], 0, half, 0);
+    args[9].?.* = &done_completion;
     return R.ok;
 }
 

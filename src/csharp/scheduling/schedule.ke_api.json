@@ -2330,7 +2330,7 @@
     {
       "name": "ke_job_fn",
       "returns": "ke_result",
-      "doc": "The body of a job, run once on a worker after every dependency finished, whatever each finished with.",
+      "doc": "The body of a job, called exactly once for every dispatch that succeeded, after every dependency finished, whatever each finished with. It is the last use of data, and the job\u0027s completion finishes after it returns.",
       "lanes": [
         {
           "name": "data",
@@ -2341,10 +2341,16 @@
           "doc": "Forwarded from dispatch."
         },
         {
+          "name": "status",
+          "type": "ke_result",
+          "tags": [],
+          "doc": "KE_OK to do the work. Any other: the work will not be done, and the body only gives back what data holds; KE_RESULT_CANCELLED when the system was destroyed while the job waited, or the reason it could not start."
+        },
+        {
           "name": "ctx",
           "type": "const ke_job_ctx *",
           "tags": [],
-          "doc": "The results of the dependencies."
+          "doc": "The results of the dependencies; none when status is not KE_OK."
         }
       ]
     },
@@ -2380,6 +2386,27 @@
           "doc": "Unique among the threads running at once, in [0, worker_slots)."
         }
       ]
+    },
+    {
+      "name": "ke_job_after_fn",
+      "returns": "void",
+      "doc": "The end of a parallel_for, called exactly once for every one that succeeded, when no range runs nor will run. It is the last use of data, and the completion finishes after it returns.",
+      "lanes": [
+        {
+          "name": "data",
+          "type": "void *",
+          "tags": [
+            "context"
+          ],
+          "doc": "Forwarded from parallel_for."
+        },
+        {
+          "name": "status",
+          "type": "ke_result",
+          "tags": [],
+          "doc": "What the completion will carry: KE_OK, the first failure of a range, or why no range ran, KE_RESULT_CANCELLED when the system was destroyed while the work waited."
+        }
+      ]
     }
   ],
   "id_types": [],
@@ -2402,7 +2429,8 @@
     "ke_schedule_execute_fn": "ke_result (*)(ke_schedule_ctx *, void *, float)",
     "ke_schedule_condition_fn": "ke_result (*)(void *, _Bool *)",
     "ke_settings_key_func": "void (*)(const char *, void *)",
-    "ke_job_fn": "ke_result (*)(void *, const ke_job_ctx *)",
-    "ke_job_range_fn": "ke_result (*)(void *, uint32_t, uint32_t, uint32_t)"
+    "ke_job_fn": "ke_result (*)(void *, ke_result, const ke_job_ctx *)",
+    "ke_job_range_fn": "ke_result (*)(void *, uint32_t, uint32_t, uint32_t)",
+    "ke_job_after_fn": "void (*)(void *, ke_result)"
   }
 }

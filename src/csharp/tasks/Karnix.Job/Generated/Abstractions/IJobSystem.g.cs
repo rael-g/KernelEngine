@@ -10,32 +10,38 @@ using Karnix.Job.Native;
 
 namespace Karnix.Job;
 
-/// <summary>The body of a job, run once on a worker after every dependency finished, whatever each finished with.</summary>
-/// <param name="ctx">The results of the dependencies.</param>
-public delegate void Job(nint ctx);
+/// <summary>The body of a job, called exactly once for every dispatch that succeeded, after every dependency finished, whatever each finished with. It is the last use of data, and the job's completion finishes after it returns.</summary>
+/// <param name="status">KE_OK to do the work. Any other: the work will not be done, and the body only gives back what data holds; KE_RESULT_CANCELLED when the system was destroyed while the job waited, or the reason it could not start.</param>
+/// <param name="ctx">The results of the dependencies; none when status is not KE_OK.</param>
+public delegate void Job(Karnix.Result.Native.Result status, nint ctx);
 
 /// <summary>One range of a parallel_for, run on a worker; ranges cover [0, item_count) without overlap.</summary>
 /// <param name="workerIndex">Unique among the threads running at once, in [0, worker_slots).</param>
 public delegate void JobRange(uint arg2, uint arg3, uint workerIndex);
 
+/// <summary>The end of a parallel_for, called exactly once for every one that succeeded, when no range runs nor will run. It is the last use of data, and the completion finishes after it returns.</summary>
+/// <param name="status">What the completion will carry: KE_OK, the first failure of a range, or why no range ran, KE_RESULT_CANCELLED when the system was destroyed while the work waited.</param>
+public delegate void JobAfter(Karnix.Result.Native.Result status);
+
 /// <summary>The jobsystem contract game code depends on, so a caller names a capability rather than the <see cref="JobSystem"/> that carries it.</summary>
 public interface IJobSystem : IDisposable
 {
-    /// <summary>Runs fn once every dependency finished. Callable from the thread that created the system and from inside a job.</summary>
+    /// <summary>Runs fn once every dependency finished. When this fails, fn is never called. Callable from the thread that created the system and from inside a job.</summary>
     /// <param name="label">Names the job in profiles and logs; copied.</param>
     /// <param name="fn">The body.</param>
     /// <param name="deps">Completions of any origin.</param>
     /// <returns>Receives the job's completion, which the caller releases.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     nint Dispatch(string label, Job? fn, Span<nint> deps);
-    /// <summary>Runs fn over [0, item_count) in ranges, once every dependency finished. Callable from the thread that created the system and from inside a job.</summary>
+    /// <summary>Runs fn over [0, item_count) in ranges, once every dependency finished, then after. When this fails, neither is called. Callable from the thread that created the system and from inside a job.</summary>
     /// <param name="label">Names the work in profiles and logs; copied.</param>
-    /// <param name="fn">The body of each range.</param>
+    /// <param name="fn">The body of each range; never called for no items.</param>
+    /// <param name="after">Called once at the end, for no items too.</param>
     /// <param name="minRange">The fewest items a range should hold; a hint the system may ignore.</param>
     /// <param name="deps">Completions of any origin.</param>
     /// <returns>Receives the completion of every range, which the caller releases.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    nint ParallelFor(string label, JobRange? fn, uint itemCount, uint minRange, Span<nint> deps);
+    nint ParallelFor(string label, JobRange? fn, JobAfter? after, uint itemCount, uint minRange, Span<nint> deps);
     /// <summary>The number of distinct worker indices a range may see.</summary>
     uint WorkerSlots();
     /// <summary>Advances the work that waits on completions of another origin; called by the thread that created the system, which does nothing from any other. Doing nothing is a valid answer.</summary>

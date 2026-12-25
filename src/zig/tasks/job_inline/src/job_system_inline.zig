@@ -26,11 +26,12 @@ const Profiler = abi_profiler.c.ke_profiler;
 
 const unlabeled = "job";
 
-/// What a node runs: one body, or one range over every item; `next_ready` threads the queue of
+/// What a node runs: one body, or one range over every item and then `after`; `next_ready` threads the queue of
 /// nodes whose dependencies all finished.
 const JobPayload = struct {
     body: j.ke_job_fn = null,
     range: j.ke_job_range_fn = null,
+    after: j.ke_job_after_fn = null,
     data: ?*anyopaque = null,
     item_count: u32 = 0,
     label: [:0]const u8 = "",
@@ -87,23 +88,27 @@ const State = struct {
         const node = self.ready orelse return false;
         self.ready = node.payload.next_ready;
         if (self.ready == null) self.last = null;
-        const result = self.runZone(node);
+        const p = &node.payload;
+        const status = self.graph.status();
+        const returned = self.runZone(node, status);
+        const result = if (status == R.ok) returned else status;
+        if (p.after) |after| after(p.data, result);
         self.graph.finish(node, result);
         return true;
     }
 
     /// Runs the node's work inside a zone of its label, which closes before the node is finished.
-    fn runZone(self: *State, node: *Node) Result {
+    fn runZone(self: *State, node: *Node, status: Result) Result {
         const p = &node.payload;
         const opened = self.profiler.zone_begin.?(self.profiler, p.label.ptr) == R.ok;
         defer if (opened) {
             _ = self.profiler.zone_end.?(self.profiler);
         };
         if (p.body) |body| {
-            const ctx: j.ke_job_ctx = .{ .dep_results = node.dep_results.ptr, .dep_count = @intCast(node.dep_results.len) };
-            return body(p.data, &ctx);
+            const ctx: j.ke_job_ctx = if (status == R.ok) .{ .dep_results = node.dep_results.ptr, .dep_count = @intCast(node.dep_results.len) } else std.mem.zeroes(j.ke_job_ctx);
+            return body(p.data, status, &ctx);
         }
-        return if (p.item_count == 0) R.ok else p.range.?(p.data, 0, p.item_count, 0);
+        return if (p.item_count == 0 or status != R.ok) R.ok else p.range.?(p.data, 0, p.item_count, 0);
     }
 };
 
@@ -137,13 +142,13 @@ fn dispatch(self_in: ?*j.ke_job_system, label: ?[*:0]const u8, body: j.ke_job_fn
 }
 
 /// Slot `parallel_for`: one range over every item.
-fn parallelFor(self_in: ?*j.ke_job_system, label: ?[*:0]const u8, range: j.ke_job_range_fn, data: ?*anyopaque, item_count: u32, min_range: u32, deps: ?[*]const ?*Completion, dep_count: u32, out_completion: ?*?*Completion) callconv(.c) Result {
+fn parallelFor(self_in: ?*j.ke_job_system, label: ?[*:0]const u8, range: j.ke_job_range_fn, after: j.ke_job_after_fn, data: ?*anyopaque, item_count: u32, min_range: u32, deps: ?[*]const ?*Completion, dep_count: u32, out_completion: ?*?*Completion) callconv(.c) Result {
     _ = min_range;
     const out = out_completion orelse return R.code(error.InvalidArgument);
     out.* = null;
     const self = stateOf(self_in orelse return R.code(error.InvalidArgument));
     if (range == null) return R.code(error.InvalidArgument);
-    enqueue(self, label, deps, dep_count, .{ .range = range, .data = data, .item_count = item_count }, out) catch |err| return R.code(err);
+    enqueue(self, label, deps, dep_count, .{ .range = range, .after = after, .data = data, .item_count = item_count }, out) catch |err| return R.code(err);
     return R.ok;
 }
 
@@ -161,10 +166,14 @@ fn drain(self_in: ?*j.ke_job_system) callconv(.c) void {
     while (self.runOne()) {}
 }
 
-/// The handle's `destroy`: runs what is ready and frees the released jobs.
+/// The handle's `destroy`: runs what is ready, tells the jobs that still wait that they are cancelled and
+/// frees the released ones.
 fn destroy(self_in: ?*j.ke_job_system) callconv(.c) void {
     const self = stateOf(self_in orelse return);
     drain(self_in);
+    while (self.graph.abandon()) {
+        while (self.runOne()) {}
+    }
     self.graph.deinit();
     heap.gpa.destroy(self);
 }
@@ -249,7 +258,7 @@ test "a job runs only when the creating thread waits or drains" {
     out.?.release.?(out.?);
 }
 
-fn countRun(data: ?*anyopaque, _: ?*const j.ke_job_ctx) callconv(.c) Result {
+fn countRun(data: ?*anyopaque, _: Result, _: ?*const j.ke_job_ctx) callconv(.c) Result {
     _ = @as(*std.atomic.Value(u32), @ptrCast(@alignCast(data.?))).fetchAdd(1, .acq_rel);
     return R.ok;
 }
@@ -271,7 +280,7 @@ fn nameZone(args: ProfilerSub.Args(.zone_begin)) Result {
     return R.ok;
 }
 
-fn countJob(data: ?*anyopaque, _: ?*const j.ke_job_ctx) callconv(.c) Result {
+fn countJob(data: ?*anyopaque, _: Result, _: ?*const j.ke_job_ctx) callconv(.c) Result {
     _ = @as(*std.atomic.Value(u32), @ptrCast(@alignCast(data.?))).fetchAdd(1, .acq_rel);
     return R.ok;
 }
@@ -291,7 +300,7 @@ fn runThree(h: j.ke_job_system_handle, ran: *std.atomic.Value(u32)) !void {
     try R.check(jobs.dispatch.?(jobs, null, countJob, ran, null, 0, &out));
     try R.check(out.?.wait.?(out.?));
     out.?.release.?(out.?);
-    try R.check(jobs.parallel_for.?(jobs, "particles", countRange, ran, 4, 4, null, 0, &out));
+    try R.check(jobs.parallel_for.?(jobs, "particles", countRange, null, ran, 4, 4, null, 0, &out));
     try R.check(out.?.wait.?(out.?));
     out.?.release.?(out.?);
 }

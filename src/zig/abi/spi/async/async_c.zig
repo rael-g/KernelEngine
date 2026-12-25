@@ -9,9 +9,10 @@ const abi_result = @import("result");
 /// 0 runs every operation on the creating thread when it drains.
 pub const KE_ASYNC_SETTING_WORKER_COUNT = "worker_count";
 
-/// The body of an operation, run once on a worker: CPU work that may span frames. It does not
-/// block in a system call; reading or writing a file is `ke_io`'s.
-pub const ke_async_fn = ?*const fn (?*anyopaque, ?*ke_async_ctx, ?[*]const abi_result.c.ke_result, u32) callconv(.c) abi_result.c.ke_result;
+/// The body of an operation, called exactly once for every submit that succeeded: CPU work that
+/// may span frames. It does not block in a system call; reading or writing a file is `ke_io`'s.
+/// It is the last use of data, and the operation's completion finishes after it returns.
+pub const ke_async_fn = ?*const fn (?*anyopaque, abi_result.c.ke_result, ?*ke_async_ctx, ?[*]const abi_result.c.ke_result, u32) callconv(.c) abi_result.c.ke_result;
 
 /// What an operation sees while it runs.
 pub const ke_async_ctx = extern struct {
@@ -23,10 +24,11 @@ pub const ke_async_ctx = extern struct {
 /// Runs CPU work that tolerates latency and may span frames, beside the frame.
 pub const ke_async = extern struct {
     handle: ?*anyopaque = std.mem.zeroes(?*anyopaque),
-    /// Runs fn once every dependency finished. Callable from any thread.
+    /// Runs fn once every dependency finished. When this fails, fn is never called. Callable from
+    /// any thread.
     submit: ?*const fn (?*ke_async, ?[*:0]const u8, ke_async_fn, ?*anyopaque, ?[*]const ?*abi_completion.c.ke_completion, u32, ?*?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result = null,
-    /// Asks the operation behind completion to stop: one not started finishes with
-    /// KE_RESULT_CANCELLED without running, one running sees cancelled. Callable from any thread.
+    /// Asks the operation behind completion to stop: the body of one not started is given
+    /// KE_RESULT_CANCELLED, one running sees cancelled. Callable from any thread.
     cancel: ?*const fn (?*ke_async, ?*abi_completion.c.ke_completion) callconv(.c) abi_result.c.ke_result = null,
     /// Advances the work submitted from other threads and the work that waits on completions of
     /// another origin; called by the thread that created the system, which does nothing from any

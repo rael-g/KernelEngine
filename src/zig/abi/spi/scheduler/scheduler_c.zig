@@ -33,16 +33,22 @@ pub const ke_scheduler_run_fn = ?*const fn (?*anyopaque, f32, ?*?*abi_completion
 /// Receives one key the settings hold.
 pub const ke_settings_key_func = ?*const fn (?[*:0]const u8, ?*anyopaque) callconv(.c) void;
 
-/// The body of an operation, run once on a worker: CPU work that may span frames. It does not
-/// block in a system call; reading or writing a file is `ke_io`'s.
-pub const ke_async_fn = ?*const fn (?*anyopaque, ?*abi_async.c.ke_async_ctx, ?[*]const abi_result.c.ke_result, u32) callconv(.c) abi_result.c.ke_result;
+/// The body of an operation, called exactly once for every submit that succeeded: CPU work that
+/// may span frames. It does not block in a system call; reading or writing a file is `ke_io`'s.
+/// It is the last use of data, and the operation's completion finishes after it returns.
+pub const ke_async_fn = ?*const fn (?*anyopaque, abi_result.c.ke_result, ?*abi_async.c.ke_async_ctx, ?[*]const abi_result.c.ke_result, u32) callconv(.c) abi_result.c.ke_result;
 
-/// The body of a job, run once on a worker after every dependency finished, whatever each
-/// finished with.
-pub const ke_job_fn = ?*const fn (?*anyopaque, ?*const abi_job.c.ke_job_ctx) callconv(.c) abi_result.c.ke_result;
+/// The body of a job, called exactly once for every dispatch that succeeded, after every
+/// dependency finished, whatever each finished with. It is the last use of data, and the job's
+/// completion finishes after it returns.
+pub const ke_job_fn = ?*const fn (?*anyopaque, abi_result.c.ke_result, ?*const abi_job.c.ke_job_ctx) callconv(.c) abi_result.c.ke_result;
 
 /// One range of a parallel_for, run on a worker; ranges cover [0, item_count) without overlap.
 pub const ke_job_range_fn = ?*const fn (?*anyopaque, u32, u32, u32) callconv(.c) abi_result.c.ke_result;
+
+/// The end of a parallel_for, called exactly once for every one that succeeded, when no range
+/// runs nor will run. It is the last use of data, and the completion finishes after it returns.
+pub const ke_job_after_fn = ?*const fn (?*anyopaque, abi_result.c.ke_result) callconv(.c) void;
 
 /// An executable as add takes it: a schedule, the extraction into a render world, a test. A part
 /// providing it is bound to one of the scheduler's cadences.

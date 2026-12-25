@@ -214,10 +214,14 @@ pub const KE_RENDER_BINDING_HINT_DEPTH: ke_render_binding_hint_flags = 1;
 /// The buffer is bound with a dynamic offset given when its set is bound.
 pub const KE_RENDER_BINDING_HINT_DYNAMIC_OFFSET: ke_render_binding_hint_flags = 2;
 
-/// Receives a pipeline compiled asynchronously.
+/// Receives a pipeline compiled asynchronously. Called exactly once for every compile asked for,
+/// and the last use of user: a compile still pending when the device is destroyed is told so
+/// before that returns.
 pub const ke_gpu_pipeline_ready_func = ?*const fn (abi_result.c.ke_result, ke_gpu_pipeline, ?*anyopaque) callconv(.c) void;
 
-/// Receives the outcome of mapping a buffer for reading.
+/// Receives the outcome of mapping a buffer for reading. Called exactly once for every mapping
+/// asked for, and the last use of user: one still pending when the device is destroyed is told
+/// so before that returns.
 pub const ke_gpu_buffer_mapped_func = ?*const fn (abi_result.c.ke_result, ke_gpu_buffer, ?*anyopaque) callconv(.c) void;
 
 pub const ke_ndc_convention = extern struct {

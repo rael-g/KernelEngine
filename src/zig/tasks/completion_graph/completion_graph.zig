@@ -51,6 +51,7 @@ pub fn Graph(comptime B: type) type {
         gpa: std.mem.Allocator,
         waiting: std.atomic.Value(?*Node),
         retired: std.atomic.Value(?*Node),
+        closing: std.atomic.Value(bool) = .init(false),
 
         pub fn init(backend: *B, gpa: std.mem.Allocator) Self {
             return .{ .backend = backend, .gpa = gpa, .waiting = .init(null), .retired = .init(null) };
@@ -158,6 +159,31 @@ pub fn Graph(comptime B: type) type {
                 top = node.next_retired;
                 if (node.finished.load(.acquire) and self.backend.canFree(node)) destroy(node) else pushStack(&self.retired, node, .retired);
             }
+        }
+
+        /// What a node about to run is told: that it runs, or that it is cancelled because the system
+        /// is being destroyed.
+        pub fn status(self: *Self) Result {
+            return if (self.closing.load(.acquire)) abi_result.c.KE_RESULT_CANCELLED else abi_result.c.KE_OK;
+        }
+
+        /// Starts every node that still waits on another origin, cancelled, and every node after it.
+        /// Called while the system is destroyed, until it answers that none was left.
+        pub fn abandon(self: *Self) bool {
+            self.closing.store(true, .release);
+            var top = self.waiting.swap(null, .acq_rel);
+            const any = top != null;
+            while (top) |node| {
+                top = node.next_waiting;
+                var left: u32 = 0;
+                for (node.links) |*l| {
+                    if (l.foreign == null) continue;
+                    l.foreign = null;
+                    left += 1;
+                }
+                self.settle(node, left);
+            }
+            return any;
         }
 
         /// Frees every released node; called once the backend runs nothing any more.
