@@ -1,0 +1,28 @@
+<Project Sdk="CDelta.Sdk/0.1.0-rc.6">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <LibraryKind>Shared</LibraryKind>
+    <PackageName>ke_file_system_mounts</PackageName>
+    <CToolchain>zig</CToolchain>
+    <CDeltaTarget>native</CDeltaTarget>
+    <AllocationPanics>Deny</AllocationPanics>
+    <OnWindows Condition="$(CDeltaTarget.Contains('windows')) Or ('$(CDeltaTarget)' == 'native' And $([MSBuild]::IsOSPlatform('Windows')))">true</OnWindows>
+    <LinkerArgs Condition="'$(OnWindows)' != 'true'">--version-script=$(MSBuildProjectDirectory)/exports.map -rpath $ORIGIN</LinkerArgs>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CIncludeDir Include="include" />
+    <CIncludeDir Include="../../../c/data/logger" />
+    <CIncludeDir Include="../../../c/data/memory" />
+    <CIncludeDir Include="../../../c/data/result" />
+    <CIncludeDir Include="../../../c/spi/io" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../memory/provided/Karnix.Memory.csproj" />
+    <ProjectReference Include="../../memory/testing/Karnix.Memory.Testing.csproj" Test="true" />
+    <ProjectReference Include="../../../../build/tools/cdelta/packages/CDelta.Testing.Substitutes/CDelta.Testing.Substitutes.csproj" Test="true" />
+  </ItemGroup>
+
+</Project>

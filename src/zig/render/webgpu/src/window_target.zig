@@ -20,10 +20,9 @@ const log = std.log.scoped(.gpu_webgpu);
 
 /// The state of one window render target. `ke_gpu_render_target_webgpu_window_create` allocates it
 /// from `gpa` and hands out `vtable` as the target, with `handle` pointing back at it; the
-/// `destroy` slot frees the frame, the surface and, on Linux, the display. `texture` and `view` are
+/// `destroy` slot frees the frame and the surface. `texture` and `view` are
 /// null except between `acquire` and `present`. `width` and `height` are zero until the surface is
-/// first configured, and afterwards hold the size it was last configured to. `display` is non-null
-/// only on Linux, where it is the display the surface was made on. `usage` is what the surface is
+/// first configured, and afterwards hold the size it was last configured to. `usage` is what the surface is
 /// configured to be used for, and includes copying from or to it only when the surface offers that. A
 /// frame `read` asked for, on a surface that cannot be copied from, is drawn into `intermediate` (with
 /// its `intermediate_view`, of `intermediate_size`, all invalid until first needed) and copied from
@@ -45,7 +44,6 @@ const WindowTarget = struct {
     device: *dev_impl.DeviceState,
     window: *abi_window.c.ke_window,
     surface: wgpu.WGPUSurface,
-    display: ?*anyopaque,
     format: abi_render_gpu.c.ke_gpu_texture_format,
     wgpu_format: wgpu.WGPUTextureFormat,
     width: u32,
@@ -55,60 +53,49 @@ const WindowTarget = struct {
     view: wgpu.WGPUTextureView,
 };
 
-const x11 = @import("c");
-
-/// What `createSurface` returns: the surface and, on Linux, the display opened to create it. Once
-/// the surface is released, the display is closed with `closeDisplay`.
-const Surface = struct { surface: wgpu.WGPUSurface, display: ?*anyopaque };
-
-fn closeDisplay(display: ?*anyopaque) void {
-    if (builtin.os.tag != .linux) return;
-    if (display) |d| _ = x11.XCloseDisplay(@ptrCast(d));
+/// The surface of `window`, or null when the window has no native window, its windowing system is one wgpu
+/// draws no surface on, or the instance refused the surface; the caller reports it. The surface borrows the
+/// window's connection to the display server.
+fn createSurface(instance: wgpu.WGPUInstance, window: *abi_window.c.ke_window) wgpu.WGPUSurface {
+    var native = std.mem.zeroes(abi_window.c.ke_native_window);
+    if (window.get_native_window.?(window, &native) != R.ok) return null;
+    return switch (native.kind) {
+        abi_window.c.KE_NATIVE_WINDOW_KIND_WIN32 => surfaceOf(instance, &wgpu.WGPUSurfaceSourceWindowsHWND{
+            .chain = .{ .next = null, .sType = wgpu.WGPUSType_SurfaceSourceWindowsHWND },
+            .hinstance = programModule(),
+            .hwnd = native.window,
+        }),
+        abi_window.c.KE_NATIVE_WINDOW_KIND_XLIB => surfaceOf(instance, &wgpu.WGPUSurfaceSourceXlibWindow{
+            .chain = .{ .next = null, .sType = wgpu.WGPUSType_SurfaceSourceXlibWindow },
+            .display = native.display,
+            .window = @intFromPtr(native.window),
+        }),
+        abi_window.c.KE_NATIVE_WINDOW_KIND_WAYLAND => surfaceOf(instance, &wgpu.WGPUSurfaceSourceWaylandSurface{
+            .chain = .{ .next = null, .sType = wgpu.WGPUSType_SurfaceSourceWaylandSurface },
+            .display = native.display,
+            .surface = native.window,
+        }),
+        abi_window.c.KE_NATIVE_WINDOW_KIND_METAL_LAYER => surfaceOf(instance, &wgpu.WGPUSurfaceSourceMetalLayer{
+            .chain = .{ .next = null, .sType = wgpu.WGPUSType_SurfaceSourceMetalLayer },
+            .layer = native.window,
+        }),
+        abi_window.c.KE_NATIVE_WINDOW_KIND_ANDROID => surfaceOf(instance, &wgpu.WGPUSurfaceSourceAndroidNativeWindow{
+            .chain = .{ .next = null, .sType = wgpu.WGPUSType_SurfaceSourceAndroidNativeWindow },
+            .window = native.window,
+        }),
+        else => null,
+    };
 }
 
-/// Sets no error itself: a null return means the window has no native handle, the instance refused
-/// the surface, or the operating system is none of Windows, Linux or macOS, and the caller reports
-/// it. On Linux a display opened here is closed when the surface cannot be made, and otherwise
-/// travels in the returned `Surface` for the caller to close.
-fn createSurface(instance: wgpu.WGPUInstance, window: *abi_window.c.ke_window) ?Surface {
-    const native = window.get_native_handle.?(window) orelse return null;
-    switch (builtin.os.tag) {
-        .windows => {
-            const GetModuleHandleW = @extern(*const fn (?[*:0]const u16) callconv(.winapi) ?std.os.windows.HMODULE, .{ .name = "GetModuleHandleW" });
-            const src = wgpu.WGPUSurfaceSourceWindowsHWND{
-                .chain = .{ .next = null, .sType = wgpu.WGPUSType_SurfaceSourceWindowsHWND },
-                .hinstance = GetModuleHandleW(null),
-                .hwnd = native,
-            };
-            const desc = wgpu.WGPUSurfaceDescriptor{ .nextInChain = @ptrCast(&src), .label = .{ .data = null, .length = 0 } };
-            const surface = wgpu.wgpuInstanceCreateSurface(instance, &desc) orelse return null;
-            return .{ .surface = surface, .display = null };
-        },
-        .linux => {
-            const display = x11.XOpenDisplay(null) orelse return null;
-            const src = wgpu.WGPUSurfaceSourceXlibWindow{
-                .chain = .{ .next = null, .sType = wgpu.WGPUSType_SurfaceSourceXlibWindow },
-                .display = display,
-                .window = @intFromPtr(native),
-            };
-            const desc = wgpu.WGPUSurfaceDescriptor{ .nextInChain = @ptrCast(&src), .label = .{ .data = null, .length = 0 } };
-            const surface = wgpu.wgpuInstanceCreateSurface(instance, &desc) orelse {
-                _ = x11.XCloseDisplay(display);
-                return null;
-            };
-            return .{ .surface = surface, .display = display };
-        },
-        .macos => {
-            const src = wgpu.WGPUSurfaceSourceMetalLayer{
-                .chain = .{ .next = null, .sType = wgpu.WGPUSType_SurfaceSourceMetalLayer },
-                .layer = native,
-            };
-            const desc = wgpu.WGPUSurfaceDescriptor{ .nextInChain = @ptrCast(&src), .label = .{ .data = null, .length = 0 } };
-            const surface = wgpu.wgpuInstanceCreateSurface(instance, &desc) orelse return null;
-            return .{ .surface = surface, .display = null };
-        },
-        else => return null,
-    }
+fn surfaceOf(instance: wgpu.WGPUInstance, source: *const anyopaque) wgpu.WGPUSurface {
+    const desc = wgpu.WGPUSurfaceDescriptor{ .nextInChain = @ptrCast(@alignCast(source)), .label = .{ .data = null, .length = 0 } };
+    return wgpu.wgpuInstanceCreateSurface(instance, &desc);
+}
+
+fn programModule() ?*anyopaque {
+    if (builtin.os.tag != .windows) return null;
+    const GetModuleHandleW = @extern(*const fn (?[*:0]const u16) callconv(.winapi) ?std.os.windows.HMODULE, .{ .name = "GetModuleHandleW" });
+    return @ptrCast(GetModuleHandleW(null));
 }
 
 fn of(self: [*c]abi_render_gpu.c.ke_gpu_render_target) *WindowTarget {
@@ -430,8 +417,7 @@ fn read(self: [*c]abi_render_gpu.c.ke_gpu_render_target, out_pixels: [*c]u8, cap
 }
 
 /// The function behind the `destroy` slot of the factory's handle. It releases a held frame before
-/// the surface it was drawn from, and closes the display last, after the surface made on it is
-/// gone.
+/// the surface it was drawn from.
 fn destroy(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) void {
     const t = of(self);
     t.readback.deinit();
@@ -440,7 +426,6 @@ fn destroy(self: [*c]abi_render_gpu.c.ke_gpu_render_target) callconv(.c) void {
     releaseFrame(t);
     wgpu.wgpuSurfaceUnconfigure(t.surface);
     wgpu.wgpuSurfaceRelease(t.surface);
-    closeDisplay(t.display);
     gpa.destroy(t);
 }
 
@@ -487,7 +472,7 @@ fn presentModeOf(surface: wgpu.WGPUSurface, adapter: wgpu.WGPUAdapter, mode: abi
 }
 
 /// The exported factory, applying `config` as given or the defaults of every field when it is null.
-/// Every failure leaves the handle zeroed, logging why, and releases the surface and display made
+/// Every failure leaves the handle zeroed, logging why, and releases the surface made
 /// so far, so nothing is left allocated. A device is refused unless its `get_default_queue` slot is
 /// the function this provider installs, and a present mode its settings name no value of is refused.
 /// The target's settings: the contract's key, with this implementation's default.
@@ -517,23 +502,19 @@ pub export fn ke_gpu_render_target_webgpu_window_create(
         return fail(error.InvalidArgument, "window target: window is required");
     };
     const ds = dev_impl.state(device);
-    const created = createSurface(ds.instance, win) orelse {
+    const surface = createSurface(ds.instance, win) orelse {
         return fail(error.NotInitialized, "window target: the window has no surface");
     };
-    const surface = created.surface;
     const choice = chooseFormat(surface, ds.adapter) orelse {
         wgpu.wgpuSurfaceRelease(surface);
-        closeDisplay(created.display);
         return fail(error.NotSupported, "window target: the surface offers no RGBA8 or BGRA8 format on this adapter");
     };
     const present_mode = presentModeOf(surface, ds.adapter, given.present_mode) orelse {
         wgpu.wgpuSurfaceRelease(surface);
-        closeDisplay(created.display);
         return fail(error.NotSupported, "window target: the surface does not offer the present mode asked for");
     };
     const t = gpa.create(WindowTarget) catch {
         wgpu.wgpuSurfaceRelease(surface);
-        closeDisplay(created.display);
         return fail(error.OutOfMemory, "window target: out of memory");
     };
     t.* = .{
@@ -551,7 +532,6 @@ pub export fn ke_gpu_render_target_webgpu_window_create(
         .device = ds,
         .window = win,
         .surface = surface,
-        .display = created.display,
         .format = choice.ke_format,
         .wgpu_format = choice.wgpu_format,
         .width = 0,
@@ -567,10 +547,9 @@ pub export fn ke_gpu_render_target_webgpu_window_create(
 }
 
 /// Frees a target that the factory abandons before configuring its surface. It releases the surface
-/// and display and frees the target, without the unconfigure and frame release that `destroy` runs.
+/// and frees the target, without the unconfigure and frame release that `destroy` runs.
 fn destroyUnconfigured(t: *WindowTarget) void {
     wgpu.wgpuSurfaceRelease(t.surface);
-    closeDisplay(t.display);
     gpa.destroy(t);
 }
 

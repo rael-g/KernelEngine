@@ -8,8 +8,8 @@ namespace Karnix.Io.Native;
 
 public unsafe partial struct IoResult
 {
-    [NativeTypeName("ke_open_file *")]
-    public Karnix.FileSystem.Native.ke_open_file* File;
+    [NativeTypeName("ke_file_handle")]
+    public Karnix.FileSystem.Native.ke_file_handle File;
 
     public void* Bytes;
 

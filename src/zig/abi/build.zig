@@ -5,6 +5,7 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
     const tests = b.step("test", "Check the ABI of every domain against the headers");
     inline for (.{
+        "abi_allocator",
         "abi_assembly",
         "abi_asset_loader",
         "abi_asset_resolver",

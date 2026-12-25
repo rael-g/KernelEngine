@@ -38,6 +38,29 @@ a function pointer in it is a value (a callback, a `destroy`), never a slot. A c
 receives them as two arguments: the data struct and the interface. `ke_node_ctx`, `ke_schedule_ctx`,
 `ke_async_ctx` and `ke_part` are split accordingly.
 
+**D065. Memory is a dependency a factory is given (2026-12-24).** *Contract.* `ke_allocator`, in `data/memory`,
+has `alloc`, `resize` and `free`, each told the size of the block, and is called from any thread: a file opened on a
+thread of the I/O is closed on another. It is the first dependency of a factory, and a slot of its part, which the
+assembly binds as any other; a host that adds one allocator writes nothing more.
+*Rule.* An implementation makes no heap of its own. Logging is the exception that needs none: it runs before any
+instance exists, and writes its line in a buffer of fixed size.
+*Arena.* Memory with one lifetime, such as the texts of one call, comes from an arena the implementation makes over
+its allocator. An arena is not a contract: nobody outside sees it.
+*Frame.* `ke_schedule_ctx` gives a system body an arena, as a `ke_allocator` whose `free` does nothing. What is taken
+from it lives until the run of the schedule ends, so a system reads what one ordered before it left there. The schedule
+owns the arenas, one for each call it hands out at once, over the allocator it was given, and empties them before its
+next run. Two calls that run together never have the same one, so an arena needs no lock and a job never learns which
+worker it is on. A body that divides its work with `parallel_for` keeps an arena for each worker index a range is told.
+Work that outlives the run takes none of it.
+*Implementation.* The first, `allocator_c`, is over `malloc`. One over CΔ's `Heap.General()` replaces it as the
+default with the CΔ release that gives it a heap per thread; until then sharing it between threads is illegal, and no
+provider changes when it does. Concurrency in an allocator is CΔ's to solve, never a provider's.
+*Outside it.* What a library a provider wraps allocates by itself stays with the library: SDL takes one allocator for
+the whole process, which is no choice of a provider's.
+*Order.* The providers in CΔ take it now; those in Zig when One ABI opens them.
+*Test.* Each provider is made, and called, with memory that runs out at its first block, its second, and so on: every
+failure is `KE_RESULT_OUT_OF_MEMORY` and gives back all that was taken.
+
 ## Projections and languages
 
 **D006. kabic's generic output first (2026-10-30, reaffirmed 2026-11-11/13).** Before an extension, ask why
@@ -107,7 +130,7 @@ is a scene in another slot that reads `progress`.
 slot change is writing `path`; the file only calls them.
 
 **D034. Saving is persisting a subtree; the engine gives the mechanism, the game decides what to save
-(2026-12-10).** `ke_scene_files.save(node, path)` writes a live subtree as a scene file and `instantiate` reads it
+(2026-12-10).** Emended by D064. `ke_scene_files.save(node, path)` writes a live subtree as a scene file and `instantiate` reads it
 back. A save that keeps some data is a node of the game's own type with the properties it wants, persisted
 alone; a save of the whole world persists the world's root. The engine decides neither what is saved, nor when,
 nor how many slots exist.
@@ -228,7 +251,7 @@ skeletons, skinning, blend trees, attachments, root motion. The full render: IK,
 
 ## Assets
 
-**D032. Assets: import to a ready format, one generic server, names the same in code and file (2026-12-10).**
+**D032. Assets: import to a ready format, one generic server, names the same in code and file (2026-12-10).** Emended by D064.
 *Three moments.* Import turns a source into the runtime format: glTF meshes optimized and quantized, textures as
 KTX2 with Basis and mips, transcoded at load to the GPU's format, short audio as PCM and long as Ogg or Opus for
 streaming, fonts as atlases. It caches into `build/assets/`, keyed by the hash of the source, the importer's
@@ -261,6 +284,31 @@ decoders.
 *Plugin.* The server is a CΔ plugin, after the first CΔ plugin, with unit tests on substitutes from its first
 commit.
 It replaces the asset proposal of 2026-10-22; its per-frame marking gives way to references held by nodes.
+
+**D064. A pack is an index and its entries, a large game is several packs, and the player's files are opened for
+each call (2026-12-24).** Emends D032, D034 and D045.
+*Pack.* D032's pack is one file: a version, an index sorted by path, and the entries in a deterministic order. An
+entry that is compressed already (KTX2, whose levels are compressed one by one, audio, video) is stored as it is, so
+a part of it is read at its offset; any other is one zstd frame with its checksum, read whole. Blocks inside an
+entry come in a later version if a measurement asks. The index is checked whole when the pack opens, and a damaged
+pack is refused then. No encryption.
+*Several packs.* A pack is at most 1 GiB on every platform; a larger game is several, cut by the scenes that reach
+the entries, what many scenes share in one of its own. They mount in the layers of D053, as a patch, a DLC or a mod
+does. A path goes to the layer below only when a layer does not have it; any other failure is reported.
+*Mounts.* `file_system_mounts` is one `ke_file_system` over several, each taking the paths that begin with its
+prefix: `res://` for the packs and `user://` for the player's files. It is made whole when the game starts, so a DLC
+or a mod installed later is there on the next start.
+*Writing a pack.* `ke_pack_writer` is an API that takes files and writes a pack; the export and the editor call it, and
+no game carries it. It comes with the pack, in the assets.
+*Under the pack.* A pack is a `ke_file_system` that reads another one, and never knows where its bytes come from.
+`res://` is read through SDL's streams, which seek, with the title storage kept open for a platform that has to mount
+it; a platform package that needs another way replaces that one implementation, and the pack stays the same. Android
+packages store a pack uncompressed.
+*Player's files.* Every call opens the user storage, waits until it is ready and closes it, on an I/O thread, since
+closing is what keeps a write. They live in a directory of their own there, `player/`, because a phone looks for the
+files of the game in the same place first. `write_file` promises the earlier file only where the platform replaces a
+file in one step; elsewhere the `.bak` and the checksum of D034 protect a save, so `save` writes the `.bak` before it
+touches the file.
 
 ## Platforms
 
@@ -600,7 +648,7 @@ restarts from the rest pose on load.
 ## Platform
 
 **D045. Platform over SDL3: one `platform_sdl` library, a runner that owns the loop where the system demands it,
-storage mapped to `res://` and `user://`, Android first (2026-12-11).** *Library.* `platform_sdl` exports the
+storage mapped to `res://` and `user://`, Android first (2026-12-11).** Emended by D064. *Library.* `platform_sdl` exports the
 factories of `ke_window`, `ke_input`, the audio device and `ke_file_system`. Events enter one internal queue per
 consumer (window, input, audio), filled by pumping under the desktop runner and by `SDL_AppEvent` under the SDL
 runner; each instance drains its own queue the same way in both. The SDL input takes the window by injection and

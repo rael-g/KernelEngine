@@ -28,8 +28,8 @@ extern "C"
     /** What ke_io.wait reports of a request; each field is filled by the requests named on it. */
     typedef struct ke_io_result
     {
-        /** open: the file, released with ke_io.close. */
-        ke_open_file *file;
+        /** open: the file, owned by the caller. */
+        ke_file_handle file;
         /** read_file: the file's bytes, owned by the caller and released with ke_io.free_bytes. */
         void *bytes;
         /** read_file: the number of bytes; read_at: the number of bytes read. */
@@ -83,7 +83,7 @@ extern "C"
          *         non-zero @p len or a null @p out_request, KE_RESULT_OUT_OF_MEMORY, or the code
          *         the async system refused the request with.
          */
-        ke_result (*read_at)(struct ke_io *self, ke_open_file *file, uint64_t offset,
+        ke_result (*read_at)(struct ke_io *self, ke_file *file, uint64_t offset,
                              void *dst, size_t len, ke_io_request **out_request);
 
         /**
@@ -127,8 +127,8 @@ extern "C"
         ke_result (*list_dir)(struct ke_io *self, const char *path, ke_io_request **out_request);
 
         /**
-         * Submits the writing of a whole file, which replaces what the path held only once every
-         * byte is written, so a failed write leaves the earlier file as it was.
+         * Submits the writing of a whole file in place of what the path held. What a failed write
+         * leaves of the earlier file is what ke_file_system.write_file says.
          * @param path [borrowed] The file to write; copied before the slot returns.
          * @param bytes [borrowed] What the file holds afterwards; the caller's until wait returns.
          * @param len The number of bytes in @p bytes.
@@ -201,13 +201,6 @@ extern "C"
          *         KE_RESULT_NOT_FOUND, KE_RESULT_OUT_OF_MEMORY or KE_RESULT_IO.
          */
         ke_result (*wait)(struct ke_io *self, ke_io_request *request, ke_io_result *out_result);
-
-        /**
-         * Releases a file an open request reported; it is invalid afterwards. A null @p file is
-         * ignored.
-         * @param file [borrowed] The file to release.
-         */
-        void (*close)(struct ke_io *self, ke_open_file *file);
 
         /**
          * Releases the bytes a read_file request reported. Null @p bytes are ignored.

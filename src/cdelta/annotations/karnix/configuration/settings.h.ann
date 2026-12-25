@@ -11,4 +11,5 @@ ke_settings.get_string.key ann.text
 ke_settings.get_string.out_value ann.out ann.text
 ke_settings.for_each_key.ctx ann.context(callback: each, index: 1, scope: call)
 ke_settings.child.name ann.text
+ke_settings.child.out_settings ann.out
 ke_settings.for_each_child.ctx ann.context(callback: each, index: 1, scope: call)

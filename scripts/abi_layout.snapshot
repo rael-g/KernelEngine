@@ -46,12 +46,19 @@ ke_input_handle size=16 align=8
   destroy 8
 
 [window]
-ke_window size=40 align=8
+ke_native_window size=24 align=8
+  kind 0
+  display 8
+  window 16
+ke_window size=64 align=8
   handle 0
   should_close 8
   poll_events 16
   get_size 24
-  get_native_handle 32
+  get_native_window 32
+  drain_events 40
+  get_scale 48
+  set_screen_mode 56
 ke_window_handle size=16 align=8
   ref 0
   destroy 8
@@ -62,14 +69,18 @@ ke_window_handle size=16 align=8
 ke_file_stat size=16 align=8
   kind 0
   size 8
-ke_file_system size=56 align=8
+ke_file size=24 align=8
+  handle 0
+  size 8
+  read_at 16
+ke_file_handle size=16 align=8
+  ref 0
+  destroy 8
+ke_file_system size=32 align=8
   handle 0
   open 8
-  size 16
-  read_at 24
-  close 32
-  stat 40
-  write_file 48
+  stat 16
+  write_file 24
 ke_file_system_handle size=16 align=8
   ref 0
   destroy 8
@@ -420,15 +431,15 @@ ke_render_ui_handle size=16 align=8
 ke_io_dir_entry size=16 align=8
   name 0
   kind 8
-ke_io_result size=64 align=8
+ke_io_result size=72 align=8
   file 0
-  bytes 8
-  size 16
-  stat 24
-  exists 40
-  entries 48
-  entry_count 56
-ke_io size=144 align=8
+  bytes 16
+  size 24
+  stat 32
+  exists 48
+  entries 56
+  entry_count 64
+ke_io size=136 align=8
   handle 0
   read_file 8
   open 16
@@ -444,9 +455,8 @@ ke_io size=144 align=8
   is_completed 96
   completion 104
   wait 112
-  close 120
-  free_bytes 128
-  free_entries 136
+  free_bytes 120
+  free_entries 128
 ke_io_handle size=16 align=8
   ref 0
   destroy 8

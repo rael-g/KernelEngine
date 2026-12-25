@@ -184,8 +184,9 @@ mature. Every contract follows the same rules, so a reader learns the shape once
 with no special case. One pass over every contract, never some of them.
 
 - `struct_size` as the first field of every vtable, descriptor and settings struct (decided, SDL3 style).
-- The allocator is a dependency of the factory, as two contracts the host chooses; one leak check covers the
-  whole app.
+- Every factory takes the `ke_allocator` (D065), the ones in Zig too; one leak check covers the whole app.
+- `ke_schedule_ctx` gives a system body an arena that lives until the run ends (D065); the schedule keeps one for each
+  call it hands out at once. The render's extraction is its first user.
 - One "no handle" sentinel for every handle.
 - A callback has a form of its own in the ABI.
 - A factory's `export` and its header prototype cannot diverge: a gate compares them.
@@ -269,7 +270,8 @@ name, and a shipped build reads a pack.
 - Import and cache: cgltf and meshoptimizer for meshes, libktx with basisu for textures, audio and fonts; the
   fast development path; `ke_io` file watching and reload by generation.
 - References held by nodes, the LRU under a memory budget, neutral stand-ins on failure; the `Model` node.
-- Packing: the pack as a `ke_file_system`, reached through the dependency graph.
+- Packing: packs behind a `ke_file_system`, written by `ke_pack_writer`, mounted in layers by `file_system_mounts`
+  (D064), reached through the dependency graph.
 - Scene slots load asynchronously, with `progress`, `SceneLoaded` and `unload_first` (D033).
 
 Done when: a scene with a glTF model loads in a headless test from loose files and from a pack, and changing

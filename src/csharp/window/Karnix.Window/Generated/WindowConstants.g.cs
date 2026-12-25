@@ -15,6 +15,6 @@ public static class WindowConstants
     /// <summary>Setting every window implementation reads, an integer: the client height in pixels.</summary>
     public const string WindowSettingHeight = "height";
 
-    /// <summary>Setting every window implementation reads, a boolean: whether the window covers the primary monitor.</summary>
-    public const string WindowSettingFullscreen = "fullscreen";
+    /// <summary>Setting every window implementation reads, a string: how the window occupies the screen when it opens, "windowed", "borderless" or "exclusive".</summary>
+    public const string WindowSettingScreenMode = "screen_mode";
 }

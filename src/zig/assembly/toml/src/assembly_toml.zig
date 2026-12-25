@@ -37,17 +37,18 @@ fn readText(fs: *abi_file_system.c.ke_file_system, path: [*c]const u8) R.Error![
     var stat: abi_file_system.c.ke_file_stat = undefined;
     try R.check(fs.stat.?(fs, path, &stat));
     if (stat.kind != abi_file_system.c.KE_FILE_KIND_FILE) return error.NotFound;
-    var file: ?*abi_file_system.c.ke_open_file = null;
-    try R.check(fs.open.?(fs, path, &file));
-    defer fs.close.?(fs, file);
+    var opened: abi_file_system.c.ke_file_handle = undefined;
+    try R.check(fs.open.?(fs, path, &opened));
+    defer opened.destroy.?(opened.ref);
+    const file = opened.ref.?;
     var size: u64 = 0;
-    try R.check(fs.size.?(fs, file, &size));
+    try R.check(file.size.?(file, &size));
     const text = try gpa.allocSentinel(u8, @intCast(size), 0);
     errdefer gpa.free(text);
     var done: usize = 0;
     while (done < text.len) {
         var read: usize = 0;
-        try R.check(fs.read_at.?(fs, file, done, text.ptr + done, text.len - done, &read));
+        try R.check(file.read_at.?(file, done, text.ptr + done, text.len - done, &read));
         if (read == 0) break;
         done += read;
     }
@@ -234,7 +235,7 @@ export fn ke_assembly_toml_create(fs_in: ?*abi_file_system.c.ke_file_system, out
 const zsub = @import("zsub");
 
 var served: ?[]const u8 = null;
-var file_token: u8 = 0;
+var served_file: abi_file_system.c.ke_file = .{ .handle = null, .size = sizeServed, .read_at = readServed };
 var calls: std.ArrayListUnmanaged([]u8) = .empty;
 var refused_call: ?[]const u8 = null;
 
@@ -245,25 +246,25 @@ fn statServed(args: zsub.For(abi_file_system.c.ke_file_system).Args(.stat)) abi_
 }
 
 fn openServed(args: zsub.For(abi_file_system.c.ke_file_system).Args(.open)) abi_result.c.ke_result {
-    args[2].?.* = @ptrCast(&file_token);
+    args[2].?.* = .{ .ref = &served_file, .destroy = closeServed };
     return R.ok;
 }
 
-fn sizeServed(args: zsub.For(abi_file_system.c.ke_file_system).Args(.size)) abi_result.c.ke_result {
-    args[2].?.* = served.?.len;
+fn sizeServed(_: ?*abi_file_system.c.ke_file, out_size: ?*u64) callconv(.c) abi_result.c.ke_result {
+    out_size.?.* = served.?.len;
     return R.ok;
 }
 
-fn readServed(args: zsub.For(abi_file_system.c.ke_file_system).Args(.read_at)) abi_result.c.ke_result {
+fn readServed(_: ?*abi_file_system.c.ke_file, offset: u64, dst: ?*anyopaque, len: usize, out_read: ?*usize) callconv(.c) abi_result.c.ke_result {
     const text = served.?;
-    const from: usize = @intCast(args[2]);
-    const n = @min(args[4], text.len - from);
-    @memcpy(@as([*]u8, @ptrCast(args[3].?))[0..n], text[from..][0..n]);
-    args[5].?.* = n;
+    const from: usize = @intCast(offset);
+    const n = @min(len, text.len - from);
+    @memcpy(@as([*]u8, @ptrCast(dst.?))[0..n], text[from..][0..n]);
+    out_read.?.* = n;
     return R.ok;
 }
 
-fn closeServed(_: zsub.For(abi_file_system.c.ke_file_system).Args(.close)) void {}
+fn closeServed(_: ?*abi_file_system.c.ke_file) callconv(.c) void {}
 
 fn opt(s: [*c]const u8) []const u8 {
     return if (s == null) "-" else std.mem.span(s);
@@ -312,9 +313,6 @@ fn testLoad(text: ?[]const u8) !abi_result.c.ke_result {
     defer fs_sub.deinit();
     _ = fs_sub.when(.stat).does(statServed);
     _ = fs_sub.when(.open).does(openServed);
-    _ = fs_sub.when(.size).does(sizeServed);
-    _ = fs_sub.when(.read_at).does(readServed);
-    _ = fs_sub.when(.close).does(closeServed);
     var a_sub: zsub.For(Assembly) = undefined;
     try a_sub.init();
     defer a_sub.deinit();

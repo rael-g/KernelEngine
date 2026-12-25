@@ -57,6 +57,7 @@ var sdkHeaders = Declarations(headers.Where(s => s.Key.StartsWith("src/sdk/", St
 var declaredNames = factoryHeaders.Values.Concat(sdkHeaders.Values).SelectMany(v => v).ToHashSet(StringComparer.Ordinal);
 var prototype = new Regex(@"KE_\w*API\s+ke_result\s+(\w+_create)\s*\(([^)]*)\)", RegexOptions.Singleline);
 var assemblyMadeOf = new HashSet<string>(StringComparer.Ordinal) { "ke_assembly_handle", "ke_configuration_handle", "ke_configuration_source_handle", "ke_composition_source_handle", "ke_composition_handle" };
+var hiddenHeap = new Regex(@"\bnew (CAllocator|PageAllocator|GeneralAllocator)\(|\bHeap\.(C|General)\(");
 var include = new Regex(@"^\s*#\s*include\s*<(karnix/[^>]+)>");
 var rootOf = contracts.Where(s => Regex.IsMatch(s.Key, "^src/c/(data|api|spi)/"))
     .ToDictionary(s => s.Key[s.Key.IndexOf("karnix/", StringComparison.Ordinal)..], s => s.Key.Split('/')[2], StringComparer.Ordinal);
@@ -154,6 +155,9 @@ var rules = new List<Rule>
         Reaching(providers.Where(s => Regex.IsMatch(s.Key, @"/include/.*_(parts|log)\.h$")), _ => ["data"])),
     new("the SDK and the games include no spi", 0,
         Reaching(sources.Where(s => Regex.IsMatch(s.Key, @"^(src/sdk/c|examples/c/(pong|breakout)|tests/integration/c/(pong|breakout)_headless)/.*\.[ch]$")), _ => ["data", "api"])),
+    new("a provider in CΔ takes its memory from the ke_allocator it is given", 0,
+        Lines(sources.Where(s => s.Key.StartsWith("src/cdelta/", StringComparison.Ordinal) && s.Key.EndsWith(".csz", StringComparison.Ordinal)
+            && !s.Key.StartsWith("src/cdelta/memory/", StringComparison.Ordinal) && !s.Key.StartsWith("src/cdelta/sdk/", StringComparison.Ordinal)), l => hiddenHeap.IsMatch(l))),
     new("a contract header declares no export macro", 0,
         Lines(contracts, l => exportMacro.IsMatch(l))),
     new("a contract header declares no plain function", 0,

@@ -50,7 +50,7 @@ const Request = struct {
     state: *State,
     kind: Kind,
     path: ?[:0]u8,
-    file: ?*abi_file_system.c.ke_open_file,
+    file: ?*abi_file_system.c.ke_file,
     offset: u64,
     dst: ?[*]u8,
     len: usize,
@@ -76,22 +76,23 @@ const Request = struct {
 
     fn readFile(self: *Request) abi_result.c.ke_result {
         const fs = self.state.file_system;
-        var file: ?*abi_file_system.c.ke_open_file = null;
-        const opened = fs.open.?(fs, self.path.?.ptr, &file);
-        if (opened != R.ok) return opened;
-        defer fs.close.?(fs, file);
+        var opened: abi_file_system.c.ke_file_handle = undefined;
+        const code = fs.open.?(fs, self.path.?.ptr, &opened);
+        if (code != R.ok) return code;
+        defer opened.destroy.?(opened.ref);
+        const file = opened.ref.?;
 
         var size: u64 = 0;
-        const sized = fs.size.?(fs, file, &size);
+        const sized = file.size.?(file, &size);
         if (sized != R.ok) return sized;
         const len = std.math.cast(usize, size) orelse return R.code(error.OutOfMemory);
         const bytes = allocBytes(len) orelse return R.code(error.OutOfMemory);
 
         var read: usize = 0;
-        const code = fs.read_at.?(fs, file, 0, bytes, len, &read);
-        if (code != R.ok) {
+        const filled = file.read_at.?(file, 0, bytes, len, &read);
+        if (filled != R.ok) {
             freeBytes(bytes);
-            return code;
+            return filled;
         }
         self.result.bytes = bytes;
         self.result.size = read;
@@ -104,9 +105,9 @@ const Request = struct {
     }
 
     fn readAt(self: *Request) abi_result.c.ke_result {
-        const fs = self.state.file_system;
+        const file = self.file.?;
         var read: usize = 0;
-        const code = fs.read_at.?(fs, self.file, self.offset, self.dst, self.len, &read);
+        const code = file.read_at.?(file, self.offset, self.dst, self.len, &read);
         self.result.size = read;
         return code;
     }
@@ -193,7 +194,7 @@ fn serve(s: *State) void {
 
 /// Allocates a request, copies `path` into it, and puts it in the queue. Fails as out of memory with
 /// nothing left allocated when an allocation fails or the queue is full.
-fn submit(self: *abi_io.c.ke_io, kind: Kind, path: ?[*:0]const u8, file: ?*abi_file_system.c.ke_open_file, offset: u64, dst: ?[*]u8, len: usize, out: *?*abi_io.c.ke_io_request) abi_result.c.ke_result {
+fn submit(self: *abi_io.c.ke_io, kind: Kind, path: ?[*:0]const u8, file: ?*abi_file_system.c.ke_file, offset: u64, dst: ?[*]u8, len: usize, out: *?*abi_io.c.ke_io_request) abi_result.c.ke_result {
     const s = stateOf(self);
     const request = heap.gpa.create(Request) catch {
         log.warn("submitting a {t} request failed: out of memory", .{kind});
@@ -246,7 +247,7 @@ fn open(self_in: ?*abi_io.c.ke_io, path: ?[*:0]const u8, out_request: ?*?*abi_io
 }
 
 /// Slot `read_at`.
-fn readAt(self_in: ?*abi_io.c.ke_io, file: ?*abi_file_system.c.ke_open_file, offset: u64, dst: ?*anyopaque, len: usize, out_request: ?*?*abi_io.c.ke_io_request) callconv(.c) abi_result.c.ke_result {
+fn readAt(self_in: ?*abi_io.c.ke_io, file: ?*abi_file_system.c.ke_file, offset: u64, dst: ?*anyopaque, len: usize, out_request: ?*?*abi_io.c.ke_io_request) callconv(.c) abi_result.c.ke_result {
     const out = out_request orelse return R.code(error.InvalidArgument);
     out.* = null;
     const self = self_in orelse return R.code(error.InvalidArgument);
@@ -339,14 +340,6 @@ fn wait(self_in: ?*abi_io.c.ke_io, request_in: ?*abi_io.c.ke_io_request, out_res
     return code;
 }
 
-/// Slot `close`.
-fn close(self_in: ?*abi_io.c.ke_io, file: ?*abi_file_system.c.ke_open_file) callconv(.c) void {
-    const self = self_in orelse return;
-    if (file == null) return;
-    const fs = stateOf(self).file_system;
-    fs.close.?(fs, file);
-}
-
 /// Slot `free_bytes`.
 fn freeBytesSlot(self_in: ?*abi_io.c.ke_io, bytes: ?*anyopaque) callconv(.c) void {
     _ = self_in orelse return;
@@ -428,7 +421,6 @@ fn create(file_system_in: ?*abi_file_system.c.ke_file_system, settings: ?*abi_se
     s.api.is_completed = isCompleted;
     s.api.completion = completionOf;
     s.api.wait = wait;
-    s.api.close = close;
     s.api.free_bytes = freeBytesSlot;
 
     return .{ .ref = &s.api, .destroy = destroy };
@@ -448,30 +440,36 @@ const testing = std.testing;
 const zsub = @import("zsub");
 
 const FileSystemSub = zsub.For(abi_file_system.c.ke_file_system);
+const FileSub = zsub.For(abi_file_system.c.ke_file);
 
 const contents = "the quick brown fox jumps over the lazy dog";
-var open_token: u8 = 0;
+var fox: ?*abi_file_system.c.ke_file = null;
+var closed: usize = 0;
 var opened_on: std.atomic.Value(std.Thread.Id) = .init(0);
 var hold_open: std.atomic.Value(bool) = .init(false);
+
+fn closeFox(self: ?*abi_file_system.c.ke_file) callconv(.c) void {
+    if (self == fox) closed += 1;
+}
 
 fn openFox(args: FileSystemSub.Args(.open)) abi_result.c.ke_result {
     opened_on.store(std.Thread.getCurrentId(), .release);
     while (hold_open.load(.acquire)) std.Thread.yield() catch {};
     if (!std.mem.eql(u8, std.mem.span(args[1].?), "fox.txt")) return R.code(error.NotFound);
-    args[2].?.* = @ptrCast(&open_token);
+    args[2].?.* = .{ .ref = fox, .destroy = closeFox };
     return R.ok;
 }
 
-fn foxSize(args: FileSystemSub.Args(.size)) abi_result.c.ke_result {
-    args[2].?.* = contents.len;
+fn foxSize(args: FileSub.Args(.size)) abi_result.c.ke_result {
+    args[1].?.* = contents.len;
     return R.ok;
 }
 
-fn readFox(args: FileSystemSub.Args(.read_at)) abi_result.c.ke_result {
-    const offset: usize = @intCast(@min(args[2], contents.len));
-    const n = @min(args[4], contents.len - offset);
-    if (n > 0) @memcpy(@as([*]u8, @ptrCast(args[3].?))[0..n], contents[offset..][0..n]);
-    args[5].?.* = n;
+fn readFox(args: FileSub.Args(.read_at)) abi_result.c.ke_result {
+    const offset: usize = @intCast(@min(args[1], contents.len));
+    const n = @min(args[3], contents.len - offset);
+    if (n > 0) @memcpy(@as([*]u8, @ptrCast(args[2].?))[0..n], contents[offset..][0..n]);
+    args[4].?.* = n;
     return R.ok;
 }
 
@@ -493,15 +491,20 @@ fn writeFox(args: FileSystemSub.Args(.write_file)) abi_result.c.ke_result {
 
 const Rig = struct {
     fs: FileSystemSub,
+    file: FileSub,
     handle: abi_io.c.ke_io_handle,
 
     fn init(self: *Rig, capacity: i64) !void {
         hold_open.store(false, .release);
         try self.fs.init();
         errdefer self.fs.deinit();
+        try self.file.init();
+        errdefer self.file.deinit();
+        fox = self.file.api();
+        closed = 0;
         _ = self.fs.when(.open).does(openFox);
-        _ = self.fs.when(.size).does(foxSize);
-        _ = self.fs.when(.read_at).does(readFox);
+        _ = self.file.when(.size).does(foxSize);
+        _ = self.file.when(.read_at).does(readFox);
         _ = self.fs.when(.stat).does(statFox);
         _ = self.fs.when(.write_file).does(writeFox);
         var settings = settings_schema.Fixed.init(&.{ .{ .key = "worker_count", .value = .{ .int = 1 } }, .{ .key = "submit_capacity", .value = .{ .int = capacity } } });
@@ -520,6 +523,7 @@ const Rig = struct {
 
     fn deinit(self: *Rig) void {
         self.handle.destroy.?(self.handle.ref);
+        self.file.deinit();
         self.fs.deinit();
     }
 };
@@ -536,7 +540,7 @@ test "a whole-file read runs on a thread of the pool and hands the bytes to the 
 
     try testing.expectEqualStrings(contents, @as([*]const u8, @ptrCast(result.bytes.?))[0..result.size]);
     try testing.expect(opened_on.load(.acquire) != std.Thread.getCurrentId());
-    try rig.fs.received(.close).sameAs(rig.fs.received(.open));
+    try testing.expectEqual(@as(usize, 1), closed);
 }
 
 test "a whole-file read of a missing file fails as not found with a zeroed result" {
@@ -548,7 +552,7 @@ test "a whole-file read of a missing file fails as not found with a zeroed resul
     var result: abi_io.c.ke_io_result = undefined;
     try testing.expectError(error.NotFound, R.check(rig.io().wait.?(rig.io(), request, &result)));
     try testing.expect(result.bytes == null and result.size == 0);
-    try rig.fs.received(.close).never();
+    try testing.expectEqual(@as(usize, 0), closed);
 }
 
 test "an opened file is read at an offset into the caller's buffer and closed" {
@@ -558,14 +562,14 @@ test "an opened file is read at an offset into the caller's buffer and closed" {
 
     var result: abi_io.c.ke_io_result = undefined;
     try R.check(rig.io().wait.?(rig.io(), try rig.request(.open, .{"fox.txt"}), &result));
-    const file = result.file.?;
+    const file = result.file;
 
     var buf: [16]u8 = undefined;
-    try R.check(rig.io().wait.?(rig.io(), try rig.request(.read_at, .{ file, contents.len - 3, &buf, buf.len }), &result));
+    try R.check(rig.io().wait.?(rig.io(), try rig.request(.read_at, .{ file.ref, contents.len - 3, &buf, buf.len }), &result));
     try testing.expectEqualStrings("dog", buf[0..result.size]);
 
-    rig.io().close.?(rig.io(), file);
-    try rig.fs.received(.close).times(1);
+    file.destroy.?(file.ref);
+    try testing.expectEqual(@as(usize, 1), closed);
 }
 
 test "stat reports what the path names" {
@@ -672,12 +676,11 @@ test "submits with missing arguments are an invalid argument and a null request 
     try testing.expectError(error.InvalidArgument, R.check(rig.io().stat.?(rig.io(), null, &request)));
     try testing.expectError(error.InvalidArgument, R.check(rig.io().file_exists.?(rig.io(), null, &request)));
     try testing.expectError(error.InvalidArgument, R.check(rig.io().read_at.?(rig.io(), null, 0, &buf, buf.len, &request)));
-    try testing.expectError(error.InvalidArgument, R.check(rig.io().read_at.?(rig.io(), @ptrCast(&open_token), 0, null, 4, &request)));
+    try testing.expectError(error.InvalidArgument, R.check(rig.io().read_at.?(rig.io(), fox, 0, null, 4, &request)));
     try testing.expectError(error.InvalidArgument, R.check(rig.io().read_file.?(rig.io(), "fox.txt", null)));
     try testing.expect(request == null);
     try testing.expectError(error.InvalidArgument, R.check(readFile(null, "fox.txt", &request)));
     try testing.expectError(error.InvalidArgument, R.check(rig.io().wait.?(rig.io(), null, null)));
-    rig.io().close.?(rig.io(), null);
     rig.io().free_bytes.?(rig.io(), null);
     try testing.expect(rig.io().completion.?(rig.io(), null) == null);
 }

@@ -125,17 +125,18 @@ fn readText(fs: *abi_file_system.c.ke_file_system, path: [*c]const u8) R.Error!?
         else => return err,
     };
     if (stat.kind != abi_file_system.c.KE_FILE_KIND_FILE) return null;
-    var file: ?*abi_file_system.c.ke_open_file = null;
-    try R.check(fs.open.?(fs, path, &file));
-    defer fs.close.?(fs, file);
+    var opened: abi_file_system.c.ke_file_handle = undefined;
+    try R.check(fs.open.?(fs, path, &opened));
+    defer opened.destroy.?(opened.ref);
+    const file = opened.ref.?;
     var size: u64 = 0;
-    try R.check(fs.size.?(fs, file, &size));
+    try R.check(file.size.?(file, &size));
     const text = try gpa.allocSentinel(u8, @intCast(size), 0);
     errdefer gpa.free(text);
     var done: usize = 0;
     while (done < text.len) {
         var read: usize = 0;
-        R.check(fs.read_at.?(fs, file, done, text.ptr + done, text.len - done, &read)) catch |err| {
+        R.check(file.read_at.?(file, done, text.ptr + done, text.len - done, &read)) catch |err| {
             log.warn("reading {s} failed: {t}", .{ path, err });
             return err;
         };
@@ -236,7 +237,7 @@ fn mockSetString(_: [*c]abi_configuration.c.ke_configuration, s: [*c]const u8, k
 const zsub = @import("zsub");
 
 var served: ?[]const u8 = null;
-var file_token: u8 = 0;
+var served_file: abi_file_system.c.ke_file = .{ .handle = null, .size = sizeServed, .read_at = readServed };
 
 fn statServed(args: zsub.For(abi_file_system.c.ke_file_system).Args(.stat)) abi_result.c.ke_result {
     const text = served orelse return R.code(error.NotFound);
@@ -245,25 +246,25 @@ fn statServed(args: zsub.For(abi_file_system.c.ke_file_system).Args(.stat)) abi_
 }
 
 fn openServed(args: zsub.For(abi_file_system.c.ke_file_system).Args(.open)) abi_result.c.ke_result {
-    args[2].?.* = @ptrCast(&file_token);
+    args[2].?.* = .{ .ref = &served_file, .destroy = closeServed };
     return R.ok;
 }
 
-fn sizeServed(args: zsub.For(abi_file_system.c.ke_file_system).Args(.size)) abi_result.c.ke_result {
-    args[2].?.* = served.?.len;
+fn sizeServed(_: ?*abi_file_system.c.ke_file, out_size: ?*u64) callconv(.c) abi_result.c.ke_result {
+    out_size.?.* = served.?.len;
     return R.ok;
 }
 
-fn readServed(args: zsub.For(abi_file_system.c.ke_file_system).Args(.read_at)) abi_result.c.ke_result {
+fn readServed(_: ?*abi_file_system.c.ke_file, offset: u64, dst: ?*anyopaque, len: usize, out_read: ?*usize) callconv(.c) abi_result.c.ke_result {
     const text = served.?;
-    const from: usize = @intCast(args[2]);
-    const n = @min(args[4], text.len - from);
-    @memcpy(@as([*]u8, @ptrCast(args[3].?))[0..n], text[from..][0..n]);
-    args[5].?.* = n;
+    const from: usize = @intCast(offset);
+    const n = @min(len, text.len - from);
+    @memcpy(@as([*]u8, @ptrCast(dst.?))[0..n], text[from..][0..n]);
+    out_read.?.* = n;
     return R.ok;
 }
 
-fn closeServed(_: zsub.For(abi_file_system.c.ke_file_system).Args(.close)) void {}
+fn closeServed(_: ?*abi_file_system.c.ke_file) callconv(.c) void {}
 
 /// A substitute file system serving `text` for every path, or no file at all when `text` is null.
 fn servingFs(sub: *zsub.For(abi_file_system.c.ke_file_system), text: ?[]const u8) !*abi_file_system.c.ke_file_system {
@@ -271,9 +272,6 @@ fn servingFs(sub: *zsub.For(abi_file_system.c.ke_file_system), text: ?[]const u8
     try sub.init();
     _ = sub.when(.stat).does(statServed);
     _ = sub.when(.open).does(openServed);
-    _ = sub.when(.size).does(sizeServed);
-    _ = sub.when(.read_at).does(readServed);
-    _ = sub.when(.close).does(closeServed);
     return sub.api();
 }
 

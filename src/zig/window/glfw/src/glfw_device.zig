@@ -4,6 +4,7 @@
 const std = @import("std");
 const builtin = @import("builtin");
 
+const abi_window = @import("abi_window");
 const c = @import("c");
 const heap = @import("heap");
 const device = @import("device.zig");
@@ -13,6 +14,7 @@ const device = @import("device.zig");
 pub const GlfwDevice = struct {
     window: ?*c.GLFWwindow = null,
     sink: ?device.EventSink = null,
+    windowed: struct { x: c_int = 0, y: c_int = 0, width: c_int = 0, height: c_int = 0 } = .{},
 
     /// Returns null when the heap cannot provide storage. No window exists until `initialize`
     /// succeeds.
@@ -34,7 +36,9 @@ pub const GlfwDevice = struct {
         .should_close = shouldClose,
         .set_title = setTitle,
         .get_size = getSize,
-        .get_native_handle = getNativeHandle,
+        .get_native_window = getNativeWindow,
+        .get_scale = getScale,
+        .set_screen_mode = setScreenMode,
         .destroy = destroy,
     };
 
@@ -49,12 +53,11 @@ pub const GlfwDevice = struct {
         if (c.glfwInit() == 0) return false;
 
         c.glfwWindowHint(c.GLFW_CLIENT_API, c.GLFW_NO_API);
-        const monitor = if (config.fullscreen) c.glfwGetPrimaryMonitor() else null;
         self.window = c.glfwCreateWindow(
             @intCast(config.width),
             @intCast(config.height),
             config.title,
-            monitor,
+            null,
             null,
         ) orelse return false;
 
@@ -65,7 +68,11 @@ pub const GlfwDevice = struct {
         _ = c.glfwSetScrollCallback(self.window, scrollCallback);
         _ = c.glfwSetWindowSizeCallback(self.window, windowSizeCallback);
         _ = c.glfwSetWindowCloseCallback(self.window, windowCloseCallback);
-        return true;
+        _ = c.glfwSetWindowFocusCallback(self.window, windowFocusCallback);
+        c.glfwGetWindowPos(self.window, &self.windowed.x, &self.windowed.y);
+        self.windowed.width = @intCast(config.width);
+        self.windowed.height = @intCast(config.height);
+        return config.screen_mode == abi_window.c.KE_WINDOW_SCREEN_MODE_WINDOWED or setScreenMode(ptr, config.screen_mode);
     }
 
     /// Also runs after a failed `initialize`, which may have initialized GLFW before it failed.
@@ -110,15 +117,18 @@ pub const GlfwDevice = struct {
         height.* = @intCast(@max(ih, 0));
     }
 
-    /// On Linux the X11 window id is returned as an address-sized value, not as a pointer to a
-    /// window object.
-    fn getNativeHandle(ptr: *anyopaque) ?*anyopaque {
+    /// Null when no window exists, or on a system whose native window GLFW is not asked for here.
+    fn getNativeWindow(ptr: *anyopaque) ?abi_window.c.ke_native_window {
         const self = from(ptr);
         const w = self.window orelse return null;
         return switch (builtin.os.tag) {
-            .windows => @ptrCast(c.glfwGetWin32Window(w)),
-            .linux => @ptrFromInt(@as(usize, @intCast(c.glfwGetX11Window(w)))),
-            else => @ptrCast(w),
+            .windows => .{ .kind = abi_window.c.KE_NATIVE_WINDOW_KIND_WIN32, .display = null, .window = @ptrCast(c.glfwGetWin32Window(w)) },
+            .linux => .{
+                .kind = abi_window.c.KE_NATIVE_WINDOW_KIND_XLIB,
+                .display = @ptrCast(c.glfwGetX11Display()),
+                .window = @ptrFromInt(@as(usize, @intCast(c.glfwGetX11Window(w)))),
+            },
+            else => null,
         };
     }
 
@@ -180,6 +190,42 @@ pub const GlfwDevice = struct {
                 .height = @intCast(@max(height, 0)),
             } },
         });
+    }
+
+    fn getScale(ptr: *anyopaque) f32 {
+        const w = from(ptr).window orelse return 1;
+        var x: f32 = 1;
+        var y: f32 = 1;
+        c.glfwGetWindowContentScale(w, &x, &y);
+        return x;
+    }
+
+    /// Leaving a windowed window records its place, which going back to windowed restores. Both ways of covering
+    /// the screen use the primary monitor: borderless keeps its current resolution, exclusive asks for the
+    /// window's own size.
+    fn setScreenMode(ptr: *anyopaque, mode: abi_window.c.ke_window_screen_mode) bool {
+        const self = from(ptr);
+        const w = self.window orelse return false;
+        if (mode == abi_window.c.KE_WINDOW_SCREEN_MODE_WINDOWED) {
+            c.glfwSetWindowMonitor(w, null, self.windowed.x, self.windowed.y, self.windowed.width, self.windowed.height, c.GLFW_DONT_CARE);
+            return true;
+        }
+        const monitor = c.glfwGetPrimaryMonitor() orelse return false;
+        const current = c.glfwGetVideoMode(monitor) orelse return false;
+        if (c.glfwGetWindowMonitor(w) == null) {
+            c.glfwGetWindowPos(w, &self.windowed.x, &self.windowed.y);
+            c.glfwGetWindowSize(w, &self.windowed.width, &self.windowed.height);
+        }
+        switch (mode) {
+            abi_window.c.KE_WINDOW_SCREEN_MODE_BORDERLESS => c.glfwSetWindowMonitor(w, monitor, 0, 0, current.*.width, current.*.height, current.*.refreshRate),
+            abi_window.c.KE_WINDOW_SCREEN_MODE_EXCLUSIVE => c.glfwSetWindowMonitor(w, monitor, 0, 0, self.windowed.width, self.windowed.height, c.GLFW_DONT_CARE),
+            else => return false,
+        }
+        return true;
+    }
+
+    fn windowFocusCallback(window: ?*c.GLFWwindow, focused: c_int) callconv(.c) void {
+        emit(window, .{ .type = if (focused == 0) .focus_lost else .focus_gained });
     }
 
     fn windowCloseCallback(window: ?*c.GLFWwindow) callconv(.c) void {

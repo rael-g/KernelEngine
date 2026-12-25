@@ -1,0 +1,449 @@
+#if TEST
+using CDelta.Testing.Substitutes;
+#endif
+using Karnix.Memory;
+#if TEST
+using Karnix.Memory.Testing;
+#endif
+using Std;
+
+namespace Karnix.Platform.Sdl;
+
+using Result = CDelta.Result;
+
+/// <summary>The window over SDL's, with the queue of what happened to it, filled by <c>poll_events</c>.</summary>
+public static unsafe class Window
+{
+    public const int DefaultWidth = 1280;
+    public const int DefaultHeight = 720;
+    public const int MaxSize = 16384;
+
+    /// <summary>The state behind a window handle. <c>Width</c> and <c>Height</c> are the size the settings ask, which
+    /// the exclusive screen mode takes.</summary>
+    public struct State
+    {
+        public Ke.ke_window Api;
+        public Sdl3.Window Window;
+        public ProvidedAllocator Memory;
+        public Queue<Ke.ke_window_event> Events;
+        public int Width;
+        public int Height;
+        public bool Closed;
+    }
+
+    static CString Scope() => "window_sdl";
+
+    static State* StateOf(Ke.ke_window* self) => self == null ? null : (State*)self->handle;
+
+    /// <summary>Slot `should_close`.</summary>
+    static bool ShouldClose(Ke.ke_window* self)
+    {
+        State* s = StateOf(self);
+        return s == null || s->Closed;
+    }
+
+    /// <summary>Slot `poll_events`.</summary>
+    public static void PollEvents(Ke.ke_window* self)
+    {
+        State* s = StateOf(self);
+        if (s == null) return;
+        while (Sdl3.Api.PollEvent(out Sdl.SDL_Event given)) Take(s, (Sdl3.EventType)given.type);
+    }
+
+    static void Take(State* s, Sdl3.EventType what)
+    {
+        switch (what)
+        {
+            case Sdl3.EventType.Quit:
+            case Sdl3.EventType.WindowCloseRequested:
+                s->Closed = true;
+                break;
+            case Sdl3.EventType.WindowFocusGained:
+                Tell(s, Ke.ke_window_event.KE_WINDOW_EVENT_FOCUS_GAINED);
+                break;
+            case Sdl3.EventType.WindowFocusLost:
+                Tell(s, Ke.ke_window_event.KE_WINDOW_EVENT_FOCUS_LOST);
+                break;
+            case Sdl3.EventType.WillEnterBackground:
+                Tell(s, Ke.ke_window_event.KE_WINDOW_EVENT_SUSPENDED);
+                break;
+            case Sdl3.EventType.DidEnterForeground:
+                Tell(s, Ke.ke_window_event.KE_WINDOW_EVENT_RESUMED);
+                break;
+            case Sdl3.EventType.LowMemory:
+                Tell(s, Ke.ke_window_event.KE_WINDOW_EVENT_LOW_MEMORY);
+                break;
+            default:
+                break;
+        }
+    }
+
+    static void Tell(State* s, Ke.ke_window_event what)
+    {
+        if (!s->Events.Push(Interface<IAllocator>.Of(ref s->Memory), what)) Log.Warn(Scope(), "a window event was lost"u8, "out of memory"u8);
+    }
+
+    /// <summary>Slot `get_size`.</summary>
+    static void GetSize(Ke.ke_window* self, int* width, int* height)
+    {
+        int w = 0;
+        int h = 0;
+        State* s = StateOf(self);
+        if (s != null) _ = s->Window.GetSizeInPixels(out w, out h);
+        if (width != null) *width = w;
+        if (height != null) *height = h;
+    }
+
+    /// <summary>Slot `get_native_window`. Which of SDL's properties the window holds says the system it is on.</summary>
+    static Ke.ke_result GetNativeWindow(Ke.ke_window* self, Ke.ke_native_window* output)
+    {
+        if (output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        *output = default;
+        State* s = StateOf(self);
+        if (s == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        uint held = s->Window.GetProperties();
+        if (Points(held, "SDL.window.wayland.surface", &output->window))
+        {
+            output->kind = Ke.ke_native_window_kind.KE_NATIVE_WINDOW_KIND_WAYLAND;
+            _ = Points(held, "SDL.window.wayland.display", &output->display);
+        }
+        else if (Points(held, "SDL.window.x11.display", &output->display))
+        {
+            output->kind = Ke.ke_native_window_kind.KE_NATIVE_WINDOW_KIND_XLIB;
+            output->window = (void*)(nint)Sdl3.Api.GetNumberProperty(held, "SDL.window.x11.window", 0);
+        }
+        else if (Points(held, "SDL.window.win32.hwnd", &output->window)) output->kind = Ke.ke_native_window_kind.KE_NATIVE_WINDOW_KIND_WIN32;
+        else if (Points(held, "SDL.window.android.window", &output->window)) output->kind = Ke.ke_native_window_kind.KE_NATIVE_WINDOW_KIND_ANDROID;
+        else
+        {
+            Log.Warn(Scope(), "no native window"u8, "the window's system is not one a renderer draws on"u8);
+            return Ke.ke_result.KE_RESULT_NOT_SUPPORTED;
+        }
+
+        return Ke.ke_result.KE_OK;
+    }
+
+    static bool Points(uint held, CString name, void** output)
+    {
+        *output = Sdl.SDL_GetPointerProperty(held, name.Pointer, null);
+        return *output != null;
+    }
+
+    /// <summary>Slot `drain_events`.</summary>
+    static uint DrainEvents(Ke.ke_window* self, Ke.ke_window_event* output, uint capacity)
+    {
+        State* s = StateOf(self);
+        int room = (int)Math.Min(capacity, (uint)int.MaxValue);
+        return s == null || output == null ? 0 : (uint)s->Events.Drain(new Span<Ke.ke_window_event>(output, room));
+    }
+
+    /// <summary>Slot `get_scale`.</summary>
+    static float GetScale(Ke.ke_window* self)
+    {
+        State* s = StateOf(self);
+        float scale = s == null ? 0 : s->Window.GetDisplayScale();
+        return scale > 0 ? scale : 1;
+    }
+
+    /// <summary>Slot `set_screen_mode`.</summary>
+    static Ke.ke_result SetScreenMode(Ke.ke_window* self, Ke.ke_window_screen_mode mode)
+    {
+        State* s = StateOf(self);
+        if (s == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        bool changed;
+        switch (mode)
+        {
+            case Ke.ke_window_screen_mode.KE_WINDOW_SCREEN_MODE_WINDOWED:
+                changed = s->Window.SetFullscreen(false);
+                break;
+            case Ke.ke_window_screen_mode.KE_WINDOW_SCREEN_MODE_BORDERLESS:
+                changed = Sdl.SDL_SetWindowFullscreenMode(s->Window.Handle, null) && s->Window.SetFullscreen(true);
+                break;
+            case Ke.ke_window_screen_mode.KE_WINDOW_SCREEN_MODE_EXCLUSIVE:
+                changed = Sdl3.Api.GetClosestFullscreenDisplayMode(s->Window.GetDisplay(), s->Width, s->Height, 0, true, out Sdl3.DisplayMode closest)
+                    && Sdl.SDL_SetWindowFullscreenMode(s->Window.Handle, (Sdl.SDL_DisplayMode*)&closest) && s->Window.SetFullscreen(true);
+                break;
+            default:
+                return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        }
+
+        if (changed) return Ke.ke_result.KE_OK;
+        Log.WarnSdl(Scope(), "the screen mode did not change"u8);
+        return Ke.ke_result.KE_RESULT_NOT_SUPPORTED;
+    }
+
+    /// <summary>The handle's `destroy`.</summary>
+    static void Destroy(Ke.ke_window* self)
+    {
+        State* s = StateOf(self);
+        if (s != null) Release(s);
+    }
+
+    /// <summary>Gives back whatever a state holds, made whole or in part.</summary>
+    static void Release(State* s)
+    {
+        ProvidedAllocator memory = s->Memory;
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
+        s->Window.Dispose();
+        s->Events.Free(allocator);
+        Sdl3.Api.QuitSubSystem(Sdl3.Api.InitVideo);
+        Mem.Destroy(allocator, s);
+    }
+
+    /// <summary>The factory `window_sdl_create.h` declares.</summary>
+    [Export("ke_window_sdl_create")]
+    public static int Create(void* allocator, void* settings, void* out_window)
+    {
+        if (out_window == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        var output = (Ke.ke_window_handle*)out_window;
+        *output = default;
+        if (allocator == null || settings == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        ISettings given = SettingsBridge.FromRaw(settings);
+        int width = DefaultWidth;
+        int height = DefaultHeight;
+        int mode = 0;
+        CString title = "Karnix";
+        CString titleKey = Ke.KE_WINDOW_SETTING_TITLE;
+        CString widthKey = Ke.KE_WINDOW_SETTING_WIDTH;
+        CString heightKey = Ke.KE_WINDOW_SETTING_HEIGHT;
+        CString modeKey = Ke.KE_WINDOW_SETTING_SCREEN_MODE;
+        if (!Settings.Holds(given, Scope(), [titleKey, widthKey, heightKey, modeKey])
+            || !Settings.Read(given, Scope(), titleKey, ref title)
+            || !Settings.Read(given, Scope(), widthKey, 1, MaxSize, ref width)
+            || !Settings.Read(given, Scope(), heightKey, 1, MaxSize, ref height)
+            || !Settings.Read(given, Scope(), modeKey, ["windowed", "borderless", "exclusive"], ref mode))
+        {
+            return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        }
+
+        return (int)Open(new ProvidedAllocator(allocator), title, width, height, (Ke.ke_window_screen_mode)mode, output);
+    }
+
+    static Ke.ke_result Open(ProvidedAllocator memory, CString title, int width, int height, Ke.ke_window_screen_mode mode, Ke.ke_window_handle* output)
+    {
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
+        if (!Sdl3.Api.InitSubSystem(Sdl3.Api.InitVideo))
+        {
+            Log.WarnSdl(Scope(), "SDL's video did not start"u8);
+            return Ke.ke_result.KE_RESULT_GENERAL;
+        }
+
+        if (Mem.TryCreate(allocator, out State* s).IsError)
+        {
+            Sdl3.Api.QuitSubSystem(Sdl3.Api.InitVideo);
+            return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        }
+
+        *s = new State { Memory = memory };
+        s->Width = width;
+        s->Height = height;
+        if (Make(title, width, height) is { } made) s->Window = made;
+        else
+        {
+            Log.WarnSdl(Scope(), "no window opened"u8);
+            Release(s);
+            return Ke.ke_result.KE_RESULT_GENERAL;
+        }
+
+        s->Api.handle = s;
+        s->Api.should_close = &ShouldClose;
+        s->Api.poll_events = &PollEvents;
+        s->Api.get_size = &GetSize;
+        s->Api.get_native_window = &GetNativeWindow;
+        s->Api.drain_events = &DrainEvents;
+        s->Api.get_scale = &GetScale;
+        s->Api.set_screen_mode = &SetScreenMode;
+        if (mode != Ke.ke_window_screen_mode.KE_WINDOW_SCREEN_MODE_WINDOWED)
+        {
+            Ke.ke_result covered = SetScreenMode(&s->Api, mode);
+            if (covered != Ke.ke_result.KE_OK)
+            {
+                Release(s);
+                return covered;
+            }
+        }
+
+        output->@ref = &s->Api;
+        output->destroy = &Destroy;
+        return Ke.ke_result.KE_OK;
+    }
+
+    /// <summary>A window told that something else than SDL draws on it.</summary>
+    static Sdl3.Window? Make(CString title, int width, int height)
+    {
+        uint asked = Sdl3.Api.CreateProperties();
+        bool set = Sdl3.Api.SetStringProperty(asked, "SDL.window.create.title", title)
+            && Sdl3.Api.SetNumberProperty(asked, "SDL.window.create.width", width)
+            && Sdl3.Api.SetNumberProperty(asked, "SDL.window.create.height", height)
+            && Sdl3.Api.SetBooleanProperty(asked, "SDL.window.create.resizable", true)
+            && Sdl3.Api.SetBooleanProperty(asked, "SDL.window.create.high_pixel_density", true)
+            && Sdl3.Api.SetBooleanProperty(asked, "SDL.window.create.external_graphics_context", true);
+        Sdl3.Window? made = set ? Sdl3.Api.CreateWindowWithProperties(asked) : null;
+        Sdl3.Api.DestroyProperties(asked);
+        return made;
+    }
+}
+
+#if TEST
+internal static unsafe class WindowTests
+{
+    public static TestMemory s_memory;
+
+    /// <summary>The memory of a test, which gives so many blocks before it runs out.</summary>
+    static void* Memory(int left)
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.Api(memory, left);
+    }
+
+    static bool IsWhole()
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.IsWhole(memory);
+    }
+
+    public static Ke.ke_result Create(ref FakeSettings settings, Ke.ke_window_handle* handle, int left = TestMemory.Endless)
+    {
+        _ = Sdl3.Api.SetHint("SDL_VIDEO_DRIVER", "dummy");
+        return (Ke.ke_result)Window.Create(Memory(left), settings.Api(), handle);
+    }
+
+    public static FakeSettings Absent()
+    {
+        var settings = new FakeSettings();
+        settings.When.get_int.Returns(Ke.ke_result.KE_RESULT_NOT_FOUND);
+        settings.When.get_string.Returns(Ke.ke_result.KE_RESULT_NOT_FOUND);
+        return settings;
+    }
+
+    static void Happens(Sdl3.EventType what)
+    {
+        Sdl.SDL_Event given = default;
+        given.type = (uint)what;
+        _ = Sdl3.Api.PushEvent(ref given);
+    }
+
+    [Test]
+    static Result AbsentSettingsOpenAWindowOfTheDefaultSize()
+    {
+        FakeSettings settings = Absent();
+        Ke.ke_window_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, Create(ref settings, &handle)).Try();
+        int width = 0;
+        int height = 0;
+        handle.@ref->get_size(handle.@ref, &width, &height);
+        Assert.Equal(Window.DefaultWidth, width).Try();
+        Assert.Equal(Window.DefaultHeight, height).Try();
+        Assert.True(handle.@ref->get_scale(handle.@ref) > 0).Try();
+        Assert.False(handle.@ref->should_close(handle.@ref)).Try();
+        handle.destroy(handle.@ref);
+        return default;
+    }
+
+    [Test]
+    static Result WhatHappensToTheWindowIsDrainedOnceInOrder()
+    {
+        FakeSettings settings = Absent();
+        Ke.ke_window_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, Create(ref settings, &handle)).Try();
+        Ke.ke_window* window = handle.@ref;
+        Ke.ke_window_event* events = stackalloc Ke.ke_window_event[8];
+        window->poll_events(window);
+        _ = window->drain_events(window, events, 8);
+        Happens(Sdl3.EventType.WillEnterBackground);
+        Happens(Sdl3.EventType.LowMemory);
+        Happens(Sdl3.EventType.DidEnterForeground);
+        window->poll_events(window);
+        Assert.Equal(2u, window->drain_events(window, events, 2)).Try();
+        Assert.Equal(Ke.ke_window_event.KE_WINDOW_EVENT_SUSPENDED, events[0]).Try();
+        Assert.Equal(Ke.ke_window_event.KE_WINDOW_EVENT_LOW_MEMORY, events[1]).Try();
+        Assert.Equal(1u, window->drain_events(window, events, 8)).Try();
+        Assert.Equal(Ke.ke_window_event.KE_WINDOW_EVENT_RESUMED, events[0]).Try();
+        Assert.Equal(0u, window->drain_events(window, events, 8)).Try();
+        handle.destroy(window);
+        return default;
+    }
+
+    [Test]
+    static Result AClosedWindowSaysSo()
+    {
+        FakeSettings settings = Absent();
+        Ke.ke_window_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, Create(ref settings, &handle)).Try();
+        Happens(Sdl3.EventType.WindowCloseRequested);
+        handle.@ref->poll_events(handle.@ref);
+        Assert.True(handle.@ref->should_close(handle.@ref)).Try();
+        handle.destroy(handle.@ref);
+        return default;
+    }
+
+    [Test]
+    static Result AWindowOfNoSystemHasNoNativeWindow()
+    {
+        FakeSettings settings = Absent();
+        Ke.ke_window_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, Create(ref settings, &handle)).Try();
+        Ke.ke_native_window native = default;
+        Assert.Equal(Ke.ke_result.KE_RESULT_NOT_SUPPORTED, handle.@ref->get_native_window(handle.@ref, &native)).Try();
+        Assert.Equal(Ke.ke_native_window_kind.KE_NATIVE_WINDOW_KIND_NONE, native.kind).Try();
+        handle.destroy(handle.@ref);
+        return default;
+    }
+
+    [Test]
+    static Result AnUnknownScreenModeIsRefused()
+    {
+        FakeSettings settings = Absent();
+        settings.When.get_string.Does(static (ref FakeSettings.get_stringCall call) =>
+        {
+            CString value = "fullscreen";
+            *call.arg2 = value.Pointer;
+            return Ke.ke_result.KE_OK;
+        });
+        Ke.ke_window_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Create(ref settings, &handle)).Try();
+        return Assert.True(handle.@ref == null && handle.destroy == null);
+    }
+
+    [Test]
+    static Result MemoryThatRunsOutFailsTheFactoryAndLeavesNothing()
+    {
+        const Ke.ke_result Exhausted = Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        Ke.ke_window_handle handle = default;
+        FakeSettings settings = Absent();
+        int left = 0;
+        Ke.ke_result made = Create(ref settings, &handle, left);
+        while (made == Exhausted)
+        {
+            Assert.True(IsWhole() && handle.@ref == null && handle.destroy == null).Try();
+            left++;
+            made = Create(ref settings, &handle, left);
+        }
+
+        Assert.Equal(Ke.ke_result.KE_OK, made).Try();
+        Assert.Equal(1, left).Try();
+        handle.destroy(handle.@ref);
+        return Assert.True(IsWhole());
+    }
+
+    [Test]
+    static Result NullArgumentsAreRefused()
+    {
+        FakeSettings settings = Absent();
+        Ke.ke_window_handle handle = default;
+        Assert.Equal((int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Window.Create(null, settings.Api(), &handle)).Try();
+        Assert.Equal((int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Window.Create(Memory(TestMemory.Endless), null, &handle)).Try();
+        Assert.Equal((int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Window.Create(Memory(TestMemory.Endless), settings.Api(), null)).Try();
+        Assert.Equal(Ke.ke_result.KE_OK, Create(ref settings, &handle)).Try();
+        Ke.ke_window* window = handle.@ref;
+        window->poll_events(null);
+        window->get_size(null, null, null);
+        Assert.True(window->should_close(null)).Try();
+        Assert.Equal(0u, window->drain_events(null, null, 1)).Try();
+        Assert.Equal(1.0f, window->get_scale(null)).Try();
+        Assert.Equal(Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, window->get_native_window(window, null)).Try();
+        Assert.Equal(Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, window->set_screen_mode(null, Ke.ke_window_screen_mode.KE_WINDOW_SCREEN_MODE_WINDOWED)).Try();
+        handle.destroy(null);
+        handle.destroy(window);
+        return default;
+    }
+}
+#endif

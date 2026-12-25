@@ -10,7 +10,8 @@ RUN apt-get update \
     && apt-get update --snapshot "${APT_SNAPSHOT}" \
     && apt-get install -y --no-install-recommends --snapshot "${APT_SNAPSHOT}" \
         ca-certificates curl git unzip zip tar xz-utils build-essential cmake ninja-build \
-        pkg-config xorg-dev libgl1-mesa-dev libglu1-mesa-dev libicu74 mesa-vulkan-drivers \
+        pkg-config xorg-dev libgl1-mesa-dev libglu1-mesa-dev libwayland-dev libxkbcommon-dev libegl-dev libdecor-0-dev \
+        libasound2-dev libicu74 mesa-vulkan-drivers \
     && rm -rf /var/lib/apt/lists/*
 ENV KE_CI_IMAGE_SNAPSHOT=${APT_SNAPSHOT}
 

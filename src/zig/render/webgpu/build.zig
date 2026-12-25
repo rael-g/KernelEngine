@@ -22,8 +22,5 @@ fn thirdParty(b: *std.Build, modules: ke_build.Modules) void {
         mod.addLibraryPath(.{ .cwd_relative = wgpu_lib });
         mod.addRPathSpecial("$ORIGIN");
         mod.linkSystemLibrary("wgpu_native", .{});
-        if (mod.resolved_target.?.result.os.tag == .linux) {
-            mod.linkSystemLibrary("X11", .{});
-        }
     }
 }

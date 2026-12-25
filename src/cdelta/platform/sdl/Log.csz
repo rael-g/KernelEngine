@@ -1,0 +1,74 @@
+using Std;
+
+namespace Karnix.Platform.Sdl;
+
+using Result = CDelta.Result;
+
+/// <summary>Where the lines of the library go: the callback the host set, or stderr while none is.</summary>
+public static unsafe class Log
+{
+    const int LineRoom = 1024;
+
+    public static delegate*<void*, Ke.ke_log_level, byte*, byte*, void> s_callback;
+    public static void* s_context;
+
+    /// <summary>The setter `platform_sdl_log.h` declares, called once before the library logs.</summary>
+    [Export("ke_platform_sdl_set_log_callback")]
+    public static void SetLogCallback(delegate*<void*, int, byte*, byte*, void> callback, void* ctx)
+    {
+        s_context = ctx;
+        s_callback = (delegate*<void*, Ke.ke_log_level, byte*, byte*, void>)(void*)callback;
+    }
+
+    /// <summary>Logs a warning: <paramref name="what"/> failed, and why. It takes no memory, and a line longer than <c>LineRoom</c> is cut.</summary>
+    public static void Warn(CString scope, ReadOnlySpan<byte> what, ReadOnlySpan<byte> why)
+    {
+        if (s_callback == null)
+        {
+            Debug.Print($"warning({scope.AsSpan()}): {what}: {why}\n");
+            return;
+        }
+
+        byte* text = stackalloc byte[LineRoom];
+        var line = new Span<byte>(text, LineRoom - 1);
+        int length = Append(line, 0, what);
+        length = Append(line, length, ": "u8);
+        length = Append(line, length, why);
+        text[length] = 0;
+        s_callback(s_context, Ke.ke_log_level.KE_LOG_LEVEL_WARNING, scope.Pointer, text);
+    }
+
+    /// <summary>Writes as much of a text as fits after what a line holds, and gives how much it holds then.</summary>
+    static int Append(Span<byte> line, int length, ReadOnlySpan<byte> text)
+    {
+        int count = Math.Min(text.Length, line.Length - length);
+        Mem.Copy(text.Slice(0, count), line.Slice(length));
+        return length + count;
+    }
+
+    /// <summary>Logs a warning with the reason SDL gives for its last failure.</summary>
+    public static void WarnSdl(CString scope, ReadOnlySpan<byte> what) => Warn(scope, what, Sdl3.Api.GetError());
+}
+
+#if TEST
+internal static unsafe class LogTests
+{
+    public static bool s_matched;
+
+    static void Record(void* ctx, int level, byte* scope, byte* message)
+    {
+        s_matched = *(int*)ctx == 7 && level == (int)Ke.ke_log_level.KE_LOG_LEVEL_WARNING
+            && Mem.Eql(new CString { Pointer = scope }.AsSpan(), "window"u8)
+            && Mem.Eql(new CString { Pointer = message }.AsSpan(), "it failed: no reason"u8);
+    }
+
+    [Test]
+    static Result AWarningReachesTheCallbackTheHostSet()
+    {
+        int context = 7;
+        Log.SetLogCallback(&Record, &context);
+        Log.Warn("window", "it failed"u8, "no reason"u8);
+        return Assert.True(s_matched);
+    }
+}
+#endif

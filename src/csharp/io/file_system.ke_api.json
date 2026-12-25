@@ -204,9 +204,11 @@
   ],
   "vtables": [
     {
-      "name": "ke_file_system",
-      "doc": "Access to the files of one platform. Paths are UTF-8 with \u0027/\u0027 as the separator; a relative path is resolved against the root the implementation was created with. Every slot may be called from several threads at once, read_at on one open file included.",
-      "tags": [],
+      "name": "ke_file",
+      "doc": "An open file, read at any offset. Every slot may be called from several threads at once.",
+      "tags": [
+        "interface"
+      ],
       "fields": [
         {
           "name": "handle",
@@ -217,46 +219,12 @@
       ],
       "slots": [
         {
-          "name": "open",
-          "returns": "ke_result",
-          "tags": [],
-          "doc": "Opens a file for reading.",
-          "return_doc": "KE_OK, KE_RESULT_NOT_FOUND for a path that names nothing, KE_RESULT_INVALID_ARGUMENT for a null path or out_file, KE_RESULT_OUT_OF_MEMORY, or KE_RESULT_IO.",
-          "params": [
-            {
-              "name": "path",
-              "type": "const char *",
-              "tags": [
-                "borrowed"
-              ],
-              "doc": "The file to open."
-            },
-            {
-              "name": "out_file",
-              "type": "ke_open_file **",
-              "tags": [
-                "out"
-              ],
-              "doc": "Receives the open file, released by close; left null on failure."
-            }
-          ],
-          "receiver": "struct ke_file_system *"
-        },
-        {
           "name": "size",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Reports the size of an open file.",
-          "return_doc": "KE_OK, KE_RESULT_INVALID_ARGUMENT for a null file or out_size, or KE_RESULT_IO.",
+          "doc": "Reports the size of the file.",
+          "return_doc": "KE_OK, KE_RESULT_INVALID_ARGUMENT for a null out_size, or KE_RESULT_IO.",
           "params": [
-            {
-              "name": "file",
-              "type": "ke_open_file *",
-              "tags": [
-                "borrowed"
-              ],
-              "doc": "A file open was given."
-            },
             {
               "name": "out_size",
               "type": "uint64_t *",
@@ -266,23 +234,15 @@
               "doc": "Receives the size in bytes."
             }
           ],
-          "receiver": "struct ke_file_system *"
+          "receiver": "struct ke_file *"
         },
         {
           "name": "read_at",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Reads from an open file at an offset, leaving no position behind, so reads of one file from several threads do not interfere.",
-          "return_doc": "KE_OK, KE_RESULT_INVALID_ARGUMENT for a null file, out_read, or dst with a non-zero len, or KE_RESULT_IO.",
+          "doc": "Reads at an offset, leaving no position behind, so reads of one file from several threads do not interfere.",
+          "return_doc": "KE_OK, KE_RESULT_INVALID_ARGUMENT for a null out_read, or a null dst with a non-zero len, KE_RESULT_OUT_OF_MEMORY, or KE_RESULT_IO.",
           "params": [
-            {
-              "name": "file",
-              "type": "ke_open_file *",
-              "tags": [
-                "borrowed"
-              ],
-              "doc": "A file open was given."
-            },
             {
               "name": "offset",
               "type": "uint64_t",
@@ -312,22 +272,71 @@
               "doc": "Receives the number of bytes read, fewer than len only at the end of the file."
             }
           ],
-          "receiver": "struct ke_file_system *"
-        },
+          "receiver": "struct ke_file *"
+        }
+      ]
+    },
+    {
+      "name": "ke_file_handle",
+      "doc": "Destroying it closes the file, which is done before the file system it came from is destroyed.",
+      "tags": [
+        "owner"
+      ],
+      "fields": [
         {
-          "name": "close",
+          "name": "ref",
+          "type": "ke_file *",
+          "tags": [],
+          "doc": null
+        }
+      ],
+      "slots": [
+        {
+          "name": "destroy",
           "returns": "void",
           "tags": [],
-          "doc": "Releases an open file; it is invalid afterwards. A null file is ignored.",
+          "doc": null,
           "return_doc": null,
+          "params": [],
+          "receiver": "ke_file *"
+        }
+      ]
+    },
+    {
+      "name": "ke_file_system",
+      "doc": "Access to the files of one platform. Paths are UTF-8 with \u0027/\u0027 as the separator; a relative path is resolved against the root the implementation was created with. Every slot may be called from several threads at once.",
+      "tags": [],
+      "fields": [
+        {
+          "name": "handle",
+          "type": "void *",
+          "tags": [],
+          "doc": null
+        }
+      ],
+      "slots": [
+        {
+          "name": "open",
+          "returns": "ke_result",
+          "tags": [],
+          "doc": "Opens a file for reading.",
+          "return_doc": "KE_OK, KE_RESULT_NOT_FOUND for a path that names nothing, KE_RESULT_INVALID_ARGUMENT for a null path or out_file, KE_RESULT_OUT_OF_MEMORY, or KE_RESULT_IO.",
           "params": [
             {
-              "name": "file",
-              "type": "ke_open_file *",
+              "name": "path",
+              "type": "const char *",
               "tags": [
                 "borrowed"
               ],
-              "doc": "A file open was given."
+              "doc": "The file to open."
+            },
+            {
+              "name": "out_file",
+              "type": "ke_file_handle *",
+              "tags": [
+                "out"
+              ],
+              "doc": "Receives the open file; left zeroed on failure."
             }
           ],
           "receiver": "struct ke_file_system *"
@@ -362,7 +371,7 @@
           "name": "write_file",
           "returns": "ke_result",
           "tags": [],
-          "doc": "Writes a whole file, which replaces what the path held only once every byte is written, so a failed write leaves the earlier file as it was. The directory must exist.",
+          "doc": "Writes a whole file in place of what the path held. A failed write leaves the earlier file as it was where the platform replaces a file in one step, and may lose it elsewhere, so a caller that cannot lose a file keeps another copy. The directory must exist.",
           "return_doc": "KE_OK, KE_RESULT_NOT_FOUND for a directory that does not exist, KE_RESULT_INVALID_ARGUMENT for a null path or bytes, KE_RESULT_NOT_SUPPORTED where the files are read only, or KE_RESULT_IO.",
           "params": [
             {
@@ -423,8 +432,5 @@
   "callbacks": [],
   "id_types": [],
   "foreign_id_types": [],
-  "type_aliases": {},
-  "opaques": [
-    "ke_open_file"
-  ]
+  "type_aliases": {}
 }

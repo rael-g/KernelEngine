@@ -1,0 +1,416 @@
+using Karnix.Memory;
+#if TEST
+using Karnix.Memory.Testing;
+#endif
+using Std;
+
+namespace Karnix.FileSystem.Mounts;
+
+/// <summary>One file system over several, chosen by what a path begins with and tried from the last mounted to the
+/// first.</summary>
+public static unsafe class Mounts
+{
+    /// <summary>The state behind a file system handle: the mounts in the order they were given, each owning its
+    /// prefix, none changed after the factory.</summary>
+    public struct State
+    {
+        public Ke.ke_file_system Api;
+        public ProvidedAllocator Memory;
+        public Ke.ke_file_system_mount* Table;
+        public int Count;
+        public int Room;
+    }
+
+    static CString Scope() => "file_system_mounts";
+
+    static State* StateOf(Ke.ke_file_system* self) => self == null ? null : (State*)self->handle;
+
+    /// <summary>The highest mount below <paramref name="top"/> that takes a path, or -1; gives the path it is asked for.</summary>
+    static int Next(State* s, byte* path, int top, byte** output)
+    {
+        ReadOnlySpan<byte> name = new CString { Pointer = path }.AsSpan();
+        for (int i = top - 1; i >= 0; i--)
+        {
+            ReadOnlySpan<byte> prefix = new CString { Pointer = s->Table[i].prefix }.AsSpan();
+            if (!Mem.StartsWith(name, prefix)) continue;
+            *output = path + prefix.Length;
+            return i;
+        }
+
+        return -1;
+    }
+
+    /// <summary>The first mount that has a path, with what the path names; a mount is asked with `stat`, which an
+    /// implementation answers without a warning when it has nothing there.</summary>
+    static Ke.ke_result Find(State* s, byte* path, Ke.ke_file_stat* stat, Ke.ke_file_system** owner, byte** output)
+    {
+        for (int i = Next(s, path, s->Count, output); i >= 0; i = Next(s, path, i, output))
+        {
+            Ke.ke_file_system* asked = s->Table[i].file_system;
+            Ke.ke_result answer = asked->stat(asked, *output, stat);
+            if (answer == Ke.ke_result.KE_RESULT_NOT_FOUND) continue;
+            *owner = asked;
+            return answer;
+        }
+
+        return Ke.ke_result.KE_RESULT_NOT_FOUND;
+    }
+
+    /// <summary>Slot `open`. The file is the one the mount gives, with the handle that closes it.</summary>
+    static Ke.ke_result Open(Ke.ke_file_system* self, byte* path, Ke.ke_file_handle* output)
+    {
+        if (output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        *output = default;
+        State* s = StateOf(self);
+        if (s == null || path == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        Ke.ke_file_stat stat = default;
+        Ke.ke_file_system* owner = null;
+        byte* rest = null;
+        Ke.ke_result found = Find(s, path, &stat, &owner, &rest);
+        if (found != Ke.ke_result.KE_OK)
+        {
+            Log.Warn(Scope(), found == Ke.ke_result.KE_RESULT_NOT_FOUND ? "no mount has the file"u8 : "a mount failed to look for the file"u8, new CString { Pointer = path }.AsSpan());
+            return found;
+        }
+
+        Ke.ke_result opened = owner->open(owner, rest, output);
+        if (opened != Ke.ke_result.KE_OK) Log.Warn(Scope(), "the mount that has the file did not open it"u8, new CString { Pointer = path }.AsSpan());
+        return opened;
+    }
+
+    /// <summary>Slot `stat`.</summary>
+    static Ke.ke_result Stat(Ke.ke_file_system* self, byte* path, Ke.ke_file_stat* output)
+    {
+        State* s = StateOf(self);
+        if (s == null || path == null || output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        Ke.ke_file_system* owner = null;
+        byte* rest = null;
+        return Find(s, path, output, &owner, &rest);
+    }
+
+    /// <summary>Slot `write_file`.</summary>
+    static Ke.ke_result WriteFile(Ke.ke_file_system* self, byte* path, void* bytes, nuint length)
+    {
+        State* s = StateOf(self);
+        if (s == null || path == null || bytes == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        byte* rest = null;
+        int mount = Next(s, path, s->Count, &rest);
+        if (mount < 0)
+        {
+            Log.Warn(Scope(), "no mount takes the path"u8, new CString { Pointer = path }.AsSpan());
+            return Ke.ke_result.KE_RESULT_NOT_FOUND;
+        }
+
+        Ke.ke_file_system* owner = s->Table[mount].file_system;
+        return owner->write_file(owner, rest, bytes, length);
+    }
+
+    /// <summary>The handle's `destroy`, which also gives back a state made in part.</summary>
+    static void Destroy(Ke.ke_file_system* self)
+    {
+        State* s = StateOf(self);
+        if (s == null) return;
+        ProvidedAllocator memory = s->Memory;
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
+        for (int i = 0; i < s->Count; i++)
+        {
+            byte* prefix = s->Table[i].prefix;
+            Mem.FreeSpan(allocator, new ReadOnlySpan<byte>(prefix, new CString { Pointer = prefix }.AsSpan().Length + 1));
+        }
+
+        if (s->Table != null) Mem.FreeSpan(allocator, new ReadOnlySpan<Ke.ke_file_system_mount>(s->Table, s->Room));
+        Mem.Destroy(allocator, s);
+    }
+
+    /// <summary>Copies the mounts into the state, which counts each once it owns its prefix.</summary>
+    static bool Copy(IAllocator allocator, State* s, Ke.ke_file_system_mount* mounts, int count)
+    {
+        if (!Mem.TryAllocSpan<Ke.ke_file_system_mount>(allocator, count).TryGet(out Span<Ke.ke_file_system_mount> table, out _)) return false;
+        fixed (Ke.ke_file_system_mount* first = table) s->Table = first;
+        s->Room = count;
+        for (int i = 0; i < count; i++)
+        {
+            ReadOnlySpan<byte> given = new CString { Pointer = mounts[i].prefix }.AsSpan();
+            if (!Mem.TryAllocSpan<byte>(allocator, given.Length + 1).TryGet(out Span<byte> prefix, out _)) return false;
+            Mem.Copy(given, prefix);
+            prefix[given.Length] = 0;
+            fixed (byte* text = prefix) s->Table[i].prefix = text;
+            s->Table[i].file_system = mounts[i].file_system;
+            s->Count++;
+        }
+
+        return true;
+    }
+
+    /// <summary>The factory `file_system_mounts_create.h` declares.</summary>
+    [Export("ke_file_system_mounts_create")]
+    public static int Create(void* allocator, void* mounts, nuint count, void* out_file_system)
+    {
+        if (out_file_system == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        var output = (Ke.ke_file_system_handle*)out_file_system;
+        *output = default;
+        var given = (Ke.ke_file_system_mount*)mounts;
+        if (allocator == null || given == null || count == 0 || count > int.MaxValue) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        for (nuint i = 0; i < count; i++)
+        {
+            if (given[i].prefix == null || given[i].file_system == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        }
+
+        var memory = new ProvidedAllocator(allocator);
+        IAllocator heap = Interface<IAllocator>.Of(ref memory);
+        if (Mem.TryCreate(heap, out State* s).IsError) return (int)Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        *s = new State { Memory = memory };
+        s->Api.handle = s;
+        if (!Copy(heap, s, given, (int)count))
+        {
+            Destroy(&s->Api);
+            return (int)Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        }
+
+        s->Api.open = &Open;
+        s->Api.stat = &Stat;
+        s->Api.write_file = &WriteFile;
+        output->@ref = &s->Api;
+        output->destroy = &Destroy;
+        return (int)Ke.ke_result.KE_OK;
+    }
+}
+
+#if TEST
+/// <summary>A file system that answers what a test sets and counts what it is asked.</summary>
+internal unsafe struct FakeFiles
+{
+    public Ke.ke_file_system Table;
+    public Ke.ke_file File;
+    public Ke.ke_result StatAnswer;
+    public Ke.ke_result OpenAnswer;
+    public Ke.ke_result WriteAnswer;
+    public byte* LastPath;
+    public int Stats;
+    public int Opens;
+    public int Writes;
+
+    static FakeFiles* Of(Ke.ke_file_system* self) => (FakeFiles*)self->handle;
+
+    static Ke.ke_result Open(Ke.ke_file_system* self, byte* path, Ke.ke_file_handle* output)
+    {
+        FakeFiles* fake = Of(self);
+        fake->Opens++;
+        fake->LastPath = path;
+        if (fake->OpenAnswer == Ke.ke_result.KE_OK) *output = new Ke.ke_file_handle { @ref = &fake->File };
+        return fake->OpenAnswer;
+    }
+
+    static Ke.ke_result Stat(Ke.ke_file_system* self, byte* path, Ke.ke_file_stat* output)
+    {
+        Of(self)->Stats++;
+        Of(self)->LastPath = path;
+        return Of(self)->StatAnswer;
+    }
+
+    static Ke.ke_result Write(Ke.ke_file_system* self, byte* path, void* bytes, nuint length)
+    {
+        Of(self)->Writes++;
+        Of(self)->LastPath = path;
+        return Of(self)->WriteAnswer;
+    }
+
+    public static Ke.ke_file_system* Api(FakeFiles* fake)
+    {
+        fake->Table.handle = fake;
+        fake->Table.open = &Open;
+        fake->Table.stat = &Stat;
+        fake->Table.write_file = &Write;
+        return &fake->Table;
+    }
+
+    public static bool Asked(FakeFiles* fake, ReadOnlySpan<byte> path) => fake->LastPath != null && Mem.Eql(new CString { Pointer = fake->LastPath }.AsSpan(), path);
+}
+
+internal static unsafe class MountsTests
+{
+    public static TestMemory s_memory;
+
+    /// <summary>The memory of a test, which gives so many blocks before it runs out.</summary>
+    static void* Memory(int left)
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.Api(memory, left);
+    }
+
+    static bool IsWhole()
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.IsWhole(memory);
+    }
+
+    const Ke.ke_result Ok = Ke.ke_result.KE_OK;
+    const Ke.ke_result Missing = Ke.ke_result.KE_RESULT_NOT_FOUND;
+
+    /// <summary>Mounts the base and a patch at "res://" and the player's files at "user://".</summary>
+    static Ke.ke_result Create(FakeFiles* first, FakeFiles* patch, FakeFiles* player, Ke.ke_file_system_handle* handle, int left = TestMemory.Endless)
+    {
+        CString game = "res://";
+        CString user = "user://";
+        var mounts = stackalloc Ke.ke_file_system_mount[3];
+        mounts[0] = new Ke.ke_file_system_mount { prefix = game.Pointer, file_system = FakeFiles.Api(first) };
+        mounts[1] = new Ke.ke_file_system_mount { prefix = game.Pointer, file_system = FakeFiles.Api(patch) };
+        mounts[2] = new Ke.ke_file_system_mount { prefix = user.Pointer, file_system = FakeFiles.Api(player) };
+        return (Ke.ke_result)Mounts.Create(Memory(left), mounts, 3, handle);
+    }
+
+    [Test]
+    static Result TheLastMountedThatHasAFileGivesIt()
+    {
+        FakeFiles first = default;
+        FakeFiles patch = default;
+        FakeFiles player = default;
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal(Ok, Create(&first, &patch, &player, &handle)).Try();
+        Ke.ke_file_system* files = handle.@ref;
+        CString path = "res://scenes/menu";
+        Ke.ke_file_handle file = default;
+        Assert.Equal(Ok, files->open(files, path.Pointer, &file)).Try();
+        Assert.True(file.@ref == &patch.File).Try();
+        Assert.Equal(1, patch.Opens).Try();
+        Assert.Equal(0, first.Stats).Try();
+        Assert.Equal(0, first.Opens).Try();
+        Assert.Equal(0, player.Stats).Try();
+        handle.destroy(files);
+        return default;
+    }
+
+    [Test]
+    static Result AFileThePatchLacksComesFromBelowWithThePrefixCut()
+    {
+        FakeFiles first = default;
+        FakeFiles patch = default;
+        FakeFiles player = default;
+        patch.StatAnswer = Missing;
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal(Ok, Create(&first, &patch, &player, &handle)).Try();
+        Ke.ke_file_system* files = handle.@ref;
+        CString path = "res://scenes/menu";
+        CString missing = "res://scenes/none";
+        Ke.ke_file_handle file = default;
+        Assert.Equal(Ok, files->open(files, path.Pointer, &file)).Try();
+        Assert.True(FakeFiles.Asked(&first, "scenes/menu"u8)).Try();
+        Assert.True(file.@ref == &first.File).Try();
+        Assert.Equal(0, patch.Opens).Try();
+        first.StatAnswer = Missing;
+        Assert.Equal(Missing, files->open(files, missing.Pointer, &file)).Try();
+        Assert.True(file.@ref == null).Try();
+        handle.destroy(files);
+        return default;
+    }
+
+    [Test]
+    static Result AFailureOfAMountIsNeverHiddenByTheOneBelow()
+    {
+        const Ke.ke_result Broken = Ke.ke_result.KE_RESULT_IO;
+        FakeFiles first = default;
+        FakeFiles patch = default;
+        FakeFiles player = default;
+        patch.OpenAnswer = Broken;
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal(Ok, Create(&first, &patch, &player, &handle)).Try();
+        Ke.ke_file_system* files = handle.@ref;
+        CString path = "res://scenes/menu";
+        Ke.ke_file_handle file = default;
+        Assert.Equal(Broken, files->open(files, path.Pointer, &file)).Try();
+        patch.StatAnswer = Broken;
+        Ke.ke_file_stat stat = default;
+        Assert.Equal(Broken, files->open(files, path.Pointer, &file)).Try();
+        Assert.Equal(Broken, files->stat(files, path.Pointer, &stat)).Try();
+        Assert.True(file.@ref == null).Try();
+        Assert.Equal(0, first.Stats).Try();
+        handle.destroy(files);
+        return default;
+    }
+
+    [Test]
+    static Result AWriteGoesToTheLastMountThatTakesThePathAlone()
+    {
+        const Ke.ke_result ReadOnly = Ke.ke_result.KE_RESULT_NOT_SUPPORTED;
+        FakeFiles first = default;
+        FakeFiles patch = default;
+        FakeFiles player = default;
+        patch.WriteAnswer = ReadOnly;
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal(Ok, Create(&first, &patch, &player, &handle)).Try();
+        Ke.ke_file_system* files = handle.@ref;
+        CString save = "user://save";
+        CString scene = "res://scenes/menu";
+        CString nowhere = "save";
+        Assert.Equal(Ok, files->write_file(files, save.Pointer, save.Pointer, 1)).Try();
+        Assert.True(FakeFiles.Asked(&player, "save"u8)).Try();
+        Assert.Equal(ReadOnly, files->write_file(files, scene.Pointer, save.Pointer, 1)).Try();
+        Assert.Equal(Missing, files->write_file(files, nowhere.Pointer, save.Pointer, 1)).Try();
+        Assert.Equal(0, first.Writes).Try();
+        handle.destroy(files);
+        return default;
+    }
+
+    [Test]
+    static Result AnEmptyPrefixTakesEveryPath()
+    {
+        FakeFiles all = default;
+        CString empty = "";
+        var mount = new Ke.ke_file_system_mount { prefix = empty.Pointer, file_system = FakeFiles.Api(&all) };
+        Ke.ke_file_system_handle handle = default;
+        Assert.Equal((int)Ok, Mounts.Create(Memory(TestMemory.Endless), &mount, 1, &handle)).Try();
+        CString path = "any/path";
+        Ke.ke_file_stat stat = default;
+        Assert.Equal(Ok, handle.@ref->stat(handle.@ref, path.Pointer, &stat)).Try();
+        Assert.True(FakeFiles.Asked(&all, "any/path"u8)).Try();
+        handle.destroy(handle.@ref);
+        return default;
+    }
+
+    [Test]
+    static Result MemoryThatRunsOutFailsTheFactoryAndLeavesNothing()
+    {
+        const Ke.ke_result Exhausted = Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        Ke.ke_file_system_handle handle = default;
+        FakeFiles first = default;
+        FakeFiles patch = default;
+        FakeFiles player = default;
+        int left = 0;
+        Ke.ke_result made = Create(&first, &patch, &player, &handle, left);
+        while (made == Exhausted)
+        {
+            Assert.True(IsWhole() && handle.@ref == null && handle.destroy == null).Try();
+            left++;
+            made = Create(&first, &patch, &player, &handle, left);
+        }
+
+        Assert.Equal(Ke.ke_result.KE_OK, made).Try();
+        Assert.Equal(5, left).Try();
+        handle.destroy(handle.@ref);
+        return Assert.True(IsWhole());
+    }
+
+    [Test]
+    static Result NullArgumentsAreRefused()
+    {
+        const Ke.ke_result Refused = Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        FakeFiles first = default;
+        FakeFiles patch = default;
+        FakeFiles player = default;
+        Ke.ke_file_system_handle handle = default;
+        Ke.ke_file_system_mount empty = default;
+        Assert.Equal((int)Refused, Mounts.Create(Memory(TestMemory.Endless), null, 1, &handle)).Try();
+        Assert.Equal((int)Refused, Mounts.Create(Memory(TestMemory.Endless), &empty, 0, &handle)).Try();
+        Assert.Equal((int)Refused, Mounts.Create(Memory(TestMemory.Endless), &empty, 1, &handle)).Try();
+        Assert.Equal((int)Refused, Mounts.Create(Memory(TestMemory.Endless), &empty, 1, null)).Try();
+        Assert.True(handle.@ref == null && handle.destroy == null).Try();
+        Assert.Equal(Ok, Create(&first, &patch, &player, &handle)).Try();
+        Ke.ke_file_system* files = handle.@ref;
+        CString path = "res://fox";
+        Assert.Equal(Refused, files->open(files, null, null)).Try();
+        Assert.Equal(Refused, files->stat(files, path.Pointer, null)).Try();
+        Assert.Equal(Refused, files->write_file(files, path.Pointer, null, 1)).Try();
+        handle.destroy(null);
+        handle.destroy(files);
+        return default;
+    }
+}
+#endif

@@ -24,7 +24,8 @@ A first example is Pong: `build/native/bin/c_pong` in C, after the native build,
 ## What the build needs from the machine
 
 The project resolves its own dependencies. The machine provides Zig and the .NET SDK, and on Linux the
-system's windowing development headers that glfw is built against (`docs/conventions/ci.md`). Everything
+system's windowing and ALSA development headers that glfw and SDL3 are built against, whose libraries they load
+from the machine at run time (`docs/conventions/ci.md`). Everything
 else comes through a package manager and is kept under `build/`: the native libraries are vcpkg ports
 built from source (`vcpkg.json`), the .NET packages come from NuGet (`nuget.config`), among them the
 `libclang` the binding generator loads, and the Zig packages are declared in a `build.zig.zon`. The four
@@ -111,6 +112,10 @@ not importable. Its options are only the paths of the third-party libraries it w
 A provider that links another provider's library takes it from `<--prefix>/lib`, so the root makes its
 compile step wait for the steps listed in the `deps` argument of `Ctx.member`:
 the install steps of the providers it links, and the fetch or shader steps it reads the output of.
+
+A provider written in CΔ is a `.csproj` that `Ctx.cdeltaMember` builds with `cdc`. It lists the contract
+directories it reads, takes the ports from the `KarnixPorts` variable, and links with a version script of its
+own, `exports.map`. Its tests use `CDelta.Testing.Substitutes`, built from the sources of the pinned CΔ release.
 
 ## What a provider library exports
 

@@ -13,31 +13,15 @@ public interface IFileSystem : IDisposable
 {
     /// <summary>Opens a file for reading.</summary>
     /// <param name="path">The file to open.</param>
-    /// <returns>Receives the open file, released by close; left null on failure.</returns>
+    /// <returns>Receives the open file; left zeroed on failure.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
-    OpenFile Open(string path);
-    /// <summary>Reports the size of an open file.</summary>
-    /// <param name="file">A file open was given.</param>
-    /// <returns>Receives the size in bytes.</returns>
-    /// <exception cref="Exception">The native call failed.</exception>
-    ulong Size(OpenFile file);
-    /// <summary>Reads from an open file at an offset, leaving no position behind, so reads of one file from several threads do not interfere.</summary>
-    /// <param name="file">A file open was given.</param>
-    /// <param name="offset">Where the read starts, in bytes from the start of the file.</param>
-    /// <param name="dst">Receives the bytes.</param>
-    /// <param name="len">The number of bytes dst holds.</param>
-    /// <returns>Receives the number of bytes read, fewer than len only at the end of the file.</returns>
-    /// <exception cref="Exception">The native call failed.</exception>
-    nuint ReadAt(OpenFile file, ulong offset, nint dst, nuint len);
-    /// <summary>Releases an open file; it is invalid afterwards. A null file is ignored.</summary>
-    /// <param name="file">A file open was given.</param>
-    void Close(OpenFile file);
+    IFile Open(string path);
     /// <summary>Reports what a path names without opening it.</summary>
     /// <param name="path">The path to inspect.</param>
     /// <returns>Receives what the path names.</returns>
     /// <exception cref="Exception">The native call failed.</exception>
     FileStat Stat(string path);
-    /// <summary>Writes a whole file, which replaces what the path held only once every byte is written, so a failed write leaves the earlier file as it was. The directory must exist.</summary>
+    /// <summary>Writes a whole file in place of what the path held. A failed write leaves the earlier file as it was where the platform replaces a file in one step, and may lose it elsewhere, so a caller that cannot lose a file keeps another copy. The directory must exist.</summary>
     /// <param name="path">The file to write.</param>
     /// <param name="bytes">What the file holds afterwards.</param>
     /// <param name="len">The number of bytes in bytes.</param>

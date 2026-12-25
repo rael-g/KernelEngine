@@ -1,0 +1,95 @@
+using Std;
+
+namespace Karnix.Platform.Sdl;
+
+/// <summary>Reads the settings a part is created with, each once, and refuses what it does not know.</summary>
+public static unsafe class Settings
+{
+    public struct Known
+    {
+        public byte** Keys;
+        public int Count;
+        public CString Scope;
+        public bool Refused;
+    }
+
+    /// <summary>Whether every key the settings hold is one of <paramref name="keys"/>; logs each that is not.</summary>
+    public static bool Holds(ISettings settings, CString scope, ReadOnlySpan<CString> keys)
+    {
+        fixed (CString* first = keys)
+        {
+            var known = new Known { Keys = (byte**)first, Count = keys.Length, Scope = scope };
+            Ke.ke_settings* raw = SettingsBridge.RawTable(settings);
+            return raw->for_each_key(raw, &Check, &known) == Ke.ke_result.KE_OK && !known.Refused;
+        }
+    }
+
+    static void Check(byte* key, void* ctx)
+    {
+        var known = (Known*)ctx;
+        ReadOnlySpan<byte> given = new CString { Pointer = key }.AsSpan();
+        for (int i = 0; i < known->Count; i++)
+        {
+            if (Mem.Eql(given, new CString { Pointer = known->Keys[i] }.AsSpan())) return;
+        }
+
+        Log.Warn(known->Scope, "unknown setting"u8, given);
+        known->Refused = true;
+    }
+
+    /// <summary>Reads an integer from <paramref name="low"/> to <paramref name="high"/>, keeping <paramref name="value"/>
+    /// when the key is absent.</summary>
+    public static bool Read(ISettings settings, CString scope, CString key, int low, int high, ref int value)
+    {
+        if (!settings.GetInt(key).TryGet(out long given, out ResultError failure))
+        {
+            if (failure == ResultError.NotFound) return true;
+            Log.Warn(scope, "a setting that must be an integer is not"u8, key.AsSpan());
+            return false;
+        }
+
+        if (given < low || given > high)
+        {
+            Log.Warn(scope, "a setting is out of its range"u8, key.AsSpan());
+            return false;
+        }
+
+        value = (int)given;
+        return true;
+    }
+
+    /// <summary>Reads a text, keeping <paramref name="value"/> when the key is absent.</summary>
+    public static bool Read(ISettings settings, CString scope, CString key, ref CString value)
+    {
+        byte* given = null;
+        Ke.ke_settings* raw = SettingsBridge.RawTable(settings);
+        Ke.ke_result read = raw->get_string(raw, key.Pointer, &given);
+        if (read == Ke.ke_result.KE_RESULT_NOT_FOUND) return true;
+        if (read != Ke.ke_result.KE_OK)
+        {
+            Log.Warn(scope, "a setting that must be a text is not"u8, key.AsSpan());
+            return false;
+        }
+
+        value = new CString { Pointer = given };
+        return true;
+    }
+
+    /// <summary>Reads one of <paramref name="names"/> as its position, keeping <paramref name="value"/> when the key is
+    /// absent.</summary>
+    public static bool Read(ISettings settings, CString scope, CString key, ReadOnlySpan<CString> names, ref int value)
+    {
+        CString given = names[value];
+        if (!Read(settings, scope, key, ref given)) return false;
+        for (int i = 0; i < names.Length; i++)
+        {
+            CString name = names[i];
+            if (!Mem.Eql(given.AsSpan(), name.AsSpan())) continue;
+            value = i;
+            return true;
+        }
+
+        Log.Warn(scope, "a setting names no value it may have"u8, given.AsSpan());
+        return false;
+    }
+}

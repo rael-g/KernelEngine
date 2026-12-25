@@ -1,0 +1,215 @@
+using Std;
+
+namespace Karnix.Platform.Sdl;
+
+using Result = CDelta.Result;
+
+/// <summary>What the two file systems of this library share: waiting for an SDL storage, reading what a path names in
+/// it, and the texts they keep.</summary>
+internal static unsafe class Storage
+{
+    public static void Await(Sdl3.Storage storage)
+    {
+        while (!storage.IsReady()) Sdl3.Api.Delay(1);
+    }
+
+    /// <summary>Whether a path names something in a storage, and what.</summary>
+    public static bool Describe(Sdl3.Storage storage, CString path, out Ke.ke_file_stat output)
+    {
+        output = default;
+        if (!storage.GetPathInfo(path, out Sdl3.PathInfo info)) return false;
+        output.size = info.Size;
+        output.kind = info.Type switch
+        {
+            Sdl3.PathType.PathtypeFile => Ke.ke_file_kind.KE_FILE_KIND_FILE,
+            Sdl3.PathType.PathtypeDirectory => Ke.ke_file_kind.KE_FILE_KIND_DIRECTORY,
+            _ => Ke.ke_file_kind.KE_FILE_KIND_OTHER,
+        };
+        return true;
+    }
+
+    /// <summary>The text of allocated bytes that end with a zero.</summary>
+    public static CString Text(Span<byte> bytes)
+    {
+        fixed (byte* first = bytes) return new CString { Pointer = first };
+    }
+
+    public static void Forget(IAllocator allocator, CString text)
+    {
+        if (text.Pointer != null) Mem.FreeSpan(allocator, new ReadOnlySpan<byte>(text.Pointer, text.AsSpan().Length + 1));
+    }
+
+    public static bool Keep(IAllocator allocator, CString text, out CString output)
+    {
+        output = default;
+        ReadOnlySpan<byte> given = text.AsSpan();
+        if (!Mem.TryAllocSpan<byte>(allocator, given.Length + 1).TryGet(out Span<byte> kept, out _)) return false;
+        Mem.Copy(given, kept);
+        kept[given.Length] = 0;
+        output = Text(kept);
+        return true;
+    }
+}
+
+#if TEST
+/// <summary>A storage of a few small files in memory, with the directories "player" and "player/saves".</summary>
+internal static unsafe class MemoryStorage
+{
+    public const int Files = 4;
+    public const int Room = 64;
+
+    public static readonly byte[] s_names = new byte[Files * Room];
+    public static readonly byte[] s_bytes = new byte[Files * Room];
+    public static readonly ulong[] s_sizes = new ulong[Files];
+    public static bool s_full;
+    public static bool s_renames;
+    public static int s_waits;
+    public static int s_open;
+    public static int s_streams;
+
+    static int Find(ReadOnlySpan<byte> name)
+    {
+        for (int i = 0; i < Files; i++)
+        {
+            if (Mem.Eql(NameAt(i), name)) return i;
+        }
+
+        return -1;
+    }
+
+    static ReadOnlySpan<byte> NameAt(int file)
+    {
+        fixed (byte* first = s_names) return new CString { Pointer = first + file * Room }.AsSpan();
+    }
+
+    static void Rename(int file, ReadOnlySpan<byte> name)
+    {
+        fixed (byte* first = s_names)
+        {
+            for (int i = 0; i < name.Length; i++) first[file * Room + i] = name[i];
+            first[file * Room + name.Length] = 0;
+        }
+    }
+
+    public static int Count()
+    {
+        int count = 0;
+        for (int i = 0; i < Files; i++)
+        {
+            if (NameAt(i).Length != 0) count++;
+        }
+
+        return count;
+    }
+
+    static bool Info(void* user, byte* path, Sdl.SDL_PathInfo* output)
+    {
+        ReadOnlySpan<byte> name = new CString { Pointer = path }.AsSpan();
+        *output = default;
+        if (Mem.Eql(name, "player"u8) || Mem.Eql(name, "player/saves"u8))
+        {
+            output->type = Sdl.SDL_PathType.SDL_PATHTYPE_DIRECTORY;
+            return true;
+        }
+
+        int file = Find(name);
+        if (file < 0) return false;
+        output->type = Sdl.SDL_PathType.SDL_PATHTYPE_FILE;
+        output->size = s_sizes[file];
+        return true;
+    }
+
+    static bool Read(void* user, byte* path, void* destination, ulong length)
+    {
+        int file = Find(new CString { Pointer = path }.AsSpan());
+        if (file < 0 || s_sizes[file] != length) return false;
+        for (int i = 0; i < (int)length; i++) ((byte*)destination)[i] = s_bytes[file * Room + i];
+        return true;
+    }
+
+    static bool Write(void* user, byte* path, void* source, ulong length)
+    {
+        ReadOnlySpan<byte> name = new CString { Pointer = path }.AsSpan();
+        bool elsewhere = Mem.StartsWith(name, "player/nowhere/"u8);
+        int file = Find(""u8);
+        if (elsewhere || file < 0) return false;
+        Rename(file, name);
+        s_sizes[file] = length;
+        fixed (byte* first = s_bytes)
+        {
+            for (int i = 0; i < (int)length; i++) first[file * Room + i] = ((byte*)source)[i];
+        }
+
+        return !s_full;
+    }
+
+    static bool Remove(void* user, byte* path)
+    {
+        int file = Find(new CString { Pointer = path }.AsSpan());
+        if (file < 0) return false;
+        Rename(file, ""u8);
+        return true;
+    }
+
+    static bool Move(void* user, byte* from, byte* to)
+    {
+        int file = Find(new CString { Pointer = from }.AsSpan());
+        if (file < 0) return false;
+        _ = Remove(user, to);
+        Rename(file, new CString { Pointer = to }.AsSpan());
+        return true;
+    }
+
+    static bool Ready(void* user)
+    {
+        if (s_waits == 0) return true;
+        s_waits--;
+        return false;
+    }
+
+    static bool Close(void* user)
+    {
+        s_open--;
+        return true;
+    }
+
+    public static void Empty()
+    {
+        for (int i = 0; i < Files; i++) Rename(i, ""u8);
+        s_full = false;
+        s_renames = true;
+        s_waits = 0;
+        s_open = 0;
+        s_streams = 0;
+    }
+
+    public static bool Put(CString path, ReadOnlySpan<byte> bytes)
+    {
+        fixed (byte* first = bytes) return Write(null, path.Pointer, first, (ulong)bytes.Length);
+    }
+
+    /// <summary>A stream over the bytes of one of the files.</summary>
+    public static Sdl3.IoStream Stream(CString path)
+    {
+        int file = Find(path.AsSpan());
+        if (file < 0) return default;
+        s_streams++;
+        fixed (byte* first = s_bytes) return Sdl3.Api.IoFromConstMem(new ReadOnlySpan<byte>(first + file * Room, (int)s_sizes[file])) ?? default;
+    }
+
+    public static Sdl3.Storage Open(CString organization, CString application)
+    {
+        s_open++;
+        Sdl3.StorageInterface calls = default;
+        calls.Version = (uint)sizeof(Sdl3.StorageInterface);
+        calls.Ready = &Ready;
+        calls.Close = &Close;
+        calls.Info = &Info;
+        calls.ReadFile = &Read;
+        calls.WriteFile = &Write;
+        calls.Remove = &Remove;
+        if (s_renames) calls.Rename = &Move;
+        return Sdl3.Api.OpenStorage(in calls) ?? default;
+    }
+}
+#endif

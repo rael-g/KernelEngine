@@ -1,0 +1,49 @@
+SDL_CreateStorageDirectory.path ann.text
+SDL_CreateWindowWithProperties ann.owned(release: SDL_DestroyWindow) ann.optional
+SDL_DisplayMode.internal ann.hidden
+SDL_GetAudioDeviceFormat.spec ann.out
+SDL_GetAudioDeviceFormat.sample_frames ann.out
+SDL_GetBasePath ann.text ann.optional ann.borrowed(scope: static)
+SDL_GetClosestFullscreenDisplayMode.closest ann.out
+SDL_GetError ann.text ann.borrowed(scope: static)
+SDL_GetNumberProperty.name ann.text
+SDL_GetPointerProperty.name ann.text
+SDL_GetPointerProperty.default_value ann.default(value: null)
+SDL_GetStoragePathInfo.path ann.text
+SDL_GetStoragePathInfo.info ann.out
+SDL_GetWindowSizeInPixels.w ann.out
+SDL_GetWindowSizeInPixels.h ann.out
+SDL_IOFromConstMem ann.owned(release: SDL_CloseIO) ann.optional
+SDL_IOFromConstMem.mem ann.sequence(count: size)
+SDL_IOFromFile ann.owned(release: SDL_CloseIO) ann.optional
+SDL_IOFromFile.file ann.text
+SDL_IOFromFile.mode ann.text
+SDL_OpenAudioDeviceStream ann.owned(release: SDL_DestroyAudioStream) ann.optional
+SDL_OpenAudioDeviceStream.callback ann.default(value: null)
+SDL_OpenAudioDeviceStream.userdata ann.default(value: null)
+SDL_OpenStorage ann.owned(release: SDL_CloseStorage) ann.optional
+SDL_OpenStorage.userdata ann.default(value: null)
+SDL_OpenTitleStorage ann.owned(release: SDL_CloseStorage) ann.optional
+SDL_OpenTitleStorage.override ann.text ann.optional
+SDL_OpenUserStorage ann.owned(release: SDL_CloseStorage) ann.optional
+SDL_OpenUserStorage.org ann.text
+SDL_OpenUserStorage.app ann.text
+SDL_PollEvent.event ann.out
+SDL_PushEvent.event ann.inout
+SDL_PutAudioStreamData.buf ann.sequence(count: len)
+SDL_ReadIO.ptr ann.out ann.sequence(count: size)
+SDL_ReadStorageFile.path ann.text
+SDL_ReadStorageFile.destination ann.out ann.sequence(count: length)
+SDL_RemoveStoragePath.path ann.text
+SDL_RenameStoragePath.oldpath ann.text
+SDL_RenameStoragePath.newpath ann.text
+SDL_SetAudioStreamGetCallback.userdata ann.context(callback: callback, index: 0, scope: owner)
+SDL_SetBooleanProperty.name ann.text
+SDL_SetHint.name ann.text
+SDL_SetHint.value ann.text
+SDL_SetNumberProperty.name ann.text
+SDL_SetStringProperty.name ann.text
+SDL_SetStringProperty.value ann.text ann.optional
+SDL_SetWindowFullscreenMode.mode ann.optional
+SDL_WriteStorageFile.path ann.text
+SDL_WriteStorageFile.source ann.sequence(count: length)

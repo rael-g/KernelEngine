@@ -1,0 +1,337 @@
+#if TEST
+using CDelta.Testing.Substitutes;
+#endif
+using Karnix.Memory;
+#if TEST
+using Karnix.Memory.Testing;
+#endif
+using Std;
+
+namespace Karnix.Platform.Sdl;
+
+using Result = CDelta.Result;
+
+/// <summary>The audio device over an SDL stream bound to the machine's default output, which asks for samples on the
+/// thread SDL starts for it.</summary>
+public static unsafe class AudioDevice
+{
+    public const int DefaultChannels = 2;
+    public const int MaxChannels = 32;
+    public const int DefaultSampleRate = 48000;
+    public const int MinSampleRate = 8000;
+    public const int MaxSampleRate = 384000;
+
+    /// <summary>The state behind a device handle. <c>Samples</c> is as large as what the output takes at a time. The
+    /// source is written only while no callback is set, which is when no other thread reads it.</summary>
+    public struct State
+    {
+        public Ke.ke_audio_device Api;
+        public ProvidedAllocator Memory;
+        public Sdl3.AudioStream Stream;
+        public Sdl3.AudioSpec Spec;
+        public Span<float> Samples;
+        public delegate*<void*, float*, uint, void> Fill;
+        public void* User;
+    }
+
+    static CString Scope() => "audio_device_sdl";
+
+    static State* StateOf(Ke.ke_audio_device* self) => self == null ? null : (State*)self->handle;
+
+    /// <summary>What SDL calls for the next samples, holding the stream's lock.</summary>
+    static void Pull(void* user, Sdl.SDL_AudioStream* stream, int additional, int total)
+    {
+        var s = (State*)user;
+        int wanted = additional / sizeof(float);
+        while (wanted > 0)
+        {
+            int samples = Math.Min(wanted, s->Samples.Length);
+            int frames = (samples + s->Spec.Channels - 1) / s->Spec.Channels;
+            samples = frames * s->Spec.Channels;
+            fixed (float* first = s->Samples)
+            {
+                s->Fill(s->User, first, (uint)frames);
+                if (!s->Stream.PutData(new ReadOnlySpan<byte>(first, samples * sizeof(float)))) return;
+            }
+
+            wanted -= samples;
+        }
+    }
+
+    /// <summary>Slot `sample_rate`.</summary>
+    static uint SampleRate(Ke.ke_audio_device* self)
+    {
+        State* s = StateOf(self);
+        return s == null ? 0 : (uint)s->Spec.Freq;
+    }
+
+    /// <summary>Slot `channels`.</summary>
+    static uint Channels(Ke.ke_audio_device* self)
+    {
+        State* s = StateOf(self);
+        return s == null ? 0 : (uint)s->Spec.Channels;
+    }
+
+    /// <summary>Slot `start`.</summary>
+    static Ke.ke_result Start(Ke.ke_audio_device* self, delegate*<void*, float*, uint, void> fill, void* user)
+    {
+        State* s = StateOf(self);
+        if (s == null || fill == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        if (s->Fill != null) return Ke.ke_result.KE_RESULT_ALREADY_EXISTS;
+        s->Fill = fill;
+        s->User = user;
+        if (Sdl.SDL_SetAudioStreamGetCallback(s->Stream.Handle, &Pull, s) && s->Stream.Resume()) return Ke.ke_result.KE_OK;
+        Log.WarnSdl(Scope(), "the output did not start"u8);
+        Stop(self);
+        return Ke.ke_result.KE_RESULT_GENERAL;
+    }
+
+    /// <summary>Slot `stop`. Clearing the callback takes the stream's lock, which SDL holds while the source runs.</summary>
+    static void Stop(Ke.ke_audio_device* self)
+    {
+        State* s = StateOf(self);
+        if (s == null || s->Fill == null) return;
+        _ = Sdl.SDL_SetAudioStreamGetCallback(s->Stream.Handle, null, null);
+        _ = s->Stream.Pause();
+        _ = s->Stream.Clear();
+        s->Fill = null;
+    }
+
+    /// <summary>The handle's `destroy`.</summary>
+    static void Destroy(Ke.ke_audio_device* self)
+    {
+        State* s = StateOf(self);
+        if (s == null) return;
+        Stop(self);
+        Release(s);
+    }
+
+    /// <summary>Gives back whatever a state holds, made whole or in part.</summary>
+    static void Release(State* s)
+    {
+        ProvidedAllocator memory = s->Memory;
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
+        s->Stream.Dispose();
+        Mem.FreeSpan<float>(allocator, s->Samples);
+        Sdl3.Api.QuitSubSystem(Sdl3.Api.InitAudio);
+        Mem.Destroy(allocator, s);
+    }
+
+    /// <summary>The factory `audio_device_sdl_create.h` declares.</summary>
+    [Export("ke_audio_device_sdl_create")]
+    public static int Create(void* allocator, void* settings, void* out_device)
+    {
+        if (out_device == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        var output = (Ke.ke_audio_device_handle*)out_device;
+        *output = default;
+        if (allocator == null || settings == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        ISettings given = SettingsBridge.FromRaw(settings);
+        int channels = DefaultChannels;
+        int rate = DefaultSampleRate;
+        CString channelsKey = Ke.KE_AUDIO_DEVICE_SETTING_CHANNELS;
+        CString rateKey = Ke.KE_AUDIO_DEVICE_SETTING_SAMPLE_RATE;
+        if (!Settings.Holds(given, Scope(), [channelsKey, rateKey])
+            || !Settings.Read(given, Scope(), channelsKey, 1, MaxChannels, ref channels)
+            || !Settings.Read(given, Scope(), rateKey, MinSampleRate, MaxSampleRate, ref rate))
+        {
+            return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        }
+
+        return (int)Open(new ProvidedAllocator(allocator), channels, rate, output);
+    }
+
+    static Ke.ke_result Open(ProvidedAllocator memory, int channels, int rate, Ke.ke_audio_device_handle* output)
+    {
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
+        if (!Sdl3.Api.InitSubSystem(Sdl3.Api.InitAudio))
+        {
+            Log.WarnSdl(Scope(), "SDL's audio did not start"u8);
+            return Ke.ke_result.KE_RESULT_GENERAL;
+        }
+
+        if (Mem.TryCreate(allocator, out State* s).IsError)
+        {
+            Sdl3.Api.QuitSubSystem(Sdl3.Api.InitAudio);
+            return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        }
+
+        *s = new State { Memory = memory };
+        s->Spec.Format = Sdl3.AudioFormat.F32;
+        s->Spec.Channels = channels;
+        s->Spec.Freq = rate;
+        int frames = 0;
+        if (Sdl3.Api.OpenAudioDeviceStream(Sdl3.Api.AudioDeviceDefaultPlayback, in s->Spec) is { } stream) s->Stream = stream;
+        if (s->Stream.Handle == null || !Sdl3.Api.GetAudioDeviceFormat(s->Stream.GetDevice(), out _, out frames))
+        {
+            Log.WarnSdl(Scope(), "no output opened"u8);
+            Release(s);
+            return Ke.ke_result.KE_RESULT_GENERAL;
+        }
+
+        if (!Mem.TryAllocSpan<float>(allocator, frames * channels).TryGet(out Span<float> samples, out _))
+        {
+            Release(s);
+            return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        }
+
+        s->Samples = samples;
+        s->Api.handle = s;
+        s->Api.sample_rate = &SampleRate;
+        s->Api.channels = &Channels;
+        s->Api.start = &Start;
+        s->Api.stop = &Stop;
+        output->@ref = &s->Api;
+        output->destroy = &Destroy;
+        return Ke.ke_result.KE_OK;
+    }
+}
+
+#if TEST
+[Substitute<Ke.ke_settings>]
+internal partial struct FakeSettings;
+
+internal static unsafe class AudioDeviceTests
+{
+    public static TestMemory s_memory;
+
+    /// <summary>The memory of a test, which gives so many blocks before it runs out.</summary>
+    static void* Memory(int left)
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.Api(memory, left);
+    }
+
+    static bool IsWhole()
+    {
+        fixed (TestMemory* memory = &s_memory) return TestMemory.IsWhole(memory);
+    }
+
+    public static volatile int s_pulled;
+
+    static void Silence(void* user, float* samples, uint frames)
+    {
+        for (uint i = 0; i < frames * AudioDevice.DefaultChannels; i++) samples[i] = 0;
+        s_pulled++;
+    }
+
+    static bool PullsAgain()
+    {
+        const int Attempts = 200;
+        int before = s_pulled;
+        for (int i = 0; i < Attempts && s_pulled == before; i++) Sdl3.Api.Delay(10);
+        return s_pulled != before;
+    }
+
+    static Ke.ke_result Create(ref FakeSettings settings, Ke.ke_audio_device_handle* handle, int left = TestMemory.Endless)
+    {
+        _ = Sdl3.Api.SetHint("SDL_AUDIO_DRIVER", "dummy");
+        return (Ke.ke_result)AudioDevice.Create(Memory(left), settings.Api(), handle);
+    }
+
+    [Test]
+    static Result AbsentSettingsGiveTheDefaultFormat()
+    {
+        var settings = new FakeSettings();
+        settings.When.get_int.Returns(Ke.ke_result.KE_RESULT_NOT_FOUND);
+        Ke.ke_audio_device_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, Create(ref settings, &handle)).Try();
+        Assert.Equal((uint)AudioDevice.DefaultSampleRate, handle.@ref->sample_rate(handle.@ref)).Try();
+        Assert.Equal((uint)AudioDevice.DefaultChannels, handle.@ref->channels(handle.@ref)).Try();
+        handle.destroy(handle.@ref);
+        return default;
+    }
+
+    [Test]
+    static Result ASourceIsPulledFromUntilStopAndMayStartAgain()
+    {
+        var settings = new FakeSettings();
+        settings.When.get_int.Returns(Ke.ke_result.KE_RESULT_NOT_FOUND);
+        Ke.ke_audio_device_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_OK, Create(ref settings, &handle)).Try();
+        Ke.ke_audio_device* device = handle.@ref;
+        Assert.Equal(Ke.ke_result.KE_OK, device->start(device, &Silence, null)).Try();
+        Assert.Equal(Ke.ke_result.KE_RESULT_ALREADY_EXISTS, device->start(device, &Silence, null)).Try();
+        Assert.True(PullsAgain()).Try();
+        device->stop(device);
+        int stopped = s_pulled;
+        Sdl3.Api.Delay(100);
+        Assert.Equal(stopped, s_pulled).Try();
+        Assert.Equal(Ke.ke_result.KE_OK, device->start(device, &Silence, null)).Try();
+        Assert.True(PullsAgain()).Try();
+        handle.destroy(device);
+        return default;
+    }
+
+    [Test]
+    static Result AnUnknownKeyIsRefusedAndLeavesTheHandleZeroed()
+    {
+        var settings = new FakeSettings();
+        settings.When.for_each_key.Does(static (ref FakeSettings.for_each_keyCall call) =>
+        {
+            CString key = "speakers";
+            call.arg1(key.Pointer, call.arg2);
+            return Ke.ke_result.KE_OK;
+        });
+        Ke.ke_audio_device_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Create(ref settings, &handle)).Try();
+        settings.Received.get_int.Never();
+        return Assert.True(handle.@ref == null && handle.destroy == null);
+    }
+
+    [Test]
+    static Result AValueOutOfItsRangeOrOfAnotherTypeIsRefused()
+    {
+        var settings = new FakeSettings();
+        settings.When.get_int.Does(static (ref FakeSettings.get_intCall call) =>
+        {
+            *call.arg2 = 1000000;
+            return Ke.ke_result.KE_OK;
+        });
+        Ke.ke_audio_device_handle handle = default;
+        Assert.Equal(Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Create(ref settings, &handle)).Try();
+        settings.When.get_int.Returns(Ke.ke_result.KE_RESULT_INVALID_ARGUMENT);
+        Assert.Equal(Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, Create(ref settings, &handle)).Try();
+        return Assert.True(handle.@ref == null && handle.destroy == null);
+    }
+
+    [Test]
+    static Result MemoryThatRunsOutFailsTheFactoryAndLeavesNothing()
+    {
+        const Ke.ke_result Exhausted = Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        Ke.ke_audio_device_handle handle = default;
+        FakeSettings settings = WindowTests.Absent();
+        int left = 0;
+        Ke.ke_result made = Create(ref settings, &handle, left);
+        while (made == Exhausted)
+        {
+            Assert.True(IsWhole() && handle.@ref == null && handle.destroy == null).Try();
+            left++;
+            made = Create(ref settings, &handle, left);
+        }
+
+        Assert.Equal(Ke.ke_result.KE_OK, made).Try();
+        Assert.Equal(2, left).Try();
+        handle.destroy(handle.@ref);
+        return Assert.True(IsWhole());
+    }
+
+    [Test]
+    static Result NullArgumentsAreRefused()
+    {
+        var settings = new FakeSettings();
+        settings.When.get_int.Returns(Ke.ke_result.KE_RESULT_NOT_FOUND);
+        Ke.ke_audio_device_handle handle = default;
+        Assert.Equal((int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, AudioDevice.Create(Memory(TestMemory.Endless), null, &handle)).Try();
+        Assert.Equal((int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, AudioDevice.Create(Memory(TestMemory.Endless), settings.Api(), null)).Try();
+        Assert.Equal(Ke.ke_result.KE_OK, Create(ref settings, &handle)).Try();
+        Ke.ke_audio_device* device = handle.@ref;
+        Assert.Equal(0u, device->sample_rate(null)).Try();
+        Assert.Equal(0u, device->channels(null)).Try();
+        Assert.Equal(Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, device->start(null, &Silence, null)).Try();
+        Assert.Equal(Ke.ke_result.KE_RESULT_INVALID_ARGUMENT, device->start(device, null, null)).Try();
+        device->stop(null);
+        handle.destroy(null);
+        handle.destroy(device);
+        return default;
+    }
+}
+#endif

@@ -1,0 +1,57 @@
+using Std;
+
+namespace Karnix.Memory.C;
+
+/// <summary>The parts of the library.</summary>
+public static unsafe class Parts
+{
+    public static Ke.ke_part s_part;
+    public static byte* s_contract;
+
+    static Ke.ke_result Create(void* user, Ke.ke_part_bound* slots, Ke.ke_settings* settings, Ke.ke_owner* output)
+    {
+        Ke.ke_allocator_handle handle = default;
+        var made = (Ke.ke_result)Allocator.Create(&handle);
+        *output = new Ke.ke_owner { @ref = handle.@ref, destroy = (delegate*<void*, void>)(void*)handle.destroy };
+        return made;
+    }
+
+    /// <summary>The library's parts, written on each call with the same values.</summary>
+    [Export("ke_allocator_c_parts")]
+    public static void* All(nuint* out_count)
+    {
+        CString name = "allocator_c";
+        CString contract = "ke_allocator";
+        s_contract = contract.Pointer;
+        if (out_count != null) *out_count = 1;
+        delegate*<delegate*<void*, int, byte*, byte*, void>, void*, void> setLog = &Log.SetLogCallback;
+        fixed (byte** provided = &s_contract)
+        fixed (Ke.ke_part* part = &s_part)
+        {
+            part->name = name.Pointer;
+            part->provides = provided;
+            part->provides_count = 1;
+            part->create = &Create;
+            part->set_log = (delegate*<delegate*<void*, Ke.ke_log_level, byte*, byte*, void>, void*, void>)(void*)setLog;
+            return part;
+        }
+    }
+}
+
+#if TEST
+internal static unsafe class PartsTests
+{
+    [Test]
+    static Result ThePartOfTheLibraryMakesAnAllocator()
+    {
+        nuint count = 0;
+        var part = (Ke.ke_part*)Parts.All(&count);
+        Assert.Equal((nuint)1, count).Try();
+        Assert.True(Mem.Eql(new CString { Pointer = part->provides[0] }.AsSpan(), "ke_allocator"u8)).Try();
+        Ke.ke_owner owner = default;
+        Assert.Equal(Ke.ke_result.KE_OK, part->create(null, null, null, &owner)).Try();
+        owner.destroy(owner.@ref);
+        return default;
+    }
+}
+#endif

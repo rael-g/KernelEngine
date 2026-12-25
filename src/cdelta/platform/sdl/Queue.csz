@@ -1,0 +1,81 @@
+using Karnix.Memory;
+#if TEST
+using Karnix.Memory.Testing;
+#endif
+using Std;
+
+namespace Karnix.Platform.Sdl;
+
+using Result = CDelta.Result;
+
+/// <summary>Events waiting for the one who drains them, oldest first, in memory that grows as they arrive and is given
+/// back by <see cref="Free"/>, all of it from one allocator.</summary>
+public unsafe struct Queue<T> where T : unmanaged
+{
+    public const int FirstCapacity = 64;
+
+    public Span<T> Items;
+    public int Count;
+
+    /// <summary>Whether <paramref name="item"/> was kept, which only memory running out prevents.</summary>
+    public bool Push(IAllocator allocator, T item)
+    {
+        if (Count == Items.Length && !Grow(allocator)) return false;
+        Items[Count] = item;
+        Count++;
+        return true;
+    }
+
+    /// <summary>Moves the oldest items, as many as <paramref name="output"/> holds, and gives how many.</summary>
+    public int Drain(Span<T> output)
+    {
+        int moved = Math.Min(Count, output.Length);
+        for (int i = 0; i < moved; i++) output[i] = Items[i];
+        for (int i = moved; i < Count; i++) Items[i - moved] = Items[i];
+        Count -= moved;
+        return moved;
+    }
+
+    /// <summary>Gives back the memory and leaves the queue empty.</summary>
+    public void Free(IAllocator allocator)
+    {
+        Mem.FreeSpan<T>(allocator, Items);
+        Items = default;
+        Count = 0;
+    }
+
+    bool Grow(IAllocator allocator)
+    {
+        int wanted = Items.Length == 0 ? FirstCapacity : Items.Length * 2;
+        if (!Mem.TryAllocSpan<T>(allocator, wanted).TryGet(out Span<T> larger, out _)) return false;
+        Mem.Copy<T>(Items.Slice(0, Count), larger);
+        Mem.FreeSpan<T>(allocator, Items);
+        Items = larger;
+        return true;
+    }
+}
+
+#if TEST
+internal static unsafe class QueueTests
+{
+    [Test]
+    static Result ItemsLeaveInTheOrderTheyCameAcrossAGrowth()
+    {
+        const int Pushed = Queue<int>.FirstCapacity + 3;
+        TestMemory counted = default;
+        var memory = new ProvidedAllocator(TestMemory.Api(&counted, TestMemory.Endless));
+        IAllocator allocator = Interface<IAllocator>.Of(ref memory);
+        var queue = new Queue<int>();
+        for (int i = 0; i < Pushed; i++) Assert.True(queue.Push(allocator, i)).Try();
+        int two = 0;
+        int* room = stackalloc int[2];
+        var first = new Span<int>(room, 2);
+        Assert.Equal(2, queue.Drain(first)).Try();
+        Assert.True(first[0] == 0 && first[1] == 1).Try();
+        while (queue.Drain(first.Slice(0, 1)) == 1) two = first[0];
+        Assert.Equal(Pushed - 1, two).Try();
+        queue.Free(allocator);
+        return Assert.True(queue.Items.Length == 0 && TestMemory.IsWhole(&counted));
+    }
+}
+#endif

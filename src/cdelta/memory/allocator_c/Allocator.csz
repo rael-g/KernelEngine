@@ -1,0 +1,155 @@
+using Std;
+
+namespace Karnix.Memory.C;
+
+/// <summary>The `ke_allocator` contract over the C library's `malloc`, which any thread may call.</summary>
+public static unsafe class Allocator
+{
+    /// <summary>The allocation behind a handle, taken from the same heap it gives.</summary>
+    public struct State
+    {
+        public Ke.ke_allocator Api;
+        public CAllocator Heap;
+    }
+
+    static State* StateOf(Ke.ke_allocator* self) => self == null ? null : (State*)self->handle;
+
+    static bool IsPowerOfTwo(nuint value) => value != 0 && (value & (value - 1)) == 0;
+
+    static Ke.ke_result Give(Result<Span<byte>> taken, void** output)
+    {
+        if (!taken.TryGet(out Span<byte> block, out _))
+        {
+            Log.Warn("out of memory");
+            return Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        }
+
+        fixed (byte* first = block) *output = first;
+        return Ke.ke_result.KE_OK;
+    }
+
+    /// <summary>Slot `alloc`.</summary>
+    static Ke.ke_result Alloc(Ke.ke_allocator* self, nuint size, nuint alignment, void** output)
+    {
+        if (output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        *output = null;
+        State* s = StateOf(self);
+        if (s == null || size == 0 || !IsPowerOfTwo(alignment)) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        return Give(s->Heap.Alloc(size, alignment), output);
+    }
+
+    /// <summary>Slot `resize`.</summary>
+    static Ke.ke_result Resize(Ke.ke_allocator* self, void* block, nuint oldSize, nuint newSize, nuint alignment, void** output)
+    {
+        if (output == null) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        *output = null;
+        State* s = StateOf(self);
+        if (s == null || block == null || oldSize == 0 || oldSize > int.MaxValue || newSize == 0 || !IsPowerOfTwo(alignment)) return Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        return Give(s->Heap.Resize(new Span<byte>(block, (int)oldSize), newSize, alignment), output);
+    }
+
+    /// <summary>Slot `free`.</summary>
+    static void Free(Ke.ke_allocator* self, void* block, nuint size)
+    {
+        State* s = StateOf(self);
+        if (s != null && block != null) s->Heap.Free(new ReadOnlySpan<byte>(block, (int)size));
+    }
+
+    /// <summary>The handle's `destroy`.</summary>
+    static void Destroy(Ke.ke_allocator* self)
+    {
+        State* s = StateOf(self);
+        if (s == null) return;
+        CAllocator heap = s->Heap;
+        Mem.Destroy(Interface<IAllocator>.Of(ref heap), s);
+    }
+
+    /// <summary>The factory `allocator_c_create.h` declares.</summary>
+    [Export("ke_allocator_c_create")]
+    public static int Create(void* out_allocator)
+    {
+        if (out_allocator == null) return (int)Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+        var output = (Ke.ke_allocator_handle*)out_allocator;
+        *output = default;
+        var heap = new CAllocator();
+        if (Mem.TryCreate(Interface<IAllocator>.Of(ref heap), out State* s).IsError)
+        {
+            Log.Warn("out of memory");
+            return (int)Ke.ke_result.KE_RESULT_OUT_OF_MEMORY;
+        }
+
+        *s = default;
+        s->Api.handle = s;
+        s->Api.alloc = &Alloc;
+        s->Api.resize = &Resize;
+        s->Api.free = &Free;
+        output->@ref = &s->Api;
+        output->destroy = &Destroy;
+        return (int)Ke.ke_result.KE_OK;
+    }
+}
+
+#if TEST
+internal static unsafe class AllocatorTests
+{
+    const Ke.ke_result Ok = Ke.ke_result.KE_OK;
+    const Ke.ke_result Refused = Ke.ke_result.KE_RESULT_INVALID_ARGUMENT;
+
+    public static int s_warnings;
+
+    static void Count(void* ctx, int level, byte* scope, byte* message) => s_warnings++;
+
+    [Test]
+    static Result ABlockIsAlignedAndKeepsItsBytesWhenItsSizeChanges()
+    {
+        const int Alignment = 64;
+        Ke.ke_allocator_handle handle = default;
+        Assert.Equal((int)Ok, Allocator.Create(&handle)).Try();
+        Ke.ke_allocator* memory = handle.@ref;
+        void* block = null;
+        Assert.Equal(Ok, memory->alloc(memory, 4, Alignment, &block)).Try();
+        Assert.True((nuint)block % Alignment == 0).Try();
+        Mem.Copy("fox!"u8, new Span<byte>(block, 4));
+        void* larger = null;
+        Assert.Equal(Ok, memory->resize(memory, block, 4, 4096, Alignment, &larger)).Try();
+        Assert.True((nuint)larger % Alignment == 0 && Mem.Eql(new ReadOnlySpan<byte>(larger, 4), "fox!"u8)).Try();
+        memory->free(memory, larger, 4096);
+        handle.destroy(memory);
+        return default;
+    }
+
+    [Test]
+    static Result MemoryThatRunsOutIsAFailureThatIsLogged()
+    {
+        Ke.ke_allocator_handle handle = default;
+        Assert.Equal((int)Ok, Allocator.Create(&handle)).Try();
+        Log.SetLogCallback(&Count, null);
+        s_warnings = 0;
+        void* block = null;
+        Assert.Equal(Ke.ke_result.KE_RESULT_OUT_OF_MEMORY, handle.@ref->alloc(handle.@ref, (nuint)int.MaxValue + 1, 1, &block)).Try();
+        Assert.True(block == null).Try();
+        handle.destroy(handle.@ref);
+        return Assert.Equal(1, s_warnings);
+    }
+
+    [Test]
+    static Result WhatIsNoBlockIsRefused()
+    {
+        Ke.ke_allocator_handle handle = default;
+        Assert.Equal((int)Refused, Allocator.Create(null)).Try();
+        Assert.Equal((int)Ok, Allocator.Create(&handle)).Try();
+        Ke.ke_allocator* memory = handle.@ref;
+        void* block = null;
+        Assert.Equal(Refused, memory->alloc(null, 1, 1, &block)).Try();
+        Assert.Equal(Refused, memory->alloc(memory, 0, 1, &block)).Try();
+        Assert.Equal(Refused, memory->alloc(memory, 1, 3, &block)).Try();
+        Assert.Equal(Refused, memory->alloc(memory, 1, 1, null)).Try();
+        Assert.Equal(Refused, memory->resize(memory, null, 1, 1, 1, &block)).Try();
+        memory->free(memory, null, 1);
+        memory->free(null, null, 1);
+        handle.destroy(null);
+        handle.destroy(memory);
+        return default;
+    }
+}
+#endif

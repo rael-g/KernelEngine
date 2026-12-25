@@ -1,3 +1,6 @@
+ke_audio_source.clip ann.text
 ke_audio_source.volume ann.default(value: 1)
 ke_audio_source.pitch ann.default(value: 1)
+ke_audio_source.mixer_group ann.text
+ke_audio_mixer_group.group ann.text
 ke_audio_mixer_group.volume ann.default(value: 1)

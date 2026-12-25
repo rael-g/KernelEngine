@@ -17,6 +17,18 @@ public interface IWindow : IDisposable
     void PollEvents();
     /// <summary>Retrieves the current client-area size in pixels.</summary>
     (int Width, int Height) GetSize();
-    /// <summary>Returns the platform-specific native window handle.</summary>
-    nint GetNativeHandle();
+    /// <summary>Tells what the window is to its windowing system. The window keeps ownership of what it gives, valid until the window is destroyed.</summary>
+    /// <returns>Receives the native window; zeroed on failure.</returns>
+    /// <exception cref="Exception">The native call failed.</exception>
+    NativeWindow GetNativeWindow();
+    /// <summary>Moves the oldest pending events, as many as the buffer holds, out of the queue poll_events fills; the rest stay queued for the next call. Must run on the thread that calls poll_events.</summary>
+    /// <param name="outEvents">Receives the drained events, oldest first.</param>
+    /// <returns>Number of events written.</returns>
+    uint DrainEvents(Span<WindowEvent> outEvents);
+    /// <summary>Returns how many pixels the system draws for each unit of its interface, 1 on a screen of plain density.</summary>
+    float GetScale();
+    /// <summary>Changes how the window occupies the screen. Must run on the thread that calls poll_events.</summary>
+    /// <param name="mode">The screen mode to change to.</param>
+    /// <exception cref="Exception">The native call failed.</exception>
+    void SetScreenMode(WindowScreenMode mode);
 }

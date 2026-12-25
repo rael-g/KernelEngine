@@ -1,0 +1,26 @@
+using Std;
+
+namespace Karnix.Memory.C;
+
+/// <summary>Where the lines of the library go: the callback the host set, or stderr while none is.</summary>
+public static unsafe class Log
+{
+    public static delegate*<void*, Ke.ke_log_level, byte*, byte*, void> s_callback;
+    public static void* s_context;
+
+    /// <summary>The setter `allocator_c_log.h` declares, called once before the library logs.</summary>
+    [Export("ke_allocator_c_set_log_callback")]
+    public static void SetLogCallback(delegate*<void*, int, byte*, byte*, void> callback, void* ctx)
+    {
+        s_context = ctx;
+        s_callback = (delegate*<void*, Ke.ke_log_level, byte*, byte*, void>)(void*)callback;
+    }
+
+    /// <summary>Logs a warning, taking no memory.</summary>
+    public static void Warn(CString what)
+    {
+        CString scope = "allocator_c";
+        if (s_callback == null) Debug.Print($"warning({scope.AsSpan()}): {what.AsSpan()}\n");
+        else s_callback(s_context, Ke.ke_log_level.KE_LOG_LEVEL_WARNING, scope.Pointer, what.Pointer);
+    }
+}

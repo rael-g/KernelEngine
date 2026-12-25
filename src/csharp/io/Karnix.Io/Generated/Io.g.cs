@@ -169,7 +169,7 @@ public unsafe partial class Io : IDisposable, INativeIo, IIo
     public IoRequest ReadAt(nint file, ulong offset, nint dst, nuint len)
     {
         nint resultOut = default;
-        NativeResult.ThrowIfFailed(Handle->read_at(Handle, (ke_open_file*)file, offset, (void*)dst, len, (ke_io_request**)&resultOut), "read_at");
+        NativeResult.ThrowIfFailed(Handle->read_at(Handle, (ke_file*)file, offset, (void*)dst, len, (ke_io_request**)&resultOut), "read_at");
         return new IoRequest(resultOut);
     }
 
@@ -245,7 +245,7 @@ public unsafe partial class Io : IDisposable, INativeIo, IIo
         }
     }
 
-    /// <summary>Submits the writing of a whole file, which replaces what the path held only once every byte is written, so a failed write leaves the earlier file as it was.</summary>
+    /// <summary>Submits the writing of a whole file in place of what the path held. What a failed write leaves of the earlier file is what ke_file_system.write_file says.</summary>
     /// <param name="path">The file to write; copied before the slot returns.</param>
     /// <param name="bytes">What the file holds afterwards; the caller's until wait returns.</param>
     /// <param name="len">The number of bytes in bytes.</param>
@@ -351,13 +351,6 @@ public unsafe partial class Io : IDisposable, INativeIo, IIo
         IoResult resultOut = default;
         NativeResult.ThrowIfFailed(Handle->wait(Handle, (ke_io_request*)request.Address, &resultOut), "wait");
         return resultOut;
-    }
-
-    /// <summary>Releases a file an open request reported; it is invalid afterwards. A null file is ignored.</summary>
-    /// <param name="file">The file to release.</param>
-    public void Close(nint file)
-    {
-        Handle->close(Handle, (ke_open_file*)file);
     }
 
     /// <summary>Releases the bytes a read_file request reported. Null bytes are ignored.</summary>

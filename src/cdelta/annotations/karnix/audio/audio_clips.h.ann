@@ -1,4 +1,6 @@
+ke_audio_clip_desc.files ann.sequence(count: file_count)
 ke_audio_clips ann.table(self: self)
 ke_audio_clips.handle ann.hidden
 ke_audio_clips.create.name ann.text
 ke_audio_clips.remove.name ann.text
+ke_audio_clips_handle ann.owner(value: ref, release: destroy)
